@@ -311,9 +311,9 @@ model's reasoning (`answerStart`), and `run.sh rescore <log>` scores a run's A2U
   toggle, checkbox or radio always has its label. (Round 1.)
 - The reader, for a model's answer only: an `Icon` named outside A2UI's 59 names is the A2UI icon with the same letters
   (`arrow_back`), else Layer's own symbol by that name, as an outline's `symbol:` line is; a raw control character inside a
-  string is escaped, the one mend, which changes no text; a component a later line writes again differently is said, as
-  two with one id in one message are. A2UI from a file is read as before. On the 24 answers above, the reader alone makes
-  13 valid (`rescore`).
+  string is escaped, the one mend then, which changes no text (a second came later: "The closing-pair mend (2026-11-27)",
+  below); a component a later line writes again differently is said, as two with one id in one message are. A2UI from a
+  file is read as before. On the 24 answers above, the reader alone makes 13 valid (`rescore`).
 - A screen in A2UI is asked for at temperature 0.5 (`A2UIPrompt.temperature`), and LM Studio is now sent a temperature
   when one is asked for; Magic Pen's requests still ask LM Studio for none (below). (Round 1, after one fixed run.)
 - The prompt asks for ids in words, each component's own, and counts only what shows, not the Columns and Rows that hold
@@ -381,7 +381,8 @@ hosted default: outline — valid 20/24 vs 24/24; first content p50 51127 ms vs 
   later. A2UI's thinking was 3937 tokens before this work.
 - The mend not made: `}]}]}}` is a bracket pair that closes nothing and could be dropped deterministically. It is a change
   to the JSON's structure, which this work ruled out. It would have made 1 more of the final run's screens valid (21 of
-  24), still under the outline's 24.
+  24), still under the outline's 24. The user asked for it the next day, and it is made: "The closing-pair mend
+  (2026-11-27)", below.
 - Constrained decoding would rule out every syntax slip, but LM Studio's schema answer is worthless with this model. A model
   that keeps reasoning under a schema, or a provider that does, is the lever left for syntax.
 
@@ -404,3 +405,56 @@ Settings", "Sign In Screen", the same each time). But one `decide` got worse: th
 corpus labels an image was read as a checkbox five times out of five at 0, against image four times out of five with no
 temperature; the other two were the same at both. So Magic Pen asks LM Studio for no temperature again, as before, and
 Anthropic still for 0 (`HostedSketchInterpreter.options`); only A2UI's request gets its temperature.
+
+## The closing-pair mend (2026-11-27)
+
+Branch `nx/a2ui` from main 12f1c23. The user asked for the one bracket mend the 2026-11-26 work ruled out: a line closed
+with a pair too many, `…}]}]}}` where `…}]}}` belongs (or `…]}]}]}}` after a container's `children`), on the line of the
+last thing a Column or Row holds. It was 7 of the final run's 9 lines that weren't messages, the commonest slip left.
+
+**What it does.** `A2UIStream`, which reads only a model's answer, mends a line that isn't JSON, keeping the first
+reading that decodes: its raw control characters escaped, as before; then the `]}` straight before its last `}` taken
+out, from the escaped line when there was anything to escape, so a line may carry both slips. The second is used only
+when
+- the line ends `]}]}}`, and those five characters lie outside every string;
+- the line's strings, keys and values, read in order, are the same before and after, which the code checks;
+- the line then decodes as an `updateComponents` message with its surface and at least one component.
+
+So it deletes one `]` and one `}` outside every string, and every key, string, number and literal is as written. A line
+that reads is never mended, so A2UI that was valid reads byte for byte as before. Two pairs too many, a pair anywhere
+else, or any other slip is skipped and said, as before; so is a pretty-printed answer's, which is read whole. A2UI from a
+file, a paste or Siri (`A2UIImporter`) isn't mended. The mend, like the first, says nothing, so "valid" still means what
+the validator says. The stream lists each mended line (`mends`), and the harness counts them: `closingPairsMended=` on
+each answer's line, and `rescore` ends `rescore: closing pairs mended N lines in M answers`.
+
+**Rescored, with no model.** `run.sh rescore` read the A2UI answers of the seven archived runs
+(`reports/Follow-ups 2026-11-26/a2ui/raw/`) with 12f1c23's reader, then with this one. `run.sh check` still passes
+(`harness ok: outline 1/1 valid, a2ui 1/1 valid`, `rule ok: 4/4`).
+
+| Run (log) | Answers | Valid, recorded | Valid, 12f1c23's reader | Valid, with the mend | Lines mended, in answers |
+|---|---|---|---|---|---|
+| Before, `a2ui 3` (`before-a2ui-3`) | 24 | 11 | 13 | **16** | 9 in 4 |
+| Round 1, `a2ui 1` (`interim-a2ui-1`) | 8 | 7 | 7 | 7 | 0 |
+| Round 1 at 0.5, `a2ui 1` (`interim2-a2ui-t05-1`) | 8 | 8 | 8 | 8 | 0 |
+| Round 2, `both 3` (`round2-both-3`) | 24 | 18 | 18 | **20** | 2 in 2 |
+| Round 3, `both 3` (`round3-both-3`) | 24 | 20 | 20 | **24** | 4 in 4 |
+| Round 4, `both 3` (`round4-both-3`) | 24 | 20 | 20 | 20 | 0 |
+| Final, `both 3` (`final-both-3`) | 24 | 20 | 20 | **21** | 7 in 3 |
+
+- No answer that was valid is invalid now, in any run, compared answer by answer with 12f1c23's reader.
+- The lines mended are exactly the `}]}]}}` lines counted above: 9 before, 2 in round 2, 4 in round 3, 7 in the final run,
+  none in round 4 or round 1. One more line of the before run ends `}]}]}}` but also writes an id without its colon
+  (`{"id","f2",…}`), so it isn't mended, and is skipped as before.
+- Three screens with mended lines still fail on another slip: two of the final run's podcast settings screens, one with
+  `updateCompontents` (5 lines mended in it) and one with `"components":{` written without its `[` (1 line), and the before
+  run's weather dashboard with the line above. The final run's third failure has no mended line: its Button whose child
+  is a symbol.
+
+**The rule.** `HostedFormatRule` on the final run's rescored count: A2UI 21 of 24 against the outline's 24 of 24, so
+`outline` on the valid count alone, whatever the timings. No hosted run was made, so there is no new timing; the final
+run's (first content p50 51127 ms against 40650 ms, +26%) would choose the outline too. **The hosted default stays the
+outline**, and `ScreenGenerator.hostedFormat` is unchanged.
+
+**What's left.** A2UI at 21 of 24 on the final run's answers is still under the outline's 24. The slips left in it are
+one each: a misspelt message name, `"components":{` without its `[`, and a Button whose child is a symbol. How often new
+answers need the mend isn't measured afresh.
