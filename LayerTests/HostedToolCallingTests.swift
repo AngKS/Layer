@@ -715,8 +715,8 @@ extension HostedModelTests {
     }
 
     /// A tool call cut off part way through its arguments runs nothing. The session reads half-written arguments as far
-    /// as they go: until 2026-11-27 this one ran styleElement on E2 with no look, which was refused, and the model was
-    /// asked again.
+    /// as they go: with the executor and client as they were on main before 2026-11-27, this one ran styleElement on E2
+    /// with no look, which was refused, and the model was asked again.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func aCutOffToolCallRunsNothing() async throws {

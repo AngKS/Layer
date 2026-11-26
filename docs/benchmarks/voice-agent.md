@@ -60,9 +60,11 @@ the screen generator, element by element.
 
 ## Hosted replies: numbers read, and a cap (2026-11-27)
 
-Two changes to how a hosted model's reply to a spoken command is handled. Neither changes what the model is sent, apart
-from the limit below: the tools' schemas and descriptions, `VoiceRules` and the on-device profile are as they were
-(3,290 tokens with one screen, `Tools/VoiceBenchmarkHarness/run.sh baseline`).
+Two changes to how a hosted model's reply to a spoken command is handled. The tools' schemas and descriptions,
+`VoiceRules` and the on-device profile are as they were (3,290 tokens with one screen,
+`Tools/VoiceBenchmarkHarness/run.sh baseline`). The model is sent two things it wasn't: the limit below, and, in the
+turns after a call that gave a number for text, that call as it was read, its values as text and its keys in
+alphabetical order.
 
 ### A number given where a tool takes text
 
@@ -128,12 +130,13 @@ Ordinary replies streamed at about 35 to 80 tokens a second.
   default of 1,024.
 
 The client now reads why a reply stopped: `finish_reason: "length"` (OpenAI, LM Studio) or `stop_reason: "max_tokens"`
-(Anthropic). A reply stopped at a limit the caller set ends with an error, and the person hears "The model went on too
-long without finishing, so it was stopped. Try again, or put it another way." What the command changed before then
-stays, as its one undo step, and the next command starts a conversation afresh. A tool call cut off part way runs
-nothing. Before, the session read half-written arguments as far as they went: in a stubbed test, `{"element":"E2",`
-ran `styleElement` on E2 with no look, which was refused, and the model was asked again. A reply stopped with no limit
-asked for ends as before.
+(Anthropic). A reply stopped at a limit the caller set ends the command with an error, which the call shows as the
+command's problem: "The model went on too long without finishing, so it was stopped. Try again, or put it another
+way." What the command changed before then stays, as its one undo step, and the next command starts a conversation
+afresh. A tool call cut off part way runs nothing. Before this change the session read half-written arguments as far
+as they went: in a stubbed test with the executor and client as they were on main, a call cut off after
+`{"element":"E2",` ran `styleElement` on E2 with no look, which was refused, and the model was asked again. A reply
+stopped with no limit asked for ends as before.
 
 **The probe.** `HostedReplyLimitLiveTests` sends LM Studio a voice command as a call does (the rules, all 25 tools,
 "Make the title bigger") with a limit of 64. Run at 01:19:59 on 2026-11-27 (1-minute load 236, with other work on the
