@@ -619,6 +619,8 @@ changed. What it got wrong was how it called them. It gave the spacing as a bare
 "space the row out more" changed nothing. Its other misses were second calls. The wording now asks for every value as
 text, and for a command to be carried out once, with a call for each of several things. Hosted "right" went from
 **18 of 24 to 20 of 24**, and the spacing is read every time.
+Since 2026-11-27 a number given where a tool takes text is read as that text too, by the hosted executor, so a bare
+`"spacing": 24` no longer ends a command (docs/benchmarks/voice-agent.md, "Hosted replies: numbers read, and a cap").
 One thing it didn't fix: told "more", the model sometimes raises the spacing again each time the canvas shows the last
 change (below). The on-device model is told and handed exactly what it was before, and scored the same. Fix round 1,
 at the end, scores where the design ends up as well, and keeps a seventh wording.
