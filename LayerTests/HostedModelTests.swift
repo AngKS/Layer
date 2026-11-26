@@ -13,20 +13,35 @@ final class StubProvider: URLProtocol {
         var contentType = "text/event-stream"
     }
 
-    private static let state = OSAllocatedUnfairLock<(replies: [Reply], requests: [(url: URL, headers: [String: String], body: Data)])>(initialState: ([], []))
+    private struct State {
+        var replies: [Reply] = []
+        /// What every request without tools is answered with, when set (`answerToolRequests(with:others:)`).
+        var others: Reply?
+        var requests: [(url: URL, headers: [String: String], body: Data)] = []
+    }
+
+    private static let state = OSAllocatedUnfairLock(initialState: State())
 
     static func answer(with reply: Reply) {
-        state.withLock { $0 = ([reply], []) }
+        state.withLock { $0 = State(replies: [reply]) }
     }
 
     /// Answers requests in turn, one reply each; the last goes on answering any after it.
     static func answer(with replies: [Reply]) {
-        state.withLock { $0 = (replies, []) }
+        state.withLock { $0 = State(replies: replies) }
+    }
+
+    /// Answers the requests that carry tools in turn, as `answer(with:)` does, and every request without tools with
+    /// `others`. Choosing a model has the sketch engine check it with a request of its own, without tools, which can
+    /// land at any time; a spoken command's requests all carry its tools. So each reply goes to the request it is for,
+    /// however late the check is.
+    static func answerToolRequests(with replies: [Reply], others: Reply) {
+        state.withLock { $0 = State(replies: replies, others: others) }
     }
 
     /// Requests fail as they do with no network.
     static func failNextRequests() {
-        state.withLock { $0 = ([], []) }
+        state.withLock { $0 = State() }
     }
 
     static var requests: [(url: URL, headers: [String: String], body: Data)] { state.withLock { $0.requests } }
@@ -57,8 +72,10 @@ final class StubProvider: URLProtocol {
             stream.close()
         }
         let record = (url: request.url!, headers: request.allHTTPHeaderFields ?? [:], body: body)
+        let carriesTools = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["tools"] != nil
         let reply = Self.state.withLock { state -> Reply? in
             state.requests.append(record)
+            if let others = state.others, !carriesTools { return others }
             return state.replies.count > 1 ? state.replies.removeFirst() : state.replies.first
         }
         guard let reply else {
@@ -79,69 +96,39 @@ final class StubProvider: URLProtocol {
 
 /// Server-sent events, as each provider writes them.
 enum SSE {
-    static func anthropic(text pieces: [String], toolJSON: Bool = false) -> String {
+    /// Anthropic's answer. With `reason`, its end says why it stopped: "max_tokens" when it was cut off at its limit,
+    /// "end_turn" when the model finished.
+    static func anthropic(text pieces: [String], toolJSON: Bool = false, stopping reason: String? = nil) -> String {
         var lines = [
             #"data: {"type":"message_start","message":{"usage":{"input_tokens":42,"output_tokens":1}}}"#,
             #"data: {"type":"content_block_start","index":0}"#,
         ]
         for piece in pieces {
-            let escaped = String(data: try! JSONSerialization.data(withJSONObject: [piece], options: .fragmentsAllowed), encoding: .utf8)!.dropFirst().dropLast()
             lines.append(toolJSON
-                ? #"data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":\#(escaped)}}"#
-                : #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":\#(escaped)}}"#)
+                ? #"data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":\#(quoted(piece))}}"#
+                : #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":\#(quoted(piece))}}"#)
         }
         lines += [
-            #"data: {"type":"message_delta","usage":{"output_tokens":7}}"#,
+            reason.map { #"data: {"type":"message_delta","delta":{"stop_reason":"\#($0)"},"usage":{"output_tokens":7}}"# }
+                ?? #"data: {"type":"message_delta","usage":{"output_tokens":7}}"#,
             #"data: {"type":"message_stop"}"#,
         ]
         return lines.map { "event: x\n\($0)\n" }.joined(separator: "\n")
     }
 
-    static func openAI(text pieces: [String], thinking: [String] = []) -> String {
-        var lines: [String] = []
-        for thought in thinking {
-            let escaped = String(data: try! JSONSerialization.data(withJSONObject: [thought], options: .fragmentsAllowed), encoding: .utf8)!.dropFirst().dropLast()
-            lines.append(#"data: {"choices":[{"delta":{"reasoning_content":\#(escaped)}}]}"#)
-        }
-        for piece in pieces {
-            let escaped = String(data: try! JSONSerialization.data(withJSONObject: [piece], options: .fragmentsAllowed), encoding: .utf8)!.dropFirst().dropLast()
-            lines.append(#"data: {"choices":[{"delta":{"content":\#(escaped)}}]}"#)
-        }
+    /// OpenAI's or LM Studio's answer. With `reason`, its end says why it stopped: "length" when it was cut off at its
+    /// limit, "stop" when the model finished.
+    static func openAI(text pieces: [String], thinking: [String] = [], finishing reason: String? = nil) -> String {
+        var lines = thinking.map { #"data: {"choices":[{"delta":{"reasoning_content":\#(quoted($0))}}]}"# }
+        lines += pieces.map { #"data: {"choices":[{"delta":{"content":\#(quoted($0))}}]}"# }
+        if let reason { lines.append(#"data: {"choices":[{"delta":{},"finish_reason":"\#(reason)"}]}"#) }
         lines.append(#"data: {"choices":[],"usage":{"prompt_tokens":30,"completion_tokens":5}}"#)
         lines.append("data: [DONE]")
         return lines.joined(separator: "\n\n")
     }
 
-    /// OpenAI's or LM Studio's answer, saying why it ended: "length" when it was cut off at its limit, "stop" when the
-    /// model finished.
-    static func openAI(text pieces: [String], finishing reason: String) -> String {
-        var lines = pieces.map { #"data: {"choices":[{"delta":{"content":\#(string($0))}}]}"# }
-        lines += [
-            #"data: {"choices":[{"delta":{},"finish_reason":"\#(reason)"}]}"#,
-            #"data: {"choices":[],"usage":{"prompt_tokens":30,"completion_tokens":50}}"#,
-            "data: [DONE]",
-        ]
-        return lines.joined(separator: "\n\n")
-    }
-
-    /// Anthropic's answer, saying why it ended: "max_tokens" when it was cut off at its limit, "end_turn" when the model
-    /// finished.
-    static func anthropic(text pieces: [String], stopping reason: String) -> String {
-        var lines = [
-            #"data: {"type":"message_start","message":{"usage":{"input_tokens":42,"output_tokens":1}}}"#,
-            #"data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}"#,
-        ]
-        lines += pieces.map { #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":\#(string($0))}}"# }
-        lines += [
-            #"data: {"type":"content_block_stop","index":0}"#,
-            #"data: {"type":"message_delta","delta":{"stop_reason":"\#(reason)"},"usage":{"output_tokens":50}}"#,
-            #"data: {"type":"message_stop"}"#,
-        ]
-        return lines.map { "event: x\n\($0)\n" }.joined(separator: "\n")
-    }
-
     /// `text` as a JSON string, quotes and all.
-    private static func string(_ text: String) -> String {
+    static func quoted(_ text: String) -> String {
         String(String(data: try! JSONSerialization.data(withJSONObject: [text]), encoding: .utf8)!.dropFirst().dropLast())
     }
 }

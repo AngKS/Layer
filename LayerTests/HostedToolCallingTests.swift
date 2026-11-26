@@ -65,10 +65,6 @@ extension SSE {
         return lines.joined(separator: "\n\n")
     }
 
-    private static func quoted(_ text: String) -> String {
-        String(String(data: try! JSONSerialization.data(withJSONObject: [text]), encoding: .utf8)!.dropFirst().dropLast())
-    }
-
     /// A screen of a heading and a button, as a hosted model writes one: the outline, a line each.
     static func screen(title: String, button: String) -> [String] {
         ["title: \(title)\n", "button: \(button)\n"]
@@ -251,15 +247,14 @@ extension HostedModelTests {
     @MainActor
     func aSpokenCommandRunsThroughTheDesignsHostedModel() async throws {
         let (app, screen) = VoiceFixture.undoableLogin()
-        // Choosing a model has the sketch engine try it out. That request is let through
-        // first, so that the replies below go to the command's own two.
-        StubProvider.answer(with: .init(body: SSE.anthropic(text: ["ok"])))
-        app.setModelChoice(.hosted(.anthropic, model: "claude-test"))
-        try await Task.sleep(for: .milliseconds(400))
-        StubProvider.answer(with: [
+        // Choosing a model has the sketch engine check it, with a request of its own
+        // whenever that lands: it is answered apart, so the replies below go to the
+        // command's own two.
+        StubProvider.answerToolRequests(with: [
             .init(body: SSE.anthropicToolCall(id: "toolu_1", name: "styleElement", json: [#"{"element":"E2","#, #""look":"green"}"#])),
             .init(body: SSE.anthropic(text: ["Done."])),
-        ])
+        ], others: .init(body: SSE.anthropic(text: ["ok"])))
+        app.setModelChoice(.hosted(.anthropic, model: "claude-test"))
         let agent = VoiceAgent(model: app)
 
         let outcome = await agent.run("make the sign in button green")
@@ -268,14 +263,16 @@ extension HostedModelTests {
         #expect(outcome.lines == ["Restyled the button “Sign in”."])
         #expect(app.store.screenLeaves(screen).first { $0.kind == .button }?.resolvedTint == ColourWords.parse("green"))
         // The model was sent the rules, the whole canvas and every tool, as Anthropic takes them.
-        let first = try body(ofRequest: 0)
+        let voice = try voiceRequests()
+        try #require(voice.count == 2)
+        let first = voice[0]
         let system = try #require(first["system"] as? String)
         #expect(system.contains(VoiceRules.full))
         #expect(system.contains(#"E2 button "Sign in" x20 y420 w353 h50"#))
         #expect((first["tools"] as? [[String: Any]])?.count == 25)
         #expect(first["model"] as? String == "claude-test")
         // Its second look at the canvas is after the change.
-        let second = try #require(try body(ofRequest: 1)["system"] as? String)
+        let second = try #require(voice[1]["system"] as? String)
         #expect(second.contains("colour green"))
     }
 
@@ -365,21 +362,20 @@ extension HostedModelTests {
     @MainActor
     func anOpenAIModelThatWontReasonWithToolsIsAskedWithReasoningOff() async throws {
         let (app, screen) = VoiceFixture.undoableLogin()
-        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
-        app.setModelChoice(.hosted(.openAI, model: "gpt-test-reasoning"))
-        try await Task.sleep(for: .milliseconds(400))
         let refusal = #"{"error":{"message":"Function tools with reasoning_effort are not supported for gpt-test-reasoning in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'."}}"#
-        StubProvider.answer(with: [
+        // The sketch engine's check of the model is answered apart, whenever it lands.
+        StubProvider.answerToolRequests(with: [
             .init(status: 400, body: refusal, contentType: "application/json"),
             .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","look":"green"}"#])),
             .init(body: SSE.openAI(text: ["Done."])),
-        ])
+        ], others: .init(body: SSE.openAI(text: ["ok"])))
+        app.setModelChoice(.hosted(.openAI, model: "gpt-test-reasoning"))
 
         let outcome = await VoiceAgent(model: app).run("make the sign in button green")
 
         #expect(outcome.problem == nil)
         #expect(app.store.screenLeaves(screen).first { $0.kind == .button }?.resolvedTint == ColourWords.parse("green"))
-        let bodies = try StubProvider.requests.map { try #require(JSONSerialization.jsonObject(with: $0.body) as? [String: Any]) }
+        let bodies = try voiceRequests()
         #expect(bodies.count == 3)
         #expect(bodies[0]["reasoning_effort"] == nil)
         #expect(bodies[1]["reasoning_effort"] as? String == "none")
@@ -579,14 +575,12 @@ extension HostedModelTests {
         let account = number.isOnTheRow ? VoiceStructureLiveTests.make(.account) : nil
         let login = number.isOnTheRow ? nil : VoiceFixture.undoableLogin()
         let app = try #require(account?.app ?? login?.app)
-        // Choosing a model has the sketch engine try it out. That request is let through first.
-        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
-        app.setModelChoice(.hosted(.lmStudio, model: "local"))
-        try await Task.sleep(for: .milliseconds(400))
-        StubProvider.answer(with: [
+        // The sketch engine's check of the model is answered apart, whenever it lands.
+        StubProvider.answerToolRequests(with: [
             .init(body: SSE.openAIToolCall(id: "call_1", name: number.tool, json: [number.arguments])),
             .init(body: SSE.openAI(text: ["Done."])),
-        ])
+        ], others: .init(body: SSE.openAI(text: ["ok"])))
+        app.setModelChoice(.hosted(.lmStudio, model: "local"))
 
         let outcome = await VoiceAgent(model: app).run("change it")
 
@@ -640,11 +634,11 @@ extension HostedModelTests {
 // MARK: A hosted voice reply's limit
 
 extension HostedModelTests {
-    /// The voice requests among those sent: the ones handed every tool.
+    /// The requests a spoken command sent, all of which carry its tools, without the sketch engine's check of the model.
     private func voiceRequests() throws -> [[String: Any]] {
         try StubProvider.requests
             .map { try #require(try JSONSerialization.jsonObject(with: $0.body) as? [String: Any]) }
-            .filter { ($0["tools"] as? [[String: Any]])?.count == 25 }
+            .filter { $0["tools"] != nil }
     }
 
     /// A spoken command's reply is capped, so that one that keeps going is stopped: 8,192 tokens for LM Studio and
@@ -655,11 +649,9 @@ extension HostedModelTests {
     func aHostedVoiceRequestCarriesItsLimit(provider: HostedProvider) async throws {
         let (app, _) = VoiceFixture.undoableLogin()
         let done = provider == .anthropic ? SSE.anthropic(text: ["Done."]) : SSE.openAI(text: ["Done."])
-        // Choosing a model has the sketch engine try it out. That request is let through first.
+        // One reply for every request, the sketch engine's check of the model among them, whenever it lands.
         StubProvider.answer(with: .init(body: done))
         app.setModelChoice(.hosted(provider, model: "m"))
-        try await Task.sleep(for: .milliseconds(400))
-        StubProvider.answer(with: .init(body: done))
 
         let outcome = await VoiceAgent(model: app).run("make the sign in button green")
 
@@ -693,16 +685,15 @@ extension HostedModelTests {
     @MainActor
     func aVoiceReplyCutOffIsSaidAndKeepsWhatWasDone() async throws {
         let (app, screen) = VoiceFixture.undoableLogin()
-        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
+        // The sketch engine's check of the model is answered apart, whenever it lands.
+        StubProvider.answerToolRequests(with: [
+            .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","look":"green"}"#])),
+            .init(body: SSE.openAI(text: ["Wait, if the user says", " 'move it down'…"], finishing: "length")),
+        ], others: .init(body: SSE.openAI(text: ["ok"])))
         app.setModelChoice(.hosted(.lmStudio, model: "local"))
-        try await Task.sleep(for: .milliseconds(400))
         let undo = try #require(app.store.undoManager)
         undo.removeAllActions()
         let before = app.store.content
-        StubProvider.answer(with: [
-            .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","look":"green"}"#])),
-            .init(body: SSE.openAI(text: ["Wait, if the user says", " 'move it down'…"], finishing: "length")),
-        ])
         let agent = VoiceAgent(model: app)
 
         let outcome = await agent.run("make the sign in button green")
@@ -714,7 +705,7 @@ extension HostedModelTests {
         #expect(app.store.content == before)
         #expect(!undo.canUndo)
 
-        StubProvider.answer(with: .init(body: SSE.openAI(text: ["Done."])))
+        StubProvider.answerToolRequests(with: [.init(body: SSE.openAI(text: ["Done."]))], others: .init(body: SSE.openAI(text: ["ok"])))
         let next = await agent.run("show me the login screen")
         #expect(next.problem == nil)
         // Only the rules and the canvas, and this command: none of the conversation that was cut off.
@@ -730,14 +721,13 @@ extension HostedModelTests {
     @MainActor
     func aCutOffToolCallRunsNothing() async throws {
         let (app, _) = VoiceFixture.undoableLogin()
-        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
-        app.setModelChoice(.hosted(.lmStudio, model: "local"))
-        try await Task.sleep(for: .milliseconds(400))
-        let before = app.store.content
-        StubProvider.answer(with: [
+        // The sketch engine's check of the model is answered apart, whenever it lands.
+        StubProvider.answerToolRequests(with: [
             .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","#], finishing: "length")),
             .init(body: SSE.openAI(text: ["Done."])),
-        ])
+        ], others: .init(body: SSE.openAI(text: ["ok"])))
+        app.setModelChoice(.hosted(.lmStudio, model: "local"))
+        let before = app.store.content
 
         let outcome = await VoiceAgent(model: app).run("make the sign in button green")
 
