@@ -15,7 +15,10 @@ import Foundation
 /// again and again, "space the row out more" up to nine times. And a command stops after
 /// five calls in a row that changed nothing, refused or left alone by that guard, so that a
 /// model asking for the same refused call over and over can't hold it for good: a take-out
-/// was asked for 21 times. What it changed before then stays, as its one undo step.
+/// was asked for 21 times. What it changed before then stays, as its one undo step. A stop
+/// after calls the app refused, or in a command that changed nothing, is told to the person
+/// (`stoppedLine`); one after calls only left alone, once the change was made, ends the
+/// command as if the model had said it was done.
 @MainActor
 final class VoiceAgent: VoiceCommandRunner {
     private weak var model: AppModel?
@@ -171,7 +174,7 @@ final class VoiceAgent: VoiceCommandRunner {
     }
 
     /// What the person is told of a command stopped after `callsChangingNothingBeforeStopping` calls in a row that
-    /// changed nothing.
+    /// changed nothing, when one of them was refused or the command changed nothing at all.
     static let stoppedLine = "I couldn't get that to work, so I stopped. Try saying it another way."
 
     /// How many calls in a row may change nothing, refused or left alone, before a command stops. A call that changes
@@ -210,7 +213,8 @@ final class VoiceAgent: VoiceCommandRunner {
         toolbox.guardsRepeats = looksAgainNow
         callsChangingNothing = 0
         linesBeforeCall = nil
-        hasStopped = false
+        stretchHasRefusal = false
+        stopped = nil
         // Where the pencil pointed goes with this command and no other: a new screen goes
         // there, and the model is told so.
         var hint: String?
@@ -323,8 +327,9 @@ final class VoiceAgent: VoiceCommandRunner {
             self.session = nil
             // The pill gets plain words; the log gets what the error really was.
             VoiceLog.log.error("agent: \(String(reflecting: error), privacy: .public)")
-            if hasStopped {
-                outcome.problem = Self.stoppedLine
+            if let stopped {
+                // Left alone after its change, the command is done, as if the model had said so.
+                if stopped == .goingNowhere { outcome.problem = Self.stoppedLine }
             } else if Task.isCancelled || Self.isCancellation(error) {
                 outcome.wasCancelled = true
             } else {
@@ -364,6 +369,7 @@ final class VoiceAgent: VoiceCommandRunner {
         // A call's turn comes once the one before it has run, so that one is counted now.
         countLastCall()
         linesBeforeCall = toolbox.lines.count
+        failuresBeforeCall = toolbox.failures.count
     }
 
     private func stepFinished() {
@@ -380,12 +386,24 @@ final class VoiceAgent: VoiceCommandRunner {
 
     // MARK: A command that goes nowhere
 
+    /// Why the last command was stopped before the model said it was done, if it was.
+    enum Stop: Equatable {
+        /// Calls the app refused, or a command that changed nothing: the person is told `stoppedLine`.
+        case goingNowhere
+        /// Calls only left alone, as repeats or as there already, after the command made its change: it is done.
+        case doneAlready
+    }
+
+    /// Why the last command was stopped, or nil if the model finished it. For tests and the live measurements.
+    private(set) var stopped: Stop?
+
     /// How many calls in a row of the command under way changed nothing.
     private var callsChangingNothing = 0
-    /// How many lines the command had made when the call under way began; nil once that call is counted.
+    /// Whether one of those was refused, rather than left alone.
+    private var stretchHasRefusal = false
+    /// How many lines, and how many refusals, the command had when the call under way began; nil once it is counted.
     private var linesBeforeCall: Int?
-    /// Whether the command under way was stopped for going nowhere.
-    private var hasStopped = false
+    private var failuresBeforeCall = 0
 
     private struct GoingNowhere: Error {}
 
@@ -395,16 +413,23 @@ final class VoiceAgent: VoiceCommandRunner {
     private func countLastCall() {
         guard let before = linesBeforeCall else { return }
         linesBeforeCall = nil
-        callsChangingNothing = toolbox.lines.count > before ? 0 : callsChangingNothing + 1
+        if toolbox.lines.count > before {
+            callsChangingNothing = 0
+            stretchHasRefusal = false
+        } else {
+            callsChangingNothing += 1
+            if toolbox.failures.count > failuresBeforeCall { stretchHasRefusal = true }
+        }
     }
 
     /// Stops the command once `callsChangingNothingBeforeStopping` calls in a row have changed nothing, before the model
-    /// is asked again: the session's answer ends with an error, and the person is told `stoppedLine`.
+    /// is asked again: the session's answer ends with an error, which `carryOut` reads as `stopped`.
     private func stopIfGoingNowhere() throws {
         countLastCall()
         guard callsChangingNothing >= Self.callsChangingNothingBeforeStopping else { return }
-        VoiceLog.log.info("agent: stopped after \(self.callsChangingNothing) calls in a row that changed nothing")
-        hasStopped = true
+        let stop: Stop = stretchHasRefusal || toolbox.lines.isEmpty ? .goingNowhere : .doneAlready
+        VoiceLog.log.info("agent: stopped after \(self.callsChangingNothing) calls in a row that changed nothing, \(String(describing: stop), privacy: .public)")
+        stopped = stop
         throw GoingNowhere()
     }
 

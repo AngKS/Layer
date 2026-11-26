@@ -1405,6 +1405,7 @@ struct VoiceAgentTests {
         let spaced = Step(tool: "setLayout", arguments: #"{"target":"E5","spacing":"24"}"#)
         let bench = rowBench(["space the row out and take the toggle out": [spaced] + Array(repeating: refused, count: 40)])
         let outcome = await bench.agent.run("Space the row out and take the toggle out")
+        #expect(bench.agent.stopped == .goingNowhere)
         #expect(outcome.problem == VoiceAgent.stoppedLine)
         #expect(VoiceAgent.stoppedLine == "I couldn't get that to work, so I stopped. Try saying it another way.")
         #expect(!outcome.wasCancelled)
@@ -1417,6 +1418,40 @@ struct VoiceAgentTests {
         #expect(!bench.login.undo.canUndo)
     }
 
+    /// The spacing raised once, then asked for again and again, as gemma did in 1 run of 20 on LM Studio: the fifth call
+    /// in a row the guard leaves alone stops the command, which ends as if the model had said "Done", with its change
+    /// and no problem, and the model is asked nothing more.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aStretchOfRepeatsAfterAChangeEndsAsDone() async throws {
+        let again = Step(tool: "setLayout", arguments: #"{"target":"E5","spacing":"40"}"#)
+        let bench = rowBench(["space the row out more": [Self.threeSpacings[0]] + Array(repeating: again, count: 40)])
+        let outcome = await bench.agent.run("Space the row out more")
+        #expect(bench.agent.stopped == .doneAlready)
+        #expect(outcome.problem == nil)
+        #expect(!outcome.wasCancelled)
+        #expect(outcome.lines == ["E5's spacing is now 24."])
+        #expect(bench.recorder.requests.count == 6)
+        #expect(bench.spacing == 24)
+        // The next command is asked as ever.
+        _ = await bench.agent.run("Space the row out more")
+        #expect(bench.agent.stopped == .doneAlready)
+        #expect(bench.spacing == 24)
+    }
+
+    /// Calls left alone in a command that has changed nothing at all: the person is told it stopped, as for refusals.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aCommandThatChangedNothingStopsWithTheLine() async throws {
+        let already = Step(tool: "reorder", arguments: #"{"element":"E6","position":"before","target":"E7"}"#)
+        let bench = rowBench(["move the label before the toggle": Array(repeating: already, count: 40)])
+        let before = bench.login.model.store.tree
+        let outcome = await bench.agent.run("Move the label before the toggle")
+        #expect(bench.agent.stopped == .goingNowhere)
+        #expect(outcome.problem == VoiceAgent.stoppedLine)
+        #expect(outcome.lines.isEmpty)
+        #expect(bench.recorder.requests.count == 5)
+        #expect(bench.login.model.store.tree == before)
+    }
+
     /// A change starts the count again: four refusals, the change, then four calls the guard leaves alone never stop it.
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func oneRefusalThenAChangeStillWorks() async throws {
@@ -1425,6 +1460,7 @@ struct VoiceAgentTests {
         let again = Step(tool: "moveElement", arguments: #"{"element":"E7","x":"40","y":"640"}"#)
         let bench = rowBench(["take the toggle out of the row": Array(repeating: refused, count: 4) + [made] + Array(repeating: again, count: 4)])
         let outcome = await bench.agent.run("Take the toggle out of the row")
+        #expect(bench.agent.stopped == nil)
         #expect(outcome.problem == nil)
         #expect(outcome.lines == ["Took E7 out of E5."])
         #expect(bench.login.model.store.parent(of: bench.login.toggle) == .screen(bench.login.screen))

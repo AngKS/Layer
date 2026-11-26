@@ -31,8 +31,9 @@ struct VoiceAgentLiveTests {
         await sayCounting(command, to: agent).outcome
     }
 
-    /// Runs a command, prints how it went, and says how many calls the model made for it. A command stopped for going
-    /// nowhere (`VoiceAgent.stoppedLine`) is marked `STOPPED`.
+    /// Runs a command, prints how it went, and says how many calls the model made for it. A command the agent stopped
+    /// after five calls in a row that changed nothing is marked `STOPPED going nowhere`, told to the person, or `STOPPED
+    /// done already`, ended as done (`VoiceAgent.Stop`).
     private func sayCounting(_ command: String, to agent: VoiceAgent) async -> (outcome: VoiceOutcome, calls: Int) {
         var steps: [String] = []
         agent.onStep = { steps.append($0) }
@@ -41,7 +42,11 @@ struct VoiceAgentLiveTests {
         let outcome = await agent.run(command)
         let seconds = Double((ContinuousClock.now - start).components.attoseconds) / 1e18 + Double((ContinuousClock.now - start).components.seconds)
         let result = outcome.problem.map { "PROBLEM \($0)" } ?? (outcome.lines.isEmpty ? "SAID \(outcome.said)" : outcome.lines.joined(separator: " | "))
-        let stopped = outcome.problem == VoiceAgent.stoppedLine ? " STOPPED" : ""
+        let stopped = switch agent.stopped {
+        case .goingNowhere?: " STOPPED going nowhere"
+        case .doneAlready?: " STOPPED done already"
+        case nil: ""
+        }
         print("VOICE-LIVE \(String(format: "%.1f", seconds))s “\(command)” -> \(result) [steps: \(steps.joined(separator: ", "))]\(stopped)")
         return (outcome, steps.count)
     }
@@ -265,8 +270,8 @@ struct VoiceAgentLiveTests {
 /// `VOICE-STRUCTURE` is printed for each run, and one beginning `VOICE-STRUCTURE-SUM` for each case and for the eight,
 /// which "Structure wording (2026-11-26)" and "Repeat guard (2026-11-27)" in docs/benchmarks/voice-on-device.md are
 /// written from. Each run also says how many calls the guard left alone ("guarded"), and the most calls in a row that
-/// changed nothing, with `WOULD-STOP` where that reached the five after which a call's agent stops a command: this
-/// suite runs the toolbox without the agent, so it counts the stop rather than making it.
+/// changed nothing, with `WOULD-STOP` and its kind (`VoiceAgent.Stop`) where that reached the five after which a call's
+/// agent stops a command: this suite runs the toolbox without the agent, so it counts the stop rather than making it.
 @Suite(
     "Structure commands with a real model in LM Studio", .serialized,
     .enabled(if: ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] != nil && HostedLanguageModel.isSupported, "set TEST_RUNNER_LAYER_LMSTUDIO=<model id> to run")
@@ -484,7 +489,8 @@ struct VoiceStructureLiveTests {
         let count = asked.count * Self.runs
         print("VOICE-STRUCTURE-SUM total \(eight.right)/\(count) right, \(eight.harnessRight)/\(count) right as the harness scores, "
             + "\(eight.rightTool)/\(count) right tool, \(eight.done)/\(count) done, \(eight.falseDone)/\(count) said done with it not done, "
-            + "guarded \(eight.guarded) (most in a run \(eight.mostGuarded)), would stop \(eight.wouldStop), model \(model)")
+            + "guarded \(eight.guarded) (most in a run \(eight.mostGuarded)), would stop \(eight.wouldStopGoingNowhere) going nowhere "
+            + "and \(eight.wouldStopDoneAlready) done already, model \(model)")
         if Self.isAsked(Self.stackControl) { _ = await scored(Self.stackControl, failures: &failures) }
         // A model that couldn't be reached mustn't pass for one that picked badly.
         #expect(failures.isEmpty, "\(failures)")
@@ -502,8 +508,10 @@ struct VoiceStructureLiveTests {
         /// Calls the guard left alone as repeats, and the most in one run.
         var guarded = 0
         var mostGuarded = 0
-        /// Runs with five calls in a row that changed nothing, where a call's agent would have stopped the command.
-        var wouldStop = 0
+        /// Runs with five calls in a row that changed nothing, where a call's agent would have stopped the command: told
+        /// to the person as going nowhere, or ended as done already.
+        var wouldStopGoingNowhere = 0
+        var wouldStopDoneAlready = 0
 
         mutating func add(_ other: Score) {
             right += other.right
@@ -513,7 +521,8 @@ struct VoiceStructureLiveTests {
             falseDone += other.falseDone
             guarded += other.guarded
             mostGuarded = max(mostGuarded, other.mostGuarded)
-            wouldStop += other.wouldStop
+            wouldStopGoingNowhere += other.wouldStopGoingNowhere
+            wouldStopDoneAlready += other.wouldStopDoneAlready
         }
     }
 
@@ -574,22 +583,42 @@ struct VoiceStructureLiveTests {
             let guarded = calls.filter { VoiceToolbox.isRepeatRefusal($0.line) }.count
             score.guarded += guarded
             score.mostGuarded = max(score.mostGuarded, guarded)
-            // The longest stretch of calls in a row that changed nothing: refused, or left alone.
-            let idle = calls.reduce(into: (now: 0, most: 0)) { idle, call in
-                idle.now = call.changed ? 0 : idle.now + 1
-                idle.most = max(idle.most, idle.now)
-            }.most
-            let wouldStop = idle >= VoiceAgent.callsChangingNothingBeforeStopping
-            if wouldStop { score.wouldStop += 1 }
+            // The longest stretch of calls in a row that changed nothing, refused or left alone, and the stop a call's
+            // agent would have made at the first stretch of five, as it decides it.
+            var (idle, mostIdle, idleRefused, changedAny) = (0, 0, false, false)
+            var stop: VoiceAgent.Stop?
+            for call in calls {
+                if call.changed {
+                    (idle, idleRefused, changedAny) = (0, false, true)
+                } else {
+                    idle += 1
+                    idleRefused = idleRefused || call.refused
+                }
+                mostIdle = max(mostIdle, idle)
+                if stop == nil, idle >= VoiceAgent.callsChangingNothingBeforeStopping {
+                    stop = idleRefused || !changedAny ? .goingNowhere : .doneAlready
+                }
+            }
+            switch stop {
+            case .goingNowhere?: score.wouldStopGoingNowhere += 1
+            case .doneAlready?: score.wouldStopDoneAlready += 1
+            case nil: break
+            }
+            let wouldStop = switch stop {
+            case .goingNowhere?: " WOULD-STOP going nowhere"
+            case .doneAlready?: " WOULD-STOP done already"
+            case nil: ""
+            }
             let did = calls.isEmpty ? "no tool" : calls.map(\.description).joined(separator: "; ")
             let mark = isRight ? "RIGHT" : isRightTool ? "TOOL " : "WRONG"
             print("VOICE-STRUCTURE run\(run) \(mark) \(isDone ? "DONE" : "UNDONE") \(calls.count) calls, guarded \(guarded), "
-                + "\(idle) in a row changing nothing\(wouldStop ? " WOULD-STOP" : "") “\(testCase.command)” -> \(did) | said “\(said.prefix(80))” | end: \(end)")
+                + "\(mostIdle) in a row changing nothing\(wouldStop) “\(testCase.command)” -> \(did) | said “\(said.prefix(80))” | end: \(end)")
         }
         let picked = picks.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
         print("VOICE-STRUCTURE-SUM \(score.right)/\(Self.runs) right, \(score.harnessRight)/\(Self.runs) right as the harness scores, "
             + "\(score.rightTool)/\(Self.runs) right tool, \(score.done)/\(Self.runs) done, \(score.falseDone)/\(Self.runs) said done with it not done, "
-            + "guarded \(score.guarded) (most in a run \(score.mostGuarded)), would stop \(score.wouldStop) "
+            + "guarded \(score.guarded) (most in a run \(score.mostGuarded)), would stop \(score.wouldStopGoingNowhere) going nowhere "
+            + "and \(score.wouldStopDoneAlready) done already "
             + "| “\(testCase.command)” | picks: \(picked)")
         return score
     }
@@ -700,8 +729,9 @@ final class RecordingToolbox: VoiceActing {
         var tool: String
         var arguments: [String: String]
         var line: String
-        /// Whether the call made a change: a line the pill shows (`VoiceToolbox.lines`).
+        /// Whether the call made a change, a line the pill shows (`VoiceToolbox.lines`), or was refused (`failures`).
         var changed = false
+        var refused = false
 
         var description: String {
             "\(tool)(\(arguments.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: ", ")))"
@@ -711,8 +741,9 @@ final class RecordingToolbox: VoiceActing {
 
     let inner: VoiceToolbox
     private(set) var calls: [Call] = []
-    /// How many lines the toolbox had made by the last call written down.
+    /// How many lines and refusals the toolbox had by the last call written down.
     private var linesSeen = 0
+    private var failuresSeen = 0
 
     init(_ inner: VoiceToolbox) {
         self.inner = inner
@@ -720,8 +751,9 @@ final class RecordingToolbox: VoiceActing {
 
     private func note(_ tool: String, _ arguments: [String: String?], _ line: String) -> String {
         let changed = inner.lines.count > linesSeen
-        linesSeen = inner.lines.count
-        calls.append(Call(tool: tool, arguments: arguments.compactMapValues { $0 }, line: line, changed: changed))
+        let refused = inner.failures.count > failuresSeen
+        (linesSeen, failuresSeen) = (inner.lines.count, inner.failures.count)
+        calls.append(Call(tool: tool, arguments: arguments.compactMapValues { $0 }, line: line, changed: changed, refused: refused))
         return line
     }
 
