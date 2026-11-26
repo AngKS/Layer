@@ -230,33 +230,25 @@ struct A2UIStream: Sendable {
     /// The line with each raw control character inside a string written as JSON writes it (`\t`, `\u0001`); nil when
     /// there is none. One outside a string is left as it is, so the line still isn't JSON. Nil too when one comes
     /// straight after a backslash: that is a broken escape, and escaping the character would change the text (a
-    /// backslash and a TAB would read as a backslash and a "t").
+    /// backslash and a TAB would read as a backslash and a "t"). Strings are read as `StringScanner` reads them.
     private static func escapingControlCharacters(in line: String) -> String? {
         var escaped = ""
         var changed = false
-        var inString = false
-        var afterBackslash = false
+        var scanner = StringScanner()
         for scalar in line.unicodeScalars {
-            if inString, scalar.value < 0x20 {
-                if afterBackslash { return nil }
-                changed = true
-                switch scalar {
-                case "\t": escaped += "\\t"
-                case "\r": escaped += "\\r"
-                case "\n": escaped += "\\n"
-                case "\u{8}": escaped += "\\b"
-                case "\u{C}": escaped += "\\f"
-                default: escaped += String(format: "\\u%04x", scalar.value)
-                }
+            guard case .inside(let afterBackslash) = scanner.place(of: scalar), scalar.value < 0x20 else {
+                escaped.unicodeScalars.append(scalar)
                 continue
             }
-            escaped.unicodeScalars.append(scalar)
-            if afterBackslash {
-                afterBackslash = false
-            } else if inString, scalar == "\\" {
-                afterBackslash = true
-            } else if scalar == "\"" {
-                inString.toggle()
+            if afterBackslash { return nil }
+            changed = true
+            switch scalar {
+            case "\t": escaped += "\\t"
+            case "\r": escaped += "\\r"
+            case "\n": escaped += "\\n"
+            case "\u{8}": escaped += "\\b"
+            case "\u{C}": escaped += "\\f"
+            default: escaped += String(format: "\\u%04x", scalar.value)
             }
         }
         return changed ? escaped : nil
@@ -267,10 +259,13 @@ struct A2UIStream: Sendable {
     /// `…}]}}` belongs (2026-11-26). Nil unless
     /// - the line, trimmed, ends `]}]}}`;
     /// - those five characters lie outside every string: none of them is a quote or a backslash, so they do when the
-    ///   line ends outside one, read as `escapingControlCharacters(in:)` reads it;
+    ///   line ends outside one, read as `StringScanner` reads it, as the control-character mend does;
     /// - the line's strings, keys and values, read in order, are the same after as before, so no text changed.
     ///
-    /// Whether what it gives is a message is for `read(_:)` to say. Not private, so its tests can read what it gives.
+    /// The line is trimmed as `take` trims each line, which changes nothing for the lines `read(_:)` gives it: `take`
+    /// has trimmed them with the same set already, and escaping control characters leaves no whitespace at either end.
+    /// So what it gives is what it is given less that `]` and `}`. Whether that is a message is for `read(_:)` to say.
+    /// Not private, so its tests can read what it gives.
     static func withoutAClosingPairTooMany(in line: String) -> String? {
         let line = line.trimmingCharacters(in: .whitespacesAndNewlines)
         guard line.hasSuffix("]}]}}") else { return nil }
@@ -284,31 +279,64 @@ struct A2UIStream: Sendable {
         return mended
     }
 
-    /// The strings in `line`, keys and values, in order and as written, escapes and all, read as
-    /// `escapingControlCharacters(in:)` reads them: a quote opens or closes one, but for one straight after a backslash
-    /// inside a string. `endsInOne` when the line ends inside a string, which is then the last.
+    /// The strings in `line`, keys and values, in order and as written, escapes and all, read as `StringScanner` reads
+    /// them. `endsInOne` when the line ends inside a string, which is then the last.
     private static func strings(in line: String) -> (strings: [String], endsInOne: Bool) {
         var strings: [String] = []
-        var current: String?
-        var afterBackslash = false
+        var current = ""
+        var scanner = StringScanner()
         for scalar in line.unicodeScalars {
+            switch scanner.place(of: scalar) {
+            case .outside: break
+            case .opening: current = ""
+            case .inside: current.unicodeScalars.append(scalar)
+            case .closing: strings.append(current)
+            }
+        }
+        return scanner.isInString ? (strings + [current], true) : (strings, false)
+    }
+
+    /// Reads a line a scalar at a time as JSON's strings go, for both mends, so that they agree on what is inside a
+    /// string: a quote opens or closes one, but a quote straight after a backslash inside a string is part of it;
+    /// outside a string a backslash is only a character.
+    private struct StringScanner {
+        /// Where a scalar lies.
+        enum Place {
+            case outside
+            /// The quote that opens a string.
+            case opening
+            /// In a string, straight after a backslash or not.
+            case inside(afterBackslash: Bool)
+            /// The quote that closes a string.
+            case closing
+        }
+
+        /// Whether the scalars read so far end inside a string.
+        private(set) var isInString = false
+        private var afterBackslash = false
+
+        /// Where `scalar`, the line's next, lies.
+        mutating func place(of scalar: Unicode.Scalar) -> Place {
+            guard isInString else {
+                guard scalar == "\"" else { return .outside }
+                isInString = true
+                return .opening
+            }
             if afterBackslash {
                 afterBackslash = false
-            } else if current != nil, scalar == "\\" {
-                afterBackslash = true
-            } else if scalar == "\"" {
-                if let string = current {
-                    strings.append(string)
-                    current = nil
-                } else {
-                    current = ""
-                }
-                continue
+                return .inside(afterBackslash: true)
             }
-            current?.unicodeScalars.append(scalar)
+            switch scalar {
+            case "\\":
+                afterBackslash = true
+                return .inside(afterBackslash: false)
+            case "\"":
+                isInString = false
+                return .closing
+            default:
+                return .inside(afterBackslash: false)
+            }
         }
-        guard let current else { return (strings, false) }
-        return (strings + [current], true)
     }
 
     /// Whether `message` is an `updateComponents` message with its surface and at least one component.
