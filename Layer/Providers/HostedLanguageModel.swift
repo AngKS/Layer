@@ -64,7 +64,7 @@ struct HostedModelExecutor: LanguageModelExecutor {
         let schema = try request.schema.map(Self.jsonSchema(of:))
         let options = request.generationOptions
         // Which of each tool's arguments are text, by its name, to read a number given for one.
-        var textArguments: [String: Set<String>] = [:]
+        var textArgumentsByTool: [String: Set<String>] = [:]
         // The session's tools go to the provider as its own. When the model asks for
         // one, the session runs it and comes back here with the call and its result in
         // the transcript.
@@ -72,7 +72,7 @@ struct HostedModelExecutor: LanguageModelExecutor {
             conversation.tools = try request.enabledToolDefinitions.map {
                 HostedTool(name: $0.name, description: $0.description, schema: try Self.jsonSchema(of: $0.parameters))
             }
-            for tool in conversation.tools { textArguments[tool.name] = Self.textArguments(inSchema: tool.schema) }
+            for tool in conversation.tools { textArgumentsByTool[tool.name] = Self.textArguments(inSchema: tool.schema) }
             conversation.requiresTool = options.toolCallingMode?.kind == .required
         }
         let events = HostedModelClient.stream(
@@ -108,7 +108,7 @@ struct HostedModelExecutor: LanguageModelExecutor {
             }
         }
         if let call = firstToolCall {
-            let arguments = Self.readingValuesAsText(call.arguments, textArguments: textArguments[call.name] ?? [])
+            let arguments = Self.readingValuesAsText(call.arguments, textArguments: textArgumentsByTool[call.name] ?? [])
             await channel.send(.toolCalls(action: .toolCall(
                 id: call.id, name: call.name, action: .appendArguments(arguments, tokenCount: call.pieces)
             )))
