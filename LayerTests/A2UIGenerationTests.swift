@@ -260,8 +260,8 @@ struct A2UIGenerationTests {
         #expect(imported.diagnostics.contains { $0.reason == .invalidComponent && $0.componentID == "sf" }, "\(imported.diagnostics)")
     }
 
-    /// A raw control character inside a string, such as a tab, isn't JSON; escaped, it is the same text. That is the
-    /// only mend: the line is read with the tab in its text, and nothing is said.
+    /// A raw control character inside a string, such as a tab, isn't JSON; escaped, it is the same text. That is one of
+    /// the two mends: the line is read with the tab in its text, and nothing is said. The stream lists the line.
     @Test func aRawControlCharacterInAStringIsReadAsWritten() throws {
         let lines = [
             Self.createSurface,
@@ -273,6 +273,7 @@ struct A2UIGenerationTests {
         let root = try #require(taken)
         #expect(leaves(root).map(\.content.text) == ["Quiet hours\t22:00\u{1}"])
         #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
+        #expect(stream.mends == [A2UIStream.Mend(line: 3, kind: .controlCharacters)])
     }
 
     /// A model writes a component a message, so one id given to two components, which in one message is a duplicate, is
@@ -296,24 +297,279 @@ struct A2UIGenerationTests {
         #expect(again.map(\.path) == ["line 6"])
     }
 
-    /// Any other slip in a line's JSON is never guessed at: a missing comma or colon, or a bracket too many, and the
-    /// line is skipped and said once, as before.
+    /// Any other slip in a line's JSON is never guessed at: a missing comma or colon, two closing pairs too many, or one
+    /// anywhere but straight before the line's last `}`, and the line is skipped and said once, as before.
     @Test(arguments: [
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text""text":"Hi"}]}}"#,
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text" "Hi"}]}}"#,
-        #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"Hi"}]}]}}"#,
         "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"screen\",\"components\":[{\"id\":\"t\",\"component\":\"Text\",\u{1}\"text\":\"Hi\"}]}}",
         // A backslash straight before a raw control character is a broken escape, not a raw character in a string:
         // escaping the tab would make it a backslash and a "t", which changes the text.
         "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"screen\",\"components\":[{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Hi\\\t\"}]}}",
+        twoPairsTooMany,
+        aPairTooManyMidLine,
     ])
     func anyOtherSlipInALineIsSkippedAndSaidOnce(_ broken: String) throws {
-        let lines = [Self.createSurface, Self.update(###"{"id":"root","component":"Column","children":["title","t"]},{"id":"title","component":"Text","text":"## Hi"}"###), broken]
-        var stream = A2UIStream(tokens: .standard)
-        let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
+        let (taken, stream) = Self.reading(broken)
         let root = try #require(taken)
         #expect(leaves(root).map(\.kind) == [.title])
         #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
+    }
+
+    /// The stream that read `broken` as an answer's third line, after a root holding a title and `t`, and the screen it
+    /// handed on.
+    private static func reading(_ broken: String) -> (LayerNode?, A2UIStream) {
+        let lines = [
+            createSurface,
+            update(###"{"id":"root","component":"Column","children":["title","t"]},{"id":"title","component":"Text","text":"## Hi"}"###),
+            broken,
+        ]
+        var stream = A2UIStream(tokens: .standard)
+        let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
+        return (taken, stream)
+    }
+
+    // MARK: - A closing pair too many (2026-11-27)
+
+    /// The last thing a Column or Row holds, whose line a model closed with a pair too many: a Text, a symbol and a
+    /// toggle, as the final run wrote them (2026-11-26); a Row and its two Texts in one line, as the run before the
+    /// fixes wrote it (its line 15, which `slipped` gives back byte for byte); a Text with an inch mark, whose escaped
+    /// quote the mend must read as inside its string; and a container, which no run's slip was on but whose line ends
+    /// the same way. Each is the line's components, then the lines of what they hold.
+    static let lastThings: [[String]] = [
+        [#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#],
+        [#"{"id":"profile_icon","component":"LayerSymbol","name":"chevron.right"}"#],
+        [#"{"id":"wifi_toggle","component":"LayerToggle","label":"Download over Wi-Fi","value":true}"#],
+        [#"{"id":"skip_row","component":"Row","justify":"spaceBetween","align":"center","children":["skip_label","skip_val"]},"#
+            + #"{"id":"skip_label","component":"Text","text":"Skip interval"},{"id":"skip_val","component":"Text","text":"30 seconds"}"#],
+        [#"{"id":"size_value","component":"Text","text":"11\" display"}"#],
+        [#"{"id":"stats","component":"Row","children":["a","b"]}"#,
+         #"{"id":"a","component":"Text","text":"5 km"}"#,
+         #"{"id":"b","component":"Text","text":"28 min"}"#],
+    ]
+
+    /// One `updateComponents` line holding `components`, closed with `]}` too many, `…}]}]}}` where `…}]}}` belongs: a
+    /// model writing the last thing a Column or Row holds closes that Column or Row too, as it would in nested JSON.
+    static func slipped(_ components: String) -> String {
+        #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":["# + components + "]}]}}"
+    }
+
+    /// Two closing pairs too many.
+    static let twoPairsTooMany = #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"Hi"}]}]}]}}"#
+
+    /// A closing pair too many mid-line, after the first of two components, as if it closed the message there. The line
+    /// still ends `]}]}}`, since its last component is a Row's.
+    static let aPairTooManyMidLine = #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"Hi"}]},{"id":"t_row","component":"Row","children":["t"]}]}}"#
+
+    /// `thing` written as an answer's third line with `write`, under a root holding it, then the lines of the
+    /// components it holds, a component a line.
+    private static func answer(_ thing: [String], _ write: (String) -> String) throws -> [String] {
+        let id = try id(of: thing[0])
+        return [createSurface, update(#"{"id":"root","component":"Column","children":[""# + id + #""]}"#), write(thing[0])]
+            + thing.dropFirst().map(update)
+    }
+
+    /// The id of the first of `components`, one or more written as a message's `components` holds them.
+    private static func id(of components: String) throws -> String {
+        let all = try #require(try JSONSerialization.jsonObject(with: Data(("[" + components + "]").utf8)) as? [[String: Any]])
+        return try #require(all.first?["id"] as? String)
+    }
+
+    /// The commonest slip left in a model's A2UI (2026-11-26): the line of the last thing a Column or Row holds closed
+    /// with a pair too many. The pair closes nothing, so the line is read without it, as the right line is. Nothing is
+    /// said, since the screen is what the model wrote; the stream lists the line as mended.
+    @Test(arguments: lastThings)
+    func aClosingPairTooManyAfterAContainersLastChildIsMended(_ thing: [String]) throws {
+        let slipped = try Self.answer(thing, Self.slipped)
+        var mended = A2UIStream(tokens: .standard)
+        let taken = mended.take(slipped.joined(separator: "\n"), isComplete: true)
+        var right = A2UIStream(tokens: .standard)
+        let expected = right.take(try Self.answer(thing, Self.update).joined(separator: "\n"), isComplete: true)
+        let root = try #require(taken)
+        let rightRoot = try #require(expected)
+        let id = try Self.id(of: thing[0])
+        #expect(nodes(root).contains { $0.source?.key == id })
+        #expect(withoutIDs(root) == withoutIDs(rightRoot))
+        #expect(mended.diagnostics.isEmpty, "\(mended.diagnostics)")
+        #expect(mended.mends == [A2UIStream.Mend(line: 3, kind: .closingPairTooMany)])
+
+        // The component read is the right line's, as JSON: the right line, written after it, writes the same
+        // component, so nothing is said (`noteRewrites` compares the two as `JSONValue`s).
+        var again = A2UIStream(tokens: .standard)
+        _ = again.take((slipped + [Self.update(thing[0])]).joined(separator: "\n"), isComplete: true)
+        #expect(again.diagnostics.isEmpty, "\(again.diagnostics)")
+    }
+
+    /// The mend takes out a `]` and a `}` outside every string, and nothing else: it gives the right line, byte for
+    /// byte, and the line's strings, keys and values, read in order, are the same before and after. A line whose
+    /// `]}]}}` lies inside a string that never ends is not mended, and is said; so is one where only an escaped quote
+    /// seems to end that string first.
+    @Test func theClosingPairMendChangesNoText() throws {
+        for thing in Self.lastThings {
+            let line = Self.slipped(thing[0])
+            let mended = try #require(A2UIStream.withoutAClosingPairTooMany(in: line), "\(line)")
+            #expect(mended == Self.update(thing[0]))
+            #expect(strings(in: mended) == strings(in: line))
+            #expect(!strings(in: line).isEmpty)
+        }
+
+        for unended in [
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"a]}]}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"a\"}]}]}}"#,
+        ] {
+            #expect(A2UIStream.withoutAClosingPairTooMany(in: unended) == nil, "\(unended)")
+            let (_, stream) = Self.reading(unended)
+            #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
+            #expect(stream.mends.isEmpty)
+        }
+    }
+
+    /// Only one pair too many is mended: two are another slip, which isn't guessed at, so the line is skipped and said
+    /// once.
+    @Test func onlyOneClosingPairTooManyIsMended() throws {
+        let (taken, stream) = Self.reading(Self.twoPairsTooMany)
+        let root = try #require(taken)
+        #expect(leaves(root).map(\.kind) == [.title])
+        #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
+        #expect(stream.mends.isEmpty)
+    }
+
+    /// A pair too many anywhere but straight before the line's last `}` isn't mended, even on a line that ends `]}]}}`:
+    /// the line is skipped and said.
+    @Test func aClosingPairTooManyElsewhereIsNotMended() throws {
+        #expect(Self.aPairTooManyMidLine.hasSuffix("]}]}}"))
+        let (taken, stream) = Self.reading(Self.aPairTooManyMidLine)
+        let root = try #require(taken)
+        #expect(leaves(root).map(\.kind) == [.title])
+        #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
+        #expect(stream.mends.isEmpty)
+    }
+
+    /// A line is mended only to an `updateComponents` message with its surface and at least one component: a line that
+    /// would read as another message, as one with no surface or a number for it, or as one holding no component, is
+    /// skipped and said. So are the final run's line with `"components":{` written without its `[`, and round 4's whose
+    /// middle is a component's fields (2026-11-26), which end `}]}}`.
+    @Test(arguments: [
+        #"{"version":"1.0","deleteSurface":{"surfaceId":"screen","x":[1]}]}}"#,
+        #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[]}]}}"#,
+        #"{"version":"1.0","updateComponents":{"components":[{"id":"t","component":"Text","text":"Hi"}]}]}}"#,
+        #"{"version":"1.0","updateComponents":{"surfaceId":1,"components":[{"id":"t","component":"Text","text":"Hi"}]}]}}"#,
+        #"{"version":"1.0","components":{"id":"sub_label","component":"Text","text":"Subscription"}]}}"#,
+        #"{"version":"1.0","updateComponents":{"text":"21°","id":"f3_temp","component":"Text","text":"16°"}]}}"#,
+    ])
+    func aMendIsOnlyForAComponentsLine(_ broken: String) throws {
+        let (taken, stream) = Self.reading(broken)
+        let root = try #require(taken)
+        #expect(leaves(root).map(\.kind) == [.title])
+        #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
+        #expect(stream.mends.isEmpty)
+    }
+
+    /// A container's line ends `]}]}}` when it is right: its children, the component, the components and the message.
+    /// It reads, so it is read as written, and nothing is mended.
+    @Test func aLineThatReadsIsNeverMended() throws {
+        let thing = try #require(Self.lastThings.last)
+        let lines = try Self.answer(thing, Self.update)
+        #expect(lines[2].hasSuffix("]}]}}"))
+        var stream = A2UIStream(tokens: .standard)
+        let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
+        let root = try #require(taken)
+        #expect(leaves(root).map { $0.source?.key } == ["a", "b"])
+        #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
+        #expect(stream.mends.isEmpty)
+    }
+
+    /// A slipped line streams as any other: half written it waits, and once its newline comes the screen handed on has
+    /// its component; the lines after it go on growing the screen.
+    @Test func aMendedLineStreamsWhenItEnds() throws {
+        let lines = [
+            Self.createSurface,
+            Self.update(#"{"id":"root","component":"Column","children":["skip_label","skip_value","speed_label"]}"#),
+            Self.update(#"{"id":"skip_label","component":"Text","text":"Skip forward"}"#),
+            Self.slipped(#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#),
+            Self.update(#"{"id":"speed_label","component":"Text","text":"Playback speed"}"#),
+        ]
+        let before = lines[0...2].joined(separator: "\n") + "\n"
+        var stream = A2UIStream(tokens: .standard)
+        let first = stream.take(before, isComplete: false)
+        #expect(first.map { leaves($0).map(\.source?.key) } == ["skip_label"])
+        // Half written, then whole but for its newline: it waits.
+        let half = stream.take(before + lines[3].dropLast(6), isComplete: false)
+        #expect(half == nil)
+        let waiting = stream.take(before + lines[3], isComplete: false)
+        #expect(waiting == nil)
+        // Its newline comes: one more leaf.
+        let mended = stream.take(before + lines[3] + "\n", isComplete: false)
+        #expect(mended.map { leaves($0).map(\.source?.key) } == ["skip_label", "skip_value"])
+        // The line after it goes on growing the screen.
+        let after = stream.take(lines.joined(separator: "\n") + "\n", isComplete: false)
+        #expect(after.map { leaves($0).map(\.source?.key) } == ["skip_label", "skip_value", "speed_label"])
+        let done = stream.take(lines.joined(separator: "\n") + "\n", isComplete: true)
+        #expect(done == nil)
+        #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
+        #expect(stream.mends == [A2UIStream.Mend(line: 4, kind: .closingPairTooMany)])
+    }
+
+    /// A line may hold both slips: the control characters are escaped, then the pair taken out of what that gives. The
+    /// stream lists both.
+    @Test func aControlCharacterAndAClosingPairTooManyAreBothMended() throws {
+        let lines = [
+            Self.createSurface,
+            Self.update(#"{"id":"root","component":"Column","children":["hours"]}"#),
+            Self.slipped("{\"id\":\"hours\",\"component\":\"Text\",\"text\":\"Quiet hours\t22:00\"}"),
+        ]
+        var stream = A2UIStream(tokens: .standard)
+        let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
+        let root = try #require(taken)
+        #expect(leaves(root).map(\.content.text) == ["Quiet hours\t22:00"])
+        #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
+        #expect(stream.mends == [A2UIStream.Mend(line: 3, kind: .controlCharacters), A2UIStream.Mend(line: 3, kind: .closingPairTooMany)])
+    }
+
+    /// A mended line counts as written for the "written again" check: a later line writing its component differently is
+    /// said.
+    @Test func aMendedComponentWrittenAgainDifferentlyIsSaid() throws {
+        let lines = [
+            Self.createSurface,
+            Self.update(#"{"id":"root","component":"Column","children":["skip_value"]}"#),
+            Self.slipped(#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#),
+            Self.update(#"{"id":"skip_value","component":"Text","text":"45 seconds"}"#),
+        ]
+        var stream = A2UIStream(tokens: .standard)
+        let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
+        let root = try #require(taken)
+        #expect(leaves(root).map(\.content.text) == ["45 seconds"])
+        let again = stream.diagnostics.filter { $0.reason == .duplicateID }
+        #expect(again.map(\.componentID) == ["skip_value"])
+        #expect(again.map(\.path) == ["line 4"])
+    }
+
+    /// An `Icon` on a mended line is read as the model meant it, as on any other.
+    @Test func anIconOnAMendedLineIsReadAsMeant() throws {
+        let lines = [
+            Self.createSurface,
+            Self.update(#"{"id":"root","component":"Column","children":["settings_icon"]}"#),
+            Self.slipped(#"{"id":"settings_icon","component":"Icon","name":"gearshape"}"#),
+        ]
+        var stream = A2UIStream(tokens: .standard)
+        let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
+        let root = try #require(taken)
+        #expect(leaves(root).map(\.kind) == [.symbol])
+        #expect(leaves(root).map(\.content.symbol) == ["gearshape"])
+        #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
+        #expect(stream.mends == [A2UIStream.Mend(line: 3, kind: .closingPairTooMany)])
+    }
+
+    /// Only a model's answer is mended: A2UI from a file or a paste is someone's own, and a line of it with a closing
+    /// pair too many is said, as before.
+    @Test func aClosingPairTooManyInAFileIsStillSaid() throws {
+        let lines = [
+            Self.createSurface,
+            Self.update(#"{"id":"root","component":"Column","children":["skip_value"]}"#),
+            Self.slipped(#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#),
+        ]
+        let imported = A2UIImporter.importJSON(Data(lines.joined(separator: "\n").utf8))
+        #expect(imported.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"], "\(imported.diagnostics)")
     }
 
     // MARK: - Which format, and what the model is told
@@ -462,6 +718,45 @@ struct A2UIGenerationTests {
 /// The leaves under `node`, in reading order.
 private func leaves(_ node: LayerNode) -> [LayerNode] {
     node.children.flatMap { $0.isContainer ? leaves($0) : [$0] }
+}
+
+/// `node` and every node under it, in reading order.
+private func nodes(_ node: LayerNode) -> [LayerNode] {
+    [node] + node.children.flatMap(nodes)
+}
+
+/// `node` with every id the same, since each import gives its nodes fresh ones.
+private func withoutIDs(_ node: LayerNode) -> LayerNode {
+    var node = node
+    node.id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+    node.children = node.children.map(withoutIDs)
+    return node
+}
+
+/// The strings in `line`, keys and values, in order and as written, escapes and all; one still open at the line's end
+/// is the last. Read without decoding, so a line that isn't JSON has them too.
+private func strings(in line: String) -> [String] {
+    var strings: [String] = []
+    var current: String?
+    var afterBackslash = false
+    for character in line {
+        guard var string = current else {
+            if character == "\"" { current = "" }
+            continue
+        }
+        if afterBackslash {
+            afterBackslash = false
+        } else if character == "\\" {
+            afterBackslash = true
+        } else if character == "\"" {
+            strings.append(string)
+            current = nil
+            continue
+        }
+        string.append(character)
+        current = string
+    }
+    return strings + (current.map { [$0] } ?? [])
 }
 
 /// The stream as a hosted model writes it, through Foundation Models and the stubbed provider. In

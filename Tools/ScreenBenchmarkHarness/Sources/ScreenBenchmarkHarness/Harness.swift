@@ -71,7 +71,8 @@ import Foundation
 
     /// Scores again, with today's readers, every A2UI answer a `hosted` run printed to `log`: the text between a
     /// "=== … a2ui · <brief>" line and its "--- valid=" line. An answer that ended in ERR has no such line and isn't
-    /// scored. No model runs. Each answer's new score is printed, then how many are valid now and how many were then.
+    /// scored. No model runs. Each answer's new score is printed, then how many are valid now and how many were then,
+    /// then how many lines the reader read only once a closing pair too many was taken out, and in how many answers.
     private static func rescore(log path: String) {
         guard let log = try? String(contentsOfFile: path, encoding: .utf8) else {
             print("ERR can't read \(path)")
@@ -98,6 +99,8 @@ import Foundation
         }
         print(summary.line)
         print("rescore: valid now \(summary.valid)/\(summary.screens), then \(validThen)/\(summary.screens)")
+        let mended = summary.scores.map(\.closingPairsMended)
+        print("rescore: closing pairs mended \(mended.reduce(0, +)) lines in \(mended.filter { $0 > 0 }.count) answers")
     }
 
     // MARK: Models
