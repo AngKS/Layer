@@ -331,8 +331,9 @@ struct A2UIGenerationTests {
 
     // MARK: - A closing pair too many (2026-11-27)
 
-    /// The lines of the last thing a Column or Row holds, as the final run wrote them with a closing pair too many
-    /// (2026-11-26): a Text, a symbol, a toggle, and a container. Each is the component, then the components it holds.
+    /// The last thing a Column or Row holds, whose line a model closed with a pair too many: a Text, a symbol and a
+    /// toggle, as the final run wrote them (2026-11-26), and a container, which no run's slip was on but whose line ends
+    /// the same way. Each is the component, then the components it holds.
     static let lastThings: [[String]] = [
         [#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#],
         [#"{"id":"profile_icon","component":"LayerSymbol","name":"chevron.right"}"#],

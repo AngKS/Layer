@@ -409,8 +409,10 @@ Anthropic still for 0 (`HostedSketchInterpreter.options`); only A2UI's request g
 ## The closing-pair mend (2026-11-27)
 
 Branch `nx/a2ui` from main 12f1c23. The user asked for the one bracket mend the 2026-11-26 work ruled out: a line closed
-with a pair too many, `…}]}]}}` where `…}]}}` belongs (or `…]}]}]}}` after a container's `children`), on the line of the
-last thing a Column or Row holds. It was 7 of the final run's 9 lines that weren't messages, the commonest slip left.
+with a pair too many, `…}]}]}}` where `…}]}}` belongs, on the line of the last thing a Column or Row holds. It was 7 of
+the final run's 9 lines that weren't messages, the commonest slip left. Every one of the 22 in the archived runs ended on
+a Text, an icon (`LayerSymbol` or `Icon`) or a toggle; a line ending on a container's `children` and slipped the same
+way, `…]}]}]}}`, is mended alike.
 
 **What it does.** `A2UIStream`, which reads only a model's answer, mends a line that isn't JSON, keeping the first
 reading that decodes: its raw control characters escaped, as before; then the `]}` straight before its last `}` taken
