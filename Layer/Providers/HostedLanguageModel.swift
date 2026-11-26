@@ -203,8 +203,8 @@ struct HostedModelExecutor: LanguageModelExecutor {
     /// decimal ("12.5"); `true` and `false` are "true" and "false". Anything else (`null`,
     /// a list, an object, text, an argument not in `textArguments`) is left as it is, and
     /// arguments that aren't a JSON object come back as they were. Rewritten arguments
-    /// are written out again with their keys in order; ones with nothing to rewrite come
-    /// back exactly as given.
+    /// are written out again, their keys in alphabetical order; ones with nothing to
+    /// rewrite come back exactly as given.
     static func readingValuesAsText(_ arguments: String, textArguments: Set<String>) -> String {
         guard !textArguments.isEmpty,
               var object = (try? JSONSerialization.jsonObject(with: Data(arguments.utf8))) as? [String: Any]
