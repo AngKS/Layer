@@ -76,6 +76,8 @@ struct VoiceProfile: LanguageModelSession.DynamicProfile {
             }
             .model(HostedLanguageModel(provider: provider, model: model))
             .historyTransform { Self.trimmed($0, keepingCommands: 6) }
+            // So that a reply that never finishes can't hold the command for good.
+            .maximumResponseTokens(Self.hostedReplyLimit(for: provider))
             .reporting(to: hooks, turns: turns)
         } else {
             // The on-device model has little: one screen in full, the tools that make
@@ -92,6 +94,21 @@ struct VoiceProfile: LanguageModelSession.DynamicProfile {
             // See docs/benchmarks/voice-on-device.md.
             .samplingMode(.greedy)
             .reporting(to: hooks, turns: turns)
+        }
+    }
+
+    /// The most a hosted model's reply to a spoken command may run to, in tokens, its reasoning included, before it is
+    /// stopped and the command ends, said (`HostedModelError.replyCutOff`). One reply on LM Studio once went on for
+    /// ten minutes, 27,603 tokens, without finishing.
+    ///
+    /// LM Studio and OpenAI: 8,192, 1.57 times the longest ordinary reply of 1,456 measured on LM Studio's gemma-4
+    /// (5,224, mostly reasoning, for a command that made a screen), so that no ordinary command is cut off; at the 35–80
+    /// tokens a second measured, a runaway is stopped after 2–4 minutes. Anthropic: 1,024, what voice was always sent
+    /// there; it is asked for no reasoning. See docs/benchmarks/voice-agent.md, "Hosted replies: numbers read, and a cap".
+    static func hostedReplyLimit(for provider: HostedProvider) -> Int {
+        switch provider {
+        case .anthropic: 1024
+        case .openAI, .lmStudio: 8192
         }
     }
 

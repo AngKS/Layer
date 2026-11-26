@@ -48,8 +48,9 @@ extension SSE {
         return lines.map { "event: x\n\($0)\n" }.joined(separator: "\n")
     }
 
-    /// OpenAI asking for a tool: its name first, then its arguments in pieces.
-    static func openAIToolCall(id: String, name: String, json pieces: [String]) -> String {
+    /// OpenAI asking for a tool: its name first, then its arguments in pieces. It ends asking for the tool, or with
+    /// `reason`: "length" for a reply cut off at its limit part way through the call.
+    static func openAIToolCall(id: String, name: String, json pieces: [String], finishing reason: String = "tool_calls") -> String {
         var lines = [
             #"data: {"choices":[{"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"\#(id)","type":"function","function":{"name":"\#(name)","arguments":""}}]}}]}"#,
         ]
@@ -57,7 +58,7 @@ extension SSE {
             lines.append(#"data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":\#(quoted(piece))}}]}}]}"#)
         }
         lines += [
-            #"data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}"#,
+            #"data: {"choices":[{"delta":{},"finish_reason":"\#(reason)"}]}"#,
             #"data: {"choices":[],"usage":{"prompt_tokens":30,"completion_tokens":5}}"#,
             "data: [DONE]",
         ]
@@ -633,5 +634,117 @@ extension HostedModelTests {
         #expect(asked.count == 1)
         let arguments = try #require(((asked.first?["function"] as? [String: Any])?["arguments"] as? String)?.data(using: .utf8))
         #expect(try JSONSerialization.jsonObject(with: arguments) as? [String: String] == ["target": "E5", "spacing": "24"])
+    }
+}
+
+// MARK: A hosted voice reply's limit
+
+extension HostedModelTests {
+    /// The voice requests among those sent: the ones handed every tool.
+    private func voiceRequests() throws -> [[String: Any]] {
+        try StubProvider.requests
+            .map { try #require(try JSONSerialization.jsonObject(with: $0.body) as? [String: Any]) }
+            .filter { ($0["tools"] as? [[String: Any]])?.count == 25 }
+    }
+
+    /// A spoken command's reply is capped, so that one that keeps going is stopped: 8,192 tokens for LM Studio and
+    /// OpenAI, its reasoning included; Anthropic's 1,024, as it has always been sent.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"),
+          arguments: HostedProvider.allCases)
+    @MainActor
+    func aHostedVoiceRequestCarriesItsLimit(provider: HostedProvider) async throws {
+        let (app, _) = VoiceFixture.undoableLogin()
+        let done = provider == .anthropic ? SSE.anthropic(text: ["Done."]) : SSE.openAI(text: ["Done."])
+        // Choosing a model has the sketch engine try it out. That request is let through first.
+        StubProvider.answer(with: .init(body: done))
+        app.setModelChoice(.hosted(provider, model: "m"))
+        try await Task.sleep(for: .milliseconds(400))
+        StubProvider.answer(with: .init(body: done))
+
+        let outcome = await VoiceAgent(model: app).run("make the sign in button green")
+
+        #expect(outcome.problem == nil)
+        let voice = try #require(try voiceRequests().first)
+        switch provider {
+        case .anthropic:
+            #expect(voice["max_tokens"] as? Int == 1024)
+            #expect(voice["max_completion_tokens"] == nil)
+        case .openAI, .lmStudio:
+            #expect(voice["max_completion_tokens"] as? Int == 8192)
+            #expect(voice["max_tokens"] == nil)
+        }
+        #expect(VoiceProfile.hostedReplyLimit(for: provider) == (provider == .anthropic ? 1024 : 8192))
+    }
+
+    /// Screens aren't capped: a screen's answer is as long as what it writes, and is read as it streams.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
+    func aScreenRequestCarriesNoLimit() async throws {
+        StubProvider.answer(with: .init(body: SSE.openAI(text: SSE.screen(title: "Hi", button: "Go"))))
+        for try await _ in ScreenGenerator.stream(ScreenGenerator.Request(description: "a tiny screen", choice: .hosted(.lmStudio, model: "m"))) {}
+        let body = StubProvider.lastBody
+        #expect(body["max_completion_tokens"] == nil)
+        #expect(body["max_tokens"] == nil)
+        #expect(Set(body.keys) == ["model", "messages", "stream", "stream_options"])
+    }
+
+    /// A reply cut off at its limit ends the command, and is said. What the command changed before it stays, as its
+    /// one undo step, and the next command starts a conversation afresh.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
+    @MainActor
+    func aVoiceReplyCutOffIsSaidAndKeepsWhatWasDone() async throws {
+        let (app, screen) = VoiceFixture.undoableLogin()
+        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
+        app.setModelChoice(.hosted(.lmStudio, model: "local"))
+        try await Task.sleep(for: .milliseconds(400))
+        let undo = try #require(app.store.undoManager)
+        undo.removeAllActions()
+        let before = app.store.content
+        StubProvider.answer(with: [
+            .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","look":"green"}"#])),
+            .init(body: SSE.openAI(text: ["Wait, if the user says", " 'move it down'…"], finishing: "length")),
+        ])
+        let agent = VoiceAgent(model: app)
+
+        let outcome = await agent.run("make the sign in button green")
+
+        #expect(outcome.problem == HostedModelError.replyCutOff(.lmStudio).errorDescription)
+        #expect(app.store.screenLeaves(screen).first { $0.kind == .button }?.resolvedTint == ColourWords.parse("green"))
+        #expect(!app.store.isHoldingEdit)
+        undo.undo()
+        #expect(app.store.content == before)
+        #expect(!undo.canUndo)
+
+        StubProvider.answer(with: .init(body: SSE.openAI(text: ["Done."])))
+        let next = await agent.run("show me the login screen")
+        #expect(next.problem == nil)
+        // Only the rules and the canvas, and this command: none of the conversation that was cut off.
+        let messages = try #require(try voiceRequests().last?["messages"] as? [[String: Any]])
+        #expect(messages.map { $0["role"] as? String } == ["system", "user"])
+        #expect((messages.last?["content"] as? String)?.contains("show me the login screen") == true)
+    }
+
+    /// A tool call cut off part way through its arguments runs nothing. The session reads half-written arguments as far
+    /// as they go: until 2026-11-27 this one ran styleElement on E2 with no look, which was refused, and the model was
+    /// asked again.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
+    @MainActor
+    func aCutOffToolCallRunsNothing() async throws {
+        let (app, _) = VoiceFixture.undoableLogin()
+        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
+        app.setModelChoice(.hosted(.lmStudio, model: "local"))
+        try await Task.sleep(for: .milliseconds(400))
+        let before = app.store.content
+        StubProvider.answer(with: [
+            .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","#], finishing: "length")),
+            .init(body: SSE.openAI(text: ["Done."])),
+        ])
+
+        let outcome = await VoiceAgent(model: app).run("make the sign in button green")
+
+        #expect(outcome.problem == HostedModelError.replyCutOff(.lmStudio).errorDescription)
+        #expect(outcome.lines.isEmpty)
+        #expect(app.store.content == before)
+        // Nothing ran, so the model wasn't asked again.
+        #expect(try voiceRequests().count == 1)
     }
 }
