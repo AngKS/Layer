@@ -95,6 +95,8 @@ enum HostedModelError: LocalizedError, Equatable, Sendable {
     case refused(HostedProvider, String)
     /// The model, on a server of the person's own, can't call tools.
     case toolsUnsupported(HostedProvider)
+    /// The reply reached the limit on its length it was sent with before it finished.
+    case replyCutOff(HostedProvider)
 
     var errorDescription: String? {
         switch self {
@@ -108,6 +110,7 @@ enum HostedModelError: LocalizedError, Equatable, Sendable {
         case .unreadableResponse(let provider): "\(provider.name) sent an answer Layer couldn't read."
         case .refused(let provider, let reason): "\(provider.name) declined: \(reason)"
         case .toolsUnsupported: "This model can't take voice commands. Choose another in Settings."
+        case .replyCutOff: "The model went on too long without finishing, so it was stopped. Try again, or put it another way."
         }
     }
 }

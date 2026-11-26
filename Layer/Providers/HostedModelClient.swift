@@ -162,6 +162,10 @@ enum HostedModelClient {
                         for event in try parser.events(forLine: line) { continuation.yield(event) }
                         if parser.isFinished { break }
                     }
+                    // Stopped at the limit the caller set, the reply is part of an answer, or
+                    // half a tool's arguments: nothing to act on. With no limit asked for, it
+                    // ends as it always has (a screen on Anthropic's default, say).
+                    if parser.wasCutOff, maximumTokens != nil { throw HostedModelError.replyCutOff(provider) }
                     continuation.finish()
                 } catch {
                     let sentTools = schema == nil && !conversation.tools.isEmpty
@@ -325,6 +329,9 @@ enum HostedModelClient {
         /// asked for a structured answer. Then that input is the answer's text.
         let answersInTool: Bool
         private(set) var isFinished = false
+        /// Whether the provider said it stopped the reply at its length limit, before the
+        /// model had finished.
+        private(set) var wasCutOff = false
         private var inputTokens = 0
         /// The tool calls under way, by where the provider says they are in its answer.
         private var toolCalls: [Int: (id: String, name: String, hasArguments: Bool)] = [:]
@@ -390,6 +397,7 @@ enum HostedModelClient {
                 case "content_block_stop":
                     return (json["index"] as? Int).map { finishToolCalls(at: $0) } ?? []
                 case "message_delta":
+                    if (json["delta"] as? [String: Any])?["stop_reason"] as? String == "max_tokens" { wasCutOff = true }
                     let usage = json["usage"] as? [String: Any]
                     return [.usage(input: inputTokens, output: usage?["output_tokens"] as? Int ?? 0)]
                 case "message_stop":
@@ -422,7 +430,10 @@ enum HostedModelClient {
                         events += toolCallEvent(at: index, arguments: function?["arguments"] as? String ?? "")
                     }
                 }
-                if choice?["finish_reason"] is String { events += finishToolCalls() }
+                if let reason = choice?["finish_reason"] as? String {
+                    if reason == "length" { wasCutOff = true }
+                    events += finishToolCalls()
+                }
                 if let usage = json["usage"] as? [String: Any] {
                     events.append(.usage(input: usage["prompt_tokens"] as? Int ?? 0, output: usage["completion_tokens"] as? Int ?? 0))
                 }

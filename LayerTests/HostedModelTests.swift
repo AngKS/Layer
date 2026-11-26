@@ -13,20 +13,35 @@ final class StubProvider: URLProtocol {
         var contentType = "text/event-stream"
     }
 
-    private static let state = OSAllocatedUnfairLock<(replies: [Reply], requests: [(url: URL, headers: [String: String], body: Data)])>(initialState: ([], []))
+    private struct State {
+        var replies: [Reply] = []
+        /// What every request without tools is answered with, when set (`answerToolRequests(with:others:)`).
+        var others: Reply?
+        var requests: [(url: URL, headers: [String: String], body: Data)] = []
+    }
+
+    private static let state = OSAllocatedUnfairLock(initialState: State())
 
     static func answer(with reply: Reply) {
-        state.withLock { $0 = ([reply], []) }
+        state.withLock { $0 = State(replies: [reply]) }
     }
 
     /// Answers requests in turn, one reply each; the last goes on answering any after it.
     static func answer(with replies: [Reply]) {
-        state.withLock { $0 = (replies, []) }
+        state.withLock { $0 = State(replies: replies) }
+    }
+
+    /// Answers the requests that carry tools in turn, as `answer(with:)` does, and every request without tools with
+    /// `others`. Choosing a model has the sketch engine check it with a request of its own, without tools, which can
+    /// land at any time; a spoken command's requests all carry its tools. So each reply goes to the request it is for,
+    /// however late the check is.
+    static func answerToolRequests(with replies: [Reply], others: Reply) {
+        state.withLock { $0 = State(replies: replies, others: others) }
     }
 
     /// Requests fail as they do with no network.
     static func failNextRequests() {
-        state.withLock { $0 = ([], []) }
+        state.withLock { $0 = State() }
     }
 
     static var requests: [(url: URL, headers: [String: String], body: Data)] { state.withLock { $0.requests } }
@@ -57,8 +72,10 @@ final class StubProvider: URLProtocol {
             stream.close()
         }
         let record = (url: request.url!, headers: request.allHTTPHeaderFields ?? [:], body: body)
+        let carriesTools = ((try? JSONSerialization.jsonObject(with: body)) as? [String: Any])?["tools"] != nil
         let reply = Self.state.withLock { state -> Reply? in
             state.requests.append(record)
+            if let others = state.others, !carriesTools { return others }
             return state.replies.count > 1 ? state.replies.removeFirst() : state.replies.first
         }
         guard let reply else {
@@ -79,37 +96,40 @@ final class StubProvider: URLProtocol {
 
 /// Server-sent events, as each provider writes them.
 enum SSE {
-    static func anthropic(text pieces: [String], toolJSON: Bool = false) -> String {
+    /// Anthropic's answer. With `reason`, its end says why it stopped: "max_tokens" when it was cut off at its limit,
+    /// "end_turn" when the model finished.
+    static func anthropic(text pieces: [String], toolJSON: Bool = false, stopping reason: String? = nil) -> String {
         var lines = [
             #"data: {"type":"message_start","message":{"usage":{"input_tokens":42,"output_tokens":1}}}"#,
             #"data: {"type":"content_block_start","index":0}"#,
         ]
         for piece in pieces {
-            let escaped = String(data: try! JSONSerialization.data(withJSONObject: [piece], options: .fragmentsAllowed), encoding: .utf8)!.dropFirst().dropLast()
             lines.append(toolJSON
-                ? #"data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":\#(escaped)}}"#
-                : #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":\#(escaped)}}"#)
+                ? #"data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":\#(quoted(piece))}}"#
+                : #"data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":\#(quoted(piece))}}"#)
         }
         lines += [
-            #"data: {"type":"message_delta","usage":{"output_tokens":7}}"#,
+            reason.map { #"data: {"type":"message_delta","delta":{"stop_reason":"\#($0)"},"usage":{"output_tokens":7}}"# }
+                ?? #"data: {"type":"message_delta","usage":{"output_tokens":7}}"#,
             #"data: {"type":"message_stop"}"#,
         ]
         return lines.map { "event: x\n\($0)\n" }.joined(separator: "\n")
     }
 
-    static func openAI(text pieces: [String], thinking: [String] = []) -> String {
-        var lines: [String] = []
-        for thought in thinking {
-            let escaped = String(data: try! JSONSerialization.data(withJSONObject: [thought], options: .fragmentsAllowed), encoding: .utf8)!.dropFirst().dropLast()
-            lines.append(#"data: {"choices":[{"delta":{"reasoning_content":\#(escaped)}}]}"#)
-        }
-        for piece in pieces {
-            let escaped = String(data: try! JSONSerialization.data(withJSONObject: [piece], options: .fragmentsAllowed), encoding: .utf8)!.dropFirst().dropLast()
-            lines.append(#"data: {"choices":[{"delta":{"content":\#(escaped)}}]}"#)
-        }
+    /// OpenAI's or LM Studio's answer. With `reason`, its end says why it stopped: "length" when it was cut off at its
+    /// limit, "stop" when the model finished.
+    static func openAI(text pieces: [String], thinking: [String] = [], finishing reason: String? = nil) -> String {
+        var lines = thinking.map { #"data: {"choices":[{"delta":{"reasoning_content":\#(quoted($0))}}]}"# }
+        lines += pieces.map { #"data: {"choices":[{"delta":{"content":\#(quoted($0))}}]}"# }
+        if let reason { lines.append(#"data: {"choices":[{"delta":{},"finish_reason":"\#(reason)"}]}"#) }
         lines.append(#"data: {"choices":[],"usage":{"prompt_tokens":30,"completion_tokens":5}}"#)
         lines.append("data: [DONE]")
         return lines.joined(separator: "\n\n")
+    }
+
+    /// `text` as a JSON string, quotes and all.
+    static func quoted(_ text: String) -> String {
+        String(String(data: try! JSONSerialization.data(withJSONObject: [text]), encoding: .utf8)!.dropFirst().dropLast())
     }
 }
 
@@ -188,7 +208,8 @@ final class HostedModelTests {
 
     /// Magic Pen asks LM Studio for no temperature, as before 2026-11-26, and Anthropic for 0, as it always has: at
     /// temperature 0 LM Studio's gemma-4 chose the same wrong reading of one close call five times out of five, where it
-    /// was right four times in five at its own (docs/benchmarks/screen-prompt.md).
+    /// was right four times in five at its own (docs/benchmarks/screen-prompt.md). Nor does it ask LM Studio for a limit
+    /// on its answer's length: only voice sets one (2026-11-27); Anthropic is sent its default, as always.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"), arguments: [HostedProvider.lmStudio, .anthropic])
     func magicPenAsksLMStudioForNoTemperature(provider: HostedProvider) async throws {
         let interpreter = HostedSketchInterpreter(model: HostedLanguageModel(provider: provider, model: "m"))
@@ -197,6 +218,8 @@ final class HostedModelTests {
         StubProvider.answer(with: .init(body: provider == .anthropic ? SSE.anthropic(text: ["Sign In"]) : SSE.openAI(text: ["Sign In"])))
         _ = try await interpreter.suggestTitle(for: "The board has one screen.")
         #expect(StubProvider.lastBody["temperature"] as? Double == expected)
+        #expect(StubProvider.lastBody["max_completion_tokens"] == nil)
+        #expect(StubProvider.lastBody["max_tokens"] as? Int == (provider == .lmStudio ? nil : 1024))
 
         let resources = try #require(Bundle(for: MagicPenBundleMarker.self).resourceURL)
         let fixtures = try SketchFixtureCorpus.load(from: resources)
@@ -206,6 +229,8 @@ final class HostedModelTests {
         StubProvider.answer(with: .init(body: provider == .anthropic ? SSE.anthropic(text: [json], toolJSON: true) : SSE.openAI(text: [json])))
         _ = try await interpreter.decide(request)
         #expect(StubProvider.lastBody["temperature"] as? Double == expected)
+        #expect(StubProvider.lastBody["max_completion_tokens"] == nil)
+        #expect(StubProvider.lastBody["max_tokens"] as? Int == (provider == .lmStudio ? nil : 1024))
     }
 
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"), arguments: [HostedProvider.anthropic, .openAI])
@@ -353,6 +378,56 @@ final class HostedModelTests {
         }
     }
 
+    /// A reply cut off at the limit the caller asked for is an error, not an answer: what came of it is part of an
+    /// answer, or half a tool's arguments, and nothing to act on.
+    @Test(arguments: HostedProvider.allCases)
+    func aReplyCutOffAtItsLimitIsAnError(provider: HostedProvider) async throws {
+        StubProvider.answer(with: .init(body: provider == .anthropic
+            ? SSE.anthropic(text: ["Wait, if the user says", " 'move it down'"], stopping: "max_tokens")
+            : SSE.openAI(text: ["Wait, if the user says", " 'move it down'"], finishing: "length")))
+        let conversation = HostedConversation(system: "S", messages: [.init(role: .user, text: "Move it down")])
+        await #expect(throws: HostedModelError.replyCutOff(provider)) {
+            for try await _ in HostedModelClient.stream(conversation, schema: nil, maximumTokens: 50, temperature: nil, provider: provider, model: "m", key: "k") {}
+        }
+        #expect(HostedModelError.replyCutOff(provider).errorDescription
+            == "The model went on too long without finishing, so it was stopped. Try again, or put it another way.")
+    }
+
+    /// With no limit asked for, a reply cut off ends as it always has: Anthropic's screens, at its default of 1,024
+    /// tokens, and a server that stops at a limit of its own.
+    @Test(arguments: HostedProvider.allCases)
+    func aReplyCutOffWithNoLimitAskedEndsAsBefore(provider: HostedProvider) async throws {
+        let lines = ["title: Hi\n", "button: G"]
+        StubProvider.answer(with: .init(body: provider == .anthropic
+            ? SSE.anthropic(text: lines, stopping: "max_tokens")
+            : SSE.openAI(text: lines, finishing: "length")))
+        var texts: [String] = []
+        for try await event in HostedModelClient.stream(HostedConversation(messages: [.init(role: .user, text: "A screen")]), schema: nil, maximumTokens: nil, temperature: nil, provider: provider, model: "m", key: "k") {
+            if case .text(let text) = event { texts.append(text) }
+        }
+        #expect(texts == lines)
+    }
+
+    /// A reply that ends of itself, in words or with a tool, isn't cut off, with a limit or without.
+    @Test func aReplyThatFinishesIsNotCutOff() async throws {
+        let call = [#"{"element":"E2","text":"Ahoy"}"#]
+        let finished: [(provider: HostedProvider, stream: String)] = [
+            (.openAI, SSE.openAI(text: ["Done."], finishing: "stop")),
+            (.lmStudio, SSE.openAI(text: ["Done."], finishing: "stop")),
+            (.lmStudio, SSE.openAIToolCall(id: "c1", name: "setText", json: call)),
+            (.anthropic, SSE.anthropic(text: ["Done."], stopping: "end_turn")),
+            (.anthropic, SSE.anthropicToolCall(id: "c1", name: "setText", json: call)),
+        ]
+        for (provider, stream) in finished {
+            StubProvider.answer(with: .init(body: stream))
+            var events: [HostedModelClient.StreamEvent] = []
+            for try await event in HostedModelClient.stream(HostedConversation(messages: [.init(role: .user, text: "Hi")]), schema: nil, maximumTokens: 50, temperature: nil, provider: provider, model: "m", key: "k") {
+                events.append(event)
+            }
+            #expect(events.contains { if case .text = $0 { true } else if case .toolCall = $0 { true } else { false } }, "\(provider)")
+        }
+    }
+
     @Test func aStreamThatFailsPartWayIsReported() async throws {
         let failing = #"data: {"type":"message_start","message":{"usage":{"input_tokens":1}}}"# + "\n\n" + #"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#
         StubProvider.answer(with: .init(body: failing))
@@ -461,3 +536,50 @@ struct ModelChoiceTests {
 
 /// Finds the test bundle's resources, where the sketch corpus is.
 private final class MagicPenBundleMarker {}
+
+/// LM Studio keeps to the limit a voice reply is sent with (`VoiceProfile.hostedReplyLimit`), and says so with
+/// `finish_reason: "length"`, which the client reads as a reply cut off. Asked for with:
+///
+///     TEST_RUNNER_LAYER_LMSTUDIO=google/gemma-4-26b-a4b xcodebuild test \
+///       -only-testing:LayerTests/HostedReplyLimitLiveTests ...
+///
+/// Run it on its own, as the live voice suites are: once the stubbed suite above has started, it answers LM Studio's
+/// address for the rest of the run. It needs LM Studio's server running with that model downloaded, and prints a line
+/// beginning `HOSTED-LIMIT` with what came back.
+@Suite(
+    "A hosted reply's limit with a real model in LM Studio", .serialized,
+    .enabled(if: ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] != nil && HostedLanguageModel.isSupported, "set TEST_RUNNER_LAYER_LMSTUDIO=<model id> to run")
+)
+@MainActor
+struct HostedReplyLimitLiveTests {
+    let model = ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] ?? ""
+
+    /// A voice command as a call sends it, the rules and every tool, with a limit far under what any reply takes: the
+    /// model reasons before it answers, and its shortest replies were well over 64 tokens.
+    @Test func anLMStudioReplyStopsAtItsLimit() async throws {
+        let (app, _) = VoiceFixture.login()
+        let tools = try VoiceTools.all(VoiceToolbox(model: app, handles: VoiceHandles())).map {
+            HostedTool(name: $0.name, description: $0.description, schema: try HostedModelExecutor.jsonSchema(of: $0.parameters))
+        }
+        #expect(tools.count == 25)
+        let conversation = HostedConversation(system: VoiceRules.full, messages: [.init(role: .user, text: "Make the title bigger")], tools: tools)
+        await QuietWindow.wait()
+        var events: [HostedModelClient.StreamEvent] = []
+        var thrown: (any Error)?
+        do {
+            for try await event in HostedModelClient.stream(
+                conversation, schema: nil, maximumTokens: 64, temperature: nil, provider: .lmStudio, model: model, key: APIKeyStore.key(for: .lmStudio)
+            ) {
+                events.append(event)
+            }
+        } catch {
+            thrown = error
+        }
+        let output = events.compactMap { if case .usage(_, let output) = $0 { output } else { nil } }.max()
+        let calls = events.filter { if case .toolCall = $0 { true } else { false } }.count
+        print("HOSTED-LIMIT completion tokens \(output.map(String.init) ?? "unknown"), \(events.count) events, \(calls) tool call pieces, "
+            + "ended with \(thrown.map { String(reflecting: $0) } ?? "no error")")
+        #expect(thrown as? HostedModelError == .replyCutOff(.lmStudio))
+        #expect(output.map { $0 <= 64 } ?? true)
+    }
+}
