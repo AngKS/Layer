@@ -28,12 +28,20 @@ struct ScreenScore {
     /// Lines of the prompt's examples found in the answer word for word: for the outline, an example line of
     /// more than 12 characters; for A2UI, a text of more than 12 characters that an example's component holds.
     var copiedLines = 0
+    /// A2UI only: the lines the reader mended (`A2UIStream.mends`). The mends say nothing, so a mended screen can be
+    /// valid; this counts them.
+    var mendedLines: [A2UIStream.Mend] = []
+
+    /// The lines read only once a closing pair too many was taken out.
+    var closingPairsMended: Int {
+        mendedLines.filter { $0.kind == .closingPairTooMany }.count
+    }
 
     var line: String {
         "--- valid=\(valid ? 1 : 0)\(problems.isEmpty ? "" : " (\(problems.joined(separator: "; ")))") "
             + "filledBefore=\(filledBeforePolish) filledAfter=\(filledAfterPolish) coloured=\(coloured) "
             + "kinds=\(kinds) leaves=\(leaves) rows=\(rows) cards=\(cards) grids=\(grids) "
-            + "split=\(splitSections) copied=\(copiedLines)"
+            + "split=\(splitSections) copied=\(copiedLines) closingPairsMended=\(closingPairsMended)"
     }
 }
 
@@ -123,6 +131,7 @@ enum Score {
         var stream = A2UIStream(tokens: .standard)
         let root = stream.take(text, isComplete: true) ?? LayerNode(kind: .group)
         var score = tree(root)
+        score.mendedLines = stream.mends
         let asWritten = A2UIImporter.importJSON(Data(text.utf8), tokens: .standard, trustsLayerLook: false).screens.first?.root
         score.filledBeforePolish = asWritten.map(filled) ?? 0
         let texts = Set(leaves(of: root).compactMap(\.content.text))
