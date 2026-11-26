@@ -198,6 +198,8 @@ struct VoiceAgentTests {
 
     /// End to end: a call id used again in a later answer of the same command, with a
     /// call after it. The command finishes, each step in the order asked (review of V2).
+    /// The second rewording comes last, and is left alone: the command, which doesn't ask
+    /// for the words to change again, has changed them once already (Task A).
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func aCallIdUsedAgainTakesItsPlaceInTheNewAnswer() async throws {
         for _ in 1...5 {
@@ -208,8 +210,11 @@ struct VoiceAgentTests {
 
             let outcome = try #require(await Self.run("two answers", on: bench.agent, within: .seconds(3)))
 
-            #expect(outcome.lines.count == 3)
-            #expect(bench.button?.content.text == "Two")
+            #expect(outcome.lines.count == 2)
+            #expect(outcome.lines.first?.contains("One") == true)
+            #expect(outcome.lines.last?.hasPrefix("Restyled") == true)
+            #expect(outcome.problem == nil)
+            #expect(bench.button?.content.text == "One")
             #expect(bench.button?.resolvedTint == ColourWords.parse("blue"))
         }
     }
@@ -1276,6 +1281,156 @@ struct VoiceAgentTests {
         #expect(outcome.problem == VoiceToolbox.screenGone)
         #expect(bench.recorder.requests.isEmpty)
         #expect(bench.app.store.content == before)
+    }
+
+    // MARK: Repeats in one command
+
+    // A stand-in model is told the canvas again between steps, as a hosted model is, so the agent turns the toolbox's
+    // guard against repeats on (Task A): a relative change asked for again in one command is made once, unless the
+    // command asks for it again in words.
+
+    private struct RowBench {
+        let login: TreeFixture.Login
+        let agent: VoiceAgent
+        let recorder: ScriptRecorder
+
+        /// The row's spacing.
+        @MainActor var spacing: CGFloat? {
+            guard case .stack(let stack)? = login.model.store.node(login.row)?.layout else { return nil }
+            return stack.spacing
+        }
+    }
+
+    /// The tree fixture (S1: E5 the row, 12 apart, of E6 "Wi-Fi" and E7 the toggle) and an agent whose model does what
+    /// `script` says.
+    private func rowBench(_ script: [String: [Step]], looksAgainBetweenSteps: Bool? = nil) -> RowBench {
+        let (login, _, _) = TreeFixture.loginWithTwoTexts()
+        let recorder = ScriptRecorder()
+        let model = ScriptedLanguageModel(script: script, recorder: recorder)
+        let agent = VoiceAgent(model: login.model, testModel: model, looksAgainBetweenSteps: looksAgainBetweenSteps)
+        return RowBench(login: login, agent: agent, recorder: recorder)
+    }
+
+    private static let threeSpacings = ["24", "40", "60"].map {
+        Step(tool: "setLayout", arguments: #"{"target":"E5","spacing":"\#($0)"}"#)
+    }
+
+    /// The runaway measured on LM Studio: each step a new spacing, said as a number of its own.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aRelativeChangeMadeAgainIsMadeOnce() async throws {
+        let bench = rowBench(["space the row out more": Self.threeSpacings])
+        let outcome = await bench.agent.run("Space the row out more")
+        #expect(bench.spacing == 24)
+        #expect(outcome.lines.count == 1)
+        #expect(outcome.problem == nil)
+        // One step to undo, back to the row's 12.
+        bench.login.undo.undo()
+        #expect(bench.spacing == 12)
+        #expect(!bench.login.undo.canUndo)
+    }
+
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aTurnThenATurnMoreIsBothTurns() async throws {
+        for (amount, end) in [(45, 90.0), (30, 60.0)] {
+            let command = "Rotate it \(amount) degrees, then \(amount) more"
+            let bench = bench([command.lowercased(): [
+                Step(tool: "rotateElement", arguments: #"{"element":"E2","angle":"\#(amount)"}"#),
+                Step(tool: "rotateElement", arguments: #"{"element":"E2","by":"\#(amount)"}"#),
+            ]])
+            let outcome = await bench.agent.run(command)
+            #expect(bench.button?.rotation == end, "\(command)")
+            #expect(outcome.lines.count == 2, "\(command)")
+            #expect(outcome.problem == nil, "\(command)")
+        }
+    }
+
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func twoUndosAreBothDone() async throws {
+        let bench = bench(["undo the last two changes": [Step(tool: "undo", arguments: "{}"), Step(tool: "undo", arguments: "{}")]])
+        let leaves = bench.app.store.screenLeaves(bench.screen)
+        let title = try #require(leaves.first { $0.kind == .title })
+        let button = try #require(leaves.first { $0.kind == .button })
+        // Two changes made by hand, each a step of its own.
+        bench.app.store.update(title.id) { $0.content.text = "Hello" }
+        bench.app.store.update(button.id) { $0.content.text = "Ahoy" }
+        let outcome = await bench.agent.run("Undo the last two changes")
+        #expect(bench.app.store.node(title.id)?.content.text == "Welcome back")
+        #expect(bench.app.store.node(button.id)?.content.text == "Sign in")
+        #expect(outcome.lines.count == 2)
+        #expect(outcome.problem == nil)
+    }
+
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func threeButtonsAreAllAdded() async throws {
+        let add = Step(tool: "addElement", arguments: #"{"kind":"button","text":"Go"}"#)
+        let bench = bench(["add three buttons": [add, add, add]])
+        let before = bench.app.store.screenLeaves(bench.screen).filter { $0.kind == .button }.count
+        let outcome = await bench.agent.run("Add three buttons")
+        #expect(bench.app.store.screenLeaves(bench.screen).filter { $0.kind == .button }.count == before + 3)
+        #expect(outcome.lines.count == 3)
+        #expect(outcome.problem == nil)
+    }
+
+    /// A refused call changed nothing, so the retry with where it goes is made.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aTakeOutRetriedAfterARefusalIsMade() async throws {
+        let bench = rowBench(["take the toggle out of the row": [
+            Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes"}"#),
+            Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes","x":"20","y":"600"}"#),
+        ]])
+        let outcome = await bench.agent.run("Take the toggle out of the row")
+        #expect(bench.login.model.store.parent(of: bench.login.toggle) == .screen(bench.login.screen))
+        #expect(outcome.problem == nil)
+        #expect(outcome.lines == ["Took E7 out of E5."])
+    }
+
+    /// Where the canvas isn't told again between steps, as for the on-device model, which asks for all of a command's
+    /// tools in one answer, every change is made.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func theGuardFollowsTheCanvasLookingAgain() async throws {
+        let bench = rowBench(["space the row out more": Self.threeSpacings], looksAgainBetweenSteps: false)
+        let outcome = await bench.agent.run("Space the row out more")
+        #expect(bench.spacing == 60)
+        #expect(outcome.lines.count == 3)
+    }
+
+    // MARK: A command that goes nowhere
+
+    /// The same refused call asked for again and again, as a take-out was 21 times on LM Studio: the command stops after
+    /// the fifth call in a row that changed nothing, says so, and asks the model nothing more. What it changed before
+    /// stays, as its one step to undo.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aCommandStopsAfterFiveCallsThatChangeNothing() async throws {
+        let refused = Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes"}"#)
+        let spaced = Step(tool: "setLayout", arguments: #"{"target":"E5","spacing":"24"}"#)
+        let bench = rowBench(["space the row out and take the toggle out": [spaced] + Array(repeating: refused, count: 40)])
+        let outcome = await bench.agent.run("Space the row out and take the toggle out")
+        #expect(outcome.problem == VoiceAgent.stoppedLine)
+        #expect(VoiceAgent.stoppedLine == "I couldn't get that to work, so I stopped. Try saying it another way.")
+        #expect(!outcome.wasCancelled)
+        #expect(outcome.lines == ["E5's spacing is now 24."])
+        // A request for the change and one for each of the five refusals, and none after.
+        #expect(bench.recorder.requests.count == 6)
+        #expect(bench.spacing == 24)
+        bench.login.undo.undo()
+        #expect(bench.spacing == 12)
+        #expect(!bench.login.undo.canUndo)
+    }
+
+    /// A change starts the count again: four refusals, the change, then four calls the guard leaves alone never stop it.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func oneRefusalThenAChangeStillWorks() async throws {
+        let refused = Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes"}"#)
+        let made = Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes","x":"20","y":"600"}"#)
+        let again = Step(tool: "moveElement", arguments: #"{"element":"E7","x":"40","y":"640"}"#)
+        let bench = rowBench(["take the toggle out of the row": Array(repeating: refused, count: 4) + [made] + Array(repeating: again, count: 4)])
+        let outcome = await bench.agent.run("Take the toggle out of the row")
+        #expect(outcome.problem == nil)
+        #expect(outcome.lines == ["Took E7 out of E5."])
+        #expect(bench.login.model.store.parent(of: bench.login.toggle) == .screen(bench.login.screen))
+        #expect(bench.login.model.store.ownFrame(bench.login.toggle)?.origin == CGPoint(x: 20, y: 600))
+        // Every step asked for, and the closing word.
+        #expect(bench.recorder.requests.count == 10)
     }
 }
 

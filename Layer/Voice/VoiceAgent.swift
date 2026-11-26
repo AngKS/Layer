@@ -8,6 +8,14 @@ import Foundation
 /// Each command is put to the model with the canvas as it is. The model answers by
 /// calling tools, which change the design; the canvas is looked at again after each, and
 /// the whole command is one undo step however many tools it took.
+///
+/// Where the canvas is told again between steps, as for a hosted model, the toolbox makes
+/// a change to one property of one thing only as often as the command asks in words
+/// (`VoiceToolbox.guardsRepeats`): seeing its own change on the canvas, a model made it
+/// again and again, "space the row out more" up to nine times. And a command stops after
+/// five calls in a row that changed nothing, refused or left alone by that guard, so that a
+/// model asking for the same refused call over and over can't hold it for good: a take-out
+/// was asked for 21 times. What it changed before then stays, as its one undo step.
 @MainActor
 final class VoiceAgent: VoiceCommandRunner {
     private weak var model: AppModel?
@@ -162,6 +170,14 @@ final class VoiceAgent: VoiceCommandRunner {
         await run(command, about: nil)
     }
 
+    /// What the person is told of a command stopped after `callsChangingNothingBeforeStopping` calls in a row that
+    /// changed nothing.
+    static let stoppedLine = "I couldn't get that to work, so I stopped. Try saying it another way."
+
+    /// How many calls in a row may change nothing, refused or left alone, before a command stops. A call that changes
+    /// something starts the count again, so a call retried after one refusal still goes.
+    static let callsChangingNothingBeforeStopping = 5
+
     /// What the model is told with a correction whose command's step can't be undone,
     /// because the person has changed the design since. Its undo tool refuses anyway.
     static let notUndoneHint = "(The last change was not undone: something has been changed by hand since, and that must not be undone.)"
@@ -190,6 +206,11 @@ final class VoiceAgent: VoiceCommandRunner {
             return VoiceOutcome(problem: VoiceToolbox.screenGone)
         }
         toolbox.reset()
+        // A model told the canvas again sees its own change there, and may make it again.
+        toolbox.guardsRepeats = looksAgainNow
+        callsChangingNothing = 0
+        linesBeforeCall = nil
+        hasStopped = false
         // Where the pencil pointed goes with this command and no other: a new screen goes
         // there, and the model is told so.
         var hint: String?
@@ -302,7 +323,9 @@ final class VoiceAgent: VoiceCommandRunner {
             self.session = nil
             // The pill gets plain words; the log gets what the error really was.
             VoiceLog.log.error("agent: \(String(reflecting: error), privacy: .public)")
-            if Task.isCancelled || Self.isCancellation(error) {
+            if hasStopped {
+                outcome.problem = Self.stoppedLine
+            } else if Task.isCancelled || Self.isCancellation(error) {
                 outcome.wasCancelled = true
             } else {
                 outcome.problem = Self.problem(from: error)
@@ -327,7 +350,10 @@ final class VoiceAgent: VoiceCommandRunner {
             mayRun: { @MainActor [weak model] in !Task.isCancelled && model?.isClosed == false }
         )
         let turns = VoiceToolTurns()
-        let session = LanguageModelSession(profile: VoiceProfile(actor: toolbox, hooks: hooks, turns: turns, testModel: testModel, canEndCall: canEndCall))
+        let profile = VoiceProfile(actor: toolbox, hooks: hooks, turns: turns, testModel: testModel, canEndCall: canEndCall)
+            // After a step's output and before the model is asked again: a command going nowhere stops here.
+            .onToolOutput { [weak self] in try self?.stopIfGoingNowhere() }
+        let session = LanguageModelSession(profile: profile)
         turns.session = session
         return session
     }
@@ -335,14 +361,51 @@ final class VoiceAgent: VoiceCommandRunner {
     private func stepStarted(with tool: String) {
         VoiceLog.log.info("agent: tool \(tool, privacy: .public)")
         onStep?(VoiceTools.step(for: tool))
+        // A call's turn comes once the one before it has run, so that one is counted now.
+        countLastCall()
+        linesBeforeCall = toolbox.lines.count
     }
 
     private func stepFinished() {
-        guard let model else { return }
-        // A test's stand-in is told again, as a hosted model is, unless the test says not.
-        if looksAgain ?? (testModel != nil || Self.looksAgainBetweenSteps(with: model.modelChoice)) {
-            lookAtTheCanvas()
-        }
+        countLastCall()
+        if looksAgainNow { lookAtTheCanvas() }
+    }
+
+    /// Whether the model of the command under way is told about the canvas again after each step: a hosted model, or
+    /// a test's stand-in, as a hosted model is, unless the test says not.
+    private var looksAgainNow: Bool {
+        guard let model else { return false }
+        return looksAgain ?? (testModel != nil || Self.looksAgainBetweenSteps(with: model.modelChoice))
+    }
+
+    // MARK: A command that goes nowhere
+
+    /// How many calls in a row of the command under way changed nothing.
+    private var callsChangingNothing = 0
+    /// How many lines the command had made when the call under way began; nil once that call is counted.
+    private var linesBeforeCall: Int?
+    /// Whether the command under way was stopped for going nowhere.
+    private var hasStopped = false
+
+    private struct GoingNowhere: Error {}
+
+    /// Counts the call under way, once it has run: a call that made a line changed something, and starts the count
+    /// again; one refused, or left alone as a repeat, changed nothing. Counted when the next call's turn comes, or when
+    /// the answer's output is in, whichever is first, so each call of an answer that asks for several is counted once.
+    private func countLastCall() {
+        guard let before = linesBeforeCall else { return }
+        linesBeforeCall = nil
+        callsChangingNothing = toolbox.lines.count > before ? 0 : callsChangingNothing + 1
+    }
+
+    /// Stops the command once `callsChangingNothingBeforeStopping` calls in a row have changed nothing, before the model
+    /// is asked again: the session's answer ends with an error, and the person is told `stoppedLine`.
+    private func stopIfGoingNowhere() throws {
+        countLastCall()
+        guard callsChangingNothing >= Self.callsChangingNothingBeforeStopping else { return }
+        VoiceLog.log.info("agent: stopped after \(self.callsChangingNothing) calls in a row that changed nothing")
+        hasStopped = true
+        throw GoingNowhere()
     }
 
     /// Takes the canvas as it is now for the model's next look at it.
