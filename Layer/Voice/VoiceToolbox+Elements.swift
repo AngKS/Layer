@@ -77,8 +77,10 @@ extension VoiceToolbox {
                 guard found.node.kind.hasText else {
                     return failed("The \(found.node.kind.layerName.lowercased()) has no words to change.")
                 }
+                if !repeated([.text], on: found.id).isEmpty { return noted(alreadyChangedLine(handle(of: found), [.text])) }
                 reveal(.element(found.ref), in: model)
                 model.store.update(found.id) { $0.content.text = text }
+                recordChange([.text], on: found.id)
                 return done("Reworded the \(found.node.kind.layerName.lowercased()) to “\(text)”.")
             }
         }
@@ -90,14 +92,23 @@ extension VoiceToolbox {
     ///
     /// A width word (fill, fit) is about the thing named, never what it holds: "make the row full width" stretches the
     /// row. It is told where it changes nothing, rather than kept there (`widthRefusal`).
+    ///
+    /// A field of the look this command has changed on the thing already is left as it is, and the rest is made: "bigger
+    /// and bold" asked again as `bold, 40pt` after `32pt` still makes it bold (`repeated(_:on:)`).
     func styleElement(element: String, look: String) -> String {
         forCommand {
             guard let model else { return gone }
             switch find(element: element) {
             case .failure(let refusal): return failed(refusal.line)
             case .success(let found):
-                guard let words = Self.look(look) else {
+                guard var words = Self.look(look) else {
                     return failed("I didn't understand the look “\(look)”. Try words such as blue, bold, 18pt, radius 12 or text white.")
+                }
+                let asked = Set(words.parts.map(Property.look))
+                let repeats = repeated(asked, on: found.id)
+                if !repeats.isEmpty {
+                    guard repeats != asked else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
+                    words = words.without(Set(repeats.compactMap(Self.lookPart)))
                 }
                 var rest = words
                 rest.width = nil
@@ -114,10 +125,18 @@ extension VoiceToolbox {
                     if let width { store.update(found.id) { Look(width: width).apply(to: &$0) } }
                     for id in restyled { store.update(id) { rest.apply(to: &$0) } }
                 }
+                let made = (width == nil ? [] : [Look.Part.width]) + (restyled.isEmpty ? [] : Array(rest.parts))
+                recordChange(Set(made.map(Property.look)), on: found.id)
                 let line = done("Restyled \(Self.describe(found.node)).")
-                return refusal.map { line + " " + noted($0) } ?? line
+                return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refusal, after: line))
             }
         }
+    }
+
+    /// The field of a look a property is, if it is one.
+    private static func lookPart(_ property: Property) -> Look.Part? {
+        if case .look(let part) = property { return part }
+        return nil
     }
 
     /// Why a width word changes nothing on `found`, or nil where it does. Fill takes the room a row, column or grid
@@ -139,6 +158,9 @@ extension VoiceToolbox {
     /// only resized by its numbers, which fixes the axes they change: a position changes nothing, and the model is
     /// told how to reorder it or take it out, which `takeOut` does through the drag rule (call 8). Under a screen's
     /// root that lays things out, there is nowhere to take it out to (F15).
+    ///
+    /// A position or size this command has changed on it already is left as it is, and the rest is made: "move it down
+    /// and make it half as wide", asked again with a new y and the width, still halves it (`repeated(_:on:)`).
     func moveElement(element: String, x: String?, y: String?, width: String?, height: String?, takeOut: String?) -> String {
         forCommand {
             guard let model else { return gone }
@@ -149,7 +171,7 @@ extension VoiceToolbox {
                 guard !found.placed.isLocked else { return failed("\(handle) is locked.") }
                 let given = [x, y, width, height].map { $0?.trimmingCharacters(in: .whitespaces) }.map { $0?.isEmpty == true ? nil : $0 }
                 let isPositioned = given[0] != nil || given[1] != nil
-                let isTakingOut = Self.saysYes(takeOut)
+                var isTakingOut = Self.saysYes(takeOut)
                 let placer = placer(of: found)
                 if let placer {
                     if !placer.canTakeOut, isPositioned || isTakingOut { return failed(placedLine(handle, placer)) }
@@ -178,6 +200,18 @@ extension VoiceToolbox {
                     }
                     values.append(value / scale)
                 }
+                // What this command has moved or resized already is left as it is, and the rest is made
+                // (`repeated(_:on:)`). A take-out goes where it is put, so it needs both of x and y.
+                let properties: [Property] = [.x, .y, .width, .height]
+                let asked = Set(properties.indices.filter { values[$0] != nil }.map { properties[$0] })
+                let repeats = repeated(asked, on: found.id)
+                if !repeats.isEmpty {
+                    for index in properties.indices where repeats.contains(properties[index]) { values[index] = nil }
+                    if isTakingOut, values[0] == nil || values[1] == nil { (values[0], values[1], isTakingOut) = (nil, nil, false) }
+                    guard values.contains(where: { $0 != nil }) else { return noted(alreadyChangedLine(handle, repeats)) }
+                }
+                let made = Set(properties.indices.filter { values[$0] != nil }.map { properties[$0] })
+                let leftAlone = made == asked ? nil : leftAsTheyWereLine(asked.subtracting(made))
                 // Its upright frame in its host's points, as the canvas and the picture have it.
                 var frame = found.placed.frame
                 if let x = values[0] { frame.origin.x = x }
@@ -190,16 +224,23 @@ extension VoiceToolbox {
                 if let placer {
                     guard isTakingOut else {
                         store.move(found.id, toHostFrame: frame, size: true)
-                        return done("Resized \(Self.describe(found.node)).")
+                        recordChange(made, on: found.id)
+                        return noting(leftAlone, after: done("Resized \(Self.describe(found.node))."))
                     }
-                    return self.takeOut(found, handle: handle, from: placer, to: frame)
+                    // Only a take-out that changed something counts: one it is there for already doesn't.
+                    let before = lines.count
+                    let line = self.takeOut(found, handle: handle, from: placer, to: frame)
+                    guard lines.count > before else { return line }
+                    recordChange(made, on: found.id)
+                    return noting(leftAlone, after: line)
                 }
                 if found.node.isContainer {
                     store.setBox(of: found.ref, x: values[0], y: values[1], width: values[2], height: values[3])
                 } else {
                     store.place(found.id, at: frame)
                 }
-                return done("\(isResize ? "Resized" : "Moved") \(Self.describe(found.node)).")
+                recordChange(made, on: found.id)
+                return noting(leftAlone, after: done("\(isResize ? "Resized" : "Moved") \(Self.describe(found.node))."))
             }
         }
     }
@@ -248,11 +289,13 @@ extension VoiceToolbox {
                 guard let degrees = Self.degrees(written) else {
                     return failed("I didn't understand the angle “\(written)”.")
                 }
+                if !repeated([.rotation], on: found.id).isEmpty { return noted(alreadyChangedLine(handle, [.rotation])) }
                 // On the canvas, its containers' turns included. A laid-out child turns where it is placed, which
                 // is how it is seen, as in SwiftUI.
                 let target = words[0] != nil ? degrees : found.placed.degrees + degrees
                 reveal(.element(found.ref), in: model)
                 model.store.setCanvasAngles([found.id: target])
+                recordChange([.rotation], on: found.id)
                 return done("Turned \(handle) to \(Int(Rotation.shown(target)))°.")
             }
         }

@@ -80,6 +80,7 @@ final class VoiceToolbox: VoiceActing {
         newScreenAnchor = nil
         scope = nil
         correctionUndo = .allowed
+        changes = [:]
     }
 
     // MARK: What was said
@@ -359,6 +360,156 @@ final class VoiceToolbox: VoiceActing {
         failures.append(line)
         lastFailed = true
         return line
+    }
+
+    /// `line`, and after it `note` for the model alone (`noted`), when there is one.
+    func noting(_ note: String?, after line: String) -> String {
+        guard let note else { return line }
+        return line + " " + noted(note)
+    }
+
+    // MARK: Repeats
+
+    /// A part of a thing that a tool changes: where it is, how big, its angle, its words, its name, its place among
+    /// those it shares a parent with, its layout and spacing, its alignment on each axis, and each field of its look.
+    enum Property: Hashable, Sendable {
+        case x, y, width, height, rotation, text, name, order, layout, spacing, alignedAcross, alignedDown
+        case look(Look.Part)
+    }
+
+    /// Whether the command under way changes a property of a thing only as often as it asks to (`repeatsAllowed`).
+    ///
+    /// A hosted model is shown the canvas again after each step, and seeing its own change there, it made it again:
+    /// "space the row out more" raised the spacing two to nine times in 8 of 23 runs on LM Studio before the model said
+    /// "Done", and "move it down" moved the button seven times. Each call gave a new number of its own, so a repeat can
+    /// be told only as the same property of the same thing changed again in one command. `VoiceAgent` sets it for each
+    /// command where the canvas is told again between steps; the on-device model, told it once, asks for every tool in
+    /// one answer and is left alone.
+    var guardsRepeats = false
+
+    private struct Change: Hashable {
+        let thing: UUID
+        let property: Property
+    }
+
+    /// How often the command under way has changed each property of each thing: only changes made, never a call
+    /// refused or one that changed nothing.
+    private var changes: [Change: Int] = [:]
+
+    /// How many times a command may change one property of one thing: once, and once more for each repeat it asks for
+    /// in words, each "then", "again", "twice", "once more", "<number> more" and "another <number>". "Rotate it 45
+    /// degrees, then 45 more" may turn it three times. "Space the row out more" changes the spacing once: "more" alone
+    /// says how much, not how many times. Once where nothing was said.
+    static func repeatsAllowed(in command: String?) -> Int {
+        guard let command else { return 1 }
+        let words = command.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        var allowed = 1
+        for (index, word) in words.enumerated() {
+            let next = index + 1 < words.count ? words[index + 1] : nil
+            switch word {
+            case "then", "again", "twice": allowed += 1
+            case "once" where next == "more": allowed += 1
+            case "another" where next.map(isNumber) == true: allowed += 1
+            default: if next == "more", isNumber(word) { allowed += 1 }
+            }
+        }
+        return allowed
+    }
+
+    /// Numbers as they are said, for "forty five more" and "another two".
+    private static let numberWords: Set<String> = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+        "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty",
+        "seventy", "eighty", "ninety", "hundred",
+    ]
+
+    /// A number in figures, such as 45, or in words, such as five.
+    private static func isNumber(_ word: String) -> Bool {
+        word.allSatisfy(\.isNumber) || numberWords.contains(word)
+    }
+
+    /// Of `properties`, those the command under way has changed on `thing` as often as it may already. None while the
+    /// guard is off.
+    func repeated(_ properties: Set<Property>, on thing: UUID) -> Set<Property> {
+        guard guardsRepeats else { return [] }
+        let allowed = Self.repeatsAllowed(in: spokenCommand)
+        return properties.filter { changes[Change(thing: thing, property: $0), default: 0] >= allowed }
+    }
+
+    /// Counts a change made to `properties` of `thing`. Called only beside a tool's `done`, so that a call refused, or
+    /// one that changed nothing, never counts: the take-out retried after "Say where it goes" is still made.
+    func recordChange(_ properties: Set<Property>, on thing: UUID) {
+        for property in properties { changes[Change(thing: thing, property: property), default: 0] += 1 }
+    }
+
+    /// What the model is told of a call that would only change again what the command has changed already: `noted`,
+    /// never a failure, and said as done. Told a call couldn't be done, a model may try again, as the hosted rules let
+    /// it; told the command is done, it says so.
+    func alreadyChangedLine(_ handle: String, _ properties: Set<Property>) -> String {
+        let words = Self.words(for: properties)
+        let named = Self.listed(words)
+        guard words.count > 1 else {
+            return "\(handle)'s \(named) was already changed in this command, and a command changes it once, so it stays as it is. The command is done: reply “Done”."
+        }
+        return "\(handle)'s \(named) were already changed in this command, and a command changes them once, so they stay as they are. The command is done: reply “Done”."
+    }
+
+    /// What a call that changed some properties adds to its line for those it left as they were, as the rest were
+    /// already changed in this command.
+    func leftAsTheyWereLine(_ properties: Set<Property>) -> String {
+        let words = Self.words(for: properties)
+        let named = Self.listed(words)
+        guard words.count > 1 else { return "Its \(named) was already changed in this command, so that was left as it is." }
+        return "Its \(named) were already changed in this command, so those were left as they are."
+    }
+
+    /// Whether a tool's line is the guard's for a whole call it left alone (`alreadyChangedLine`).
+    static func isRepeatRefusal(_ line: String) -> Bool {
+        line.contains(" already changed in this command, and a command changes ") && line.hasSuffix("The command is done: reply “Done”.")
+    }
+
+    /// Properties in a model's words, in a fixed order: "position" for x or y, "size" for width and height together.
+    private static func words(for properties: Set<Property>) -> [String] {
+        var words: [String] = []
+        if !properties.isDisjoint(with: [.x, .y]) { words.append("position") }
+        switch (properties.contains(.width), properties.contains(.height)) {
+        case (true, true): words.append("size")
+        case (true, false): words.append("width")
+        case (false, true): words.append("height")
+        case (false, false): break
+        }
+        let named: [(Property, String)] = [
+            (.rotation, "rotation"), (.text, "text"), (.name, "name"), (.order, "place in the order"), (.layout, "layout"),
+            (.spacing, "spacing"),
+        ]
+        words += named.filter { properties.contains($0.0) }.map(\.1)
+        switch (properties.contains(.alignedAcross), properties.contains(.alignedDown)) {
+        case (true, true): words.append("alignment")
+        case (true, false): words.append("alignment from side to side")
+        case (false, true): words.append("alignment from top to bottom")
+        case (false, false): break
+        }
+        words += Look.Part.allCases.filter { properties.contains(.look($0)) }.map(word(for:))
+        return words
+    }
+
+    private static func word(for part: Look.Part) -> String {
+        switch part {
+        case .width: "width"
+        case .tint: "fill colour"
+        case .textColor: "text colour"
+        case .fontSize: "text size"
+        case .fontWeight: "text weight"
+        case .cornerRadius: "corner radius"
+        case .alignment: "text alignment"
+        case .isOn: "on or off setting"
+        case .value: "value"
+        case .buttonLook: "button style"
+        case .hasShadow: "shadow"
+        case .borderColor: "border colour"
+        case .borderWidth: "border width"
+        case .opacity: "opacity"
+        }
     }
 
     // MARK: Reading what was asked

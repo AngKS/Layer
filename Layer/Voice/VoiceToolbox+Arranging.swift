@@ -43,6 +43,9 @@ extension VoiceToolbox {
             guard let frame = store.canvasFrame(of: .element(moving.ref)), let by = store.canvasFrame(of: .element(other.ref)) else {
                 return failed("That couldn't be placed.")
             }
+            // A place is x and y together: either moved already in this command leaves it where it is.
+            let repeats = repeated([.x, .y], on: moving.id)
+            if !repeats.isEmpty { return noted(alreadyChangedLine(handle(of: moving), repeats)) }
             // In the points of the screen they are on.
             let gap = 12 * moving.placed.placement.scale
             let origin = switch side {
@@ -53,6 +56,7 @@ extension VoiceToolbox {
             }
             reveal(.element(moving.ref), in: model)
             store.position([.element(moving.ref): origin])
+            recordChange([.x, .y], on: moving.id)
             return done("Put \(Self.describe(moving.node)) \(side.rawValue) \(Self.describe(other.node)).")
         }
     }
@@ -168,8 +172,11 @@ extension VoiceToolbox {
                 let store = model.store
                 let decided = store.aligning(thing, edge)
                 if case .nothing(let why) = decided { return failed(alignRefusal(why, of: [found])) }
+                let axis = Self.axis(of: edge)
+                if !repeated([axis], on: found.id).isEmpty { return noted(alreadyChangedLine(handle(of: found), [axis])) }
                 reveal(thing, in: model)
                 store.lineUp(thing, edge)
+                recordChange([axis], on: found.id)
                 if case .setsLayout = decided, let placer = placer(of: found) {
                     return done("Aligned \(placer.handle)'s contents to the \(name).")
                 }
@@ -202,8 +209,15 @@ extension VoiceToolbox {
         let store = model.store
         let decided = store.aligning(together, edge)
         if case .nothing(let why) = decided { return failed(alignRefusal(why, of: found)) }
+        // Each is counted apart. Lined up together, they go by the area they cover, so they are left as they are only
+        // when every one of them has been aligned on this axis already.
+        let axis = Self.axis(of: edge)
+        if found.allSatisfy({ !repeated([axis], on: $0.id).isEmpty }) {
+            return noted(alreadyChangedLine(Self.listed(found.map(handle(of:))), [axis]))
+        }
         reveal(.element(found[0].ref), in: model)
         store.lineUp(together, edge)
+        for one in found { recordChange([axis], on: one.id) }
         select(together, in: model)
         if case .setsLayout = decided, let placer = placer(of: found[0]) {
             return done("Aligned \(placer.handle)'s contents to the \(name).")
@@ -249,6 +263,15 @@ extension VoiceToolbox {
         default: nil
         }
         return alignment.map { ($0, name(of: $0)) }
+    }
+
+    /// The axis an alignment changes, as a property of the thing aligned: left, centre and right from side to side;
+    /// top, vertical centre and bottom from top to bottom.
+    private static func axis(of alignment: ElementLayout.Alignment) -> Property {
+        switch alignment {
+        case .left, .centerX, .right: .alignedAcross
+        case .top, .centerY, .bottom: .alignedDown
+        }
     }
 
     /// What a reply calls an alignment, in the words `alignment(named:)` reads back as it.
