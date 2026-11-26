@@ -61,6 +61,9 @@ extension VoiceToolbox {
     /// the layout's kind through `LayoutChoice` (a row, column or grid made from a free one takes the layout Group as
     /// would give what it holds, and what it holds is fixed at its size in reading order; one made free keeps every
     /// frame), then a grid's columns, the alignment and the spacing the words give. A screen can be free or a column.
+    ///
+    /// A layout or a spacing this command has changed on it already is left as it is, and the rest is made: "space the
+    /// row out more" raised the spacing up to nine times on LM Studio, each time to a new number (`repeated(_:on:)`).
     func setLayout(target: String, layout: String?, spacing: String?) -> String {
         forCommand {
             guard let model else { return gone }
@@ -103,6 +106,22 @@ extension VoiceToolbox {
                 guard let read = LayoutWords.points(spacingWords) else { return failed("I didn't understand the spacing.") }
                 gap = read
             }
+            // The layout is changed by a kind, a grid's columns or an edge; words that give only a spacing are a spacing.
+            let isShaped = asked.choice != nil || asked.columns != nil || !asked.edges.isEmpty
+            let changing = Set<Property>((isShaped ? [.layout] : []) + (gap == nil ? [] : [.spacing]))
+            // A spacing may be taken back the other way once, from the one it had.
+            let spacingWas: CGFloat? = switch holder.resolvedLayout {
+            case .stack(let stack): stack.spacing
+            case .grid(let grid): grid.columnSpacing
+            case .free, .overlay: nil
+            }
+            let asking = gap.map { [Property.spacing: $0] } ?? [:]
+            let repeats = repeated(changing, on: holder.id, asking: asking)
+            if !repeats.isEmpty {
+                guard repeats != changing else { return noted(alreadyChangedLine(handle, repeats)) }
+                if repeats.contains(.layout) { asked = LayoutWords() }
+                if repeats.contains(.spacing) { gap = nil }
+            }
             let current = holder.resolvedLayout
             // Only a number for a grid, with no other kind named: a grid of that many.
             let choice = asked.choice ?? (asked.columns != nil && LayoutChoice(current) != .grid ? .grid : nil)
@@ -129,11 +148,15 @@ extension VoiceToolbox {
             }
             store.setLayout(holder.id, made)
             reveal(shown, in: model)
+            recordChange(changing.subtracting(repeats), on: holder.id, from: spacingWas.map { [.spacing: $0] } ?? [:], to: asking)
+            let leftAlone = repeats.isEmpty ? nil : leftAsTheyWereLine(repeats)
             guard let words = CanvasPicture.words(for: made) else {
-                return done("\(handle) is now free: what it holds stays where it is.")
+                return noting(leftAlone, after: done("\(handle) is now free: what it holds stays where it is."))
             }
-            if layoutWords == nil { return done("\(handle)'s spacing is now \((gap ?? 0).rounded().wholePoints).") }
-            return done("\(handle) is now \(Self.article(for: words)) \(words).")
+            if layoutWords == nil {
+                return noting(leftAlone, after: done("\(handle)'s spacing is now \((gap ?? 0).rounded().wholePoints)."))
+            }
+            return noting(leftAlone, after: done("\(handle) is now \(Self.article(for: words)) \(words)."))
         }
     }
 
@@ -209,7 +232,9 @@ extension VoiceToolbox {
             var wanted = rest
             wanted.insert(moving.id, at: index)
             guard wanted != order else { return noted("\(handle) is \(said) \(by) already.") }
+            if !repeated([.order], on: moving.id).isEmpty { return noted(alreadyChangedLine(handle, [.order])) }
             guard store.move(moving.id, to: parent, at: index) else { return failed("\(handle) couldn't be moved.") }
+            recordChange([.order], on: moving.id)
             reveal(.element(moving.ref), in: model)
             return done(isInOrder ? "Moved \(handle) \(side) \(by)." : "Put \(handle) \(said) \(by).")
         }

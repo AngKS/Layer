@@ -70,9 +70,13 @@ extension VoiceToolbox {
             switch find(screen: screen) {
             case .failure(let refusal): return failed(refusal.line)
             case .success(let found):
+                let handle = handles.handle(forScreen: found.id)
+                // A screen is counted by its root, as a change to a screen's layout is.
+                if !repeated([.name], on: found.root.id).isEmpty { return noted(alreadyChangedLine(handle, [.name])) }
                 model.store.updateTreeScreen(found.id) { $0.name = name }
+                recordChange([.name], on: found.root.id)
                 reveal(.screen(found.id), in: model)
-                return done("Renamed \(handles.handle(forScreen: found.id)) to “\(name)”.")
+                return done("Renamed \(handle) to “\(name)”.")
             }
         }
     }

@@ -80,6 +80,8 @@ final class VoiceToolbox: VoiceActing {
         newScreenAnchor = nil
         scope = nil
         correctionUndo = .allowed
+        changes = [:]
+        courses = [:]
     }
 
     // MARK: What was said
@@ -359,6 +361,232 @@ final class VoiceToolbox: VoiceActing {
         failures.append(line)
         lastFailed = true
         return line
+    }
+
+    /// `line`, and after it `note` for the model alone (`noted`), when there is one.
+    func noting(_ note: String?, after line: String) -> String {
+        guard let note else { return line }
+        return line + " " + noted(note)
+    }
+
+    // MARK: Repeats
+
+    /// A part of a thing that a tool changes: where it is, how big, its angle, its words, its name, its place among
+    /// those it shares a parent with, its layout and spacing, its alignment on each axis, and each field of its look.
+    enum Property: Hashable, Sendable {
+        case x, y, width, height, rotation, text, name, order, layout, spacing, alignedAcross, alignedDown
+        case look(Look.Part)
+
+        /// The numbers that go one way or the other, which a command may take back once (`repeated(_:on:asking:)`): a
+        /// place, a size, a spacing and a text size. Not a turn, which "45, then 45 more" counts by its words.
+        var hasAWay: Bool {
+            switch self {
+            case .x, .y, .width, .height, .spacing, .look(.fontSize): true
+            default: false
+            }
+        }
+    }
+
+    /// Whether the command under way changes a property of a thing only as often as it asks to (`repeatsAllowed`).
+    ///
+    /// A hosted model is shown the canvas again after each step, and seeing its own change there, it made it again:
+    /// "space the row out more" raised the spacing two to nine times in 8 of 23 runs on LM Studio before the model said
+    /// "Done", and "move it down" moved the button seven times. Each call gave a new number of its own, so a repeat can
+    /// be told only as the same property of the same thing changed again in one command. `VoiceAgent` sets it for each
+    /// command where the canvas is told again between steps; the on-device model, told it once, asks for every tool in
+    /// one answer and is left alone.
+    var guardsRepeats = false
+
+    private struct Change: Hashable {
+        let thing: UUID
+        let property: Property
+    }
+
+    /// How often the command under way has changed each property of each thing: only changes made, never a call
+    /// refused or one that changed nothing.
+    private var changes: [Change: Int] = [:]
+
+    /// How a number the command under way has changed went: from what to what the first time, where it is now, and
+    /// whether it has been taken back the other way.
+    private struct Course {
+        let from: CGFloat
+        let firstTo: CGFloat
+        var now: CGFloat
+        var isTakenBack = false
+    }
+
+    private var courses: [Change: Course] = [:]
+
+    /// How many times a command may change one property of one thing: once, and once more for each repeat it asks for
+    /// in words, each "then", "again", "twice", "once more", "<number> more" and "another <number>", and as many as
+    /// "<number> times" and "<number> more times" say. "Rotate it 45 degrees, then 45 more" may turn it three times, and
+    /// "three times" three. "Space the row out more" changes the spacing once: "more" alone says how much, not how many
+    /// times; nor are "twice as wide", "two times as wide" and "three times bigger" repeats. Once where nothing was said.
+    static func repeatsAllowed(in command: String?) -> Int {
+        guard let command else { return 1 }
+        let words = command.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        var allowed = 1
+        for (index, word) in words.enumerated() {
+            let next = index + 1 < words.count ? words[index + 1] : nil
+            let afterNext = index + 2 < words.count ? words[index + 2] : nil
+            switch word {
+            case "then", "again": allowed += 1
+            case "twice" where next != "as": allowed += 1
+            case "once" where next == "more": allowed += 1
+            case "another" where next.map(isNumber) == true: allowed += 1
+            default:
+                guard let count = number(endingAt: index, in: words) else { break }
+                if next == "times", afterNext.map(isComparing) != true { allowed += max(count - 1, 0) }
+                if next == "more" { allowed += afterNext == "times" ? count : 1 }
+            }
+        }
+        return allowed
+    }
+
+    /// Numbers as they are said, for "forty five more", "three times" and "another two".
+    private static let numberWords: [String: Int] = [
+        "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+        "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+        "eighty": 80, "ninety": 90, "hundred": 100,
+    ]
+
+    /// Whether a word after "times" makes it a size, not a count: "three times bigger", "two times as wide".
+    private static func isComparing(_ word: String) -> Bool {
+        ["as", "more", "less", "bigger", "smaller", "larger", "wider", "taller"].contains(word) || word.hasSuffix("er")
+    }
+
+    /// A number in figures, such as 45, or in words, such as five.
+    private static func isNumber(_ word: String) -> Bool {
+        word.allSatisfy(\.isNumber) || numberWords[word] != nil
+    }
+
+    /// The number that ends at `index`: in figures, or in words with the tens before it ("forty five" is 45). At most a
+    /// hundred, so that no command asks for more repeats than that; nil where the word isn't a number, or is figures too
+    /// long or too strange to read.
+    private static func number(endingAt index: Int, in words: [String]) -> Int? {
+        let word = words[index]
+        if word.allSatisfy(\.isNumber) { return Int(word).map { min($0, 100) } }
+        guard let value = numberWords[word] else { return nil }
+        guard value < 10, index > 0, let tens = numberWords[words[index - 1]], tens >= 20, tens < 100 else { return value }
+        return tens + value
+    }
+
+    /// Of `properties`, those the command under way has changed on `thing` as often as it may already. None while the
+    /// guard is off.
+    ///
+    /// A number asked for in `asked` that goes back the other way from the command's first change to it is made once
+    /// more: "bigger" guessed as 24 points from a title's 28, which the canvas doesn't tell a hosted model, can still
+    /// become 32. A third change, either way, is left alone. Every runaway measured went one way, so this lets none back.
+    func repeated(_ properties: Set<Property>, on thing: UUID, asking asked: [Property: CGFloat] = [:]) -> Set<Property> {
+        guard guardsRepeats else { return [] }
+        let allowed = Self.repeatsAllowed(in: spokenCommand)
+        return properties.filter { property in
+            let change = Change(thing: thing, property: property)
+            guard changes[change, default: 0] >= allowed else { return false }
+            return !takesBack(change, to: asked[property])
+        }
+    }
+
+    /// Whether `value` takes `change`'s number back the other way from the command's first change to it, which it may
+    /// do once.
+    private func takesBack(_ change: Change, to value: CGFloat?) -> Bool {
+        guard change.property.hasAWay, let value, let course = courses[change], !course.isTakenBack else { return false }
+        return (course.firstTo - course.from) * (value - course.now) < 0
+    }
+
+    /// Counts a change made to `properties` of `thing`, with each number's value `before` it and `after` it where it has
+    /// a way. Called only beside a tool's `done`, so that a call refused, or one that changed nothing, never counts: the
+    /// take-out retried after "Say where it goes" is still made.
+    func recordChange(_ properties: Set<Property>, on thing: UUID, from before: [Property: CGFloat] = [:], to after: [Property: CGFloat] = [:]) {
+        let allowed = Self.repeatsAllowed(in: spokenCommand)
+        for property in properties {
+            let change = Change(thing: thing, property: property)
+            let count = changes[change, default: 0]
+            changes[change] = count + 1
+            guard property.hasAWay, let now = after[property] else { continue }
+            guard var course = courses[change] else {
+                if let from = before[property] { courses[change] = Course(from: from, firstTo: now, now: now) }
+                continue
+            }
+            // Made past what the command may change it: the once it may be taken back.
+            if guardsRepeats, count >= allowed {
+                course.isTakenBack = true
+                VoiceLog.log.info("tool: a change taken back the other way, once: \(String(describing: property), privacy: .public)")
+            }
+            course.now = now
+            courses[change] = course
+        }
+    }
+
+    /// What the model is told of a call that would only change again what the command has changed already: `noted`,
+    /// never a failure, and said as done. Told a call couldn't be done, a model may try again, as the hosted rules let
+    /// it; told the command is done, it says so.
+    func alreadyChangedLine(_ handle: String, _ properties: Set<Property>) -> String {
+        let words = Self.words(for: properties)
+        let named = Self.listed(words)
+        guard words.count > 1 else {
+            return "\(handle)'s \(named) was already changed in this command, and a command changes it once, so it stays as it is. The command is done: reply “Done”."
+        }
+        return "\(handle)'s \(named) were already changed in this command, and a command changes them once, so they stay as they are. The command is done: reply “Done”."
+    }
+
+    /// What a call that changed some properties adds to its line for those it left as they were, as the rest were
+    /// already changed in this command.
+    func leftAsTheyWereLine(_ properties: Set<Property>) -> String {
+        let words = Self.words(for: properties)
+        let named = Self.listed(words)
+        guard words.count > 1 else { return "Its \(named) was already changed in this command, so that was left as it is." }
+        return "Its \(named) were already changed in this command, so those were left as they are."
+    }
+
+    /// Whether a tool's line is the guard's for a whole call it left alone (`alreadyChangedLine`).
+    static func isRepeatRefusal(_ line: String) -> Bool {
+        line.contains(" already changed in this command, and a command changes ") && line.hasSuffix("The command is done: reply “Done”.")
+    }
+
+    /// Properties in a model's words, in a fixed order: "position" for x or y, "size" for width and height together.
+    private static func words(for properties: Set<Property>) -> [String] {
+        var words: [String] = []
+        if !properties.isDisjoint(with: [.x, .y]) { words.append("position") }
+        switch (properties.contains(.width), properties.contains(.height)) {
+        case (true, true): words.append("size")
+        case (true, false): words.append("width")
+        case (false, true): words.append("height")
+        case (false, false): break
+        }
+        let named: [(Property, String)] = [
+            (.rotation, "rotation"), (.text, "text"), (.name, "name"), (.order, "place in the order"), (.layout, "layout"),
+            (.spacing, "spacing"),
+        ]
+        words += named.filter { properties.contains($0.0) }.map(\.1)
+        switch (properties.contains(.alignedAcross), properties.contains(.alignedDown)) {
+        case (true, true): words.append("alignment")
+        case (true, false): words.append("alignment from side to side")
+        case (false, true): words.append("alignment from top to bottom")
+        case (false, false): break
+        }
+        words += Look.Part.allCases.filter { properties.contains(.look($0)) }.map(word(for:))
+        return words
+    }
+
+    private static func word(for part: Look.Part) -> String {
+        switch part {
+        case .width: "width"
+        case .tint: "fill colour"
+        case .textColor: "text colour"
+        case .fontSize: "text size"
+        case .fontWeight: "text weight"
+        case .cornerRadius: "corner radius"
+        case .alignment: "text alignment"
+        case .isOn: "on or off setting"
+        case .value: "value"
+        case .buttonLook: "button style"
+        case .hasShadow: "shadow"
+        case .borderColor: "border colour"
+        case .borderWidth: "border width"
+        case .opacity: "opacity"
+        }
     }
 
     // MARK: Reading what was asked

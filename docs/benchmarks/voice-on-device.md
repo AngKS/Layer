@@ -1003,8 +1003,195 @@ Eight wordings haven't stopped "more", "bigger" or "down" being carried out agai
 change. One of the app-side fixes above is the next step: refuse a second change to the same thing in one command, or
 don't tell a hosted model the canvas again mid-command.
 
+The first of those is made in "Repeat guard (2026-11-27)", below. It took spacing to 23 of 23 done with one raise.
+
 The full CI plan, from 10:24:51 (load 19.32): 2,279 tests in 215 suites passed. An earlier full run, from 10:21:58,
 failed only `OpeningDesignTests`' timing test, which passed when run alone and in the rerun.
+
+## Repeat guard (2026-11-27)
+
+Measured 2026-11-27 on the same Mac, on LM Studio's `google/gemma-4-26b-a4b`, with round 7's wording unchanged. The
+question was whether the app itself can stop "more", "bigger" and "down" being carried out again and again in one
+command. Eight wordings hadn't stopped it.
+
+**The short of it.** "Space the row out more" was done with exactly one raise in 23 of 23 runs, against round 7's 15 of
+23. The spacing was never raised twice. The model still often asks again after its change, 1 to 14 more times, but
+those calls now change nothing. Every must-not-break command still passed: two turns of 45 and two of 30, two undos,
+three buttons and the take-out. The on-device model is sent exactly what it was before, and the guard is off for it.
+
+**What the guard does** (`VoiceToolbox.guardsRepeats`). Each tool that sets a property of a thing that already exists
+counts the properties it changes, thing by thing, in the command under way:
+- `moveElement`: x, y, width and height, those given; a take-out counts as x and y;
+- `placeElement`: x and y;
+- `rotateElement`: the rotation;
+- `setText`: the text;
+- `styleElement`: each field of the look;
+- `alignElement`: each axis, and each element of a list apart;
+- `setLayout`: the layout, and the spacing;
+- `reorder`: the order;
+- `renameScreen`: the name.
+
+A property is changed once in a command, plus once for each "then", "again", "twice", "once more", "<number> more"
+and "another <number>" said. So "Rotate it 45 degrees, then 45 more" may turn the button three times, and "space the
+row out more" changes the spacing once: "more" alone says how much, not how many times.
+
+A call that would only change again what was changed is left alone. The model is told, in a line the person doesn't
+see: "E5's spacing was already changed in this command, and a command changes it once, so it stays as it is. The command
+is done: reply “Done”." A call that repeats some properties and changes others makes the others, so "bold, 40pt" after
+"32pt" still makes the title bold. Only changes made count: a take-out retried after "Say where E7 goes" is still made.
+
+**What it doesn't cover.**
+- Making and removing things: add, duplicate, delete, new and deleted screens, group and ungroup.
+- Stacking and tidying, which give the same result again.
+- A device change, the view, undo and redo, and ending the call.
+
+So "add three buttons" and "undo the last two changes" are untouched. "Zoom in more" can still zoom twice, and "move it
+up two places", done as two single-place reorders, is cut to one.
+
+**Where it is on.** Only where the canvas is told again between steps: hosted models, and the tests' stand-ins. The
+on-device model is told the canvas once and asks for every tool in one answer. Nothing it is sent changed:
+`run.sh structure 1` printed the same profile, 3,290 tokens with one screen, and made the same eight calls as the
+on-device list's runs above.
+
+**The stop.** A command also stops after five calls in a row that changed nothing, whatever the model, and the model is
+asked nothing more. What it changed stays, as the command's one undo step. The on-device model asks for a command's
+calls in one answer, and none measured has made five that changed nothing. What the person hears depends on those five calls:
+- if one was refused by the app, or the command changed nothing at all: "I couldn't get that to work, so I stopped. Try
+  saying it another way.";
+- if all were left alone after the change was made: the command ends as if the model had said "Done".
+
+`VoiceStructureLiveTests` runs the toolbox without the agent, so it counts where the stop would have fired.
+
+**What was run.** All are counts; none was timed. The load was high throughout, from other lanes' builds. The runs
+waited out a MEASURING mark from 01:48 to 01:54, between the first compound runs. LM Studio crashed at 01:58:52
+("error 500", then "Model is unloaded"). The 11 runs it hit failed within 6 s. They were run again from 02:05:47 and
+are counted from the reruns.
+
+Where a row holds several runs, the load is each one's 1-minute figure.
+
+| Run | Start | Load (1, 5, 15 min) before |
+|---|---|---|
+| Spacing, 20 runs | 01:11:35 | 163.39, 124.56, 91.39 |
+| `run.sh structure 1`, the on-device list | 01:12:49 | 112.96, 119.09, 92.21 |
+| `VoiceStructureLiveTests`, the eight, 3 runs each | 01:18:54 | 204.13, 172.79, 121.86 |
+| Take-out, 10 runs | 01:34:37 | 95.53, 95.00, 103.19 |
+| `VoiceAgentLiveTests`, all 15 | 01:38:30 | 28.39, 89.61, 102.34 |
+| Round 1 of the five: title, move | 01:45:42, 01:46:39 | 351.12; 225.12 |
+| Round 1, continued: turn of 30, undo, add | 01:54:04, 01:54:36, 01:54:57 | 49.14; 74.40; 131.78 |
+| Round 2: title, move, turn of 30, undo | 01:55:31, 01:56:34, 01:57:40, 01:58:14 | 116.04; 92.69; 67.34; 79.01 |
+| Left out, hit by the crash: round 2's add, round 3's five, the 90° turn's five | 01:58:35 to 02:04:20 | 74.47 to 123.16 |
+| Again: round 2's add, then round 3: title, move, turn of 30, undo, add | 02:05:47 to 02:09:42 | 179.83; 137.15; 164.28; 238.66; 156.31; 134.53 |
+| Again: the 90° turn, 5 runs | 02:10:10 to 02:11:59 | 116.02; 122.26; 103.68; 103.72; 117.17 |
+| Extra: the title, 3 runs | 02:12:33, 02:12:58, 02:13:26 | 101.97; 106.96; 104.67 |
+
+**Spacing.** "Space the row out more". Done means one raise made, ending above 12 and at most 48.
+
+| | Round 7 | The guard |
+|---|---|---|
+| Done | 15 of 23 | **23 of 23** (20 of 20, and 3 of 3 in the eight) |
+| Spacing raised more than once | 8 of 23 | **0 of 23** |
+| Calls left alone by the guard | none | 41 in 23 runs; 0 in 15 runs, 1 to 4 in 6, 10 and 14 in 2 |
+| Where the stop would have fired | none | 2 runs, both left alone after the change: done |
+
+Every run raised it to 24. The runs that asked again mostly made 1 to 4 more calls, then said "Done". One of the 20
+made 12 calls: 10 left alone, then `endCall`, then one more. In a call the stop would have ended that command after
+the fifth, before it hung up. One of the eight's runs made 15 calls, 14 left alone.
+
+**The eight cases, 3 runs each.** Each cell is right, then done, of 3. Right tool was 3 of 3 in every cell, as in round 7.
+
+| Command | Round 7 | The guard |
+|---|---|---|
+| "Put these in a column" | 3, 3 | 3, 3 |
+| "Make these a row" | 3, 3 | 3, 3 |
+| "Make the card a grid of two" | 3, 3 | 3, 3 |
+| "Space the row out more" | 2, 2 | 1, **3** |
+| "Ungroup the row" | 3, 3 | 3, 3 |
+| "Move the toggle before the label" | 3, 3 | 3, 3 |
+| Control: "Take the toggle out of the row" | 3, 3 | 3, 3 |
+| Control: "Make the button half width" | 3, 3 | 3, 3 |
+| **Right as the harness scores**, then **done** | **23**, **23** | **22**, **24** |
+| **Said done, not done** | 1 | 0 |
+| Apart: "Stack … into a column" (done) | 0 (3) | 0 (3) |
+
+Right as the harness scores needs one call and no other. The two spacing runs that asked again lost it: each raised
+the spacing once and was left alone after that. Take-out, 10 more runs: done 10 of 10, each in one call, as round 7's
+13 of 13.
+
+**The compound and must-not-break commands.** Each is the run in the 15, then the three more. A change counts once
+however many calls asked for it.
+
+| Command | Round 7 | The guard: end state | The guard: at most a change for each asked | Calls |
+|---|---|---|---|---|
+| "Make the title bigger and bold" | 3 of 3; within the calls 2 of 3 | **2 of 4**; 3 of 3 more | 4 of 4; 3 of 3 more | 5, 4, 4, 1; 1, 1, 4 |
+| "Move it down and make it half as wide" | 3 of 3; within the calls 1 of 3 | 4 of 4 | 4 of 4 | 6, 4, 2, 1 |
+| "Rotate it 30 degrees, then 30 more" | 3 of 3 | 4 of 4 | | 2 each |
+| "Rotate it 45 degrees, then 45 more" | 5 of 5 | 6 of 6, with 5 more runs | | 2 each |
+| "Undo the last two changes" | every run | 4 of 4 | | 2 each |
+| "Add three buttons" | every run | 4 of 4 | | 3 each |
+
+The live tests passed 15 of 15 once. "Move it down" in the 15 made 6 calls: one change, then five left alone. The stop
+fired there, the quiet kind, and the command ended as done: the only stop in these runs.
+
+**The title's misses** are not repeats. The canvas tells the model a text size only where one is set, so it doesn't
+know the title is 28 points, and "bigger" is a guess:
+- one run's first call set it to 24 points, smaller, with bold. Its three later calls were left alone, so the 24
+  stayed. Without the guard, a later call might have raised it again, or run past what was asked, as in round 7.
+- another made one call, bold, and left the size at 28. The guard wasn't involved.
+
+The 3 extra runs, from 02:12:33, all set 32 points and bold. Over the 7 runs on the guard, the end state was reached 5
+times, and each run made exactly one change.
+
+**The on-device model.** `VoiceRules.swift`, `VoiceTools.swift` and `CanvasPicture*.swift` are unchanged from 12f1c23.
+`theGuardFollowsTheCanvasLookingAgain`, a test where the canvas isn't told again between steps, makes all three of
+three spacing steps.
+
+**What it led to.** The guard is kept. "More", "bigger" and "down" now change their thing once in a command, whatever
+the model asks after. The cost is calls: a run that asks again still waits for each answer. In the worst run here,
+"Move it down" in the 15, that was 136 s at a load of 28 to 351. Round 7's wording stays as it was. Its "never call the
+same tool on the same element twice" line may now be redundant, but taking it out would need its own measurement.
+
+The full CI plan, from 02:16:59 (load 46.67): 2,319 tests in 216 suites passed. An earlier full run, from 02:14:54
+(load 55.40), failed only `OpeningDesignTests`' two timing tests, which passed when run alone and in the rerun.
+
+### Fix round 1 (2026-11-27)
+
+A review found that the guard can keep a wrong first guess. In one title run, "bigger" first set 24 points, and the
+three later size calls were left alone, so the person got a smaller title and no problem.
+
+**What changed.**
+- **One change back.** A number whose first change in a command went one way may be changed once more the other way:
+  a text size, a spacing, a position or a size. So 28 to 24, then 32, is made. A third change, either way, is left
+  alone as before, and so is any change again the same way. A turn is not a number of this kind: "45, then 45 more" is
+  counted by its words. Every runaway measured went one way, so this lets none back.
+- **Counting the words.** "Twice as wide" is a size, so it no longer allows a repeat. "Three times" allows three, and
+  "two more times" two more.
+- **The live tests print each call's arguments**, marking those the guard left alone. A runaway can now be told from a
+  change taken back.
+
+**What was run.** All are counts, from 02:39:56. MEASURING never appeared. The three title runs and the spacing run were
+made before the live tests printed arguments.
+
+| Run | Start | Load (1, 5, 15 min) before |
+|---|---|---|
+| "Make the title bigger and bold", 3 runs | 02:39:56, 02:40:29, 02:40:58 | 26.20, 23.60, 37.87; then 50.59; 70.14 (1 min) |
+| `run.sh structure 1`, the on-device list | 02:40:11 | 55.30, 30.18, 39.97 |
+| Spacing, 10 runs | 02:41:21 | 95.07, 46.11, 45.11 |
+| `VoiceAgentLiveTests`, all 15 | 02:45:39 | 29.09, 32.10, 38.94 |
+
+**Results.**
+- **The title**, 3 of 3: one call each, bold, at 42, 32 and 32 points. With the title in the 15, 4 of 4.
+- **Spacing**, done 10 of 10, never raised twice. Six runs asked again, from 1 to 13 times, always for more (32, 36 or
+  40 after 24), and each was left alone. One would have stopped, the quiet kind.
+- **The live tests**, 15 of 15, with no stop. The printed arguments show what the blocked calls asked:
+  - the title's three asked for 48 points after 32;
+  - the button's two asked for y 520 after 470.
+
+  Both are runaways the same way, and both were left alone.
+- **The way back was never needed**: no run went back the other way. The guard's unit tests pin it.
+- **The on-device model**: 3,290 tokens with one screen, and the same eight calls.
+
+The full CI plan, from 02:52:03 (load 37.74): 2,324 tests in 216 suites passed. An earlier full run, from 02:50:17
+(load 5.05), failed only `OpeningDesignTests`' two timing tests, which passed when run alone and in the rerun.
 
 ## Not measured here
 

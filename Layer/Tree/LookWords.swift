@@ -48,6 +48,48 @@ struct Look: Equatable, Sendable {
         if let opacity { node.style.opacity = opacity >= 0.995 ? nil : min(max(opacity, 0), 1) }
     }
 
+    /// One field of a look, named apart so that voice can tell which parts of a thing a restyle changes
+    /// (`VoiceToolbox.Property`).
+    enum Part: Hashable, Sendable, CaseIterable {
+        case width, tint, textColor, fontSize, fontWeight, cornerRadius, alignment, isOn, value, buttonLook, hasShadow,
+             borderColor, borderWidth, opacity
+    }
+
+    /// The fields this look sets.
+    var parts: Set<Part> {
+        let fields: [(Part, Bool)] = [
+            (.width, width != nil), (.tint, tint != nil), (.textColor, textColor != nil), (.fontSize, fontSize != nil),
+            (.fontWeight, fontWeight != nil), (.cornerRadius, cornerRadius != nil), (.alignment, alignment != nil),
+            (.isOn, isOn != nil), (.value, value != nil), (.buttonLook, buttonLook != nil), (.hasShadow, hasShadow != nil),
+            (.borderColor, borderColor != nil), (.borderWidth, borderWidth != nil), (.opacity, opacity != nil),
+        ]
+        return Set(fields.filter(\.1).map(\.0))
+    }
+
+    /// This look with `parts` not set, so that applying it leaves them as they are.
+    func without(_ parts: Set<Part>) -> Look {
+        var look = self
+        for part in parts {
+            switch part {
+            case .width: look.width = nil
+            case .tint: look.tint = nil
+            case .textColor: look.textColor = nil
+            case .fontSize: look.fontSize = nil
+            case .fontWeight: look.fontWeight = nil
+            case .cornerRadius: look.cornerRadius = nil
+            case .alignment: look.alignment = nil
+            case .isOn: look.isOn = nil
+            case .value: look.value = nil
+            case .buttonLook: look.buttonLook = nil
+            case .hasShadow: look.hasShadow = nil
+            case .borderColor: look.borderColor = nil
+            case .borderWidth: look.borderWidth = nil
+            case .opacity: look.opacity = nil
+            }
+        }
+        return look
+    }
+
     /// This look without the numbers a person may pick and a model may not (spec §14): a text size, a radius, a
     /// border width and an opacity, so the kind keeps its own and a border colour its default width. A progress
     /// bar's value is what the bar shows, not how it looks, and stays.
