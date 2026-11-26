@@ -109,7 +109,14 @@ extension VoiceToolbox {
             // The layout is changed by a kind, a grid's columns or an edge; words that give only a spacing are a spacing.
             let isShaped = asked.choice != nil || asked.columns != nil || !asked.edges.isEmpty
             let changing = Set<Property>((isShaped ? [.layout] : []) + (gap == nil ? [] : [.spacing]))
-            let repeats = repeated(changing, on: holder.id)
+            // A spacing may be taken back the other way once, from the one it had.
+            let spacingWas: CGFloat? = switch holder.resolvedLayout {
+            case .stack(let stack): stack.spacing
+            case .grid(let grid): grid.columnSpacing
+            case .free, .overlay: nil
+            }
+            let asking = gap.map { [Property.spacing: $0] } ?? [:]
+            let repeats = repeated(changing, on: holder.id, asking: asking)
             if !repeats.isEmpty {
                 guard repeats != changing else { return noted(alreadyChangedLine(handle, repeats)) }
                 if repeats.contains(.layout) { asked = LayoutWords() }
@@ -141,7 +148,7 @@ extension VoiceToolbox {
             }
             store.setLayout(holder.id, made)
             reveal(shown, in: model)
-            recordChange(changing.subtracting(repeats), on: holder.id)
+            recordChange(changing.subtracting(repeats), on: holder.id, from: spacingWas.map { [.spacing: $0] } ?? [:], to: asking)
             let leftAlone = repeats.isEmpty ? nil : leftAsTheyWereLine(repeats)
             guard let words = CanvasPicture.words(for: made) else {
                 return noting(leftAlone, after: done("\(handle) is now free: what it holds stays where it is."))

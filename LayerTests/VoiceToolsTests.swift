@@ -1345,6 +1345,10 @@ struct VoiceRepeatGuardTests {
             ("turn it twice", 2),
             ("Undo the last two changes", 1),
             ("Add three buttons", 1),
+            // "Twice as wide" is a size, not a repeat; "three times" is that many changes.
+            ("make it twice as wide", 1),
+            ("Rotate it 15 degrees three times", 3),
+            ("turn it ten degrees, and two more times", 3),
             (nil, 1),
         ]
         for (command, allowed) in table {
@@ -1443,6 +1447,72 @@ struct VoiceRepeatGuardTests {
         for spacing in ["24", "40", "60"] { _ = box.setLayout(target: "E5", layout: nil, spacing: spacing) }
         #expect(spacing(of: login.row, in: login.model.store) == 60)
         #expect(box.lines.count == 3)
+    }
+
+    // MARK: A guess the other way, corrected once
+
+    /// "Bigger" that first made the title smaller, as gemma did once on LM Studio: the canvas doesn't tell a hosted model
+    /// the title's 28 points, so its first size was a guess. A change back the other way is made, once; a third is left
+    /// alone, as any repeat is.
+    @Test func aBiggerThatFirstWentDownCanBeCorrectedOnce() throws {
+        let (app, handles, box) = login("Make the title bigger and bold")
+        let title = try #require(handles.node("E1"))
+        let tokens = app.store.tree.settings.tokens
+        #expect(app.store.node(title)?.resolvedFontSize(tokens: tokens) == 28)
+        _ = box.styleElement(element: "E1", look: "24pt, bold")
+        let corrected = box.styleElement(element: "E1", look: "32pt, bold")
+        #expect(app.store.node(title)?.style.fontSize == 32)
+        #expect(corrected.hasSuffix("Its text weight was already changed in this command, so that was left as it is."))
+        #expect(box.lines.count == 2)
+        let third = box.styleElement(element: "E1", look: "40pt, bold")
+        #expect(third == box.alreadyChangedLine("E1", [.look(.fontSize), .look(.fontWeight)]))
+        #expect(app.store.node(title)?.style.fontSize == 32)
+        let down = box.styleElement(element: "E1", look: "20pt")
+        #expect(VoiceToolbox.isRepeatRefusal(down))
+        #expect(app.store.node(title)?.style.fontSize == 32)
+        #expect(box.lines.count == 2)
+    }
+
+    /// Every runaway measured went one way: a change again the same way is left alone after the first, whatever the
+    /// number, for each property that has a way.
+    @Test func aRunawayOneWayIsStillStoppedAfterTheFirstChange() throws {
+        let (fixture, box) = withARow("Space the row out more")
+        _ = box.setLayout(target: "E5", layout: nil, spacing: "24")
+        #expect(VoiceToolbox.isRepeatRefusal(box.setLayout(target: "E5", layout: nil, spacing: "36")))
+        #expect(VoiceToolbox.isRepeatRefusal(box.setLayout(target: "E5", layout: nil, spacing: "40")))
+        #expect(spacing(of: fixture.row, in: fixture.model.store) == 24)
+
+        let (app, handles, moving) = login("Move it down")
+        let button = try #require(handles.node("E2"))
+        _ = moving.moveElement(element: "E2", x: nil, y: "470", width: nil, height: nil, takeOut: nil)
+        #expect(VoiceToolbox.isRepeatRefusal(moving.moveElement(element: "E2", x: nil, y: "520", width: nil, height: nil, takeOut: nil)))
+        #expect(app.store.ownFrame(button)?.minY == 470)
+    }
+
+    /// The way back is allowed once for each number that has a way: the spacing, a position and a size.
+    @Test func eachNumberMayGoBackOnce() throws {
+        let (fixture, box) = withARow("Space the row out more")
+        _ = box.setLayout(target: "E5", layout: nil, spacing: "24")
+        #expect(box.setLayout(target: "E5", layout: nil, spacing: "16") == "E5's spacing is now 16.")
+        #expect(VoiceToolbox.isRepeatRefusal(box.setLayout(target: "E5", layout: nil, spacing: "20")))
+        #expect(spacing(of: fixture.row, in: fixture.model.store) == 16)
+
+        let (app, handles, moving) = login("Move it down and make it half as wide")
+        let button = try #require(handles.node("E2"))
+        _ = moving.moveElement(element: "E2", x: nil, y: "470", width: "100", height: nil, takeOut: nil)
+        _ = moving.moveElement(element: "E2", x: nil, y: "450", width: "197", height: nil, takeOut: nil)
+        #expect(app.store.ownFrame(button) == CGRect(x: 20, y: 450, width: 197, height: 50))
+        #expect(VoiceToolbox.isRepeatRefusal(moving.moveElement(element: "E2", x: nil, y: "440", width: "150", height: nil, takeOut: nil)))
+        #expect(app.store.ownFrame(button) == CGRect(x: 20, y: 450, width: 197, height: 50))
+    }
+
+    /// A turn has no way back: "45, then 45 more" is counted by its words, and an angle asked again is a repeat.
+    @Test func aTurnIsNeverTakenBack() throws {
+        let (app, handles, box) = login("Rotate it 45 degrees")
+        let button = try #require(handles.node("E2"))
+        _ = box.rotateElement(element: "E2", angle: "45", by: nil)
+        #expect(VoiceToolbox.isRepeatRefusal(box.rotateElement(element: "E2", angle: "30", by: nil)))
+        #expect(app.store.node(button)?.rotation == 45)
     }
 
     @Test func aNewCommandStartsCountingAgain() {

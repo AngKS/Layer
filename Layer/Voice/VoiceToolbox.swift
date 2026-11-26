@@ -81,6 +81,7 @@ final class VoiceToolbox: VoiceActing {
         scope = nil
         correctionUndo = .allowed
         changes = [:]
+        courses = [:]
     }
 
     // MARK: What was said
@@ -375,6 +376,15 @@ final class VoiceToolbox: VoiceActing {
     enum Property: Hashable, Sendable {
         case x, y, width, height, rotation, text, name, order, layout, spacing, alignedAcross, alignedDown
         case look(Look.Part)
+
+        /// The numbers that go one way or the other, which a command may take back once (`repeated(_:on:asking:)`): a
+        /// place, a size, a spacing and a text size. Not a turn, which "45, then 45 more" counts by its words.
+        var hasAWay: Bool {
+            switch self {
+            case .x, .y, .width, .height, .spacing, .look(.fontSize): true
+            default: false
+            }
+        }
     }
 
     /// Whether the command under way changes a property of a thing only as often as it asks to (`repeatsAllowed`).
@@ -396,50 +406,111 @@ final class VoiceToolbox: VoiceActing {
     /// refused or one that changed nothing.
     private var changes: [Change: Int] = [:]
 
+    /// How a number the command under way has changed went: from what to what the first time, where it is now, and
+    /// whether it has been taken back the other way.
+    private struct Course {
+        let from: CGFloat
+        let firstTo: CGFloat
+        var now: CGFloat
+        var isTakenBack = false
+    }
+
+    private var courses: [Change: Course] = [:]
+
     /// How many times a command may change one property of one thing: once, and once more for each repeat it asks for
-    /// in words, each "then", "again", "twice", "once more", "<number> more" and "another <number>". "Rotate it 45
-    /// degrees, then 45 more" may turn it three times. "Space the row out more" changes the spacing once: "more" alone
-    /// says how much, not how many times. Once where nothing was said.
+    /// in words, each "then", "again", "twice", "once more", "<number> more" and "another <number>", and as many as
+    /// "<number> times" and "<number> more times" say. "Rotate it 45 degrees, then 45 more" may turn it three times, and
+    /// "three times" three. "Space the row out more" changes the spacing once: "more" alone says how much, not how many
+    /// times; nor is "twice as wide" a repeat. Once where nothing was said.
     static func repeatsAllowed(in command: String?) -> Int {
         guard let command else { return 1 }
         let words = command.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
         var allowed = 1
         for (index, word) in words.enumerated() {
             let next = index + 1 < words.count ? words[index + 1] : nil
+            let afterNext = index + 2 < words.count ? words[index + 2] : nil
             switch word {
-            case "then", "again", "twice": allowed += 1
+            case "then", "again": allowed += 1
+            case "twice" where next != "as": allowed += 1
             case "once" where next == "more": allowed += 1
             case "another" where next.map(isNumber) == true: allowed += 1
-            default: if next == "more", isNumber(word) { allowed += 1 }
+            default:
+                guard let count = number(endingAt: index, in: words) else { break }
+                if next == "times" { allowed += max(count - 1, 0) }
+                if next == "more" { allowed += afterNext == "times" ? count : 1 }
             }
         }
         return allowed
     }
 
-    /// Numbers as they are said, for "forty five more" and "another two".
-    private static let numberWords: Set<String> = [
-        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
-        "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty",
-        "seventy", "eighty", "ninety", "hundred",
+    /// Numbers as they are said, for "forty five more", "three times" and "another two".
+    private static let numberWords: [String: Int] = [
+        "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+        "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+        "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70,
+        "eighty": 80, "ninety": 90, "hundred": 100,
     ]
 
     /// A number in figures, such as 45, or in words, such as five.
     private static func isNumber(_ word: String) -> Bool {
-        word.allSatisfy(\.isNumber) || numberWords.contains(word)
+        word.allSatisfy(\.isNumber) || numberWords[word] != nil
+    }
+
+    /// The number that ends at `index`: in figures, or in words with the tens before it ("forty five" is 45). At most a
+    /// hundred, so that no command asks for more repeats than that; nil where the word isn't a number.
+    private static func number(endingAt index: Int, in words: [String]) -> Int? {
+        let word = words[index]
+        if word.allSatisfy(\.isNumber) { return min(Int(word) ?? 100, 100) }
+        guard let value = numberWords[word] else { return nil }
+        guard value < 10, index > 0, let tens = numberWords[words[index - 1]], tens >= 20, tens < 100 else { return value }
+        return tens + value
     }
 
     /// Of `properties`, those the command under way has changed on `thing` as often as it may already. None while the
     /// guard is off.
-    func repeated(_ properties: Set<Property>, on thing: UUID) -> Set<Property> {
+    ///
+    /// A number asked for in `asked` that goes back the other way from the command's first change to it is made once
+    /// more: "bigger" guessed as 24 points from a title's 28, which the canvas doesn't tell a hosted model, can still
+    /// become 32. A third change, either way, is left alone. Every runaway measured went one way, so this lets none back.
+    func repeated(_ properties: Set<Property>, on thing: UUID, asking asked: [Property: CGFloat] = [:]) -> Set<Property> {
         guard guardsRepeats else { return [] }
         let allowed = Self.repeatsAllowed(in: spokenCommand)
-        return properties.filter { changes[Change(thing: thing, property: $0), default: 0] >= allowed }
+        return properties.filter { property in
+            let change = Change(thing: thing, property: property)
+            guard changes[change, default: 0] >= allowed else { return false }
+            return !takesBack(change, to: asked[property])
+        }
     }
 
-    /// Counts a change made to `properties` of `thing`. Called only beside a tool's `done`, so that a call refused, or
-    /// one that changed nothing, never counts: the take-out retried after "Say where it goes" is still made.
-    func recordChange(_ properties: Set<Property>, on thing: UUID) {
-        for property in properties { changes[Change(thing: thing, property: property), default: 0] += 1 }
+    /// Whether `value` takes `change`'s number back the other way from the command's first change to it, which it may
+    /// do once.
+    private func takesBack(_ change: Change, to value: CGFloat?) -> Bool {
+        guard change.property.hasAWay, let value, let course = courses[change], !course.isTakenBack else { return false }
+        return (course.firstTo - course.from) * (value - course.now) < 0
+    }
+
+    /// Counts a change made to `properties` of `thing`, with each number's value `before` it and `after` it where it has
+    /// a way. Called only beside a tool's `done`, so that a call refused, or one that changed nothing, never counts: the
+    /// take-out retried after "Say where it goes" is still made.
+    func recordChange(_ properties: Set<Property>, on thing: UUID, from before: [Property: CGFloat] = [:], to after: [Property: CGFloat] = [:]) {
+        let allowed = Self.repeatsAllowed(in: spokenCommand)
+        for property in properties {
+            let change = Change(thing: thing, property: property)
+            let count = changes[change, default: 0]
+            changes[change] = count + 1
+            guard property.hasAWay, let now = after[property] else { continue }
+            guard var course = courses[change] else {
+                if let from = before[property] { courses[change] = Course(from: from, firstTo: now, now: now) }
+                continue
+            }
+            // Made past what the command may change it: the once it may be taken back.
+            if guardsRepeats, count >= allowed {
+                course.isTakenBack = true
+                VoiceLog.log.info("tool: a change taken back the other way, once: \(String(describing: property), privacy: .public)")
+            }
+            course.now = now
+            courses[change] = course
+        }
     }
 
     /// What the model is told of a call that would only change again what the command has changed already: `noted`,

@@ -105,7 +105,9 @@ extension VoiceToolbox {
                     return failed("I didn't understand the look “\(look)”. Try words such as blue, bold, 18pt, radius 12 or text white.")
                 }
                 let asked = Set(words.parts.map(Property.look))
-                let repeats = repeated(asked, on: found.id)
+                // A text size may be taken back the other way once. A group's own size isn't what its restyle changes.
+                let sizes = found.node.kind == .group ? [:] : words.fontSize.map { [Property.look(.fontSize): $0] } ?? [:]
+                let repeats = repeated(asked, on: found.id, asking: sizes)
                 if !repeats.isEmpty {
                     guard repeats != asked else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
                     words = words.without(Set(repeats.compactMap(Self.lookPart)))
@@ -126,7 +128,8 @@ extension VoiceToolbox {
                     for id in restyled { store.update(id) { rest.apply(to: &$0) } }
                 }
                 let made = (width == nil ? [] : [Look.Part.width]) + (restyled.isEmpty ? [] : Array(rest.parts))
-                recordChange(Set(made.map(Property.look)), on: found.id)
+                let sizeBefore = [Property.look(.fontSize): found.node.resolvedFontSize(tokens: store.tree.settings.tokens)]
+                recordChange(Set(made.map(Property.look)), on: found.id, from: sizeBefore, to: sizes)
                 let line = done("Restyled \(Self.describe(found.node)).")
                 return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refusal, after: line))
             }
@@ -204,7 +207,12 @@ extension VoiceToolbox {
                 // (`repeated(_:on:)`). A take-out goes where it is put, so it needs both of x and y.
                 let properties: [Property] = [.x, .y, .width, .height]
                 let asked = Set(properties.indices.filter { values[$0] != nil }.map { properties[$0] })
-                let repeats = repeated(asked, on: found.id)
+                // Each may be taken back the other way once, from where it was.
+                let was = found.placed.frame
+                let before: [Property: CGFloat] = [.x: was.minX, .y: was.minY, .width: was.width, .height: was.height]
+                var asking: [Property: CGFloat] = [:]
+                for index in properties.indices { asking[properties[index]] = values[index] }
+                let repeats = repeated(asked, on: found.id, asking: asking)
                 if !repeats.isEmpty {
                     for index in properties.indices where repeats.contains(properties[index]) { values[index] = nil }
                     if isTakingOut, values[0] == nil || values[1] == nil { (values[0], values[1], isTakingOut) = (nil, nil, false) }
@@ -224,14 +232,14 @@ extension VoiceToolbox {
                 if let placer {
                     guard isTakingOut else {
                         store.move(found.id, toHostFrame: frame, size: true)
-                        recordChange(made, on: found.id)
+                        recordChange(made, on: found.id, from: before, to: asking)
                         return noting(leftAlone, after: done("Resized \(Self.describe(found.node))."))
                     }
                     // Only a take-out that changed something counts: one it is there for already doesn't.
-                    let before = lines.count
+                    let linesBefore = lines.count
                     let line = self.takeOut(found, handle: handle, from: placer, to: frame)
-                    guard lines.count > before else { return line }
-                    recordChange(made, on: found.id)
+                    guard lines.count > linesBefore else { return line }
+                    recordChange(made, on: found.id, from: before, to: asking)
                     return noting(leftAlone, after: line)
                 }
                 if found.node.isContainer {
@@ -239,7 +247,7 @@ extension VoiceToolbox {
                 } else {
                     store.place(found.id, at: frame)
                 }
-                recordChange(made, on: found.id)
+                recordChange(made, on: found.id, from: before, to: asking)
                 return noting(leftAlone, after: done("\(isResize ? "Resized" : "Moved") \(Self.describe(found.node))."))
             }
         }

@@ -22,10 +22,11 @@ struct VoiceAgentTests {
 
     /// The login design (S1: E1 title, E2 button, E3 image) and an agent whose model does
     /// what `script` says for each command, then says `closing`.
-    private func bench(_ script: [String: [Step]], closing: String = "Done.") -> Bench {
+    private func bench(_ script: [String: [Step]], closing: String = "Done.", looksAgainBetweenSteps: Bool? = nil) -> Bench {
         let (app, screen) = VoiceFixture.undoableLogin()
         let recorder = ScriptRecorder()
-        let agent = VoiceAgent(model: app, testModel: ScriptedLanguageModel(script: script, closing: closing, recorder: recorder))
+        let model = ScriptedLanguageModel(script: script, closing: closing, recorder: recorder)
+        let agent = VoiceAgent(model: app, testModel: model, looksAgainBetweenSteps: looksAgainBetweenSteps)
         return Bench(app: app, screen: screen, agent: agent, recorder: recorder)
     }
 
@@ -198,24 +199,24 @@ struct VoiceAgentTests {
 
     /// End to end: a call id used again in a later answer of the same command, with a
     /// call after it. The command finishes, each step in the order asked (review of V2).
-    /// The second rewording comes last, and is left alone: the command, which doesn't ask
-    /// for the words to change again, has changed them once already (Task A).
+    /// The last call rewords the title, not the button again, which the command has
+    /// reworded once already and would leave alone (Task A).
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func aCallIdUsedAgainTakesItsPlaceInTheNewAnswer() async throws {
         for _ in 1...5 {
             let bench = bench(["two answers": [Step(tool: "setText", arguments: #"{"element":"E2","text":"One"}"#, id: "a")] + Step.together([
                 Step(tool: "styleElement", arguments: #"{"element":"E2","look":"blue"}"#, id: "a"),
-                Step(tool: "setText", arguments: #"{"element":"E2","text":"Two"}"#, id: "c"),
+                Step(tool: "setText", arguments: #"{"element":"E1","text":"Two"}"#, id: "c"),
             ])])
 
             let outcome = try #require(await Self.run("two answers", on: bench.agent, within: .seconds(3)))
 
-            #expect(outcome.lines.count == 2)
-            #expect(outcome.lines.first?.contains("One") == true)
-            #expect(outcome.lines.last?.hasPrefix("Restyled") == true)
+            #expect(outcome.lines.count == 3)
+            #expect(outcome.lines.last?.contains("Two") == true)
             #expect(outcome.problem == nil)
             #expect(bench.button?.content.text == "One")
             #expect(bench.button?.resolvedTint == ColourWords.parse("blue"))
+            #expect(bench.app.store.screenLeaves(bench.screen).first { $0.kind == .title }?.content.text == "Two")
         }
     }
 
@@ -1384,6 +1385,24 @@ struct VoiceAgentTests {
         #expect(outcome.lines == ["Took E7 out of E5."])
     }
 
+    /// "Bigger" guessed the other way first, then corrected: made once each way, and a third size is left alone.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aGuessTheOtherWayIsCorrectedOnce() async throws {
+        let sizes = ["24pt, bold", "32pt, bold", "40pt, bold"].map {
+            Step(tool: "styleElement", arguments: #"{"element":"E1","look":"\#($0)"}"#)
+        }
+        for (looksAgain, end, lines) in [(Bool?.none, CGFloat(32), 2), (false, CGFloat(40), 3)] {
+            let bench = bench(["make the title bigger and bold": sizes], looksAgainBetweenSteps: looksAgain)
+            let outcome = await bench.agent.run("Make the title bigger and bold")
+            let title = bench.app.store.screenLeaves(bench.screen).first { $0.kind == .title }
+            // Where the canvas isn't told again, as for the on-device model, nothing is guarded: every size is made.
+            #expect(title?.style.fontSize == end, "looks again: \(String(describing: looksAgain))")
+            #expect(title?.style.fontWeight == .bold)
+            #expect(outcome.lines.count == lines)
+            #expect(outcome.problem == nil)
+        }
+    }
+
     /// Where the canvas isn't told again between steps, as for the on-device model, which asks for all of a command's
     /// tools in one answer, every change is made.
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
@@ -1457,7 +1476,8 @@ struct VoiceAgentTests {
     func oneRefusalThenAChangeStillWorks() async throws {
         let refused = Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes"}"#)
         let made = Step(tool: "moveElement", arguments: #"{"element":"E7","takeOut":"yes","x":"20","y":"600"}"#)
-        let again = Step(tool: "moveElement", arguments: #"{"element":"E7","x":"40","y":"640"}"#)
+        // The same way again as the take-out, left and down from the row, so the guard leaves each alone.
+        let again = Step(tool: "moveElement", arguments: #"{"element":"E7","x":"10","y":"650"}"#)
         let bench = rowBench(["take the toggle out of the row": Array(repeating: refused, count: 4) + [made] + Array(repeating: again, count: 4)])
         let outcome = await bench.agent.run("Take the toggle out of the row")
         #expect(bench.agent.stopped == nil)
