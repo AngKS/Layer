@@ -7,8 +7,11 @@ import OrderedJSON
 /// - Each finished line is decoded only through the importer's guarded `decodeJSON` (F1). It is good when it is a
 ///   JSON object that is an A2UI 1.0 message (F2). Any other line (not JSON, nested too deep, a bare string, number
 ///   or null, or JSON that isn't an A2UI 1.0 message) is skipped and reported once, by its line number, here: the
-///   importer never sees it. There is one mend, which changes no text: a raw control character inside a string, such
-///   as a tab, is escaped (2026-11-26). A slip in the JSON itself, a comma, colon or bracket, is never guessed at.
+///   importer never sees it. A line that isn't JSON may be mended, in two ways that change no text (`read(_:)`): a raw
+///   control character inside a string, such as a tab, is escaped (2026-11-26); and a line closed with a pair too
+///   many, `…}]}]}}` where `…}]}}` belongs, has that `]` and `}` taken out, both outside every string (2026-11-27).
+///   Any other slip in the JSON itself, a comma, a colon or any other bracket, is never guessed at. A mended line is
+///   listed (`mends`) and said nowhere, since the screen is what the model wrote.
 /// - The good lines go to the importer as they were written, a message per line and never wrapped in an array, with
 ///   the design's tokens and without trusting Layer's look: a model never picks a number (§14). The one change is to
 ///   an `Icon` a model named outside A2UI's set, which is read as the model meant it (`A2UIIcons.meant(byIconNamed:)`),
@@ -40,6 +43,23 @@ struct A2UIStream: Sendable {
     /// The leaves of the last screen handed on.
     private var handedOn = 0
     private var isComplete = false
+    /// Each line read only once mended, in order: a line mended both ways is listed twice, its control characters
+    /// first. Nothing is said of them; the screen harness counts them.
+    private(set) var mends: [Mend] = []
+
+    /// A line of the answer that was read only once mended, and how (`read(_:)`).
+    struct Mend: Equatable, Sendable {
+        enum Kind: Sendable {
+            /// A raw control character inside a string, escaped.
+            case controlCharacters
+            /// A `]` and a `}` too many, straight before the line's last `}`, taken out.
+            case closingPairTooMany
+        }
+
+        /// The line's number in the answer, from 1, as a skipped line is said.
+        let line: Int
+        let kind: Kind
+    }
 
     /// `tokens` are the design's: the screen's spacings and a card's padding come from them, never from the model.
     init(tokens: DesignTokens) {
@@ -60,9 +80,10 @@ struct A2UIStream: Sendable {
             switch Self.read(line) {
             case .skipped(let reason):
                 broken.append(A2UIDiagnostic(reason: .parseFailed, path: "line \(number)", message: reason))
-            case .message(let message, let value):
+            case .message(let message, let value, let mended):
                 good.append(message)
                 noteRewrites(in: value, line: number)
+                mends += mended.map { Mend(line: number, kind: $0) }
             }
         }
 
@@ -134,29 +155,49 @@ struct A2UIStream: Sendable {
         "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse",
     ]
 
-    /// A line as it is read: the message the importer is given, as text and decoded, or why it's skipped.
+    /// A line as it is read: the message the importer is given, as text and decoded, with the mends that made it read;
+    /// or why it's skipped.
     private enum Reading {
-        case message(String, OrderedJSON.JSONValue)
+        case message(String, OrderedJSON.JSONValue, mends: [Mend.Kind])
         case skipped(String)
     }
 
-    /// A line read as a model's message (`message(in:)`). A line that isn't JSON only because a string in it holds a
-    /// raw control character, such as a tab, is read with each of those escaped, which is the same text: that is the
-    /// only mend, and it is said nowhere. Any other slip is never guessed at, so the line is skipped. Each `Icon` in a
-    /// message is then what the model meant by it (`A2UIIcons.meant(byIconNamed:)`).
+    /// A line read as a model's message (`message(in:)`). A line that isn't JSON is mended, keeping the first of these
+    /// that reads:
+    /// 1. each raw control character inside a string, such as a tab, escaped, which is the same text
+    ///    (`escapingControlCharacters(in:)`);
+    /// 2. a closing pair too many taken out (`withoutAClosingPairTooMany(in:)`), from the line with its control
+    ///    characters escaped when it had any, so a line may carry both slips. That removes one `]` and one `}`, outside
+    ///    every string, and changes no text. It is kept only when the line is then an `updateComponents` message with
+    ///    its surface and at least one component, the only line a model was seen to slip so.
+    ///
+    /// Neither is said anywhere; the stream lists the line (`mends`). Any other slip is never guessed at, so the line is
+    /// skipped. Each `Icon` in a message is then what the model meant by it (`A2UIIcons.meant(byIconNamed:)`).
     private static func read(_ line: String) -> Reading {
         var text = line
+        var mended: [Mend.Kind] = []
         var decoded = message(in: line)
-        if case .skipped = decoded, let escaped = escapingControlCharacters(in: line), case .message(let value) = message(in: escaped) {
-            text = escaped
-            decoded = .message(value)
+        if case .skipped = decoded {
+            let escaped = escapingControlCharacters(in: line)
+            if let escaped, case .message(let value) = message(in: escaped) {
+                text = escaped
+                decoded = .message(value)
+                mended = [.controlCharacters]
+            } else if let paired = withoutAClosingPairTooMany(in: escaped ?? line), case .message(let value) = message(in: paired),
+                      holdsComponents(value) {
+                text = paired
+                decoded = .message(value)
+                mended = (escaped == nil ? [] : [.controlCharacters]) + [.closingPairTooMany]
+            }
         }
         switch decoded {
         case .skipped(let reason):
             return .skipped(reason)
         case .message(let value):
-            guard let meant = iconsAsMeant(in: value), let written = try? meant.serialized() else { return .message(text, value) }
-            return .message(written, meant)
+            guard let meant = iconsAsMeant(in: value), let written = try? meant.serialized() else {
+                return .message(text, value, mends: mended)
+            }
+            return .message(written, meant, mends: mended)
         }
     }
 
@@ -219,6 +260,64 @@ struct A2UIStream: Sendable {
             }
         }
         return changed ? escaped : nil
+    }
+
+    /// The line with the `]}` straight before its last `}` taken out: a line closed with a pair too many, as a model
+    /// closes the line of the last thing a Column or Row holds when it closes that Column or Row too, `…}]}]}}` where
+    /// `…}]}}` belongs (2026-11-26). Nil unless
+    /// - the line, trimmed, ends `]}]}}`;
+    /// - those five characters lie outside every string: none of them is a quote or a backslash, so they do when the
+    ///   line ends outside one, read as `escapingControlCharacters(in:)` reads it;
+    /// - the line's strings, keys and values, read in order, are the same after as before, so no text changed.
+    ///
+    /// Whether what it gives is a message is for `read(_:)` to say. Not private, so its tests can read what it gives.
+    static func withoutAClosingPairTooMany(in line: String) -> String? {
+        let line = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard line.hasSuffix("]}]}}") else { return nil }
+        let before = strings(in: line)
+        guard !before.endsInOne else { return nil }
+        var mended = line
+        let lastBrace = mended.index(before: mended.endIndex)
+        mended.removeSubrange(mended.index(lastBrace, offsetBy: -2)..<lastBrace)
+        let after = strings(in: mended)
+        guard after.strings == before.strings, !after.endsInOne else { return nil }
+        return mended
+    }
+
+    /// The strings in `line`, keys and values, in order and as written, escapes and all, read as
+    /// `escapingControlCharacters(in:)` reads them: a quote opens or closes one, but for one straight after a backslash
+    /// inside a string. `endsInOne` when the line ends inside a string, which is then the last.
+    private static func strings(in line: String) -> (strings: [String], endsInOne: Bool) {
+        var strings: [String] = []
+        var current: String?
+        var afterBackslash = false
+        for scalar in line.unicodeScalars {
+            if afterBackslash {
+                afterBackslash = false
+            } else if current != nil, scalar == "\\" {
+                afterBackslash = true
+            } else if scalar == "\"" {
+                if let string = current {
+                    strings.append(string)
+                    current = nil
+                } else {
+                    current = ""
+                }
+                continue
+            }
+            current?.unicodeScalars.append(scalar)
+        }
+        guard let current else { return (strings, false) }
+        return (strings + [current], true)
+    }
+
+    /// Whether `message` is an `updateComponents` message with its surface and at least one component.
+    private static func holdsComponents(_ message: OrderedJSON.JSONValue) -> Bool {
+        guard let update = message.objectValue?["updateComponents"]?.objectValue,
+              update["surfaceId"]?.stringValue != nil,
+              let components = update["components"]?.arrayValue
+        else { return false }
+        return !components.isEmpty
     }
 
     /// `message` with each `Icon` named outside A2UI's set as the model meant it (`A2UIIcons.meant(byIconNamed:)`):
