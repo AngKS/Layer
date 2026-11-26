@@ -1153,6 +1153,46 @@ same tool on the same element twice" line may now be redundant, but taking it ou
 The full CI plan, from 02:16:59 (load 46.67): 2,319 tests in 216 suites passed. An earlier full run, from 02:14:54
 (load 55.40), failed only `OpeningDesignTests`' two timing tests, which passed when run alone and in the rerun.
 
+### Fix round 1 (2026-11-27)
+
+A review found that the guard can keep a wrong first guess. In one title run, "bigger" first set 24 points, and the
+three later size calls were left alone, so the person got a smaller title and no problem.
+
+**What changed.**
+- **One change back.** A number whose first change in a command went one way may be changed once more the other way:
+  a text size, a spacing, a position or a size. So 28 to 24, then 32, is made. A third change, either way, is left
+  alone as before, and so is any change again the same way. A turn is not a number of this kind: "45, then 45 more" is
+  counted by its words. Every runaway measured went one way, so this lets none back.
+- **Counting the words.** "Twice as wide" is a size, so it no longer allows a repeat. "Three times" allows three, and
+  "two more times" two more.
+- **The live tests print each call's arguments**, marking those the guard left alone. A runaway can now be told from a
+  change taken back.
+
+**What was run.** All are counts, from 02:39:56. MEASURING never appeared. The three title runs and the spacing run were
+made before the live tests printed arguments.
+
+| Run | Start | Load (1, 5, 15 min) before |
+|---|---|---|
+| "Make the title bigger and bold", 3 runs | 02:39:56, 02:40:29, 02:40:58 | 26.20, 23.60, 37.87; then 50.59; 70.14 (1 min) |
+| `run.sh structure 1`, the on-device list | 02:40:11 | 55.30, 30.18, 39.97 |
+| Spacing, 10 runs | 02:41:21 | 95.07, 46.11, 45.11 |
+| `VoiceAgentLiveTests`, all 15 | 02:45:39 | 29.09, 32.10, 38.94 |
+
+**Results.**
+- **The title**, 3 of 3: one call each, bold, at 42, 32 and 32 points. With the title in the 15, 4 of 4.
+- **Spacing**, done 10 of 10, never raised twice. Six runs asked again, from 1 to 13 times, always for more (32, 36 or
+  40 after 24), and each was left alone. One would have stopped, the quiet kind.
+- **The live tests**, 15 of 15, with no stop. The printed arguments show what the blocked calls asked:
+  - the title's three asked for 48 points after 32;
+  - the button's two asked for y 520 after 470.
+
+  Both are runaways the same way, and both were left alone.
+- **The way back was never needed**: no run went back the other way. The guard's unit tests pin it.
+- **The on-device model**: 3,290 tokens with one screen, and the same eight calls.
+
+The full CI plan, from 02:52:03 (load 37.74): 2,324 tests in 216 suites passed. An earlier full run, from 02:50:17
+(load 5.05), failed only `OpeningDesignTests`' two timing tests, which passed when run alone and in the rerun.
+
 ## Not measured here
 
 - Speech, on the Mac. The commands there were typed, so mishearing is not in its numbers.
