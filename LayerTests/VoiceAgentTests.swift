@@ -1320,10 +1320,16 @@ struct VoiceAgentTests {
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func aRelativeChangeMadeAgainIsMadeOnce() async throws {
         let bench = rowBench(["space the row out more": Self.threeSpacings])
+        var replies: [(tool: String, arguments: String, reply: String)] = []
+        bench.agent.onToolReply = { replies.append(($0, $1, $2)) }
         let outcome = await bench.agent.run("Space the row out more")
         #expect(bench.spacing == 24)
         #expect(outcome.lines.count == 1)
         #expect(outcome.problem == nil)
+        // Each call is reported with what it asked, so a runaway can be told from a change taken back.
+        #expect(replies.map(\.tool) == ["setLayout", "setLayout", "setLayout"])
+        #expect(replies.map { $0.arguments.contains("\"40\"") } == [false, true, false])
+        #expect(replies.map { VoiceToolbox.isRepeatRefusal($0.reply) } == [false, true, true])
         // One step to undo, back to the row's 12.
         bench.login.undo.undo()
         #expect(bench.spacing == 12)

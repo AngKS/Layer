@@ -33,10 +33,16 @@ struct VoiceAgentLiveTests {
 
     /// Runs a command, prints how it went, and says how many calls the model made for it. A command the agent stopped
     /// after five calls in a row that changed nothing is marked `STOPPED going nowhere`, told to the person, or `STOPPED
-    /// done already`, ended as done (`VoiceAgent.Stop`).
+    /// done already`, ended as done (`VoiceAgent.Stop`). A line beginning `VOICE-LIVE calls` gives each call's arguments
+    /// and reply, a call the repeat guard left alone marked `LEFT ALONE`, so a runaway can be told from a size taken back.
     private func sayCounting(_ command: String, to agent: VoiceAgent) async -> (outcome: VoiceOutcome, calls: Int) {
         var steps: [String] = []
         agent.onStep = { steps.append($0) }
+        var calls: [String] = []
+        agent.onToolReply = { tool, arguments, reply in
+            let mark = VoiceToolbox.isRepeatRefusal(reply) ? "LEFT ALONE " : ""
+            calls.append("\(mark)\(tool)\(arguments) = “\(reply.prefix(100))”")
+        }
         await QuietWindow.wait()
         let start = ContinuousClock.now
         let outcome = await agent.run(command)
@@ -48,6 +54,7 @@ struct VoiceAgentLiveTests {
         case nil: ""
         }
         print("VOICE-LIVE \(String(format: "%.1f", seconds))s “\(command)” -> \(result) [steps: \(steps.joined(separator: ", "))]\(stopped)")
+        if !calls.isEmpty { print("VOICE-LIVE calls: \(calls.joined(separator: "; "))") }
         return (outcome, steps.count)
     }
 

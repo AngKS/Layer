@@ -156,6 +156,10 @@ final class VoiceAgent: VoiceCommandRunner {
     /// Called with what the command under way is doing now, such as "Restyling…".
     var onStep: ((String) -> Void)?
 
+    /// Called with each call once its reply is in: the tool, its arguments as the model wrote them, and the reply. For
+    /// the live measurements, which print the calls the repeat guard left alone with what they asked.
+    var onToolReply: ((_ tool: String, _ arguments: String, _ reply: String) -> Void)?
+
     /// Whether the model may end the call. The pencil's call has no voice mode to end, so
     /// it isn't handed the tool: given it, a model said "Hanging up." and nothing hung up.
     let canEndCall: Bool
@@ -357,7 +361,10 @@ final class VoiceAgent: VoiceCommandRunner {
         let turns = VoiceToolTurns()
         let profile = VoiceProfile(actor: toolbox, hooks: hooks, turns: turns, testModel: testModel, canEndCall: canEndCall)
             // After a step's output and before the model is asked again: a command going nowhere stops here.
-            .onToolOutput { [weak self] in try self?.stopIfGoingNowhere() }
+            .onToolOutput { [weak self] call, output in
+                self?.onToolReply?(call.toolName, call.arguments.jsonString, Self.text(of: output.segments))
+                try self?.stopIfGoingNowhere()
+            }
         let session = LanguageModelSession(profile: profile)
         turns.session = session
         return session
@@ -439,6 +446,14 @@ final class VoiceAgent: VoiceCommandRunner {
         var picture = CanvasPicture.capture(from: model, handles: handles)
         picture.scope = scopedScreen.map(handles.handle(forScreen:))
         session.properties.canvasPicture = picture
+    }
+
+    /// A tool's reply in words.
+    private static func text(of segments: [Transcript.Segment]) -> String {
+        segments.compactMap { segment in
+            if case .text(let text) = segment { return text.content }
+            return nil
+        }.joined(separator: "\n")
     }
 
     private static func isCancellation(_ error: any Error) -> Bool {
