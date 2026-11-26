@@ -332,12 +332,17 @@ struct A2UIGenerationTests {
     // MARK: - A closing pair too many (2026-11-27)
 
     /// The last thing a Column or Row holds, whose line a model closed with a pair too many: a Text, a symbol and a
-    /// toggle, as the final run wrote them (2026-11-26), and a container, which no run's slip was on but whose line ends
-    /// the same way. Each is the component, then the components it holds.
+    /// toggle, as the final run wrote them (2026-11-26); a Row and its two Texts in one line, as the run before the
+    /// fixes wrote it (its line 15, which `slipped` gives back byte for byte); a Text with an inch mark, whose escaped
+    /// quote the mend must read as inside its string; and a container, which no run's slip was on but whose line ends
+    /// the same way. Each is the line's components, then the lines of what they hold.
     static let lastThings: [[String]] = [
         [#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#],
         [#"{"id":"profile_icon","component":"LayerSymbol","name":"chevron.right"}"#],
         [#"{"id":"wifi_toggle","component":"LayerToggle","label":"Download over Wi-Fi","value":true}"#],
+        [#"{"id":"skip_row","component":"Row","justify":"spaceBetween","align":"center","children":["skip_label","skip_val"]},"#
+            + #"{"id":"skip_label","component":"Text","text":"Skip interval"},{"id":"skip_val","component":"Text","text":"30 seconds"}"#],
+        [#"{"id":"size_value","component":"Text","text":"11\" display"}"#],
         [#"{"id":"stats","component":"Row","children":["a","b"]}"#,
          #"{"id":"a","component":"Text","text":"5 km"}"#,
          #"{"id":"b","component":"Text","text":"28 min"}"#],
@@ -364,9 +369,10 @@ struct A2UIGenerationTests {
             + thing.dropFirst().map(update)
     }
 
-    private static func id(of component: String) throws -> String {
-        let fields = try #require(try JSONSerialization.jsonObject(with: Data(component.utf8)) as? [String: Any])
-        return try #require(fields["id"] as? String)
+    /// The id of the first of `components`, one or more written as a message's `components` holds them.
+    private static func id(of components: String) throws -> String {
+        let all = try #require(try JSONSerialization.jsonObject(with: Data(("[" + components + "]").utf8)) as? [[String: Any]])
+        return try #require(all.first?["id"] as? String)
     }
 
     /// The commonest slip left in a model's A2UI (2026-11-26): the line of the last thing a Column or Row holds closed
@@ -396,7 +402,8 @@ struct A2UIGenerationTests {
 
     /// The mend takes out a `]` and a `}` outside every string, and nothing else: it gives the right line, byte for
     /// byte, and the line's strings, keys and values, read in order, are the same before and after. A line whose
-    /// `]}]}}` lies inside a string that never ends is not mended, and is said.
+    /// `]}]}}` lies inside a string that never ends is not mended, and is said; so is one where only an escaped quote
+    /// seems to end that string first.
     @Test func theClosingPairMendChangesNoText() throws {
         for thing in Self.lastThings {
             let line = Self.slipped(thing[0])
@@ -406,11 +413,15 @@ struct A2UIGenerationTests {
             #expect(!strings(in: line).isEmpty)
         }
 
-        let unended = #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"a]}]}}"#
-        #expect(A2UIStream.withoutAClosingPairTooMany(in: unended) == nil)
-        let (_, stream) = Self.reading(unended)
-        #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
-        #expect(stream.mends.isEmpty)
+        for unended in [
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"a]}]}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"a\"}]}]}}"#,
+        ] {
+            #expect(A2UIStream.withoutAClosingPairTooMany(in: unended) == nil, "\(unended)")
+            let (_, stream) = Self.reading(unended)
+            #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
+            #expect(stream.mends.isEmpty)
+        }
     }
 
     /// Only one pair too many is mended: two are another slip, which isn't guessed at, so the line is skipped and said
@@ -435,12 +446,14 @@ struct A2UIGenerationTests {
     }
 
     /// A line is mended only to an `updateComponents` message with its surface and at least one component: a line that
-    /// would read as another message, or as one holding no component, is skipped and said. So are the final run's
-    /// line with `"components":{` written without its `[`, and round 4's whose middle is a component's fields
-    /// (2026-11-26), which end `}]}}`.
+    /// would read as another message, as one with no surface or a number for it, or as one holding no component, is
+    /// skipped and said. So are the final run's line with `"components":{` written without its `[`, and round 4's whose
+    /// middle is a component's fields (2026-11-26), which end `}]}}`.
     @Test(arguments: [
         #"{"version":"1.0","deleteSurface":{"surfaceId":"screen","x":[1]}]}}"#,
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[]}]}}"#,
+        #"{"version":"1.0","updateComponents":{"components":[{"id":"t","component":"Text","text":"Hi"}]}]}}"#,
+        #"{"version":"1.0","updateComponents":{"surfaceId":1,"components":[{"id":"t","component":"Text","text":"Hi"}]}]}}"#,
         #"{"version":"1.0","components":{"id":"sub_label","component":"Text","text":"Subscription"}]}}"#,
         #"{"version":"1.0","updateComponents":{"text":"21°","id":"f3_temp","component":"Text","text":"16°"}]}}"#,
     ])
