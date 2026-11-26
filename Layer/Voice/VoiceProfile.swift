@@ -98,8 +98,8 @@ struct VoiceProfile: LanguageModelSession.DynamicProfile {
     }
 
     /// The most a hosted model's reply to a spoken command may run to, in tokens, its reasoning included, before it is
-    /// stopped and the command ends, said (`HostedModelError.replyCutOff`). One reply on LM Studio once went on for
-    /// ten minutes, 27,603 tokens, without finishing.
+    /// stopped and the command ends, said (`HostedModelError.replyCutOff`). A reply on LM Studio once went on for ten
+    /// minutes, 27,603 tokens, without finishing.
     ///
     /// LM Studio and OpenAI: 8,192, 1.57 times the longest ordinary reply of 1,456 measured on LM Studio's gemma-4
     /// (5,224, mostly reasoning, for a command that made a screen), so that no ordinary command is cut off; at the 35–80
