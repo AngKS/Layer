@@ -424,3 +424,214 @@ extension HostedModelTests {
         #expect(!undo.canUndo)
     }
 }
+
+// MARK: A number given where a tool takes text
+
+/// A tool whose arguments are a layout's, that writes down what it was given.
+struct RecordingLayoutTool: Tool {
+    let log: ToolLog
+    let name = "setLayout"
+    let description = "Changes how a row lays out what it holds."
+
+    @Generable
+    struct Arguments {
+        var target: String
+        var spacing: String?
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        await log.add("\(arguments.target) spacing \(arguments.spacing ?? "-")")
+        return "\(arguments.target)'s spacing is now \(arguments.spacing ?? "-")."
+    }
+}
+
+/// A call a hosted model makes with a number where the tool takes text, for each tool where a number makes sense.
+enum NumberForText: String, CaseIterable, Sendable {
+    case spacing, width, angle, turnBy, zoom, words, takeOut
+
+    var tool: String {
+        switch self {
+        case .spacing: "setLayout"
+        case .width, .takeOut: "moveElement"
+        case .angle, .turnBy: "rotateElement"
+        case .zoom: "zoom"
+        case .words: "setText"
+        }
+    }
+
+    var arguments: String {
+        switch self {
+        case .spacing: #"{"target":"E5","spacing":24}"#
+        case .width: #"{"element":"E2","width":200}"#
+        case .angle: #"{"element":"E2","angle":45}"#
+        case .turnBy: #"{"element":"E2","by":-15}"#
+        case .zoom: #"{"level":150}"#
+        case .words: #"{"element":"E1","text":42}"#
+        case .takeOut: #"{"element":"E7","takeOut":true,"x":20,"y":310}"#
+        }
+    }
+
+    /// Whether it is for the structure measurement's "Account" (E5 the row, holding E6 "Wi-Fi" and E7 the toggle, with
+    /// the text field E8 below it), rather than the login's title, button and image (E1–E3).
+    var isOnTheRow: Bool { self == .spacing || self == .takeOut }
+}
+
+extension HostedModelTests {
+    @Test func valuesGivenForTextAreReadAsText() throws {
+        let text: Set<String> = ["spacing"]
+        let read: [(given: String, read: String)] = [
+            (#"{"spacing":24}"#, #"{"spacing":"24"}"#),
+            (#"{"spacing":24.0}"#, #"{"spacing":"24"}"#),
+            (#"{"spacing":12.5}"#, #"{"spacing":"12.5"}"#),
+            (#"{"spacing":-15}"#, #"{"spacing":"-15"}"#),
+            (#"{"spacing":1e2}"#, #"{"spacing":"100"}"#),
+            // 0 and 1 are numbers, not false and true.
+            (#"{"spacing":0}"#, #"{"spacing":"0"}"#),
+            (#"{"spacing":1}"#, #"{"spacing":"1"}"#),
+            (#"{"spacing":true}"#, #"{"spacing":"true"}"#),
+            (#"{"spacing":false}"#, #"{"spacing":"false"}"#),
+        ]
+        for (given, expected) in read {
+            #expect(HostedModelExecutor.readingValuesAsText(given, textArguments: text) == expected, "\(given)")
+        }
+        // Left as written: what is already text, what isn't a number or a yes or no, what the tool doesn't take as text,
+        // and what isn't a call's arguments at all.
+        for kept in [
+            #"{"spacing":null}"#, #"{"spacing":"24"}"#, #"{"spacing":[1]}"#, #"{"spacing":{"a":1}}"#,
+            #"{"target":"E5", "other":24}"#, #"{"spacing":24"#, "not json", "[24]", "",
+        ] {
+            #expect(HostedModelExecutor.readingValuesAsText(kept, textArguments: text) == kept, "\(kept)")
+        }
+        // Each value is read for itself, and the rest of the call is kept.
+        let mixed = HostedModelExecutor.readingValuesAsText(
+            #"{"target":"E5","layout":2,"spacing":24,"other":7,"note":"a/b"}"#, textArguments: ["target", "layout", "spacing", "note"])
+        let object = try #require(try JSONSerialization.jsonObject(with: Data(mixed.utf8)) as? [String: Any])
+        #expect(object["target"] as? String == "E5")
+        #expect(object["layout"] as? String == "2")
+        #expect(object["spacing"] as? String == "24")
+        #expect(object["other"] as? Int == 7)
+        #expect(object["note"] as? String == "a/b")
+    }
+
+    /// Which of a tool's arguments are text is read from its schema, as the session hands it over: every voice tool's
+    /// arguments are text, the optional ones included.
+    @Test @MainActor
+    func everyVoiceToolsTextArgumentsComeFromItsSchema() throws {
+        let (app, _) = VoiceFixture.login()
+        let tools = VoiceTools.all(VoiceToolbox(model: app, handles: VoiceHandles()))
+        let expected: [String: Set<String>] = [
+            "createScreen": ["name", "description", "device"],
+            "addElement": ["screen", "kind", "text", "look", "relation", "target"],
+            "setText": ["element", "text"],
+            "styleElement": ["element", "textColour", "look"],
+            "moveElement": ["element", "x", "y", "width", "height", "takeOut"],
+            "rotateElement": ["element", "angle", "by"],
+            "alignElement": ["element", "alignment"],
+            "stackElements": ["elements", "direction"],
+            "placeElement": ["element", "relation", "target"],
+            "duplicateElement": ["element"],
+            "deleteElement": ["element", "named"],
+            "groupElements": ["elements", "as"],
+            "setLayout": ["target", "layout", "spacing"],
+            "ungroup": ["element"],
+            "reorder": ["element", "position", "target"],
+            "renameScreen": ["screen", "name"],
+            "deleteScreen": ["screen", "named"],
+            "tidyScreen": ["screen"],
+            "changeScreenDevice": ["screen", "device"],
+            "show": ["target"],
+            "pan": ["direction"],
+            "zoom": ["level"],
+            "undo": [],
+            "redo": [],
+            "endCall": [],
+        ]
+        #expect(tools.count == 25)
+        #expect(Set(tools.map(\.name)) == Set(expected.keys))
+        for tool in tools {
+            let schema = try HostedModelExecutor.jsonSchema(of: tool.parameters)
+            #expect(HostedModelExecutor.textArguments(inSchema: schema) == expected[tool.name], "\(tool.name)")
+        }
+    }
+
+    /// However a schema says a property is text: a type, a list of types, or one of several schemas.
+    @Test func textIsFoundInASchemaHoweverItIsWritten() {
+        let schema = Data(#"""
+        {"type":"object","properties":{
+            "a":{"type":"string"},
+            "b":{"type":["string","null"]},
+            "c":{"anyOf":[{"type":"string"},{"type":"null"}]},
+            "d":{"oneOf":[{"type":"null"},{"type":"string"}]},
+            "e":{"type":"number"},
+            "f":{"type":"array","items":{"type":"string"}},
+            "g":{"anyOf":[{"type":"integer"},{"type":"null"}]}
+        }}
+        """#.utf8)
+        #expect(HostedModelExecutor.textArguments(inSchema: schema) == ["a", "b", "c", "d"])
+        #expect(HostedModelExecutor.textArguments(inSchema: Data("not a schema".utf8)).isEmpty)
+    }
+
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"),
+          arguments: NumberForText.allCases)
+    @MainActor
+    func aNumberForATextArgumentIsReadByTheTool(case number: NumberForText) async throws {
+        let account = number.isOnTheRow ? VoiceStructureLiveTests.make(.account) : nil
+        let login = number.isOnTheRow ? nil : VoiceFixture.undoableLogin()
+        let app = try #require(account?.app ?? login?.app)
+        // Choosing a model has the sketch engine try it out. That request is let through first.
+        StubProvider.answer(with: .init(body: SSE.openAI(text: ["ok"])))
+        app.setModelChoice(.hosted(.lmStudio, model: "local"))
+        try await Task.sleep(for: .milliseconds(400))
+        StubProvider.answer(with: [
+            .init(body: SSE.openAIToolCall(id: "call_1", name: number.tool, json: [number.arguments])),
+            .init(body: SSE.openAI(text: ["Done."])),
+        ])
+
+        let outcome = await VoiceAgent(model: app).run("change it")
+
+        #expect(outcome.problem == nil)
+        let leaves = login.map { app.store.screenLeaves($0.screen) } ?? []
+        let title = leaves.first { $0.kind == .title }
+        let button = leaves.first { $0.kind == .button }
+        switch number {
+        case .spacing:
+            #expect(account?.node("row")?.layout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 24, alignment: .center)))
+        case .width:
+            #expect(button.flatMap { app.store.ownFrame($0.id) }?.width == 200)
+        case .angle:
+            #expect(button?.rotation == 45)
+        case .turnBy:
+            #expect(button?.rotation == 345)
+        case .zoom:
+            #expect(outcome.lines == ["Zoomed to 150%."])
+        case .words:
+            #expect(title?.content.text == "42")
+        case .takeOut:
+            let account = try #require(account)
+            let screen = try #require(app.store.tree.screens.first)
+            #expect(account.node("row")?.children.map(\.id) == [account.id("label")])
+            #expect(app.store.parent(of: account.id("toggle")) == .screen(screen.id))
+            #expect(app.store.ownFrame(account.id("toggle"))?.origin == CGPoint(x: 20, y: 310))
+        }
+    }
+
+    /// A call's arguments are read once they have all arrived, however the server split them.
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
+    func argumentsInPiecesAreReadWhole() async throws {
+        StubProvider.answer(with: [
+            .init(body: SSE.openAIToolCall(id: "call_1", name: "setLayout", json: [#"{"target":"E5","#, #""spacing":24}"#])),
+            .init(body: SSE.openAI(text: ["Done."])),
+        ])
+        let log = ToolLog()
+        let session = LanguageModelSession(model: HostedLanguageModel(provider: .lmStudio, model: "local"), tools: [RecordingLayoutTool(log: log)])
+        let response = try await session.respond(to: "space the row out to 24")
+        #expect(response.content == "Done.")
+        #expect(await log.calls == ["E5 spacing 24"])
+        // One call, as the model asked for it, with the spacing as text.
+        let messages = try #require(try body(ofRequest: 1)["messages"] as? [[String: Any]])
+        let asked = try #require(messages.first { $0["role"] as? String == "assistant" }?["tool_calls"] as? [[String: Any]])
+        #expect(asked.count == 1)
+        let arguments = try #require(((asked.first?["function"] as? [String: Any])?["arguments"] as? String)?.data(using: .utf8))
+        #expect(try JSONSerialization.jsonObject(with: arguments) as? [String: String] == ["target": "E5", "spacing": "24"])
+    }
+}
