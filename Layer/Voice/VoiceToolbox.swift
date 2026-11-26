@@ -421,7 +421,7 @@ final class VoiceToolbox: VoiceActing {
     /// in words, each "then", "again", "twice", "once more", "<number> more" and "another <number>", and as many as
     /// "<number> times" and "<number> more times" say. "Rotate it 45 degrees, then 45 more" may turn it three times, and
     /// "three times" three. "Space the row out more" changes the spacing once: "more" alone says how much, not how many
-    /// times; nor is "twice as wide" a repeat. Once where nothing was said.
+    /// times; nor are "twice as wide", "two times as wide" and "three times bigger" repeats. Once where nothing was said.
     static func repeatsAllowed(in command: String?) -> Int {
         guard let command else { return 1 }
         let words = command.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
@@ -436,7 +436,7 @@ final class VoiceToolbox: VoiceActing {
             case "another" where next.map(isNumber) == true: allowed += 1
             default:
                 guard let count = number(endingAt: index, in: words) else { break }
-                if next == "times" { allowed += max(count - 1, 0) }
+                if next == "times", afterNext.map(isComparing) != true { allowed += max(count - 1, 0) }
                 if next == "more" { allowed += afterNext == "times" ? count : 1 }
             }
         }
@@ -451,16 +451,22 @@ final class VoiceToolbox: VoiceActing {
         "eighty": 80, "ninety": 90, "hundred": 100,
     ]
 
+    /// Whether a word after "times" makes it a size, not a count: "three times bigger", "two times as wide".
+    private static func isComparing(_ word: String) -> Bool {
+        ["as", "more", "less", "bigger", "smaller", "larger", "wider", "taller"].contains(word) || word.hasSuffix("er")
+    }
+
     /// A number in figures, such as 45, or in words, such as five.
     private static func isNumber(_ word: String) -> Bool {
         word.allSatisfy(\.isNumber) || numberWords[word] != nil
     }
 
     /// The number that ends at `index`: in figures, or in words with the tens before it ("forty five" is 45). At most a
-    /// hundred, so that no command asks for more repeats than that; nil where the word isn't a number.
+    /// hundred, so that no command asks for more repeats than that; nil where the word isn't a number, or is figures too
+    /// long or too strange to read.
     private static func number(endingAt index: Int, in words: [String]) -> Int? {
         let word = words[index]
-        if word.allSatisfy(\.isNumber) { return min(Int(word) ?? 100, 100) }
+        if word.allSatisfy(\.isNumber) { return Int(word).map { min($0, 100) } }
         guard let value = numberWords[word] else { return nil }
         guard value < 10, index > 0, let tens = numberWords[words[index - 1]], tens >= 20, tens < 100 else { return value }
         return tens + value

@@ -1349,6 +1349,12 @@ struct VoiceRepeatGuardTests {
             ("make it twice as wide", 1),
             ("Rotate it 15 degrees three times", 3),
             ("turn it ten degrees, and two more times", 3),
+            // "Times" before a comparison is a size too; "<number> more times" still counts, and a numeral too long to
+            // read counts for nothing.
+            ("make it three times bigger", 1),
+            ("make it two times as wide", 1),
+            ("rotate it 10 degrees 3 more times", 4),
+            ("rotate it 99999999999999999999 times", 1),
             (nil, 1),
         ]
         for (command, allowed) in table {
@@ -1504,6 +1510,14 @@ struct VoiceRepeatGuardTests {
         #expect(app.store.ownFrame(button) == CGRect(x: 20, y: 450, width: 197, height: 50))
         #expect(VoiceToolbox.isRepeatRefusal(moving.moveElement(element: "E2", x: nil, y: "440", width: "150", height: nil, takeOut: nil)))
         #expect(app.store.ownFrame(button) == CGRect(x: 20, y: 450, width: 197, height: 50))
+
+        // And x and height, on the image at (20, 500), 200 high.
+        let image = try #require(handles.node("E3"))
+        _ = moving.moveElement(element: "E3", x: "60", y: nil, width: nil, height: "250", takeOut: nil)
+        _ = moving.moveElement(element: "E3", x: "40", y: nil, width: nil, height: "220", takeOut: nil)
+        #expect(app.store.ownFrame(image) == CGRect(x: 40, y: 500, width: 200, height: 220))
+        #expect(VoiceToolbox.isRepeatRefusal(moving.moveElement(element: "E3", x: "30", y: nil, width: nil, height: "210", takeOut: nil)))
+        #expect(app.store.ownFrame(image) == CGRect(x: 40, y: 500, width: 200, height: 220))
     }
 
     /// A turn has no way back: "45, then 45 more" is counted by its words, and an angle asked again is a repeat.
