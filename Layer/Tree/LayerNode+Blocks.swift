@@ -68,6 +68,24 @@ extension LayerNode {
         return true
     }
 
+    /// Puts `words` on the first leaf that shows words of its own (a title, a body, a text or a button), depth first:
+    /// a profile header's name, a bottom action bar's button. Nothing changes when none does.
+    mutating func fillFirstWords(_ words: String) {
+        if !isContainer {
+            content[kind.spec.wordsKey] = .text(words)
+            return
+        }
+        for index in children.indices where children[index].firstWordsLeaf {
+            children[index].fillFirstWords(words)
+            return
+        }
+    }
+
+    /// Whether this is, or holds, a title, body, text or button.
+    private var firstWordsLeaf: Bool {
+        isContainer ? children.contains(where: \.firstWordsLeaf) : [.title, .body, .text, .button].contains(kind)
+    }
+
     /// Whether this node is still as `made` was made: of its kind, holding and showing what it held and showing it the
     /// same way, sized, turned, named, shown and locked as it was, and what it holds likewise. Its id, frame, source and
     /// what a sketch said aren't looked at: they change as it is placed, keyed and laid out.

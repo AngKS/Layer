@@ -109,7 +109,8 @@ import Testing
     /// Call 15: the words are today's, in the catalogue's order.
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
-            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio and progress.")
+            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio and progress."
+            + " The blocks are image gallery, profile header, stat row, empty state and bottom action bar.")
     }
 
     @MainActor @Test func aFieldIsntCalledByWhatItIsFor() {

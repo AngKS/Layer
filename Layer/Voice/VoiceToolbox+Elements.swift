@@ -21,6 +21,10 @@ extension VoiceToolbox {
                 case .success(let current): host = current
                 }
             }
+            // A block's name is read before a kind's: "profile header" is a block, "header" a title.
+            if let block = Catalogue.block(named: kind) {
+                return addBlock(block, on: host, text: text, look: look, relation: relation, target: target)
+            }
             guard let kind = LookWords.kind(named: kind), kind.belongsOnScreens else { return failed(Self.cantAdd(kind)) }
             let store = model.store
             let relation = relation.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
@@ -62,6 +66,31 @@ extension VoiceToolbox {
             }
             return added
         }
+    }
+
+    /// Places `block` on `host` in this command's one step, as one change (spec §12): its properties from the look
+    /// words (`2 columns, 8`), its first words from `text`, and, beside a thing on this screen, in the column that holds
+    /// that thing, before or after it (`DesignStore.blockSlot`); otherwise last on the screen, or below what a free
+    /// screen shows.
+    private func addBlock(_ block: BlockSpec, on host: TreeScreen, text: String?, look: String?, relation: String?,
+                          target: String?) -> String {
+        guard let model else { return gone }
+        let store = model.store
+        var node = LayerNode.block(block, setting: block.values(fromLook: (look ?? "").components(separatedBy: ",")),
+                                   tokens: store.canvas.tokens)
+        if let words = text?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty { node.fillFirstWords(words) }
+        var slot: (parent: NodeParent, index: Int)?
+        var whereWords = ""
+        if let relation, let target, !relation.trimmingCharacters(in: .whitespaces).isEmpty,
+           !target.trimmingCharacters(in: .whitespaces).isEmpty, let side = Self.side(named: relation),
+           case .success(let other) = find(element: target), other.screen?.id == host.id {
+            let after = side == .below || side == .rightOf
+            slot = store.blockSlot(beside: other.id, after: after, standsOnTheScreen: block.standsOnTheScreen)
+            if slot != nil { whereWords = " \(after ? "below" : "above") \(Self.describe(other.node))" }
+        }
+        guard store.placeBlock(node, on: host.id, in: slot) else { return failed("That couldn't be added.") }
+        reveal(.element(NodeRef(host: .screen(host.id), node: node.id)), in: model)
+        return done("Added \(Self.describe(node, article: "a"))\(whereWords) as \(handles.handle(forNode: node.id)).")
     }
 
     func setText(element: String, text: String) -> String {
@@ -402,9 +431,11 @@ extension VoiceToolbox {
         return ColourWords.named[words] != nil ? words : nil
     }
 
-    /// "I can't add “<kind>”. The kinds are …": the kinds hosted voice is told about, in the catalogue's order.
+    /// "I can't add “<kind>”. The kinds are …. The blocks are …": the kinds and blocks hosted voice is told about, in the
+    /// catalogue's order.
     static func cantAdd(_ kind: String) -> String {
         "I can't add “\(kind)”. The kinds are \(listed(Catalogue.writtenKindNames(exposedTo: .hostedVoice)))."
+            + " The blocks are \(listed(Catalogue.blocks(exposedTo: .hostedVoice).map { $0.writtenNames[0] }))."
     }
 
     /// What a person may call `node`: its kind's written names but its purpose names ("email field" says what a field
@@ -414,6 +445,8 @@ extension VoiceToolbox {
         let spec = node.kind.spec
         var names = spec.writtenNames.filter { !spec.purposeNames.contains($0) } + [spec.name]
         if node.isContainer { names.append(node.kindName) }
+        // A block goes by its block's names too: "the gallery".
+        if let block = node.block { names += block.writtenNames }
         return names
     }
 
