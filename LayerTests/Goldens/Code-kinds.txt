@@ -1618,6 +1618,124 @@ Image("alex")
 ## drawing | positioned
 ## drawing | laid out fitting
 ## drawing | laid out framed
+## segmentedControl | inferred filling
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 32)
+## segmentedControl | inferred centred
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## segmentedControl | inferred inset
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## segmentedControl | positioned
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## segmentedControl | laid out fitting
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+## segmentedControl | laid out framed
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## segmentedControl-standard | inferred filling
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 32)
+## segmentedControl-standard | inferred centred
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## segmentedControl-standard | inferred inset
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## segmentedControl-standard | positioned
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## segmentedControl-standard | laid out fitting
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+## segmentedControl-standard | laid out framed
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 44)
 ## screen structure
 import SwiftUI
 

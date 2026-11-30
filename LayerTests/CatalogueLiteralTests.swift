@@ -69,6 +69,8 @@ import Testing
                     case .percent:
                         #expect(words.contains("percentage") || words.contains { $0.hasSuffix("%") },
                                 "\(kind.rawValue)'s \(property.key.rawValue) in \(text.prefix(40))…")
+                    case .selected:
+                        #expect(words.contains("selected"), "\(kind.rawValue)'s \(property.key.rawValue) in \(text.prefix(40))…")
                     case .words, .notWritten:
                         break
                     }

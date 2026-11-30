@@ -14,6 +14,8 @@ enum ElementKind: String, CaseIterable, Codable, Sendable {
     case group
     /// A container the design lays out: a rounded, filled box holding other nodes.
     case card
+    /// Two to five segments, one chosen.
+    case segmentedControl
 
     // What each kind is called and how it behaves is in `Catalogue`; see `spec`.
 

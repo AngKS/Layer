@@ -165,7 +165,7 @@ extension LayerNode.Content {
     }
 
     /// The words of the list `key` reads as among `specs`, held else default: a list's words, or its items' titles.
-    private func words(_ key: PropertyKey, among specs: [PropertySpec]) -> [String] {
+    func words(_ key: PropertyKey, among specs: [PropertySpec]) -> [String] {
         switch self[key] ?? specs.first(where: { $0.key == key })?.defaultValue {
         case .texts(let words)?: words
         case .items(let items)?: items.map(\.title)
@@ -189,8 +189,27 @@ extension LayerNode {
 
 extension LayerNode {
     /// The words its words key holds (`ComponentSpec.wordsKey`), as the outline and the canvas picture write them:
-    /// its text, or a symbol's name; "" when none.
+    /// its text, or a symbol's name; a list's words as `PropertySpec.words(for:)` writes them, held else its default;
+    /// "" when none.
     var writtenWords: String {
-        if case .text(let words)? = content[kind.spec.wordsKey] { words } else { "" }
+        let spec = kind.spec
+        if let property = spec.property(spec.wordsKey) {
+            switch property.type {
+            case .texts, .items:
+                return content.value(of: property).map(property.words(for:)) ?? ""
+            case .text, .bool, .fraction, .symbol, .shape, .image, .choice, .number, .index:
+                break
+            }
+        }
+        if case .text(let words)? = content[spec.wordsKey] { return words } else { return "" }
+    }
+
+    /// Sets its words key from `words` (`PropertySpec.value(fromWords:replacing:)`), kept to its other properties.
+    /// False when it has no words property, or nothing is left.
+    @discardableResult mutating func setWords(_ words: String) -> Bool {
+        let spec = kind.spec
+        guard let property = spec.property(spec.wordsKey),
+              let value = property.value(fromWords: words, replacing: content.value(of: property)) else { return false }
+        return set(property.key, to: value)
     }
 }

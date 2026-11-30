@@ -27,6 +27,7 @@ import Testing
             .drawing: (.asDrawn, false, nil, nil),
             .group: (.fixed(.zero), false, nil, nil),
             .card: (.fixed(.zero), false, nil, nil),
+            .segmentedControl: (.widthOffered(ideal: 353, height: 32), false, nil, nil),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {
@@ -41,7 +42,7 @@ import Testing
 
     @Test func aKindTakesTheWidthOfferedByItsSizing() {
         let taking = ElementKind.allCases.filter { $0.spec.natural.takesTheWidthOffered }
-        #expect(Set(taking) == [.title, .body, .text, .textField, .divider, .progress, .image])
+        #expect(Set(taking) == [.title, .body, .text, .textField, .divider, .progress, .image, .segmentedControl])
         for kind in ElementKind.allCases {
             #expect(NaturalSize.takesTheWidthOffered(kind) == kind.spec.natural.takesTheWidthOffered, Comment(rawValue: kind.rawValue))
             #expect(NaturalSize.keepsItsShape(kind) == kind.spec.keepsItsShape, Comment(rawValue: kind.rawValue))

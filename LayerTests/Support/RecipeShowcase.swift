@@ -21,7 +21,7 @@ enum RecipeShowcase {
 
     private static func id(_ n: Int) -> UUID { PropertyShowcase.id(1000 + n) }
 
-    /// The table in the plan, in order: the 16 showcase leaves, then each change.
+    /// The table in the plan, in order: the 16 showcase leaves, then each change, then plan 4's kinds.
     @MainActor static func variants() -> [Variant] {
         let leaves = PropertyShowcase.leaves()
         let names = ["title", "body", "image", "button-bordered", "textField", "divider", "symbol", "text-trailing",
@@ -100,6 +100,13 @@ enum RecipeShowcase {
         drawing.frame = CGRect(x: 20, y: 60, width: 200, height: 100)
         drawing.isLocked = false
         add("drawing", node: drawing)
+        // Plan 4's kinds: each showcase leaf, then a new one of its kind at its size.
+        for leaf in ComponentShowcase.leaves() {
+            add(leaf.kind.rawValue, node: leaf)
+            var standard = LayerNode.standard(leaf.kind)
+            standard.frame.origin = CGPoint(x: 20, y: 60)
+            add("\(leaf.kind.rawValue)-standard", node: standard)
+        }
         return all
     }
 

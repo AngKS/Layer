@@ -69,9 +69,10 @@ enum ScreenPrompt {
             """)
     }
 
-    /// The kinds a screen can be written with, by the first word each goes by.
+    /// The kinds a screen can be written with, by the first word each goes by: those the screen prompt is told about
+    /// (`Exposure.screenPrompt`), so a kind joins the prompt only when its entry says so.
     static var kindNames: [String] {
-        ElementKind.allCases
+        Catalogue.kinds(exposedTo: .screenPrompt)
             .filter { $0.spec.belongsOnScreens }
             .compactMap { $0.spec.writtenNames.first }
     }

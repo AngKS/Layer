@@ -48,6 +48,8 @@ import UIKit
         .avatar: [.property(.imageID): .canvas, .name: .code],
         // A toggle's label is its name, written for VoiceOver and hidden; the canvas draws only the switch.
         .toggle: [.name: .code],
+        // A segmented control's picker's label is hidden, and written for VoiceOver.
+        .segmentedControl: [.name: .code],
     ]
 
     /// Kinds with nothing of their own to draw or write as a leaf.

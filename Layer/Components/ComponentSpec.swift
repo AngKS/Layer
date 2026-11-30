@@ -143,6 +143,11 @@ extension ComponentSpec {
     var wordsKey: PropertyKey {
         properties.first { $0.outline == .words }?.key ?? .text
     }
+
+    /// Whether it has a property at its words key: a kind whose words key isn't its own keeps them as text.
+    var hasWords: Bool {
+        property(wordsKey) != nil
+    }
 }
 
 extension ComponentSpec {

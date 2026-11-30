@@ -111,9 +111,10 @@ private struct Holder: Codable {
     }
 
     @Test func aKeyThisBuildDoesntKnowIsKeptAndWrittenBack() throws {
-        let node = try Self.node(#"{"id":"\#(UUID())","kind":"text","segments":["Day"]}"#)
-        #expect(node.unknownKeys["segments"] == .array([.string("Day")]))
-        #expect(try Self.json(node).contains(#""segments":["Day"]"#))
+        // A key no kind declares: plan 4's segments are known now.
+        let node = try Self.node(#"{"id":"\#(UUID())","kind":"text","badges":["Day"]}"#)
+        #expect(node.unknownKeys["badges"] == .array([.string("Day")]))
+        #expect(try Self.json(node).contains(#""badges":["Day"]"#))
     }
 
     @Test func valuesOnAKindWithoutThePropertyAreKeptAndWritten() throws {

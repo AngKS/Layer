@@ -16,3 +16,4 @@ shape | natural nil 100x100, 120 100x100, 400 100x100 | takesTheWidthOffered fal
 drawing | natural nil 120x120, 120 120x120, 400 120x120 | takesTheWidthOffered false | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
 group | natural nil 0x0, 120 0x0, 400 0x0 | takesTheWidthOffered false | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
 card | natural nil 0x0, 120 0x0, 400 0x0 | takesTheWidthOffered false | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
+segmentedControl | natural nil 353x32, 120 120x32, 400 400x32 | takesTheWidthOffered true | keepsItsShape false | font 13 / 13 | measuredDifferently false | textTooWide false

@@ -73,7 +73,9 @@ import Testing
         let bothWays: Set<ElementKind> = [.title, .body, .text, .toggle, .divider, .progress]
         for kind in ElementKind.allCases {
             let recipe = kind.spec.recipe
-            #expect(RecipePrinter.sizesItself(recipe, across: true) == (bothWays.contains(kind) || kind == .textField),
+            // Plan 4's controls take the width offered too.
+            let across: Set<ElementKind> = [.textField, .segmentedControl]
+            #expect(RecipePrinter.sizesItself(recipe, across: true) == (bothWays.contains(kind) || across.contains(kind)),
                     Comment(rawValue: kind.rawValue))
             #expect(RecipePrinter.sizesItself(recipe, across: false) == bothWays.contains(kind), Comment(rawValue: kind.rawValue))
             #expect(RecipePrinter.isWords(recipe) == [.title, .body, .text, .stickyNote].contains(kind),

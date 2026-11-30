@@ -87,6 +87,19 @@ enum OutlineForm: Equatable, Sendable {
     case percent
     /// Not written at all: a picture, a shape's kind.
     case notWritten
+    /// A look word `selected <the word at its index>`: `selected Week`.
+    case selected
+}
+
+extension OutlineForm {
+    /// Whether look words set it by a pattern that carries words or numbers (`selected Week`), read into `Look.named`,
+    /// rather than by a word of its own or a percentage, read into `Look.properties` (call 7).
+    var isPattern: Bool {
+        switch self {
+        case .selected: true
+        case .words, .lookWords, .percent, .notWritten: false
+        }
+    }
 }
 
 /// A value, and the look words that set it.

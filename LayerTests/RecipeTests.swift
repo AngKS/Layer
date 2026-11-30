@@ -30,6 +30,8 @@ import Testing
             .drawing: (.ink, .unwritten),
             .group: (.empty, .unwritten),
             .card: (.panel(fill: .style(.fill)), .unwritten),
+            .segmentedControl: (.picker(label: .name, options: .property(.segments), selection: .property(.selection),
+                                        style: .segmented), .init(inferred: .sizeOrFill, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {

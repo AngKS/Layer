@@ -66,6 +66,14 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     (.drawing, []),
     (.group, []),
     (.card, []),
+    (.segmentedControl, [
+        PropertySpec(key: "segments", type: .texts(maximum: 5), defaultValue: .texts(["Day", "Week", "Month"]),
+                     placeholder: nil, label: "Segments", spokenName: "segments", outline: .words,
+                     modelDescription: "Its segments' words, left to right."),
+        PropertySpec(key: "selection", type: .index(into: "segments"), defaultValue: .number(0), placeholder: nil,
+                     label: "Selected", spokenName: "selected segment", outline: .selected,
+                     modelDescription: "Which segment is chosen, counted from 0."),
+    ]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -74,6 +82,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let expected: [[PropertyKey]] = [
             [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
+            [.segments, .selection],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -111,7 +120,12 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
 
     @Test func wordsGoWhereTheOutlinePutsThemToday() {
         for kind in ElementKind.allCases {
-            #expect(kind.spec.wordsKey == (kind == .symbol ? .symbol : .text), "\(kind)")
+            let key: PropertyKey = switch kind {
+            case .symbol: .symbol
+            case .segmentedControl: .segments
+            default: .text
+            }
+            #expect(kind.spec.wordsKey == key, "\(kind)")
         }
     }
 
@@ -122,7 +136,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                         "\(kind) \(property.key.rawValue)")
             }
         }
-        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots))
+        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots + [.segments, .selection]))
     }
 
     @Test func eachLookWordMeansOneThing() {
