@@ -19,6 +19,15 @@ extension Catalogue {
         library: LibraryEntry(section: .text, position: 10, variants: [
             LibraryVariant(id: "title", name: "Title", keywords: ["heading", "header", "headline"]),
         ]),
-        a2ui: A2UIMapping(component: "Text", fields: [.init(name: "text", source: .property(.text), form: .prefixed("# "))])
+        a2ui: A2UIMapping(component: "Text", fields: [.init(name: "text", source: .property(.text), form: .prefixed("# "))]),
+        recipe: Recipe(
+            root: .init(view: .text(.property(.text), fit: .oneShrinkingLine), modifiers: [
+                .init(.font(.titleStyles)),
+                .ownTextColour,
+                // Inferred, its alignment is its frame's (`Frame.Inferred.title`).
+                .init(.multilineTextAlignment(.style(.textAlignment)), when: .all([.notLeading, .only([.positioned, .laidOut])])),
+                .frame,
+            ]),
+            frame: .init(inferred: .title, positioned: .alignedSize))
     )
 }

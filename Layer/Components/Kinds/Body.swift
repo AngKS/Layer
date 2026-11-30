@@ -21,6 +21,15 @@ extension Catalogue {
         library: LibraryEntry(section: .text, position: 20, variants: [
             LibraryVariant(id: "body", name: "Body Text", keywords: ["paragraph", "description", "copy", "subtitle"]),
         ]),
-        a2ui: .plainText
+        a2ui: .plainText,
+        recipe: Recipe(
+            root: .init(view: .text(.property(.text), fit: .centred), modifiers: [
+                .init(.font(.textStyle(".subheadline", at: 15))),
+                .ownTextColour,
+                // Always said, except at an exact position, where leading goes without saying.
+                .init(.multilineTextAlignment(.style(.textAlignment)), when: .any([.only([.inferred, .laidOut]), .notLeading])),
+                .frame,
+            ]),
+            frame: .init(inferred: .widthOrFill, positioned: .alignedSize))
     )
 }

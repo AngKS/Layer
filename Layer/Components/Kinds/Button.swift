@@ -29,6 +29,13 @@ extension Catalogue {
                 ["filled": "primary", "bordered": "default", "plain": "borderless"], absent: "primary", otherwise: "bordered")),
             // An inert event, never run: the importer knows it as its own (`A2UIImporter.layerActionName`).
             .init(name: "action", source: .fixed(.object(["event": .object(["name": .string("layer.none")])]))),
-        ])
+        ]),
+        recipe: Recipe(
+            root: .init(view: .button(label: .property(.text), look: .property(.buttonLook)), modifiers: [
+                .init(.font(.usual(".headline"))),
+                .init(.foregroundStyle(.style(.textColor))),
+                .frame,
+            ]),
+            frame: .init(inferred: .sizeOrFill, positioned: .size))
     )
 }

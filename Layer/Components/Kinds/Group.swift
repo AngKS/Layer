@@ -14,6 +14,7 @@ extension Catalogue {
         minimumSize: CGSize(width: 8, height: 8),
         natural: .fixed(.zero),
         hasEffects: false,
-        traits: []
+        traits: [],
+        recipe: Recipe(root: .init(view: .empty), frame: .unwritten)
     )
 }

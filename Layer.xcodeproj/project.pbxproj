@@ -96,6 +96,7 @@
 		2C5602DB846AC7061B6AAA6B /* ScreenPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 450E3AF29ABC2CF8B0EB9654 /* ScreenPrompt.swift */; };
 		2E8850288010CA710C1626E5 /* title_jittered_1b.json in Resources */ = {isa = PBXBuildFile; fileRef = F6FDB63AA9578320CE8896F4 /* title_jittered_1b.json */; };
 		2EAB9B32B0258199BED055CB /* GenerationWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89F1EEFD8E0B257711620813 /* GenerationWork.swift */; };
+		2EB9193BBE83FFE0DC493913 /* Recipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AEBBFD706676E74FE9A4326 /* Recipe.swift */; };
 		2EBD147309CF43F4BD40E660 /* LayersPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE6E4E41B010D0B7EE9ACE3 /* LayersPanel.swift */; };
 		2FA793284270BF1F075FB856 /* DesignIndexer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C049EB58808DC9A9DEB81A43 /* DesignIndexer.swift */; };
 		2FE32489A6C07A2F7456A813 /* RecipeShowcase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3D2F111F844A717B383E89 /* RecipeShowcase.swift */; };
@@ -514,6 +515,7 @@
 		CD01D9D84C4A8B7451EF12FE /* checkbox_radio_checkbox_1.json in Resources */ = {isa = PBXBuildFile; fileRef = F4F72AEAB164D2EB607ECFBA /* checkbox_radio_checkbox_1.json */; };
 		CD2E31E29F7B0FD7E3B46929 /* Title.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA9D27FCFA739CCC269D9EDB /* Title.swift */; };
 		CDC1A884BBC75F2BDC416A29 /* LayerCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF22400A1624472321B028F /* LayerCatalog.swift */; };
+		CDD4723CA84C3FB27D4475DA /* RecipeReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = B508573FD054020AA87B5417 /* RecipeReading.swift */; };
 		CDEBAB3349C20B804B8285EB /* Rotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8BDD670626F59E9E693B93 /* Rotation.swift */; };
 		CDF7698CE531F8C91D851356 /* Group.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95936661E0397A1E5F79CE40 /* Group.swift */; };
 		CE09FD1292C79C3445336879 /* GroupAs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9B02A013D18F658864CFD0 /* GroupAs.swift */; };
@@ -600,6 +602,7 @@
 		ED7F3FB469B7C0F106351BD4 /* checkbox_jittered_1b.json in Resources */ = {isa = PBXBuildFile; fileRef = 0C32E2AFBFA5D07D74D53568 /* checkbox_jittered_1b.json */; };
 		EEEA3F09BCD6A2AA6FA22A16 /* VoiceAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADBED814500825C7C9D467D7 /* VoiceAgent.swift */; };
 		EF2535D88E85C46A4B796B82 /* canvas-title-laid-out.png in Resources */ = {isa = PBXBuildFile; fileRef = 267D6540E9538F60F13EC2FA /* canvas-title-laid-out.png */; };
+		EF2E675AE28A027FDF6CC613 /* RecipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16F46B925DA4B0FDA7BC25E0 /* RecipeTests.swift */; };
 		EFBCCA580AD1E3610BD06A34 /* canvas-drawing.png in Resources */ = {isa = PBXBuildFile; fileRef = E8278452EAF3E32CE357B711 /* canvas-drawing.png */; };
 		EFC896C7E69A36EBB6AE3847 /* ParsersTakeTokensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 974487F1CBD0722BAF59DF69 /* ParsersTakeTokensTests.swift */; };
 		F0774A9F59EB48F1C2305F76 /* progress_jittered_2b.json in Resources */ = {isa = PBXBuildFile; fileRef = 5D1573535DD8BD40F87A8207 /* progress_jittered_2b.json */; };
@@ -732,6 +735,7 @@
 		158D37B7210214BB15429492 /* VoiceScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceScreenLayoutTests.swift; sourceTree = "<group>"; };
 		15CAD19D94C39802B5F50217 /* Progress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Progress.swift; sourceTree = "<group>"; };
 		16940E2D021DA7E50A185501 /* Code-kinds.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Code-kinds.txt"; sourceTree = "<group>"; };
+		16F46B925DA4B0FDA7BC25E0 /* RecipeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeTests.swift; sourceTree = "<group>"; };
 		174E6CBAA6637D272B1095BD /* image_textField_image_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = image_textField_image_1.json; sourceTree = "<group>"; };
 		18789C9F4BC13625FB7BA14C /* StructureInference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructureInference.swift; sourceTree = "<group>"; };
 		18F46EB732272C18B3E860D1 /* DesignLayout-sketch.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "DesignLayout-sketch.json"; sourceTree = "<group>"; };
@@ -870,6 +874,7 @@
 		4A2452B50A25ACD85E727421 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		4A4B33F704ED5C214D4CFB30 /* StructureInferenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StructureInferenceTests.swift; sourceTree = "<group>"; };
 		4A962BE1E5650EE6BBE4353A /* StoreChangeBenchmarkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreChangeBenchmarkTests.swift; sourceTree = "<group>"; };
+		4AEBBFD706676E74FE9A4326 /* Recipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recipe.swift; sourceTree = "<group>"; };
 		4AFFBA4580CA7CEDCD9F8CEE /* structures-structure.swift.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "structures-structure.swift.txt"; sourceTree = "<group>"; };
 		4B8DDC3076CF2058611599E5 /* UndoAmongEditsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoAmongEditsTests.swift; sourceTree = "<group>"; };
 		4C43E23B66611010DCADB150 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -1136,6 +1141,7 @@
 		B2F4F9E3F4D04172EE2A81BB /* screen_clean_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = screen_clean_1.json; sourceTree = "<group>"; };
 		B41C7F27C09FBCDCB2990E78 /* NodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeView.swift; sourceTree = "<group>"; };
 		B49037E510BE058584D38049 /* SwiftUICodeGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftUICodeGenerator.swift; sourceTree = "<group>"; };
+		B508573FD054020AA87B5417 /* RecipeReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeReading.swift; sourceTree = "<group>"; };
 		B57E8D34162B5B0A75412D35 /* Card.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Card.swift; sourceTree = "<group>"; };
 		B61D240D664A446C47FDFA82 /* DesignIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignIntents.swift; sourceTree = "<group>"; };
 		B6299CD47E8661BFDE897701 /* title_noisy_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = title_noisy_1.json; sourceTree = "<group>"; };
@@ -1568,6 +1574,7 @@
 				2CB239FE5CF9EB181BBC7C65 /* LayerNode+Look.swift */,
 				FA6044F295DC2817A3A8248A /* LayerOrder.swift */,
 				B177834DECEBD76825ABA2CE /* LayerRows.swift */,
+				B508573FD054020AA87B5417 /* RecipeReading.swift */,
 				AB8BDD670626F59E9E693B93 /* Rotation.swift */,
 				CF33233009DAC3F3377B7B9B /* SeveralThings.swift */,
 				33FD717EF8A57773E689FBE1 /* ShapeKind.swift */,
@@ -1801,6 +1808,7 @@
 				B7239B4B84D9D44766FAF566 /* PropertyStoreTests.swift */,
 				9555078D4B1A4C36715CF761 /* RecipeBenchmarkTests.swift */,
 				9620719FC0AF036FB6C10EB1 /* RecipeGoldenTests.swift */,
+				16F46B925DA4B0FDA7BC25E0 /* RecipeTests.swift */,
 				CAEF8C4DCEF91DBDCF039C6C /* RotationTests.swift */,
 				800E83124DC63477FF49470B /* ScreenGenerationTests.swift */,
 				3F2474EF81C8AF21D8A04E28 /* ScreenPromptWordingTests.swift */,
@@ -1894,6 +1902,7 @@
 				9889A1BAC518C00D57922CB1 /* NaturalSizing.swift */,
 				8F02D446A8163EEE6C15F4C2 /* PropertySpec.swift */,
 				76EF8AA92BDE032344E8145D /* PropertySpec+Rules.swift */,
+				4AEBBFD706676E74FE9A4326 /* Recipe.swift */,
 				51D19BA3AC8B52D2F270D000 /* Kinds */,
 			);
 			path = Components;
@@ -2762,6 +2771,7 @@
 				66567F47C22DB389DE38FF48 /* RecipeBenchmarkTests.swift in Sources */,
 				7566A99A012BFF902D67EABE /* RecipeGoldenTests.swift in Sources */,
 				2FE32489A6C07A2F7456A813 /* RecipeShowcase.swift in Sources */,
+				EF2E675AE28A027FDF6CC613 /* RecipeTests.swift in Sources */,
 				868CCDF5AFCC0FE44EC03ADF /* RotationTests.swift in Sources */,
 				31B81AF7B11953438E382C6B /* ScreenGenerationTests.swift in Sources */,
 				C9EA89DD04E6425D00D14ECA /* ScreenPromptWordingTests.swift in Sources */,
@@ -2958,6 +2968,8 @@
 				BACC2CF297DC0112B5E221C9 /* PropertySpec+Rules.swift in Sources */,
 				5F7F90CB4BD4DC98747E98A0 /* PropertySpec.swift in Sources */,
 				7BE74273950AF3A4D40D980F /* Radio.swift in Sources */,
+				2EB9193BBE83FFE0DC493913 /* Recipe.swift in Sources */,
+				CDD4723CA84C3FB27D4475DA /* RecipeReading.swift in Sources */,
 				1A2F317AC2C7E0B3AFAC0A5D /* RotateKnob.swift in Sources */,
 				CDEBAB3349C20B804B8285EB /* Rotation.swift in Sources */,
 				74F672D76D3657A681AD5C42 /* RuleInterpreter.swift in Sources */,

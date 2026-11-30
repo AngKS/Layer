@@ -18,6 +18,13 @@ extension Catalogue {
         library: LibraryEntry(section: .controls, position: 30, variants: [
             LibraryVariant(id: "radio", name: "Radio Button", keywords: ["option", "choice", "select"]),
         ]),
-        a2ui: .onOff("LayerRadio")
+        a2ui: .onOff("LayerRadio"),
+        recipe: Recipe(
+            root: .init(view: .radio(isOn: .property(.isOn)), modifiers: [
+                .init(.resizable),
+                .init(.scaledToFit),
+                .frame,
+            ]),
+            frame: .init(inferred: .size, positioned: .size))
     )
 }

@@ -24,6 +24,13 @@ extension Catalogue {
         a2ui: A2UIMapping(component: "TextField", fields: [
             .init(name: "label", source: .property(.text), form: .plain(absent: .string(""))),
             .init(name: "value", source: .fixed(.string(""))),
-        ])
+        ]),
+        recipe: Recipe(
+            root: .init(view: .textField(prompt: .property(.text)), modifiers: [
+                .init(.multilineTextAlignment(.style(.textAlignment)), when: .all([.notLeading, .only([.inferred, .laidOut])])),
+                .init(.padding(16, acrossOnly: true)),
+                .frame,
+            ]),
+            frame: .init(inferred: .sizeOrFill, positioned: .size))
     )
 }

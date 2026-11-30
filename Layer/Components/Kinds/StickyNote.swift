@@ -20,6 +20,17 @@ extension Catalogue {
         library: LibraryEntry(section: .notes, position: 10, variants: [
             LibraryVariant(id: "stickyNote", name: "Sticky Note", keywords: ["note", "comment", "annotation", "post-it"]),
         ]),
-        a2ui: .plainText
+        a2ui: .plainText,
+        recipe: Recipe(
+            // It stays on the canvas: only an exact position writes its look.
+            root: .init(view: .note(.property(.text)), modifiers: [
+                .init(.font(.usual(".body")), when: .only([.positioned])),
+                .init(.foregroundStyle(.style(.textColor)), when: .all([.only([.positioned]), .hasOwn(.textColor)])),
+                .init(.multilineTextAlignment(.style(.textAlignment)), when: .all([.only([.positioned]), .notLeading])),
+                .init(.padding(12, acrossOnly: false), when: .only([.positioned])),
+                .frame,
+                .init(.background(.style(.tint), cornerRadius: .style(.cornerRadius)), when: .only([.positioned])),
+            ]),
+            frame: .init(inferred: .none, positioned: .alignedSize))
     )
 }

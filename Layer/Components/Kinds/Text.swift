@@ -15,6 +15,14 @@ extension Catalogue {
         library: LibraryEntry(section: .text, position: 30, variants: [
             LibraryVariant(id: "label", name: "Label", keywords: ["text", "caption"], properties: [.text: .text("Label")]),
         ]),
-        a2ui: .plainText
+        a2ui: .plainText,
+        recipe: Recipe(
+            root: .init(view: .text(.property(.text), fit: .top), modifiers: [
+                .init(.font(.textStyle(".body", at: 17))),
+                .ownTextColour,
+                .init(.multilineTextAlignment(.style(.textAlignment)), when: .notLeading),
+                .frame,
+            ]),
+            frame: .init(inferred: .alignedWidth, positioned: .alignedSize))
     )
 }
