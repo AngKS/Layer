@@ -69,7 +69,9 @@ import Testing
         let properties = try #require(object["properties"] as? [String: Any])
         let look = try #require(properties["look"] as? [String: Any])
         let description = try #require(look["description"] as? String)
-        // Cut on purpose for the token budget, each as the test says it: none yet.
+        // Cut on purpose for the token budget, each as the test says it: none. Naming every one, the profile with one
+        // screen measured 3,395 tokens on 2026-12-01, 33 more than without plan 4's words: a word added past this
+        // needs a cut here.
         let cut: [String] = []
         #expect(Self.lookWordsMissing(from: description, kinds: Catalogue.kinds(exposedTo: .onDeviceVoice)) == cut,
                 "\(description)")
