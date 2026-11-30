@@ -127,6 +127,8 @@ extension LayerNode {
         var buttonLook: ButtonLook?
         /// Never coded: ink is saved apart from the design (`DesignFile`).
         var ink: Data?
+        /// Every property beyond the seven above, by key (`LayerNode+Properties.swift`). Empty for today's kinds.
+        var others: [PropertyKey: PropertyValue] = [:]
     }
 
     struct Style: Equatable, Sendable, Codable {

@@ -6,14 +6,20 @@ import Foundation
 // its parts (its style, layout, padding, sizing, accessibility, sketch and source); and reads its
 // children one at a time, so one this version can't read doesn't stop the rest from opening.
 // Optionals are left out when nil.
-// A node's content is written among its own keys, apart from `ink`, which is saved apart.
+// A node's content is written among its own keys, each property a flat key, apart from `ink`, which is saved apart.
 
 extension LayerNode: KeepsUnknownKeys {
-    enum CodingKeys: String, CodingKey {
+    /// The node's own keys. Its properties are written among them as flat keys (`LayerNode+PropertyCoding.swift`).
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case id, kind, children, layout, padding, width, height, frame, rotation, scale
-        case text, symbol, shape, imageID, isOn, value, buttonLook
         case style, name, isLocked, isHidden, accessibility, sketch, source, interaction
     }
+
+    /// The node's own keys, which no property key may be.
+    static let ownKeys: Set<String> = Set(CodingKeys.allCases.map(\.stringValue))
+
+    /// Every key this build reads on a node: its own and every property's.
+    private static let readKeys: Set<String> = ownKeys.union(Catalogue.propertyTypes.keys.map(\.rawValue))
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -30,13 +36,7 @@ extension LayerNode: KeepsUnknownKeys {
         // Kept as any angle set here is: from 0 up to 360, none when upright or not a number.
         rotation = try container.decodeIfPresent(Double.self, forKey: .rotation).flatMap(Rotation.kept)
         scale = try container.decodeIfPresent(CGFloat.self, forKey: .scale)
-        content.text = try container.decodeIfPresent(String.self, forKey: .text) ?? ""
-        content.symbol = try container.decodeIfPresent(String.self, forKey: .symbol)
-        content.shape = try container.decodeIfPresent(ShapeKind.self, forKey: .shape)
-        content.imageID = try container.decodeIfPresent(UUID.self, forKey: .imageID)
-        content.isOn = try container.decodeIfPresent(Bool.self, forKey: .isOn) ?? true
-        content.value = try container.decodeIfPresent(Double.self, forKey: .value)
-        content.buttonLook = try container.decodeIfPresent(ButtonLook.self, forKey: .buttonLook)
+        content = try Content(properties: decoder)
         style = try container.decodeIfPresent(Style.self, forKey: .style) ?? Style()
         name = try container.decodeIfPresent(String.self, forKey: .name)
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
@@ -45,7 +45,7 @@ extension LayerNode: KeepsUnknownKeys {
         sketch = try container.decodeIfPresent(SketchIntent.self, forKey: .sketch)
         source = try container.decodeIfPresent(Source.self, forKey: .source)
         interaction = try container.decodeIfPresent(JSONValue.self, forKey: .interaction)
-        unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
+        unknownKeys = try UnknownKeys(from: decoder, besidesNamed: Self.readKeys)
         for part in Self.parts where container.contains(part) {
             guard let known = Self.keys(readIn: part, layout: layout),
                   let keys = try? UnknownKeys(from: container.superDecoder(forKey: part), besidesNamed: known),
@@ -71,13 +71,7 @@ extension LayerNode: KeepsUnknownKeys {
         if frame != .zero { try container.encode(frame, forKey: .frame) }
         try container.encodeIfPresent(rotation, forKey: .rotation)
         try container.encodeIfPresent(scale, forKey: .scale)
-        if !content.text.isEmpty { try container.encode(content.text, forKey: .text) }
-        try container.encodeIfPresent(content.symbol, forKey: .symbol)
-        try container.encodeIfPresent(content.shape, forKey: .shape)
-        try container.encodeIfPresent(content.imageID, forKey: .imageID)
-        if !content.isOn { try container.encode(false, forKey: .isOn) }
-        try container.encodeIfPresent(content.value, forKey: .value)
-        try container.encodeIfPresent(content.buttonLook, forKey: .buttonLook)
+        try content.encodeProperties(to: encoder)
         if style != Style() || has(.style) { try container.encode(part(style, .style), forKey: .style) }
         try container.encodeIfPresent(name, forKey: .name)
         if isLocked { try container.encode(true, forKey: .isLocked) }

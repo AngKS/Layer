@@ -191,7 +191,7 @@ import Testing
     static let layoutFree: Set<String> = [
         "name", "isLocked", "accessibility", "sketch", "source", "interaction", "unknownKeys", "unknownPartKeys",
         "content.symbol", "content.shape", "content.imageID", "content.isOn", "content.value", "content.buttonLook",
-        "content.ink", "style.tint", "style.textColor", "style.textAlignment", "style.cornerRadius", "style.opacity",
+        "content.ink", "content.others", "style.tint", "style.textColor", "style.textAlignment", "style.cornerRadius", "style.opacity",
         "style.borderColor", "style.borderWidth", "style.hasShadow",
     ]
 
@@ -273,6 +273,7 @@ import Testing
             "content.value": { $0.content.value = 0.5 },
             "content.buttonLook": { $0.content.buttonLook = .bordered },
             "content.ink": { $0.content.ink = Data([1, 2, 3]) },
+            "content.others": { $0.content.others["detail"] = .text("Fri") },
             "style.tint": { $0.style.tint = RGBColor(hex: 0xFF3B30) },
             "style.textColor": { $0.style.textColor = RGBColor(hex: 0x34C759) },
             "style.textAlignment": { $0.style.textAlignment = .center },

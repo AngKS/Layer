@@ -110,6 +110,7 @@ import Testing
         "content.value": { $0.content.value = 0.75 },
         "content.buttonLook": { $0.content.buttonLook = .plain },
         "content.ink": { $0.content.ink = Data([9]) },
+        "content.others": { $0.content.others["detail"] = .text("Fri") },
         "style.tint": { $0.style.tint = RGBColor(red: 0.5, green: 0.5, blue: 0.5) },
         "style.fontSize": { $0.style.fontSize = 34 },
         "style.fontWeight": { $0.style.fontWeight = .regular },

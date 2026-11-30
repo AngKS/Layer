@@ -1,0 +1,53 @@
+import Foundation
+
+// A node's properties in the file: each a flat key among the node's own, written as the typed field always wrote it (a
+// string, a bool, a number, a shape's name or an identifier), and left out when nothing is held.
+
+extension LayerNode.Content {
+    /// Reads each key of `types` present in the object `decoder` reads. A value of the wrong shape, or a choice word not
+    /// among its words, throws, as a typed field does, so the node is kept whole as unread. `ink` is never read.
+    init(properties decoder: any Decoder, types: [PropertyKey: PropertyType] = Catalogue.propertyTypes) throws {
+        self.init()
+        let container = try decoder.container(keyedBy: PropertyKey.self)
+        for (key, type) in types {
+            if let value = try Self.read(key, as: type, in: container) { self[key] = value }
+        }
+    }
+
+    private static func read(_ key: PropertyKey, as type: PropertyType,
+                             in container: KeyedDecodingContainer<PropertyKey>) throws -> PropertyValue? {
+        switch type {
+        case .text, .symbol:
+            return try container.decodeIfPresent(String.self, forKey: key).map(PropertyValue.text)
+        case .bool:
+            return try container.decodeIfPresent(Bool.self, forKey: key).map(PropertyValue.bool)
+        case .fraction:
+            return try container.decodeIfPresent(Double.self, forKey: key).map(PropertyValue.number)
+        case .shape:
+            return try container.decodeIfPresent(ShapeKind.self, forKey: key).map(PropertyValue.shape)
+        case .image:
+            return try container.decodeIfPresent(UUID.self, forKey: key).map(PropertyValue.image)
+        case .choice(let words):
+            guard let word = try container.decodeIfPresent(String.self, forKey: key) else { return nil }
+            guard words.contains(word) else {
+                throw DecodingError.dataCorruptedError(forKey: key, in: container,
+                                                       debugDescription: "Unknown \(key.rawValue) \(word)")
+            }
+            return .text(word)
+        }
+    }
+
+    /// Writes every held value as a flat key of the object `encoder` writes.
+    func encodeProperties(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: PropertyKey.self)
+        try forEachHeld { key, value in
+            switch value {
+            case .text(let words): try container.encode(words, forKey: key)
+            case .bool(let on): try container.encode(on, forKey: key)
+            case .number(let amount): try container.encode(amount, forKey: key)
+            case .shape(let kind): try container.encode(kind, forKey: key)
+            case .image(let id): try container.encode(id, forKey: key)
+            }
+        }
+    }
+}

@@ -1,0 +1,94 @@
+import Foundation
+
+// A node's content as a keyed store. The seven values a node has always held keep their stored fields, so layout and a
+// node view's equality read them as they always have; any other key is held in `others`. By key, a value reads as the
+// file writes it: an empty text, on, and a field with nothing in it read as no value, and what that means is the
+// property's `defaultValue`.
+
+extension LayerNode.Content {
+    /// The seven fields, in `PropertyKey.slots` order.
+    private enum Slot: Int, CaseIterable {
+        case text, symbol, shape, imageID, isOn, value, buttonLook
+
+        init?(_ key: PropertyKey) {
+            switch key.rawValue {
+            case "text": self = .text
+            case "symbol": self = .symbol
+            case "shape": self = .shape
+            case "imageID": self = .imageID
+            case "isOn": self = .isOn
+            case "value": self = .value
+            case "buttonLook": self = .buttonLook
+            default: return nil
+            }
+        }
+
+        var key: PropertyKey { PropertyKey.slots[rawValue] }
+    }
+
+    /// What `slot` holds, as the file writes it: the one rule for what is held.
+    private func held(_ slot: Slot) -> PropertyValue? {
+        switch slot {
+        case .text: text.isEmpty ? nil : .text(text)
+        case .symbol: symbol.map(PropertyValue.text)
+        case .shape: shape.map(PropertyValue.shape)
+        case .imageID: imageID.map(PropertyValue.image)
+        case .isOn: isOn ? nil : .bool(false)
+        case .value: value.map(PropertyValue.number)
+        case .buttonLook: buttonLook.map { .text($0.rawValue) }
+        }
+    }
+
+    /// Sets `slot` to `newValue`; nil clears it (an empty text, on, nothing). A value of the wrong case, or a choice word the
+    /// field can't hold, leaves it as it is.
+    private mutating func set(_ slot: Slot, to newValue: PropertyValue?) {
+        switch (slot, newValue) {
+        case (.text, nil): text = ""
+        case (.text, .text(let words)?): text = words
+        case (.symbol, nil): symbol = nil
+        case (.symbol, .text(let name)?): symbol = name
+        case (.shape, nil): shape = nil
+        case (.shape, .shape(let kind)?): shape = kind
+        case (.imageID, nil): imageID = nil
+        case (.imageID, .image(let id)?): imageID = id
+        case (.isOn, nil): isOn = true
+        case (.isOn, .bool(let on)?): isOn = on
+        case (.value, nil): self.value = nil
+        case (.value, .number(let amount)?): self.value = amount
+        case (.buttonLook, nil): buttonLook = nil
+        case (.buttonLook, .text(let word)?): if let look = ButtonLook(rawValue: word) { buttonLook = look }
+        default: break
+        }
+    }
+
+    /// The value held for `key`, nil when none is. Setting a slot writes its field; nil clears it (an empty text, on,
+    /// nil). A value of the wrong case for a slot, or a choice word its field can't hold, is ignored.
+    subscript(key: PropertyKey) -> PropertyValue? {
+        get {
+            if let slot = Slot(key) { held(slot) } else { others[key] }
+        }
+        set {
+            if let slot = Slot(key) { set(slot, to: newValue) } else { others[key] = newValue }
+        }
+    }
+
+    /// Every key holding a value: the slots in `PropertyKey.slots` order, then `others` by key.
+    var heldKeys: [PropertyKey] {
+        Slot.allCases.compactMap { held($0) == nil ? nil : $0.key } + others.keys.sorted()
+    }
+
+    /// What `spec` reads as here: the value held, else its default.
+    func value(of spec: PropertySpec) -> PropertyValue? {
+        self[spec.key] ?? spec.defaultValue
+    }
+
+    /// Each held value with its key, in `heldKeys` order.
+    func forEachHeld(_ body: (PropertyKey, PropertyValue) throws -> Void) rethrows {
+        for slot in Slot.allCases {
+            if let value = held(slot) { try body(slot.key, value) }
+        }
+        for key in others.keys.sorted() {
+            if let value = others[key] { try body(key, value) }
+        }
+    }
+}
