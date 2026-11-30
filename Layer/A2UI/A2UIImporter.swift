@@ -579,6 +579,7 @@ private struct ScreenBuilder {
     private static let secondaryText = RGBColor(hex: 0x8A8A8E)
 
     private let rhythm: Rhythm
+    private let tokens: DesignTokens
     private let trustsLayerLook: Bool
     /// The nodes whose Layer look carried a `style`: their text keeps its alignment.
     private var styledByLayerLook: Set<UUID> = []
@@ -587,6 +588,7 @@ private struct ScreenBuilder {
         self.surface = surface
         self.budget = budget
         self.rhythm = Rhythm(tokens)
+        self.tokens = tokens
         self.trustsLayerLook = trustsLayerLook
     }
 
@@ -604,6 +606,8 @@ private struct ScreenBuilder {
         // Other renderers' text takes its container's alignment; Layer's own keeps the style its look carried, none
         // included, so a Layer design exported and imported is as it was (plan 3, call 11).
         root.alignTextWithContainers(leaving: styledByLayerLook)
+        // A block's fixed sizes, which a laid-out child's component doesn't carry (spec §9).
+        root.keepBlockSizes(tokens: tokens)
         budget.nodes -= Self.count(root)
         return root
     }
@@ -1361,6 +1365,7 @@ private struct ScreenBuilder {
         look.padding = read("padding", as: LayerNode.Padding.self)
         look.layout = read("layout", as: LayerNode.Layout.self)
         look.pin = read("pin", as: LayerNode.Pin.self)
+        look.block = read("block", as: String.self).flatMap(Catalogue.block(id:))
         return look
     }
 
@@ -1427,6 +1432,9 @@ private struct LayerLook {
     var layout: LayerNode.Layout?
     /// Held at the bottom of its screen; the rules keep it only on a screen root's own child.
     var pin: LayerNode.Pin?
+    /// The block a container was placed as (spec §9): it is marked as that block again, its key the import's with the
+    /// block's mark as its last step, so that each node's key stays its own. One this build doesn't know is passed over.
+    var block: BlockSpec?
 
     /// Everything but the kind, which is given first, since it decides the starting size.
     func apply(to node: inout LayerNode) {
@@ -1440,6 +1448,10 @@ private struct LayerLook {
         if let padding { node.padding = padding }
         if let layout { node.layout = layout }
         if let pin { node.pin = pin }
+        if let block, node.isContainer {
+            let key = node.source?.key.map { $0 + "/" } ?? ""
+            node.source = LayerNode.Source(origin: .template, key: key + block.mark)
+        }
     }
 
     static func decode<Value: Decodable>(_ type: Value.Type, from json: OrderedJSON.JSONValue) -> Value? {

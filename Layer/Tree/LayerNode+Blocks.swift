@@ -88,6 +88,23 @@ extension LayerNode {
         isContainer ? children.contains(where: \.firstWordsLeaf) : [.title, .body, .text, .button].contains(kind)
     }
 
+    /// Every block at or below this node given the fixed sizes its template gives its leaves, by place, where the leaf
+    /// there is of the same kind and fixed on that axis: an A2UI file writes no frame for a child its parent lays out,
+    /// so a profile header's 88 pt avatar would come back with none.
+    mutating func keepBlockSizes(tokens: DesignTokens = .standard) {
+        if let block { keepFixedSizes(of: block.template(content, tokens)) }
+        for index in children.indices { children[index].keepBlockSizes(tokens: tokens) }
+    }
+
+    private mutating func keepFixedSizes(of made: LayerNode) {
+        guard kind == made.kind else { return }
+        if !isContainer {
+            if width.mode == .fixed, made.width.mode == .fixed { frame.size.width = made.frame.width }
+            if height.mode == .fixed, made.height.mode == .fixed { frame.size.height = made.frame.height }
+        }
+        for (index, child) in zip(children.indices, made.children) { children[index].keepFixedSizes(of: child) }
+    }
+
     /// Whether this node is still as `made` was made: of its kind, holding and showing what it held and showing it the
     /// same way, sized, turned, named, shown and locked as it was, and what it holds likewise. Its id, frame, source and
     /// what a sketch said aren't looked at: they change as it is placed, keyed and laid out.

@@ -179,6 +179,22 @@ struct GeneratedCodeExportTests {
         designs.append(("aspect-images", screens([("Column", nil, column, shapes.map(FormCodeTests.shaped) + [gallery, side]),
                                                   ("Fill", "ipad", fillColumn, shapes.map(FormCodeTests.shaped)),
                                                   ("Free", nil, .free, loose)])))
+
+        // Every block, as placed and with other properties, in a column and on a free root (plan 5, the blocks).
+        let blocks = Catalogue.blocks.map { LayerNode.block($0) } + [
+            LayerNode.block(Catalogue.imageGallery, setting: [.columns: .number(4), .count: .number(9), .aspect: .text("4:3")]),
+            LayerNode.block(Catalogue.profileHeader, setting: [.actions: .bool(false)]),
+            LayerNode.block(Catalogue.statRow, setting: [.count: .number(2)]),
+            LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("magnifyingglass"), .action: .bool(false)]),
+        ]
+        let freeBlocks = Catalogue.blocks.enumerated().map { index, block -> LayerNode in
+            var node = LayerNode.block(block, setting: block.id == "bottomActionBar" ? [.secondary: .bool(true)] : [:])
+            node.width = LayerNode.Sizing(.fixed)
+            if node.height.mode != .fit { node.height = LayerNode.Sizing(.fixed) }
+            node.frame = CGRect(x: 20, y: 60 + CGFloat(index) * 150, width: 353, height: 140)
+            return node
+        }
+        designs.append(("every-block", screens([("Column", nil, column, blocks), ("Free", nil, .free, freeBlocks)])))
         return designs
     }
 

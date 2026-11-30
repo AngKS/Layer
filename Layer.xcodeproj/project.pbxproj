@@ -374,6 +374,7 @@
 		8D165F3F6A73A9B674381936 /* stickyNote_clean_1.json in Resources */ = {isa = PBXBuildFile; fileRef = CB5F432B3077A1B64F7D28D2 /* stickyNote_clean_1.json */; };
 		8DFE33CE35F93C1F0F6C4480 /* checkbox_radio_checkbox_2.json in Resources */ = {isa = PBXBuildFile; fileRef = 4F10FCF364611FA5B3EA24AC /* checkbox_radio_checkbox_2.json */; };
 		8E36977E5DFDA801DCCEA5DB /* BottomActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEADE02A42061AB0159F2A5 /* BottomActionBar.swift */; };
+		8E3F0AEA392A9AD4EE659CEA /* BlockA2UITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CF55BC2DE5F3E563C2F452 /* BlockA2UITests.swift */; };
 		8EEE07F3750843FDCFB3858E /* SwiftHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AE2F55F34F86CCA239AC6A /* SwiftHighlighter.swift */; };
 		8FB5CF6C262E1FE934673B7B /* AppModel+A2UI.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED6E75D4DECBB274224AFBDB /* AppModel+A2UI.swift */; };
 		8FE6F0D06210365E458A6397 /* checkbox_jittered_1a.json in Resources */ = {isa = PBXBuildFile; fileRef = 916502F8F65700276C4B5512 /* checkbox_jittered_1a.json */; };
@@ -1394,6 +1395,7 @@
 		F72D5C0BEB87ABDD4F8B1D8D /* canvas-title.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-title.png"; sourceTree = "<group>"; };
 		F7D965F8A060CF60574CBFCC /* SketchToNodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchToNodeTests.swift; sourceTree = "<group>"; };
 		F834EA7B379F23436F611888 /* canvas-image.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-image.png"; sourceTree = "<group>"; };
+		F8CF55BC2DE5F3E563C2F452 /* BlockA2UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockA2UITests.swift; sourceTree = "<group>"; };
 		F9668A83B61816A59A8CA63B /* unknown_clean_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = unknown_clean_1.json; sourceTree = "<group>"; };
 		F98C9E2716B2EF27233D67D3 /* GeneratedCommitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedCommitTests.swift; sourceTree = "<group>"; };
 		F9E42B6AC61FEEDECF747CAA /* encoded-design-sketched-milestone.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "encoded-design-sketched-milestone.json"; sourceTree = "<group>"; };
@@ -1837,6 +1839,7 @@
 				CD61E66B2CD1092A6B58FA4C /* AspectSurfacesTests.swift */,
 				2E7B3A63672100070697EDE8 /* AspectTests.swift */,
 				75038A2AE7C9F3344E801F1B /* AssetLibraryTests.swift */,
+				F8CF55BC2DE5F3E563C2F452 /* BlockA2UITests.swift */,
 				683BD752CD336F2C9B6FA600 /* BlockLibraryTests.swift */,
 				F71D415E77C7CFCFEF71DEAE /* BlockOutlineTests.swift */,
 				E85E13A9B662EB3C420E291B /* BlockPlacementTests.swift */,
@@ -2821,6 +2824,7 @@
 				B3CD27B89438D71E966343F5 /* AspectSurfacesTests.swift in Sources */,
 				72C6A9C37859650747BD313B /* AspectTests.swift in Sources */,
 				0456A2D9BE73FB50F88700C3 /* AssetLibraryTests.swift in Sources */,
+				8E3F0AEA392A9AD4EE659CEA /* BlockA2UITests.swift in Sources */,
 				77DAC810F1E53FD3AAFFFF9A /* BlockLibraryTests.swift in Sources */,
 				6843E06C3A123D15DE1BC4EA /* BlockOutlineTests.swift in Sources */,
 				C45FB88FB90861136EB486EC /* BlockPlacementTests.swift in Sources */,
