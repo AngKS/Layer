@@ -59,6 +59,9 @@ struct ComponentSpec: Sendable {
     var sketchFit = SketchFit.standard
     /// Whether it fills the width it is given in a written or generated screen.
     var fillsWrittenWidth = false
+    /// Whether, pinned to the bottom of a screen, it never comes loose when dragged up (`Pinning.comesLoose`). No kind
+    /// sets it until plan 4's tab bar.
+    var staysPinned = false
 
     // MARK: Look
 

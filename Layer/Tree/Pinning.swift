@@ -77,3 +77,14 @@ extension Pinning {
         value.isFinite ? min(max(value, -LayoutEngine.maximumLength), LayoutEngine.maximumLength) : 0
     }
 }
+
+// MARK: - Dragged
+
+extension Pinning {
+    /// Whether a drag `translation` (its host's own points) takes a pinned child `height` tall off the bottom: up by
+    /// more than its own height (spec §8, call 7), unless its kind stays pinned.
+    static func comesLoose(by translation: CGSize, height: CGFloat, staysPinned: Bool) -> Bool {
+        guard !staysPinned, translation.height.isFinite else { return false }
+        return -translation.height > (height.isFinite ? max(0, height) : 0)
+    }
+}
