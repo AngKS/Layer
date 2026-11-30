@@ -57,11 +57,46 @@ enum A2UIPrompt {
         - TextField: label, saying what goes in it, and value "".
         - CheckBox, LayerToggle and LayerRadio: label, always, even beside a Text that says the same, and value true \
         or false.
+        - ChoicePicker: label, options, each {"label":"…","value":"…"}, value, a list of the chosen options' values, \
+        and variant mutuallyExclusive for one choice or multipleSelection for several: radio buttons or checkboxes.
         - LayerProgress: value, from 0 to 1.
-        - Divider.
+        \(catalogueComponents.map { $0 + "\n" }.joined())- Divider.
 
         Every value is a literal, written out: no @path, no @call. A button's action is {"event":{"name":"<verb>"}}.
         """
+    }
+
+    /// The components the catalogue writes the kinds told to the screen prompts as (`Exposure.screenPrompt`), where a
+    /// model's own is read back as that kind (`A2UIMapping.readsForeign`) and `form` doesn't name it already, each
+    /// with the fields a model writes and what the kind is in its entry's words: `- Slider: label, min, max, value and
+    /// steps, how many equal steps from min to max: a number set by dragging its knob between a minimum and a
+    /// maximum.` A segmented control's or a picker menu's ChoicePicker is Layer's only with Layer's look, which a
+    /// model's isn't read with, so a model's reads as the radio buttons `form` says it is. Blocks aren't A2UI: a model
+    /// writes their parts.
+    static var catalogueComponents: [String] {
+        let named: Set<String> = ["Column", "Row", "Card", "LayerGrid", "Text", "Image", "LayerSymbol", "Button",
+                                  "TextField", "CheckBox", "LayerToggle", "LayerRadio", "ChoicePicker", "LayerProgress",
+                                  "Divider"]
+        var seen: Set<String> = []
+        return Catalogue.kinds(exposedTo: .screenPrompt).compactMap { kind in
+            let spec = kind.spec
+            guard let mapping = spec.a2ui, mapping.readsForeign, let description = spec.modelDescription,
+                  !named.contains(mapping.component), seen.insert(mapping.component).inserted else { return nil }
+            var fields: [String] = []
+            for field in mapping.fields where !fields.contains(field.name) {
+                switch (field.source, field.form) {
+                case (.fixed, _): continue
+                case (_, .steps): fields.append("\(field.name), how many equal steps from min to max")
+                case (_, .items): fields.append(#"\#(field.name), each {"title":"…","symbol":"…"}"#)
+                case (_, .integer): fields.append("\(field.name), the chosen one counted from 0")
+                default: fields.append(field.name)
+                }
+            }
+            let listed = fields.count > 1 ? fields.dropLast().joined(separator: ", ") + " and " + fields[fields.count - 1]
+                : fields.joined()
+            let what = ScreenPrompt.what(description, names: spec.writtenNames + [spec.name.lowercased()])
+            return "- \(mapping.component): \(listed): \(what)."
+        }
     }
 
     /// What makes a written screen good: `ScreenPrompt`'s rules for hosted models, in A2UI's words.

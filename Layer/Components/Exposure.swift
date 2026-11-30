@@ -3,7 +3,7 @@
 struct Exposure: OptionSet, Sendable {
     let rawValue: Int
 
-    /// The full (hosted) screen prompt.
+    /// The full (hosted) screen prompt, and the A2UI prompt (`A2UIPrompt.catalogueComponents`).
     static let screenPrompt = Exposure(rawValue: 1 << 0)
     /// The on-device screen prompt.
     static let compactScreenPrompt = Exposure(rawValue: 1 << 1)

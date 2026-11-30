@@ -83,7 +83,7 @@ import Testing
         ]))
         #expect(spec.modelDescription == "A list row: an optional symbol, its words, an optional detail on the right, and a chevron.")
         #expect(!spec.isAskedForOnScreens && spec.runsAcross && spec.fillsWrittenWidth)
-        #expect(spec.exposure == [.hostedVoice, .onDeviceVoice, .siri])
+        #expect(spec.exposure == [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri])
         let sections = LibrarySection.allCases
         #expect(sections.firstIndex(of: .navigation) == sections.firstIndex(of: .controls).map { $0 + 1 })
     }

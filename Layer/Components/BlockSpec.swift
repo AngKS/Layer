@@ -21,6 +21,9 @@ struct BlockSpec: Sendable {
     var modelDescription: String
     /// The prompts and voices that name it. Siri never does (spec §12).
     var exposure: Exposure
+    /// When a screen fits it, as the screen prompts told it give it among their rules (spec §10): `a gallery is an
+    /// image gallery`. Nil: none.
+    var screenRule: String? = nil
     /// Its place in the Library's Blocks section.
     var library: LibraryEntry
     /// What it holds, in the order they are shown and written.

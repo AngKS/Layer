@@ -107,13 +107,16 @@ import Testing
         }
     }
 
-    /// Both prompts list the kinds both are told about. The tab bar is told to the full one alone, which lists it once
-    /// plan 6 gives each prompt its own list.
-    @Test func theScreenPromptsAreToldTheKindsTheyListToday() {
-        let listed = ScreenPrompt.kindNames.compactMap(LookWords.kind(named:))
-        #expect(Catalogue.kinds(exposedTo: [.screenPrompt, .compactScreenPrompt]) == listed)
-        #expect(Catalogue.kinds(exposedTo: .compactScreenPrompt) == listed)
-        #expect(Catalogue.kinds(exposedTo: .screenPrompt) == listed + [.tabBar])
+    /// Each screen prompt lists the kinds told to it (spec §10): the full one plan 4's kinds too, the tab bar among them,
+    /// the compact one the kinds it has always listed.
+    @Test func theScreenPromptsAreToldTheKindsTheyList() {
+        for room in [ScreenPrompt.Room.compact, .full] {
+            let listed = ScreenPrompt.kindNames(room).compactMap(LookWords.kind(named:))
+            #expect(Catalogue.kinds(exposedTo: room.audience) == listed, "\(room)")
+        }
+        #expect(ScreenPrompt.kindNames(.compact) == ["title", "body", "image", "button", "text field", "divider", "symbol", "text",
+                                                     "toggle", "avatar", "checkbox", "radio", "progress"])
+        #expect(ScreenPrompt.kindNames(.full).last == "tab bar")
     }
 
     /// Call 15: the words are today's, in the catalogue's order.

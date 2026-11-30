@@ -242,6 +242,15 @@ enum Outline {
         return readsLookNumbers ? asked : asked.withoutNumbers
     }
 
+    /// Gives `node` the look its line's look words ask for (`asked`). A fill that is its kind's own colour is none of
+    /// its own: the canvas picture tells every fill, its kind's too (`CanvasPicture.look(of:)`), and what it tells
+    /// reads back as it was.
+    private static func apply(_ look: [String], to node: inout LayerNode, readsLookNumbers: Bool) {
+        var asked = asked(look, readsLookNumbers: readsLookNumbers)
+        if asked.tint == node.kind.spec.tint { asked.tint = nil }
+        asked.apply(to: &node)
+    }
+
     /// A block opener: a line whose words before its `:` or `[` are a block's written name, with its properties from
     /// its look words, in brackets or after the colon: `image gallery [3 columns, 6]`, `profile header:`,
     /// `stat row: 4`. Nil for any other line.
@@ -282,7 +291,7 @@ enum Outline {
             filled.insert(slot)
             edit(slots[slot].path, in: &block) { leaf in
                 if !text.isEmpty { leaf.content[leaf.kind.spec.wordsKey] = .text(text) }
-                asked(look, readsLookNumbers: readsLookNumbers).apply(to: &leaf)
+                apply(look, to: &leaf, readsLookNumbers: readsLookNumbers)
             }
         }
         return rest
@@ -314,7 +323,7 @@ enum Outline {
             node.content[key] = .text(text)
         }
         // The outline doesn't pin (plan 3, call 15): the tab bar and the bottom action bar pin themselves.
-        asked(look, readsLookNumbers: readsLookNumbers).apply(to: &node)
+        apply(look, to: &node, readsLookNumbers: readsLookNumbers)
         return node
     }
 

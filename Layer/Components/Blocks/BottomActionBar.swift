@@ -8,6 +8,7 @@ extension Catalogue {
         writtenNames: ["bottom action bar", "action bar", "bottom actions", "bottom button bar"],
         modelDescription: "The main action of a long screen, pinned to its bottom: a full-width filled button and, with secondary, a plain one beneath it.",
         exposure: [.screenPrompt, .hostedVoice],
+        screenRule: "the main action of a long screen goes in a bottom action bar",
         library: LibraryEntry(section: .blocks, position: 50, variants: [
             LibraryVariant(id: "bottomActionBar", name: "Bottom Action Bar",
                            keywords: ["action", "bottom", "pinned", "sticky", "footer", "checkout", "continue"]),

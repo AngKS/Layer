@@ -31,9 +31,16 @@ struct ComponentSpec: Sendable {
     /// Written names that say what it is for, not what it is: voice doesn't find a node by them, or any field would
     /// answer to "password field". The words on it are for bearing those out.
     var purposeNames: [String] = []
-    /// What a model is told it is, in a schema made from it (`LayerCatalog.component(for:)`). Plan 4's kinds have
-    /// theirs; plan 6 fills the rest.
+    /// What a model is told it is: in a schema made from it (`LayerCatalog.component(for:)`), and in the screen
+    /// prompts and the A2UI prompt that are told it (`ScreenPrompt.hint`). Plan 4's kinds have theirs. The kinds the
+    /// prompts have always named have none: the grammar tells their words and looks, as measured.
     var modelDescription: String? = nil
+    /// When a screen fits it, as the screen prompts told it give it among their rules for a screen's shape: `settings
+    /// that open a page of their own are list rows`. Nil: none.
+    var screenRule: String? = nil
+    /// What the screen prompts' line for it (`ScreenPrompt.sampleLine`) shows it holding beyond its placeholders and
+    /// defaults: a list row's symbol and detail, so that the words that set them show.
+    var sample: [PropertyKey: PropertyValue] = [:]
 
     // MARK: What it holds
 

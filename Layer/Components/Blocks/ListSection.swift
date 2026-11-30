@@ -7,8 +7,9 @@ extension Catalogue {
     static let listSection: BlockSpec = BlockSpec(
         id: "listSection", name: "List Section", symbol: "list.bullet.rectangle.portrait",
         writtenNames: ["list section", "settings section", "grouped list", "settings list", "list group"],
-        modelDescription: "A group of list rows under a short header, such as a settings section: the header, and how many rows (1 to 8), each a symbol, words and a chevron, a divider between each two.",
+        modelDescription: "A group of list rows under a short header: the header, and how many rows (1 to 8), each a symbol, words and a chevron, a divider between each two.",
         exposure: [.screenPrompt, .hostedVoice],
+        screenRule: "list rows that belong together go in a list section under a short header",
         library: LibraryEntry(section: .blocks, position: 25, variants: [
             LibraryVariant(id: "listSection", name: "List Section",
                            keywords: ["list", "settings", "rows", "section", "grouped", "table", "menu", "preferences"]),

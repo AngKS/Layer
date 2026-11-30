@@ -166,7 +166,7 @@ enum LookWords {
         return kindWords.first { $0.words.contains(word) }?.kind
     }
 
-    /// Reads look words, such as `blue`, `bold`, `18pt`, `radius 12`, `text white`, `off`,
+    /// Reads look words, such as `blue` (or `colour blue`), `bold`, `18pt`, `radius 12`, `text white`, `off`,
     /// `40%`, `bordered`, `centre`, `shadow`, `border red` or `opacity 50%`. A later word wins
     /// over an earlier one for the same field. Words it doesn't know are skipped, and so is a
     /// number that isn't one (`inf`, `nan`); one too large or too small for its field is brought
@@ -215,6 +215,9 @@ enum LookWords {
                 if radius.isFinite { look.cornerRadius = CGFloat(min(max(radius, 0), largestLength)) }
             } else if let colour = stripPrefix(word, ["text "]).flatMap(ColourWords.parse) {
                 look.textColor = colour
+            } else if let colour = stripPrefix(word, ["colour ", "color "]).flatMap(ColourWords.parse) {
+                // As the canvas picture tells a fill (`CanvasPicture.look(of:)`), so what it tells reads back.
+                look.tint = colour
             } else if let colour = ColourWords.parse(word) {
                 look.tint = colour
             }

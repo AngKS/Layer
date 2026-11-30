@@ -8,6 +8,7 @@ extension Catalogue {
         writtenNames: ["profile header", "profile summary", "profile intro"],
         modelDescription: "What a profile opens with: a centred avatar, the name, a short bio and, unless without actions, a Follow and a Message button.",
         exposure: [.screenPrompt, .compactScreenPrompt, .hostedVoice],
+        screenRule: "a profile starts with a profile header",
         library: LibraryEntry(section: .blocks, position: 20, variants: [
             LibraryVariant(id: "profileHeader", name: "Profile Header",
                            keywords: ["profile", "avatar", "user", "person", "bio", "account", "header"]),

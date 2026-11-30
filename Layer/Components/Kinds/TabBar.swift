@@ -1,12 +1,13 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// Told to the full screen prompt, not the compact one: the prompts list it once plan 6 gives each its own list.
+    /// Told to the full screen prompt, not the compact one.
     static let tabBar = ComponentSpec(
         name: "Tab Bar", symbol: "rectangle.bottomthird.inset.filled", promptName: "tabBar",
         writtenNames: ["tab bar", "tabs", "tab view", "bottom navigation"],
         exposure: [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri],
         modelDescription: "A tab bar: up to five tabs, each a title and an SF Symbol, one chosen. It sits at the bottom of a screen.",
+        screenRule: "an app's main sections, switched between at the bottom, are a tab bar",
         properties: [
             .items(default: [
                 PropertyItem(title: "Home", symbol: "house"),
