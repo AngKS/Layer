@@ -88,7 +88,7 @@ import Testing
         let kind = try #require(properties["kind"] as? [String: Any])
         let description = try #require(kind["description"] as? String)
         #expect(Set(IntentMetadata.listedNames(in: description, after: "One of: "))
-            == Set(Catalogue.writtenKindNames(exposedTo: .onDeviceVoice)))
+            == Set(Catalogue.writtenKindNames(exposedTo: .onDeviceVoice) + Catalogue.writtenBlockNames(exposedTo: .onDeviceVoice)))
     }
 
     @Test func everyKindToldToVoiceCanBeAdded() {

@@ -73,10 +73,14 @@ extension DesignStore {
     /// and nothing changes, when it isn't a block or the property can't be set (`LayerNode.setBlockProperty`).
     @discardableResult
     func setBlockProperty(_ key: PropertyKey, to value: PropertyValue, of id: UUID) -> Bool {
-        guard var node = node(id) else { return false }
-        let tokens = canvas.tokens
-        guard node.setBlockProperty(key, to: value, tokens: tokens) else { return false }
-        update(id) { $0 = node }
+        guard let before = node(id) else { return false }
+        var node = before
+        guard node.setBlockProperty(key, to: value, tokens: canvas.tokens) else { return false }
+        asOneStep {
+            update(id) { ($0.content, $0.layout) = (node.content, node.layout) }
+            // What it holds is changed apart: `update` keeps a node's children.
+            if node.children.map(\.id) != before.children.map(\.id) { replaceChildren(of: .node(id), with: node.children) }
+        }
         return true
     }
 

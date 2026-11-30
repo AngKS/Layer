@@ -93,6 +93,26 @@ extension VoiceToolbox {
         return done("Added \(Self.describe(node, article: "a"))\(whereWords) as \(handles.handle(forNode: node.id)).")
     }
 
+    /// Sets a block's live properties `asked` for, as one step and one change of each (`setBlockProperty`): a gallery's
+    /// columns and images, a stat row's stats. One this command has changed already is left as it is.
+    private func restyle(_ found: Found, as block: BlockSpec, _ asked: [PropertyKey: PropertyValue]) -> String {
+        guard let model else { return gone }
+        let repeats = repeated(Set(asked.keys.map { Property.look(.property($0)) }), on: found.id)
+        let left = asked.filter { !repeats.contains(.look(.property($0.key))) }
+        guard !left.isEmpty else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
+        reveal(.element(found.ref), in: model)
+        let store = model.store
+        store.asOneStep {
+            for property in block.properties {
+                if let value = left[property.spec.key] { store.setBlockProperty(property.spec.key, to: value, of: found.id) }
+            }
+        }
+        recordChange(Set(left.keys.map { Property.look(.property($0)) }), on: found.id)
+        let now = store.node(found.id)?.content ?? found.node.content
+        let words = block.properties.filter { left[$0.spec.key] != nil }.compactMap { block.word(for: $0.spec.key, in: now) }
+        return done("Made \(Self.describe(found.node)) \(words.joined(separator: " and ")).")
+    }
+
     func setText(element: String, text: String) -> String {
         forCommand {
             guard let model else { return gone }
@@ -137,6 +157,12 @@ extension VoiceToolbox {
             switch find(element: element) {
             case .failure(let refusal): return failed(refusal.line)
             case .success(let found):
+                // A block's live properties come as look words too: "4 columns", "8" (spec §12).
+                if let block = found.node.block {
+                    let live = Set(found.node.liveBlockProperties(tokens: model.store.canvas.tokens).map(\.spec.key))
+                    let asked = block.values(fromLook: look.components(separatedBy: ",")).filter { live.contains($0.key) }
+                    if !asked.isEmpty { return restyle(found, as: block, asked) }
+                }
                 guard var words = Self.look(look) else {
                     return failed("I didn't understand the look “\(look)”. Try words such as blue, bold, 18pt, radius 12 or text white.")
                 }
@@ -435,7 +461,7 @@ extension VoiceToolbox {
     /// catalogue's order.
     static func cantAdd(_ kind: String) -> String {
         "I can't add “\(kind)”. The kinds are \(listed(Catalogue.writtenKindNames(exposedTo: .hostedVoice)))."
-            + " The blocks are \(listed(Catalogue.blocks(exposedTo: .hostedVoice).map { $0.writtenNames[0] }))."
+            + " The blocks are \(listed(Catalogue.writtenBlockNames(exposedTo: .hostedVoice)))."
     }
 
     /// What a person may call `node`: its kind's written names but its purpose names ("email field" says what a field

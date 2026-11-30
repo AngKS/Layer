@@ -106,6 +106,12 @@ extension BlockSpec {
         }
     }
 
+    /// The look word that gives `key`'s value in `values` back: `4 columns`, `8 images`, `no actions`.
+    func word(for key: PropertyKey, in values: LayerNode.Content) -> String? {
+        guard let property = property(key), let value = values.value(of: property.spec) else { return nil }
+        return words(for: value, of: property)
+    }
+
     private func words(for value: PropertyValue, of property: BlockProperty) -> String? {
         let spec = property.spec
         switch (spec.outline, value) {
@@ -178,6 +184,11 @@ extension Catalogue {
             step = String(step[..<colon])
         }
         return block(id: String(step.dropFirst(BlockSpec.markPrefix.count)))
+    }
+
+    /// The first written name of each block told to `audience`, in `blocks` order.
+    static func writtenBlockNames(exposedTo audience: Exposure) -> [String] {
+        blocks(exposedTo: audience).map { $0.writtenNames[0] }
     }
 
     /// The blocks told to `audience`, in `blocks` order.
