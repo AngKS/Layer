@@ -4,9 +4,9 @@ extension ElementKind {
     /// What Layer knows about this kind.
     ///
     /// Adding a kind takes its case in `ElementKind`, its file in `Components/Kinds/` (its entry,
-    /// `Catalogue.<kind>`), its line in this switch, how it is drawn (`ElementView`) and how it is
-    /// written as code (`SwiftUICodeGenerator`). The compiler points at each. Reading it from a
-    /// sketch is separate: see `ComponentRule`.
+    /// `Catalogue.<kind>`, with its recipe) and its line in this switch. A view type its recipe is the
+    /// first to use is drawn by `RecipeView` and written by `RecipePrinter`. The compiler points at
+    /// each. Reading it from a sketch is separate: see `ComponentRule`.
     var spec: ComponentSpec {
         switch self {
         case .title: Catalogue.title
@@ -71,7 +71,8 @@ extension Catalogue {
     private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?)] =
         ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant) } }
 
-    /// The type each key has wherever it is declared: what the coding reads it as. Built once.
+    /// Each key's first declared type, in `ElementKind.allCases` order. A key is stored one way wherever it is declared
+    /// (`PropertyType.storage`), and the coding reads it by that storage. Built once.
     static let propertyTypes: [PropertyKey: PropertyType] = firstDeclared.mapValues(\.type)
 
     /// The first spec for `key` in `ElementKind.allCases` order: the rule for a value held on a

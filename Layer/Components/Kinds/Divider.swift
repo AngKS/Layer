@@ -15,6 +15,9 @@ extension Catalogue {
         library: LibraryEntry(section: .controls, position: 50, variants: [
             LibraryVariant(id: "divider", name: "Divider", keywords: ["separator", "line", "rule", "hr"]),
         ]),
-        a2ui: A2UIMapping(component: "Divider")
+        a2ui: A2UIMapping(component: "Divider"),
+        recipe: Recipe(
+            root: .init(view: .divider, modifiers: [.frame]),
+            frame: .init(inferred: .widthOrNone, positioned: .width))
     )
 }

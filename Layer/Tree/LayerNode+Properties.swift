@@ -93,20 +93,105 @@ extension LayerNode.Content {
     }
 }
 
-extension LayerNode {
-    /// Sets a property the node's kind has, kept by its rule (`PropertySpec.kept`); leaves a key the kind doesn't have
-    /// alone, and a value the rule can't keep (not a number, a word that isn't one of its words). Nil clears it, and so
-    /// does a property beyond the seven set to its default, so that `none` is never written (plan 3, call 13).
-    /// Whether it set anything.
-    @discardableResult mutating func set(_ key: PropertyKey, to value: PropertyValue?) -> Bool {
-        guard let property = kind.spec.property(key) else { return false }
-        guard let value else {
-            content[key] = nil
+extension LayerNode.Content {
+    /// Keeps `specs`' values to each other: bounds in order (swapped), each `within` number between them, each index
+    /// within its list (held, else default). A number or index that isn't finite is removed.
+    mutating func keepToEachOther(_ specs: [PropertySpec]) {
+        for spec in specs {
+            switch spec.type {
+            case .number, .index:
+                if case .number(let amount)? = self[spec.key], !amount.isFinite { self[spec.key] = nil }
+            default:
+                break
+            }
+        }
+        for spec in specs {
+            guard let bounds = spec.within else { continue }
+            let lower = number(bounds.lower, among: specs), upper = number(bounds.upper, among: specs)
+            if let low = lower, let high = upper, low > high {
+                self[bounds.lower] = .number(high)
+                self[bounds.upper] = .number(low)
+            }
+            if case .number(let amount)? = self[spec.key] {
+                let (low, high) = (min(lower ?? amount, upper ?? amount), max(lower ?? amount, upper ?? amount))
+                self[spec.key] = .number(min(max(amount, low), high))
+            }
+        }
+        for spec in specs {
+            guard case .index(let listKey) = spec.type, case .number(let index)? = self[spec.key] else { continue }
+            let last = max(count(listKey, among: specs) - 1, 0)
+            self[spec.key] = .number(max(min(index.rounded(), Double(last)), 0))
+        }
+    }
+
+    /// Sets `key` among `specs`, kept by its rule, then to the others: a bound set past the other moves the other to
+    /// meet it; a `.text` word for an index is the position of that word in its list, ignoring case. False, and nothing
+    /// changes, when `specs` has no such key or the value can't be kept.
+    @discardableResult mutating func set(_ key: PropertyKey, to value: PropertyValue?, among specs: [PropertySpec]) -> Bool {
+        guard let property = specs.first(where: { $0.key == key }) else { return false }
+        guard var value else {
+            self[key] = nil
+            keepToEachOther(specs)
             return true
         }
+        if case .index(let listKey) = property.type, case .text(let word) = value {
+            guard let index = words(listKey, among: specs).firstIndex(where: {
+                $0.caseInsensitiveCompare(word.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+            }) else { return false }
+            value = .number(Double(index))
+        }
         guard let kept = property.kept(value) else { return false }
-        content[key] = kept == property.defaultValue && !PropertyKey.slots.contains(key) ? nil : kept
+        if case .number(let amount) = kept {
+            for spec in specs {
+                guard let bounds = spec.within else { continue }
+                if bounds.lower == key, let upper = number(bounds.upper, among: specs), amount > upper {
+                    store(.number(amount), for: bounds.upper, among: specs)
+                }
+                if bounds.upper == key, let lower = number(bounds.lower, among: specs), amount < lower {
+                    store(.number(amount), for: bounds.lower, among: specs)
+                }
+            }
+        }
+        store(kept, for: key, among: specs)
+        keepToEachOther(specs)
         return true
+    }
+
+    /// Stores `value` for `key`: a property beyond the seven set to its default is cleared instead, so that `none` is
+    /// never written (plan 3, call 13).
+    private mutating func store(_ value: PropertyValue, for key: PropertyKey, among specs: [PropertySpec]) {
+        let isDefault = specs.first { $0.key == key }?.defaultValue == value
+        self[key] = isDefault && !PropertyKey.slots.contains(key) ? nil : value
+    }
+
+    /// The number `key` reads as among `specs`: held, else its default; nil for none, or one that isn't finite.
+    private func number(_ key: PropertyKey, among specs: [PropertySpec]) -> Double? {
+        let value = self[key] ?? specs.first { $0.key == key }?.defaultValue
+        guard case .number(let amount)? = value, amount.isFinite else { return nil }
+        return amount
+    }
+
+    /// The words of the list `key` reads as among `specs`, held else default: a list's words, or its items' titles.
+    private func words(_ key: PropertyKey, among specs: [PropertySpec]) -> [String] {
+        switch self[key] ?? specs.first(where: { $0.key == key })?.defaultValue {
+        case .texts(let words)?: words
+        case .items(let items)?: items.map(\.title)
+        default: []
+        }
+    }
+
+    private func count(_ key: PropertyKey, among specs: [PropertySpec]) -> Int {
+        words(key, among: specs).count
+    }
+}
+
+extension LayerNode {
+    /// Sets a property the node's kind has, kept by its rule (`PropertySpec.kept`) and to its others
+    /// (`Content.set(_:to:among:)`); leaves a key the kind doesn't have alone, and a value the rule can't keep (not a
+    /// number, a word that isn't one of its words). Nil clears it, and so does a property beyond the seven set to its
+    /// default, so that `none` is never written (plan 3, call 13). Whether it set anything.
+    @discardableResult mutating func set(_ key: PropertyKey, to value: PropertyValue?) -> Bool {
+        content.set(key, to: value, among: kind.spec.properties)
     }
 }
 

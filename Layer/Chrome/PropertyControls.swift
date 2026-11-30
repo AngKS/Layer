@@ -17,14 +17,17 @@ enum PropertyControl: Equatable {
 }
 
 extension PropertySpec {
-    /// Its control in the panel's property section; nil for text (its own section) and for symbol, shape and image
-    /// (none yet).
+    /// Its control in the panel's property section; nil for text (its own section), for symbol, shape and image (none
+    /// yet), and for plan 4's four types until the first kind that uses each.
     var formatControl: PropertyControl? {
         switch type {
         case .bool: .toggle(label: label)
         case .fraction: .percentSlider(label: label)
         case .choice(let words): .segmented(label: label, options: words.map(\.capitalized))
         case .text, .symbol, .shape, .image: nil
+        // Plan 4: lists and selections get theirs with the segmented control (Task 5), numbers with the slider
+        // (Task 6), items with the tab bar (Task 9).
+        case .texts, .items, .number, .index: nil
         }
     }
 }

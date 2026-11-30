@@ -14,6 +14,7 @@ extension Catalogue {
         natural: .asDrawn,
         tint: Theme.inkTint,
         hasEffects: false,
-        traits: []
+        traits: [],
+        recipe: Recipe(root: .init(view: .ink), frame: .unwritten)
     )
 }

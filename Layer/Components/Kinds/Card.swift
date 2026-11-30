@@ -13,6 +13,7 @@ extension Catalogue {
         tint: DesignTokens.standard.card.fill,
         cornerRadius: .points(DesignTokens.standard.card.radius),
         hasEffects: true,
-        traits: [.fill, .cornerRadius, .border]
+        traits: [.fill, .cornerRadius, .border],
+        recipe: Recipe(root: .init(view: .panel(fill: .style(.fill))), frame: .unwritten)
     )
 }

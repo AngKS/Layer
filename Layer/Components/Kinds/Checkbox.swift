@@ -17,6 +17,13 @@ extension Catalogue {
         library: LibraryEntry(section: .controls, position: 20, variants: [
             LibraryVariant(id: "checkbox", name: "Checkbox", keywords: ["check", "tick", "box", "agree"]),
         ]),
-        a2ui: .onOff("CheckBox")
+        a2ui: .onOff("CheckBox"),
+        recipe: Recipe(
+            root: .init(view: .checkbox(isOn: .property(.isOn)), modifiers: [
+                .init(.resizable),
+                .init(.scaledToFit),
+                .frame,
+            ]),
+            frame: .init(inferred: .size, positioned: .size))
     )
 }

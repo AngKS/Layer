@@ -18,6 +18,9 @@ extension Catalogue {
         a2ui: A2UIMapping(component: "LayerShape", fields: [
             .init(name: "shape", source: .property(.shape), form: .plain(absent: .string("rectangle"))),
             .init(name: "filled", source: .property(.isOn), form: .plain(absent: .bool(true))),
-        ])
+        ]),
+        recipe: Recipe(
+            root: .init(view: .shape(kind: .property(.shape), filled: .property(.isOn)), modifiers: [.frame]),
+            frame: .init(inferred: .size, positioned: .size))
     )
 }

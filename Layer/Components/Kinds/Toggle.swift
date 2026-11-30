@@ -15,6 +15,13 @@ extension Catalogue {
         library: LibraryEntry(section: .controls, position: 10, variants: [
             LibraryVariant(id: "toggle", name: "Toggle", keywords: ["switch", "on", "off", "setting"]),
         ]),
-        a2ui: .onOff("LayerToggle")
+        a2ui: .onOff("LayerToggle"),
+        recipe: Recipe(
+            root: .init(view: .toggle(isOn: .property(.isOn), label: .name), modifiers: [
+                .init(.labelsHidden),
+                .tintIfNotItsKinds,
+                .frame,
+            ]),
+            frame: .init(inferred: .none, positioned: .size))
     )
 }

@@ -1,10 +1,9 @@
 import CoreGraphics
 
-/// What Layer knows about one kind of element, apart from how it is drawn and how it is
-/// written out as code: what it is called, what it holds, how large it starts, where a
-/// sketch of it is put, how it usually looks, and which settings it has. Each kind has one
-/// entry in `Catalogue`, and the rest of the app asks the catalogue rather than deciding
-/// kind by kind.
+/// What Layer knows about one kind of element: what it is called, what it holds, how large it
+/// starts, where a sketch of it is put, how it usually looks, which settings it has, and its
+/// recipe, which the canvas draws and the code export writes. Each kind has one entry in
+/// `Catalogue`, and the rest of the app asks the catalogue rather than deciding kind by kind.
 struct ComponentSpec: Sendable {
     // MARK: Names
 
@@ -122,6 +121,11 @@ struct ComponentSpec: Sendable {
     /// The A2UI component it is written as, and where each of its properties goes in it. Nil for group, card and
     /// drawing: containers are written by their layout, and drawings aren't written.
     var a2ui: A2UIMapping? = nil
+
+    // MARK: Drawn and written
+
+    /// How it is drawn on the canvas (`RecipeView`) and written as SwiftUI (`RecipePrinter`).
+    var recipe: Recipe
 }
 
 extension ComponentSpec {

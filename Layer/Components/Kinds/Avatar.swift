@@ -17,6 +17,15 @@ extension Catalogue {
         library: LibraryEntry(section: .media, position: 20, variants: [
             LibraryVariant(id: "avatar", name: "Avatar", keywords: ["profile", "user", "person", "photo"]),
         ]),
-        a2ui: .picture(variant: "avatar")
+        a2ui: .picture(variant: "avatar"),
+        recipe: Recipe(
+            root: .init(view: .image(.asset(name: .name, picture: .property(.imageID), fallback: "avatar",
+                                            placeholder: .init(symbol: "person.fill", scale: 0.45))), modifiers: [
+                .init(.resizable),
+                .init(.scaledToFill),
+                .frame,
+                .init(.clipShape(cornerRadius: .style(.cornerRadius))),
+            ]),
+            frame: .init(inferred: .size, positioned: .size))
     )
 }

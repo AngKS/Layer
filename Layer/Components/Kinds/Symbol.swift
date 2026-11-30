@@ -15,6 +15,14 @@ extension Catalogue {
         traits: [.fill],
         a2ui: A2UIMapping(component: "LayerSymbol", fields: [
             .init(name: "name", source: .property(.symbol), form: .plain(absent: .string("square.dashed"))),
-        ])
+        ]),
+        recipe: Recipe(
+            root: .init(view: .image(.systemName(.property(.symbol), fallback: "questionmark.square.dashed")), modifiers: [
+                .init(.resizable),
+                .init(.scaledToFit),
+                .frame,
+                .init(.foregroundStyle(.style(.tint)), when: .differsFromKind(.tint)),
+            ]),
+            frame: .init(inferred: .size, positioned: .size))
     )
 }
