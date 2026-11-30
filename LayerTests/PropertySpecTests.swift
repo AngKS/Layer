@@ -122,7 +122,8 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                         "\(kind) \(property.key.rawValue)")
             }
         }
-        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots + [.aspect]))
+        #expect(Set(Catalogue.propertyTypes.keys)
+            == Set(PropertyKey.slots + [.aspect] + Catalogue.blocks.flatMap(\.propertySpecs).map(\.key)))
     }
 
     @Test func eachLookWordMeansOneThing() {

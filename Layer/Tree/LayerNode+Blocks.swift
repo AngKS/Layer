@@ -1,0 +1,90 @@
+import CoreGraphics
+import Foundation
+
+// Blocks on the tree (spec §7): the container a block places, marked `source = .template` with key `block.<id>` and
+// holding the block's properties among its content; and its live properties, which reshape what it holds without
+// touching what a person has changed. Everything a block places stays an ordinary node.
+
+extension LayerNode {
+    /// The block this container was placed as: its mark (`Catalogue.block(markedBy:)`) on a group or card. Nil for
+    /// anything else, and for a container whose mark names no block this build knows.
+    var block: BlockSpec? {
+        guard isContainer, let source, source.origin == .template, let key = source.key,
+              key.contains(BlockSpec.markPrefix) else { return nil }
+        return Catalogue.block(markedBy: key)
+    }
+
+    /// A new `block`, with `values` set over its defaults, each kept by its rule (a value it can't keep, or a key it
+    /// doesn't have, is passed over), as its template makes it with `tokens`.
+    static func block(_ block: BlockSpec, setting values: [PropertyKey: PropertyValue] = [:],
+                      tokens: DesignTokens = .standard) -> LayerNode {
+        var held = Content()
+        for property in block.properties {
+            if let value = values[property.spec.key] { held.set(property.spec.key, to: value, among: block.propertySpecs) }
+        }
+        return block.template(held, tokens)
+    }
+
+    /// The live properties a person can change here, in order: none when this is no block, or when what holds the block
+    /// has been laid out another way than its template lays it (a grid made a column), where they no longer make sense.
+    func liveBlockProperties(tokens: DesignTokens = .standard) -> [BlockProperty] {
+        guard let block, Self.laysOutAlike(layout, block.template(content, tokens).layout) else { return [] }
+        return block.liveProperties
+    }
+
+    /// Sets one of its block's live properties, kept by its rule, and reshapes what it holds to match, as its template
+    /// makes it with `tokens`. Its own layout takes the template's. A child is added at the end for each one more, and
+    /// for each one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is
+    /// never taken. When too few are untouched, as many go as can, and the property holds the number reached.
+    /// False, and nothing changes, when it isn't a block, the property isn't live here or the value can't be kept.
+    @discardableResult
+    mutating func setBlockProperty(_ key: PropertyKey, to value: PropertyValue, tokens: DesignTokens = .standard) -> Bool {
+        guard let block, liveBlockProperties(tokens: tokens).contains(where: { $0.spec.key == key }) else { return false }
+        let before = block.template(content, tokens)
+        var values = content
+        guard values.set(key, to: value, among: block.propertySpecs) else { return false }
+        var after = block.template(values, tokens)
+        guard values != content else { return true }
+
+        var kids = children
+        if kids.count < after.children.count {
+            kids += after.children[kids.count...]
+        } else if kids.count > after.children.count {
+            var surplus = kids.count - after.children.count
+            for index in kids.indices.reversed() where surplus > 0 {
+                guard index < before.children.count, kids[index].isUntouched(asMade: before.children[index]) else { continue }
+                kids.remove(at: index)
+                surplus -= 1
+            }
+            // Fewer could go than were asked: the count is what is left, as far as its rule keeps it.
+            if kids.count != after.children.count, case .number = values[key] ?? block.property(key)?.spec.defaultValue {
+                values.set(key, to: .number(Double(kids.count)), among: block.propertySpecs)
+                after = block.template(values, tokens)
+            }
+        }
+        children = kids
+        content = values
+        layout = after.layout
+        return true
+    }
+
+    /// Whether this node is still as `made` was made: of its kind, holding and showing what it held and showing it the
+    /// same way, sized, turned, named, shown and locked as it was, and what it holds likewise. Its id, frame, source and
+    /// what a sketch said aren't looked at: they change as it is placed, keyed and laid out.
+    func isUntouched(asMade made: LayerNode) -> Bool {
+        guard kind == made.kind, content == made.content, style == made.style, name == made.name,
+              width == made.width, height == made.height, layout == made.layout, padding == made.padding,
+              rotation == made.rotation, isHidden == made.isHidden, isLocked == made.isLocked,
+              accessibility == made.accessibility, children.count == made.children.count else { return false }
+        return zip(children, made.children).allSatisfy { $0.isUntouched(asMade: $1) }
+    }
+
+    /// Whether two layouts are of one kind: both free, rows, columns, grids or overlays.
+    private static func laysOutAlike(_ a: Layout?, _ b: Layout?) -> Bool {
+        switch (a ?? .free, b ?? .free) {
+        case (.free, .free), (.grid, .grid), (.overlay, .overlay): true
+        case (.stack(let first), .stack(let second)): first.axis == second.axis
+        default: false
+        }
+    }
+}
