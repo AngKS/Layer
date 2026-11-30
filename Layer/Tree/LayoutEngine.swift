@@ -484,12 +484,9 @@ enum LayoutEngine {
     /// (once for each text: see `TextMeasure.widestWord`, which keeps the words out of the cache
     /// of texts the layout measures).
     private static func hasWordTooWide(_ node: LayerNode, measure: TextMeasure, tokens: DesignTokens) -> Bool {
-        let inset: CGFloat
-        switch node.kind {
-        case .title, .body, .text: inset = 0
-        case .stickyNote: inset = 2 * stickyNoteTextInset
-        default: return false
-        }
+        // How far in its words sit, from its kind's entry; a kind with none has no words to check.
+        guard let wordsInset = node.kind.spec.wordsInset else { return false }
+        let inset = 2 * wordsInset
         let text = node.content.text
         let width = max(0, clean(node.frame.size.width) - inset)
         let fontSize = NaturalSize.fontSize(of: node, tokens: tokens), weight = NaturalSize.fontWeight(of: node)
@@ -497,9 +494,6 @@ enum LayoutEngine {
               measure.size(of: text, fontSize: fontSize, weight: weight, width: nil).width > width + slack else { return false }
         return measure.widestWord(in: text, fontSize: fontSize, weight: weight) > width + slack
     }
-
-    /// How far in from each side a sticky note's words sit, as the canvas draws them.
-    private static let stickyNoteTextInset: CGFloat = 12
 
     // MARK: - Free containers
 

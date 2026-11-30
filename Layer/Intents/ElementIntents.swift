@@ -30,7 +30,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @Parameter(title: "Colour", description: "Its fill colour, such as blue. Layer's own colour if not given.")
     var colour: ColourOption?
 
-    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%.")
+    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, square, 4:3, 16:9, 3:4 or any aspect for an image, left/centre/right, shadow, border red, opacity 50%.")
     var look: String?
 
     @Parameter(title: "X", description: "Distance of its left edge from the screen's left edge, in points; on the open canvas, from the canvas's left edge in canvas points. Centred if not given.")

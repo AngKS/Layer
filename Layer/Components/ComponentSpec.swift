@@ -23,6 +23,16 @@ struct ComponentSpec: Sendable {
     /// rules draw the same lines.
     var sketchHint: String? = nil
 
+    // MARK: Who is told about it
+
+    /// The prompts, voices and Siri that name it as a kind they can add.
+    var exposure: Exposure = []
+    /// What Shortcuts calls it, when not `name`.
+    var siriName: String? = nil
+    /// Written names that say what it is for, not what it is: voice doesn't find a node by them, or any field would
+    /// answer to "password field". The words on it are for bearing those out.
+    var purposeNames: [String] = []
+
     // MARK: What it holds
 
     /// The values a node of this kind holds, in the order they are shown and written.
@@ -47,6 +57,19 @@ struct ComponentSpec: Sendable {
     var hasFixedHeight = false
     /// Whether resizing keeps it as wide as it is tall.
     var staysSquare = false
+
+    // MARK: Natural size
+
+    /// Its size when it is laid out and nothing else decides (`NaturalSize`).
+    var natural: NaturalSizing
+    /// Whether a stretch across a row or column leaves it at its size (Ruling M3): drawn any other size, it is
+    /// drawn wrong.
+    var keepsItsShape = false
+    /// How far in from each side its words sit, for the layout's check of a word too wide. Nil: no words to check.
+    var wordsInset: CGFloat? = nil
+    /// Which of the design's text sizes it is measured and drawn at, when the node has no size of its own. Nil:
+    /// its own `fontSize`.
+    var designTextSize: DesignTextSize? = nil
 
     // MARK: Placement
 
@@ -74,10 +97,8 @@ struct ComponentSpec: Sendable {
     var textAlignment = TextAlignmentChoice.leading
     /// Whether it can be made see-through and given a shadow. Ink can't: PencilKit draws it.
     var hasEffects = true
-    /// The settings it has.
+    /// The settings it has. Its values, and their controls, are its `properties`.
     var traits: Traits = [.border]
-    /// What its being switched on is called in the format panel.
-    var onName: String? = nil
     /// What the marks drawn inside a sketch of it say about it.
     var marks: Marks? = nil
 
@@ -87,9 +108,24 @@ struct ComponentSpec: Sendable {
     var minimumFontSize: CGFloat? = nil
     /// The least a fixed height is raised to in a generated tree.
     var minimumHeight: CGFloat? = nil
+
+    // MARK: In the Library
+
+    /// Its place and variants in the Library's Components tab. Nil for kinds the tab doesn't offer: symbols and shapes
+    /// have tabs of their own, and drawings, groups and cards are made, not added.
+    var library: LibraryEntry? = nil
+
+    // MARK: In A2UI
+
+    /// The A2UI component it is written as, and where each of its properties goes in it. Nil for group, card and
+    /// drawing: containers are written by their layout, and drawings aren't written.
+    var a2ui: A2UIMapping? = nil
 }
 
 extension ComponentSpec {
+    /// What Shortcuts calls it: its `siriName`, else its `name`.
+    var siriDisplayName: String { siriName ?? name }
+
     /// The copy a new one starts with: its `text` property's placeholder words. Empty for
     /// kinds that show no words.
     var placeholder: String {
@@ -118,14 +154,8 @@ extension ComponentSpec {
         static let cornerRadius = Traits(rawValue: 1 << 1)
         /// An outline can be drawn round it. Checkboxes and radio buttons draw their own.
         static let border = Traits(rawValue: 1 << 2)
-        /// It can be switched on and off.
-        static let onState = Traits(rawValue: 1 << 3)
         /// The text inside it can be aligned.
         static let textAlignment = Traits(rawValue: 1 << 4)
-        /// It shows an amount, from nothing to all: how full a progress bar is.
-        static let value = Traits(rawValue: 1 << 5)
-        /// It can be filled, outlined or plain, as a button can.
-        static let buttonLooks = Traits(rawValue: 1 << 6)
     }
 
     enum Size: Sendable {

@@ -84,46 +84,36 @@ enum AssetLibrary {
     struct Component: Sendable {
         let id: String
         let name: String
+        /// The heading it is listed under.
         let section: String
         let keywords: [String]
         let kind: ElementKind
-        /// The element's words, when not the kind's usual ones.
-        var text: String? = nil
-        var buttonLook: ButtonLook? = nil
-        var isOn: Bool? = nil
+        /// What it holds, when not the kind's usual: set on the new node through `LayerNode.set(_:to:)`.
+        var properties: [PropertyKey: PropertyValue] = [:]
         var cornerRadius: CGFloat? = nil
+
+        /// `variant` of `kind`, listed under `section`.
+        init(kind: ElementKind, section: LibrarySection, variant: LibraryVariant) {
+            id = variant.id
+            name = variant.name
+            self.section = section.rawValue
+            keywords = variant.keywords
+            self.kind = kind
+            properties = variant.properties
+            cornerRadius = variant.cornerRadius
+        }
     }
 
-    static let components: [Component] = [
-        Component(id: "title", name: "Title", section: "Text", keywords: ["heading", "header", "headline"], kind: .title),
-        Component(id: "body", name: "Body Text", section: "Text", keywords: ["paragraph", "description", "copy", "subtitle"], kind: .body),
-        Component(id: "label", name: "Label", section: "Text", keywords: ["text", "caption"], kind: .text, text: "Label"),
-        Component(id: "button", name: "Button", section: "Buttons", keywords: ["primary", "cta", "action", "filled"], kind: .button),
-        Component(id: "button.bordered", name: "Secondary Button", section: "Buttons", keywords: ["bordered", "outlined", "outline", "cancel"],
-                  kind: .button, text: "Cancel", buttonLook: .bordered),
-        Component(id: "button.plain", name: "Link Button", section: "Buttons", keywords: ["plain", "link", "text button", "tertiary"],
-                  kind: .button, text: "Learn more", buttonLook: .plain),
-        Component(id: "textField", name: "Text Field", section: "Inputs", keywords: ["input", "field", "form", "email", "textbox"],
-                  kind: .textField, text: "Email"),
-        Component(id: "searchField", name: "Search Field", section: "Inputs", keywords: ["search", "find", "input", "field"],
-                  kind: .textField, text: "Search", cornerRadius: 24),
-        Component(id: "toggle", name: "Toggle", section: "Controls", keywords: ["switch", "on", "off", "setting"], kind: .toggle),
-        Component(id: "checkbox", name: "Checkbox", section: "Controls", keywords: ["check", "tick", "box", "agree"], kind: .checkbox),
-        Component(id: "radio", name: "Radio Button", section: "Controls", keywords: ["option", "choice", "select"], kind: .radio),
-        Component(id: "progress", name: "Progress Bar", section: "Controls", keywords: ["loading", "bar", "percent", "meter"], kind: .progress),
-        Component(id: "divider", name: "Divider", section: "Controls", keywords: ["separator", "line", "rule", "hr"], kind: .divider),
-        Component(id: "image", name: "Image", section: "Media", keywords: ["photo", "picture", "hero", "banner", "placeholder"], kind: .image),
-        Component(id: "avatar", name: "Avatar", section: "Media", keywords: ["profile", "user", "person", "photo"], kind: .avatar),
-        Component(id: "stickyNote", name: "Sticky Note", section: "Notes", keywords: ["note", "comment", "annotation", "post-it"], kind: .stickyNote),
-    ]
+    /// Each kind's variants, as its catalogue entry lists them (`Catalogue.libraryComponents`).
+    static let components: [Component] = Catalogue.libraryComponents.map {
+        Component(kind: $0.kind, section: $0.section, variant: $0.variant)
+    }
 
     /// A new leaf for a component, at its usual size and look.
     static func element(forComponent id: String) -> LayerNode? {
         guard let component = components.first(where: { $0.id == id }) else { return nil }
         var node = LayerNode.standard(component.kind)
-        if let text = component.text { node.content.text = text }
-        if let look = component.buttonLook { node.content.buttonLook = look }
-        if let isOn = component.isOn { node.content.isOn = isOn }
+        for (key, value) in component.properties { node.set(key, to: value) }
         if let radius = component.cornerRadius { node.style.cornerRadius = radius }
         return node
     }

@@ -850,13 +850,19 @@ private struct ScreenBuilder {
     /// The node for a component that holds no others in Layer: everything but containers,
     /// cards, tabs and modals. Nil for a type nothing here maps.
     private mutating func leaf(_ id: String, _ component: Component, type: String, at place: Place) -> LayerNode? {
+        // Layer's own leaves are read by their kind's mapping alone.
+        if LayerCatalog.componentNames.contains(type), let kind = Catalogue.kind(forA2UIComponent: type, variant: nil),
+           let mapping = kind.spec.a2ui {
+            return mapped(kind, mapping, id, component, at: place)
+        }
         var node: LayerNode
         switch type {
         case "Text":
             node = text(id, component, at: place)
         case "Image":
+            // An icon is a symbol; any other variant is the kind the catalogue writes with it, or an image.
             let variant = component["variant"]?.stringValue
-            node = make(variant == "avatar" ? .avatar : variant == "icon" ? .symbol : .image, id, at: place)
+            node = make(variant == "icon" ? .symbol : Catalogue.kind(forA2UIComponent: type, variant: variant) ?? .image, id, at: place)
             if node.kind == .symbol { node.content.symbol = "photo" }
             node.name = Self.nonEmpty(string(component["description"], of: id, field: "description", at: place))
         case "Icon":
@@ -896,26 +902,57 @@ private struct ScreenBuilder {
             node.content.text = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
                 ?? ElementKind.textField.placeholder
             report(.nearestKind, id, nil, "Layer has no date or time picker, so it's a text field.")
-        case "LayerToggle", "LayerRadio":
-            node = make(type == "LayerToggle" ? .toggle : .radio, id, at: place)
-            if let isOn = bool(component["value"], of: id, field: "value", at: place) { node.content.isOn = isOn }
-            node.name = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
-        case "LayerProgress":
-            node = make(.progress, id, at: place)
-            if let value = component["value"]?.doubleValue, value.isFinite { node.content.value = min(max(value, 0), 1) }
-        case "LayerSymbol":
-            node = make(.symbol, id, at: place)
-            node.content.symbol = component["name"]?.stringValue
-        case "LayerShape":
-            node = make(.shape, id, at: place)
-            node.content.shape = component["shape"]?.stringValue.flatMap(ShapeKind.init(rawValue:))
-            if let filled = component["filled"]?.boolValue { node.content.isOn = filled }
         default:
             // Known to its catalogue but to nothing above: no such component today.
             report(.unknownComponent, id, "component", "Layer has no node for the component \(type), so it isn't imported.")
             return nil
         }
         return node
+    }
+
+    /// A component of Layer's own, read by its kind's mapping alone. Each field goes through the reader for its
+    /// property's type, binding-aware as the Basic components' fields are, and is kept by the property's rule. A field
+    /// that is absent, or can't be read, leaves its property unset; an empty name leaves the node unnamed.
+    private mutating func mapped(_ kind: ElementKind, _ mapping: A2UIMapping, _ id: String, _ component: Component,
+                                 at place: Place) -> LayerNode {
+        var node = make(kind, id, at: place)
+        for field in mapping.fields {
+            switch field.source {
+            case .fixed:
+                continue
+            case .name:
+                node.name = Self.nonEmpty(string(component[field.name], of: id, field: field.name, at: place))
+            case .property(let key):
+                guard let property = kind.spec.property(key),
+                      let value = read(component[field.name], as: property, in: field.form, of: id, field: field.name, at: place)
+                else { continue }
+                node.content[key] = value
+            }
+        }
+        return node
+    }
+
+    /// A field's value for `property`, read in `form` and kept by the property's rule; nil when there is none.
+    private mutating func read(_ written: OrderedJSON.JSONValue?, as property: PropertySpec, in form: A2UIMapping.Form,
+                               of id: String, field: String, at place: Place) -> PropertyValue? {
+        let value: PropertyValue?
+        switch property.type {
+        case .text, .symbol:
+            value = string(written, of: id, field: field, at: place).map(PropertyValue.text)
+        case .bool:
+            value = bool(written, of: id, field: field, at: place).map(PropertyValue.bool)
+        case .fraction:
+            value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
+        case .shape:
+            value = string(written, of: id, field: field, at: place).flatMap(ShapeKind.init(rawValue:)).map(PropertyValue.shape)
+        case .choice:
+            // A word in the component's words is ours by the form; one not among them, or none, is its `otherwise`.
+            let word = string(written, of: id, field: field, at: place)
+            value = (form.ours(forTheirs: word) ?? word).map(PropertyValue.text)
+        case .image:
+            value = nil
+        }
+        return value.flatMap(property.kept)
     }
 
     /// A new node of `kind` made from component `id`, at its kind's starting size, keyed so that
@@ -1106,14 +1143,17 @@ private struct ScreenBuilder {
             return symbol
         }
         var button = make(.button, id, at: place)
-        switch component["variant"]?.stringValue {
-        case "primary": button.content.buttonLook = .filled
-        case "borderless": button.content.buttonLook = .plain
-        default: button.content.buttonLook = .bordered
+        if let look = Self.buttonLook?.ours(forTheirs: component["variant"]?.stringValue) {
+            button.content[.buttonLook] = .text(look)
         }
         button.content.text = words(of: childID, child, in: id, at: inside) ?? ElementKind.button.placeholder
         return button
     }
+
+    /// How a button's variant is read as its look: by its mapping's words, a word not among them `otherwise`.
+    private static let buttonLook: A2UIMapping.Form? = ElementKind.button.spec.a2ui?.fields.first {
+        if case .property(.buttonLook) = $0.source { true } else { false }
+    }?.form
 
     /// What a button says: its child's text, or else the first text inside its child.
     private mutating func words(of childID: String?, _ child: Component?, in id: String, at place: Place) -> String? {
@@ -1307,7 +1347,7 @@ private struct ScreenBuilder {
         look.width = read("width", as: LayerNode.Sizing.self)
         look.height = read("height", as: LayerNode.Sizing.self)
         look.style = read("style", as: LayerNode.Style.self)
-        look.content = read("content", as: LayerLook.ContentFields.self)?.content
+        look.content = read("content", as: LayerLook.Properties.self)?.content
         look.name = read("name", as: String.self)
         look.padding = read("padding", as: LayerNode.Padding.self)
         look.layout = read("layout", as: LayerNode.Layout.self)
@@ -1407,26 +1447,13 @@ private struct LayerLook {
         }
     }
 
-    /// A node's content under the keys, and with the defaults, a design saves it with.
-    struct ContentFields: Decodable {
-        var text: String?
-        var symbol: String?
-        var shape: ShapeKind?
-        var imageID: UUID?
-        var isOn: Bool?
-        var value: Double?
-        var buttonLook: ButtonLook?
+    /// A node's properties under the keys, and with the defaults, a design saves them with
+    /// (`LayerNode.Content(properties:)`). One that can't be read drops them all.
+    struct Properties: Decodable {
+        var content: LayerNode.Content
 
-        var content: LayerNode.Content {
-            var content = LayerNode.Content()
-            content.text = text ?? ""
-            content.symbol = symbol
-            content.shape = shape
-            content.imageID = imageID
-            content.isOn = isOn ?? true
-            content.value = value
-            content.buttonLook = buttonLook
-            return content
+        init(from decoder: any Decoder) throws {
+            content = try LayerNode.Content(properties: decoder)
         }
     }
 }

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # Builds and runs the macOS sketch benchmark harness. Apple Intelligence calls fail in the
 # iPadOS Simulator (see memory note `layer-apple-intelligence-findings`), so the
 # model-dependent parts of the benchmark run here instead, compiling the real
@@ -11,6 +11,11 @@ cd "$(dirname "$0")/../.."
 REPO_ROOT="$(pwd)"
 BIN="/tmp/SketchBenchmarkHarness"
 
+# Every file under Components, its kinds' entries in Kinds/ and any folder added later. A loop, not
+# `mapfile`: macOS's bash is 3.2.
+COMPONENTS=()
+while IFS= read -r file; do COMPONENTS+=("$file"); done < <(find "$REPO_ROOT/Layer/Components" -name '*.swift' | sort)
+
 swiftc \
     -D DEBUG \
     -parse-as-library \
@@ -18,7 +23,7 @@ swiftc \
     -O \
     "$REPO_ROOT/Layer/Model/Design.swift" \
     "$REPO_ROOT/Layer/Model/ShapeKind.swift" \
-    "$REPO_ROOT"/Layer/Components/*.swift \
+    "${COMPONENTS[@]}" \
     "$REPO_ROOT"/Layer/Tree/*.swift \
     "$REPO_ROOT/Layer/Document/JSONValue.swift" \
     "$REPO_ROOT/Layer/Debug/SketchSamples.swift" \

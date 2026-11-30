@@ -29,7 +29,8 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -p "$R"/Layer/Tree/*.swift "$R"/Layer/A2UI/*.swift "$STAGE/"
 cp -p "$R/Layer/Model/Design.swift" "$R/Layer/Model/ShapeKind.swift" "$R/Layer/Model/TurnedRect.swift" "$STAGE/"
-cp -p "$R"/Layer/Components/*.swift "$STAGE/"
+# Every file under Components, its kinds' entries in Kinds/ and any folder added later.
+find "$R/Layer/Components" -name '*.swift' -exec cp -p {} "$STAGE/" \;
 cp -p "$R/Layer/Document/JSONValue.swift" "$STAGE/"
 cp -p "$R/Layer/Sketch/PromptOverrides.swift" "$R/Layer/Sketch/ScreenPrompt.swift" \
     "$R/Layer/Sketch/ScreenStream.swift" "$R/Layer/Sketch/A2UIPrompt.swift" "$STAGE/"

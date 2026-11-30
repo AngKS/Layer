@@ -181,11 +181,11 @@ private struct Writer {
     private func leaf(_ node: LayerNode, in parent: UUID?, on host: Host) -> [String: Any] {
         var info = placed(node, in: parent, on: host)
         let style = node.style, content = node.content
-        let traits = node.kind.spec.traits
+        let spec = node.kind.spec
         info["colour"] = node.resolvedTint.hex
         if node.kind.hasText { info["text"] = content.text }
         if let symbol = content.symbol { info["symbol"] = symbol }
-        if node.kind == .shape { info["shape"] = (content.shape ?? .rectangle).rawValue }
+        if let shape = spec.property(.shape), case .shape(let kind)? = content.value(of: shape) { info["shape"] = kind.rawValue }
         if content.imageID != nil { info["hasPicture"] = true }
         if let fontSize = style.fontSize { info["fontSize"] = DesignLayoutWriter.tenthWithinReach(fontSize) }
         if let weight = style.fontWeight { info["fontWeight"] = weight.rawValue }
@@ -198,9 +198,10 @@ private struct Writer {
             if let colour = style.borderColor { info["borderColour"] = colour.hex }
         }
         if style.hasShadow { info["shadow"] = true }
-        if traits.contains(.onState) { info["on"] = content.isOn }
-        if traits.contains(.value) { info["progress"] = content.value ?? 0.5 }
-        if traits.contains(.buttonLooks) { info["buttonStyle"] = (content.buttonLook ?? .filled).rawValue }
+        // Its properties under the keys Shortcuts have always read, for a kind that has each, as it reads with nothing held.
+        if let on = spec.property(.isOn), case .bool(let isOn)? = content.value(of: on) { info["on"] = isOn }
+        if let progress = spec.property(.value), case .number(let amount)? = content.value(of: progress) { info["progress"] = amount }
+        if let look = spec.property(.buttonLook), case .text(let word)? = content.value(of: look) { info["buttonStyle"] = word }
         return info
     }
 
