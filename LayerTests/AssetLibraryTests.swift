@@ -300,4 +300,65 @@ struct ShapeTests {
         #expect(lines.contains("path.addLines([CGPoint(x: 50, y: 1.5), CGPoint(x: 98.5, y: 98.5), CGPoint(x: 1.5, y: 98.5)])"))
         #expect(lines.contains { $0.hasPrefix(".stroke(") && $0.contains("lineWidth: 3") })
     }
+
+    // MARK: Pinned before the component catalogue's recipes (plan 2, Task 1)
+
+    @Test func theComponentsTabIsAsItWas() {
+        let rows = AssetLibrary.components.map { "\($0.id) | \($0.name) | \($0.section) | \($0.keywords.joined(separator: ", ")) | \($0.kind.rawValue)" }
+        #expect(rows == [
+            "title | Title | Text | heading, header, headline | title",
+            "body | Body Text | Text | paragraph, description, copy, subtitle | body",
+            "label | Label | Text | text, caption | text",
+            "button | Button | Buttons | primary, cta, action, filled | button",
+            "button.bordered | Secondary Button | Buttons | bordered, outlined, outline, cancel | button",
+            "button.plain | Link Button | Buttons | plain, link, text button, tertiary | button",
+            "textField | Text Field | Inputs | input, field, form, email, textbox | textField",
+            "searchField | Search Field | Inputs | search, find, input, field | textField",
+            "toggle | Toggle | Controls | switch, on, off, setting | toggle",
+            "checkbox | Checkbox | Controls | check, tick, box, agree | checkbox",
+            "radio | Radio Button | Controls | option, choice, select | radio",
+            "progress | Progress Bar | Controls | loading, bar, percent, meter | progress",
+            "divider | Divider | Controls | separator, line, rule, hr | divider",
+            "image | Image | Media | photo, picture, hero, banner, placeholder | image",
+            "avatar | Avatar | Media | profile, user, person, photo | avatar",
+            "stickyNote | Sticky Note | Notes | note, comment, annotation, post-it | stickyNote",
+        ])
+        #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
+            "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Toggle",
+            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Image", "Avatar", "Sticky Note",
+        ])
+    }
+
+    @Test func everyComponentIsMadeAsBefore() throws {
+        // id: kind, text, look, isOn, radius, size.
+        let table: [(id: String, kind: ElementKind, text: String, look: ButtonLook?, isOn: Bool, radius: CGFloat?, size: CGSize)] = [
+            ("title", .title, "Title", nil, true, nil, CGSize(width: 228, height: 40)),
+            ("body", .body, "A short description goes here, a line or two that says what this is.", nil, true, nil,
+             CGSize(width: 297, height: 44)),
+            ("label", .text, "Label", nil, true, nil, CGSize(width: 200, height: 24)),
+            ("button", .button, "Continue", nil, true, nil, CGSize(width: 353, height: 50)),
+            ("button.bordered", .button, "Cancel", .bordered, true, nil, CGSize(width: 353, height: 50)),
+            ("button.plain", .button, "Learn more", .plain, true, nil, CGSize(width: 353, height: 50)),
+            ("textField", .textField, "Email", nil, true, nil, CGSize(width: 333, height: 48)),
+            ("searchField", .textField, "Search", nil, true, 24, CGSize(width: 333, height: 48)),
+            ("toggle", .toggle, "", nil, true, nil, CGSize(width: 51, height: 31)),
+            ("checkbox", .checkbox, "", nil, true, nil, CGSize(width: 24, height: 24)),
+            ("radio", .radio, "", nil, true, nil, CGSize(width: 24, height: 24)),
+            ("progress", .progress, "", nil, true, nil, CGSize(width: 333, height: 6)),
+            ("divider", .divider, "", nil, true, nil, CGSize(width: 333, height: 1)),
+            ("image", .image, "", nil, true, nil, CGSize(width: 333, height: 120)),
+            ("avatar", .avatar, "", nil, true, nil, CGSize(width: 40, height: 40)),
+            ("stickyNote", .stickyNote, "Note", nil, true, nil, CGSize(width: 150, height: 150)),
+        ]
+        #expect(table.map(\.id) == AssetLibrary.components.map(\.id))
+        for row in table {
+            let node = try #require(AssetLibrary.element(forComponent: row.id), Comment(rawValue: row.id))
+            #expect(node.kind == row.kind, Comment(rawValue: row.id))
+            #expect(node.content.text == row.text, Comment(rawValue: row.id))
+            #expect(node.content.buttonLook == row.look, Comment(rawValue: row.id))
+            #expect(node.content.isOn == row.isOn, Comment(rawValue: row.id))
+            #expect(node.style.cornerRadius == row.radius, Comment(rawValue: row.id))
+            #expect(node.frame.size == row.size, Comment(rawValue: row.id))
+        }
+    }
 }
