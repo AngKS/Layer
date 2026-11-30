@@ -212,7 +212,8 @@ struct OutlinePromptTests {
             let item = item.trimmingCharacters(in: .whitespaces)
             guard let colon = item.firstIndex(of: ":"), LookWords.kind(named: String(item[..<colon])) == .button else { return [] }
             let words = item.firstIndex(of: "[").map { item[item.index(after: $0)...].dropLast().split(separator: ",").map(String.init) } ?? []
-            return [LookWords.look(from: words).buttonLook]
+            guard case .text(let word)? = LookWords.look(from: words).properties[.buttonLook] else { return [nil] }
+            return [ButtonLook(rawValue: word)]
         }
     }
 }
