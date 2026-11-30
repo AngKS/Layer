@@ -4,9 +4,9 @@ extension ElementKind {
     /// What Layer knows about this kind.
     ///
     /// Adding a kind takes its case in `ElementKind`, its file in `Components/Kinds/` (its entry,
-    /// `Catalogue.<kind>`), its line in this switch, how it is drawn (`ElementView`) and how it is
-    /// written as code (`SwiftUICodeGenerator`). The compiler points at each. Reading it from a
-    /// sketch is separate: see `ComponentRule`.
+    /// `Catalogue.<kind>`, with its recipe) and its line in this switch. A view type its recipe is the
+    /// first to use is drawn by `RecipeView` and written by `RecipePrinter`. The compiler points at
+    /// each. Reading it from a sketch is separate: see `ComponentRule`.
     var spec: ComponentSpec {
         switch self {
         case .title: Catalogue.title
