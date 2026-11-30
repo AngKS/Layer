@@ -4,6 +4,7 @@ extension Catalogue {
     static let segmentedControl = ComponentSpec(
         name: "Segmented Control", symbol: "rectangle.split.3x1.fill", promptName: "segmentedControl",
         writtenNames: ["segmented control", "segmented picker", "segments", "segment control"],
+        exposure: [.hostedVoice, .onDeviceVoice, .siri],
         properties: [
             .texts(.segments, default: ["Day", "Week", "Month"], maximum: 5, label: "Segments", spokenName: "segments",
                    outline: .words)
@@ -24,6 +25,13 @@ extension Catalogue {
             LibraryVariant(id: "segmentedControl", name: "Segmented Control",
                            keywords: ["segments", "switcher", "filter", "picker"]),
         ]),
+        a2ui: A2UIMapping(component: "ChoicePicker", fields: [
+            .init(name: "label", source: .name, form: .plain(absent: nil)),
+            .init(name: "variant", source: .fixed(.string("mutuallyExclusive"))),
+            .init(name: "displayStyle", source: .fixed(.string("chips"))),
+            .init(name: "options", source: .property(.segments), form: .options),
+            .init(name: "value", source: .property(.selection), form: .chosen(in: .segments)),
+        ], readsForeign: false),
         recipe: Recipe(
             root: .init(view: .picker(label: .name, options: .property(.segments), selection: .property(.selection),
                                       style: .segmented), modifiers: [

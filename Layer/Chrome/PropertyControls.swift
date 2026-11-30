@@ -1,7 +1,8 @@
 import SwiftUI
 
 // The Format panel's property section: one control for each of the node's kind's properties that has one, built from
-// the property rather than decided kind by kind. Today that is an on/off switch, a progress slider and a button's style.
+// the property rather than decided kind by kind: an on/off switch, a progress slider, a button's style, a list of words
+// and a menu of a list's words.
 
 /// One property's control in the Format panel.
 enum PropertyControl: Equatable {
@@ -9,6 +10,10 @@ enum PropertyControl: Equatable {
     case percentSlider(label: String)
     /// Each choice word capitalised: "Filled".
     case segmented(label: String, options: [String])
+    /// Rows of fields, with Add and Remove (`ListEditor`).
+    case list(label: String, maximum: Int)
+    /// A menu of the list's words (`IndexMenu`).
+    case indexMenu(label: String, into: PropertyKey)
 
     /// A fraction from the panel's slider, to the nearest hundredth, as today.
     static func panelFraction(_ value: Double) -> Double {
@@ -18,16 +23,17 @@ enum PropertyControl: Equatable {
 
 extension PropertySpec {
     /// Its control in the panel's property section; nil for text (its own section), for symbol, shape and image (none
-    /// yet), and for plan 4's four types until the first kind that uses each.
+    /// yet), and for plan 4's numbers and items until the first kind that uses each.
     var formatControl: PropertyControl? {
         switch type {
         case .bool: .toggle(label: label)
         case .fraction: .percentSlider(label: label)
         case .choice(let words): .segmented(label: label, options: words.map(\.capitalized))
+        case .texts(let maximum): .list(label: label, maximum: maximum)
+        case .index(let list): .indexMenu(label: label, into: list)
         case .text, .symbol, .shape, .image: nil
-        // Plan 4: lists and selections get theirs with the segmented control (Task 5), numbers with the slider
-        // (Task 6), items with the tab bar (Task 9).
-        case .texts, .items, .number, .index: nil
+        // Plan 4: numbers get theirs with the slider (Task 6), items with the tab bar (Task 9).
+        case .items, .number: nil
         }
     }
 }
@@ -78,7 +84,27 @@ struct PropertyControls: View {
                 }
                 .pickerStyle(.segmented)
             }
+        case .list(let label, let maximum):
+            ListEditor(label: label, maximum: maximum, words: words(of: property.key)) { list in
+                change { $0.set(property.key, to: .texts(list)) }
+            }
+        case .indexMenu(let label, let list):
+            IndexMenu(label: label, words: words(of: list), chosen: index(of: property)) { index in
+                change { $0.set(property.key, to: .number(Double(index))) }
+            }
         }
+    }
+
+    /// The words of the list `key` reads as: held, else its default.
+    private func words(of key: PropertyKey) -> [String] {
+        node.content.words(key, among: node.kind.spec.properties)
+    }
+
+    /// The position an index property reads as, kept within its list.
+    private func index(of property: PropertySpec) -> Int {
+        guard case .index(let list) = property.type, case .number(let index)? = node.content.value(of: property),
+              index.isFinite else { return 0 }
+        return Int(min(max(index.rounded(), 0), Double(max(words(of: list).count - 1, 0))))
     }
 
     /// What a fraction property reads as, kept by its rule: 0...1, and none for a number that isn't one.

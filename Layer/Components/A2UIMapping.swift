@@ -9,6 +9,9 @@ struct A2UIMapping: Sendable {
     var component: String
     var variant: String? = nil
     var fields: [Field] = []
+    /// Whether a component without Layer's kind is read as this kind. A Basic component several kinds share (a
+    /// `ChoicePicker`, a `Row`) is read as one of plan 4's only when Layer's trusted look names that kind.
+    var readsForeign = true
 
     struct Field: Sendable {
         var name: String
@@ -36,6 +39,19 @@ struct A2UIMapping: Sendable {
         case words([String: String], absent: String, otherwise: String)
         /// A Text child `<id>_label`, as the Basic Button holds its words.
         case textChild
+        /// A list as `[{"label": word, "value": "<index>"}]`.
+        case options
+        /// An index into the list `in` as `["<index>"]`. Reading, a value that isn't an index finds its option.
+        case chosen(in: PropertyKey)
+
+        /// Whether it writes what the property reads as, its default when none is held: a list and its choice are
+        /// written whole. The rest write only what is held.
+        var writesDefault: Bool {
+            switch self {
+            case .options, .chosen: true
+            case .plain, .prefixed, .fraction, .words, .textChild: false
+            }
+        }
     }
 }
 
@@ -76,6 +92,12 @@ extension A2UIMapping.Form {
             return .string(absent)
         case .textChild:
             return nil
+        case .options:
+            guard case .texts(let words)? = value else { return nil }
+            return .array(words.enumerated().map { .object(["label": .string($0.element), "value": .string(String($0.offset))]) })
+        case .chosen:
+            guard case .number(let index)? = value, index.isFinite else { return nil }
+            return .array([.string(String(Int(min(max(index.rounded(), 0), 1_000_000))))])
         }
     }
 

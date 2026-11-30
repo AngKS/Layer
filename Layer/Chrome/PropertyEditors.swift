@@ -1,0 +1,134 @@
+import SwiftUI
+
+// The Format panel's editors for plan 4's property types: a list of words edited row by row, and a menu of a list's
+// words for the one chosen. Each writes through `LayerNode.set(_:to:)` inside the panel's `change`.
+
+/// What a list's editor may do: add a word up to its maximum, and remove one while more than one is left, so the list is
+/// never emptied.
+enum ListEditing {
+    /// The word a new row starts with: "Option <count + 1>".
+    static func newWord(after list: [String]) -> String {
+        "Option \(list.count + 1)"
+    }
+
+    static func canAdd(_ count: Int, maximum: Int) -> Bool {
+        count < maximum
+    }
+
+    /// More than one: a list is never emptied.
+    static func canRemove(_ count: Int) -> Bool {
+        count > 1
+    }
+
+    /// One of a list's words, as its rows are named: "Segments" gives "Segment".
+    static func singular(of label: String) -> String {
+        label.hasSuffix("s") ? String(label.dropLast()) : label
+    }
+}
+
+/// A list of words: a field for each, named "<Word> 1", "<Word> 2", …, with Add and Remove.
+struct ListEditor: View {
+    let label: String
+    let maximum: Int
+    let words: [String]
+    /// Sets the list, kept by its property's rule.
+    let set: ([String]) -> Void
+
+    private var word: String { ListEditing.singular(of: label) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+            ForEach(Array(words.enumerated()), id: \.offset) { index, written in
+                HStack(spacing: 8) {
+                    ListWordField(name: "\(word) \(index + 1)", word: written) { typed in
+                        var list = words
+                        guard list.indices.contains(index) else { return }
+                        list[index] = typed
+                        set(list)
+                    }
+                    Button {
+                        var list = words
+                        guard ListEditing.canRemove(list.count), list.indices.contains(index) else { return }
+                        list.remove(at: index)
+                        set(list)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!ListEditing.canRemove(words.count))
+                    .accessibilityLabel("Remove \(word.lowercased()) \(index + 1)")
+                }
+            }
+            Button {
+                guard ListEditing.canAdd(words.count, maximum: maximum) else { return }
+                set(words + [ListEditing.newWord(after: words)])
+            } label: {
+                Label("Add \(word.lowercased())", systemImage: "plus")
+            }
+            .buttonStyle(.borderless)
+            .disabled(!ListEditing.canAdd(words.count, maximum: maximum))
+        }
+    }
+}
+
+/// One word of a list, typed over. A word is set as it is typed, but an empty one isn't: the list would lose the row being
+/// typed in. Leaving it empty keeps the word it had.
+private struct ListWordField: View {
+    let name: String
+    let word: String
+    let set: (String) -> Void
+    @State private var typed: String
+
+    init(name: String, word: String, set: @escaping (String) -> Void) {
+        self.name = name
+        self.word = word
+        self.set = set
+        _typed = State(initialValue: word)
+    }
+
+    var body: some View {
+        TextField(name, text: $typed)
+            .accessibilityLabel(name)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 8))
+            .onChange(of: typed) { _, now in
+                if !now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, now != word { set(now) }
+            }
+            .onChange(of: word) { _, now in
+                if now != typed { typed = now }
+            }
+            .onSubmit {
+                if typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { typed = word }
+            }
+    }
+}
+
+/// Which of a list's words is chosen, from a menu of them.
+struct IndexMenu: View {
+    let label: String
+    let words: [String]
+    let chosen: Int
+    let choose: (Int) -> Void
+
+    var body: some View {
+        PanelRow(label) {
+            Menu {
+                ForEach(Array(words.enumerated()), id: \.offset) { index, word in
+                    Button(word) { choose(index) }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(words.indices.contains(chosen) ? words[chosen] : "")
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote)
+                }
+            }
+            .accessibilityLabel(label)
+            .accessibilityValue(words.indices.contains(chosen) ? words[chosen] : "")
+        }
+    }
+}

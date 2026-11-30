@@ -179,10 +179,8 @@ struct ComponentCatalogueTests {
     @Test func theKindsOfferedToShortcutsAreTheKindsThereAre() {
         // Every kind that can be placed: a group is made by grouping, and a card by the tree's own
         // code, so neither is offered as a kind.
-        // The segmented control is offered from plan 4's Task 5.
-        let offered = ElementKind.allCases.filter { $0 != .group && $0 != .card && $0 != .segmentedControl }
-        #expect(Set(ElementKindChoice.allCases.map(\.rawValue)) == Set(offered.map(\.rawValue)))
-        for kind in offered {
+        #expect(Set(ElementKindChoice.allCases.map(\.rawValue)) == Set(ElementKind.allCases.filter { $0 != .group && $0 != .card }.map(\.rawValue)))
+        for kind in ElementKind.allCases where kind != .group && kind != .card {
             #expect(ElementKindChoice(kind).element == kind)
             #expect(ElementKindChoice.caseDisplayRepresentations[ElementKindChoice(kind)] != nil)
         }

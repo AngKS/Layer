@@ -421,7 +421,7 @@ loose, drawn large: 353x32 | drawn small: 353x32
 in an outline: 353x32 | in a row: 170x32 | at 40pt: 353x32
 laid out: 20,79 353x32 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
-layout data: colour, height, kind, name, sizing, width, x, y
+layout data: colour, height, kind, name, segments, selection, sizing, width, x, y
 
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

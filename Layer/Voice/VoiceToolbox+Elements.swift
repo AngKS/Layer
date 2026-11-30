@@ -24,7 +24,12 @@ extension VoiceToolbox {
             guard let kind = LookWords.kind(named: kind), kind.belongsOnScreens else { return failed(Self.cantAdd(kind)) }
             let words = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             var node = LayerNode.standard(kind, symbol: kind == .symbol ? (words.isEmpty ? "star" : words) : nil)
-            if kind.hasText, !words.isEmpty { node.content.text = words }
+            if kind.hasText, !words.isEmpty {
+                node.content.text = words
+            } else if kind != .symbol, !words.isEmpty {
+                // A list's words, by its rule: "Day / Week".
+                node.setWords(words)
+            }
             if let look { Self.look(look)?.apply(to: &node) }
             let store = model.store
             let relation = relation.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
@@ -72,12 +77,23 @@ extension VoiceToolbox {
                     let what = found.node.kindName.lowercased()
                     return failed("\(handle(of: found)) is \(Self.article(for: what)) \(what), which has no words of its own.")
                 }
-                guard found.node.kind.hasText else {
+                // Its words key: its text, or a list's words. A symbol's name isn't words to change.
+                let spec = found.node.kind.spec
+                guard spec.hasWords, spec.wordsKey != .symbol, let words = spec.property(spec.wordsKey) else {
                     return failed("The \(found.node.kind.layerName.lowercased()) has no words to change.")
+                }
+                let isList = words.type.storage == .texts || words.type.storage == .items
+                if isList {
+                    var reworded = found.node
+                    guard reworded.setWords(text) else {
+                        return failed("\(handle(of: found)) needs at least one word, so its \(words.spokenName) stay as they were.")
+                    }
                 }
                 if !repeated([.text], on: found.id).isEmpty { return noted(alreadyChangedLine(handle(of: found), [.text])) }
                 reveal(.element(found.ref), in: model)
-                model.store.update(found.id) { $0.content.text = text }
+                model.store.update(found.id) { node in
+                    if isList { node.setWords(text) } else { node.content.text = text }
+                }
                 recordChange([.text], on: found.id)
                 return done("Reworded the \(found.node.kind.layerName.lowercased()) to “\(text)”.")
             }

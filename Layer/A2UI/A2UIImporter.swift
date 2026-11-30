@@ -823,6 +823,14 @@ private struct ScreenBuilder {
         let id = request.id, place = request.place
         guard let component = admit(id, from: request.parent, field: request.field, at: place) else { return .nothing }
         let type = component["component"]?.stringValue ?? ""
+        // A component whose trusted Layer look names a kind written as this component, by a mapping that doesn't read
+        // foreign ones, is read by that kind's mapping before any other reading: a ChoicePicker Layer wrote for a
+        // segmented control is one again. Every other kind is read as before, and takes its kind from the look.
+        if let kind = trustedKind(of: component), let mapping = kind.spec.a2ui, mapping.component == type, !mapping.readsForeign {
+            var node = mapped(kind, mapping, id, component, at: place)
+            finish(&node, id, component, at: place)
+            return .node(node)
+        }
         switch type {
         case _ where Self.containerTypes.contains(type):
             var node = make(.group, id, at: place)
@@ -910,6 +918,14 @@ private struct ScreenBuilder {
         return node
     }
 
+    /// The kind Layer's look names for `component`, when Layer's look is trusted; nil otherwise, or when it names none.
+    private func trustedKind(of component: Component) -> ElementKind? {
+        guard trustsLayerLook,
+              let kind = component["@metadata"]?.objectValue?["extensions"]?.objectValue?["layer"]?.objectValue?["kind"]?.stringValue
+        else { return nil }
+        return ElementKind(rawValue: kind)
+    }
+
     /// A component of Layer's own, read by its kind's mapping alone. Each field goes through the reader for its
     /// property's type, binding-aware as the Basic components' fields are, and is kept by the property's rule. A field
     /// that is absent, or can't be read, leaves its property unset; an empty name leaves the node unnamed.
@@ -923,13 +939,31 @@ private struct ScreenBuilder {
             case .name:
                 node.name = Self.nonEmpty(string(component[field.name], of: id, field: field.name, at: place))
             case .property(let key):
-                guard let property = kind.spec.property(key),
-                      let value = read(component[field.name], as: property, in: field.form, of: id, field: field.name, at: place)
+                guard let property = kind.spec.property(key) else { continue }
+                if case .chosen = field.form {
+                    // The value is an option's value: its position among the options, else the index it says.
+                    guard let value = chosen(component[field.name], among: component["options"], of: id, field: field.name,
+                                             at: place).flatMap(property.kept) else { continue }
+                    node.content[key] = value
+                    continue
+                }
+                guard let value = read(component[field.name], as: property, in: field.form, of: id, field: field.name, at: place)
                 else { continue }
                 node.content[key] = value
             }
         }
+        node.content.keepToEachOther(kind.spec.properties)
         return node
+    }
+
+    /// The position a `ChoicePicker`'s value chooses: the first option whose value it is, else the index it is written
+    /// as. Nil when it names none.
+    private mutating func chosen(_ written: OrderedJSON.JSONValue?, among options: OrderedJSON.JSONValue?, of id: String,
+                                 field: String, at place: Place) -> PropertyValue? {
+        guard let value = strings(written, of: id, field: field, at: place)?.first else { return nil }
+        let values = (options?.arrayValue ?? []).map { $0.objectValue?["value"]?.stringValue }
+        if let position = values.firstIndex(of: value) { return .number(Double(position)) }
+        return Int(value).map { .number(Double($0)) }
     }
 
     /// A field's value for `property`, read in `form` and kept by the property's rule; nil when there is none.
@@ -951,8 +985,19 @@ private struct ScreenBuilder {
             value = (form.ours(forTheirs: word) ?? word).map(PropertyValue.text)
         case .image:
             value = nil
-        case .texts, .items, .number, .index:
-            // Plan 4: each type's A2UI form arrives with its first kind (Tasks 5, 6 and 9).
+        case .texts:
+            // Options: each one's label, binding-aware.
+            guard case .options = form else { value = nil; break }
+            let options = self.value(written, of: id, field: field, at: place)?.arrayValue ?? []
+            let labels = options.enumerated().compactMap { index, option in
+                string(option.objectValue?["label"], of: id, field: "\(field)[\(index)].label", at: place)
+            }
+            value = .texts(labels)
+        case .index:
+            // Read with its options in `mapped`.
+            value = nil
+        case .items, .number:
+            // Plan 4: each type's A2UI form arrives with its first kind (Tasks 6 and 9).
             value = nil
         }
         return value.flatMap(property.kept)

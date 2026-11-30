@@ -14,8 +14,7 @@ import Testing
         let basic = Set(BasicCatalog.makeCatalog(version: .v10).components.keys)
         for kind in ElementKind.allCases {
             guard let mapping = kind.spec.a2ui else {
-                // The segmented control is mapped from plan 4's Task 5.
-                #expect([.drawing, .group, .card, .segmentedControl].contains(kind), "\(kind) has no mapping")
+                #expect([.drawing, .group, .card].contains(kind), "\(kind) has no mapping")
                 continue
             }
             #expect(![.drawing, .group, .card].contains(kind), "\(kind) is mapped")

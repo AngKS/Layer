@@ -294,7 +294,7 @@ struct ElementEntity: AppEntity {
     init(design: String, host: TreeIndex.Host, hostName: String, node: LayerNode, isLocked: Bool, isHidden: Bool) {
         id = EntityKey.element(design: design, host: host, element: node.id)
         kind = ElementKindChoice(node.kind)
-        text = node.content.text
+        text = node.writtenWords
         name = node.name ?? node.kind.layerName
         screenName = hostName
         colourHex = node.resolvedTint.hex
@@ -316,6 +316,7 @@ struct ElementEntity: AppEntity {
 
 enum ElementKindChoice: String, AppEnum {
     case title, body, button, textField, image, symbol, divider, text, toggle, avatar, stickyNote, checkbox, radio, progress, shape, drawing
+    case segmentedControl
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Element Kind"
     static let caseDisplayRepresentations: [ElementKindChoice: DisplayRepresentation] = [
@@ -335,6 +336,7 @@ enum ElementKindChoice: String, AppEnum {
         .progress: "Progress Bar",
         .shape: "Shape",
         .drawing: "Drawing",
+        .segmentedControl: "Segmented Control",
     ]
 
     init(_ kind: ElementKind) {

@@ -202,7 +202,26 @@ private struct Writer {
         if let on = spec.property(.isOn), case .bool(let isOn)? = content.value(of: on) { info["on"] = isOn }
         if let progress = spec.property(.value), case .number(let amount)? = content.value(of: progress) { info["progress"] = amount }
         if let look = spec.property(.buttonLook), case .text(let word)? = content.value(of: look) { info["buttonStyle"] = word }
+        // Every other property under its key, held or default (plan 4, call 22): a list's words, a choice's position.
+        for property in spec.properties where !PropertyKey.slots.contains(property.key) && property.key != "aspect" {
+            if let value = content.value(of: property).flatMap(property.kept), let written = Self.written(value) {
+                info[property.key.rawValue] = written
+            }
+        }
         return info
+    }
+
+    /// A property's value as JSON: words as a string, a list as an array, a number within reach. Nil for a picture or a
+    /// shape, which have keys of their own.
+    private static func written(_ value: PropertyValue) -> Any? {
+        switch value {
+        case .text(let words): words
+        case .bool(let on): on
+        case .number(let amount): amount.isFinite ? amount : 0
+        case .texts(let words): words
+        case .items(let items): items.map { ["title": $0.title, "symbol": $0.symbol] }
+        case .shape, .image: nil
+        }
     }
 
     // MARK: Layout, padding and sizing

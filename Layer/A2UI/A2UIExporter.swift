@@ -175,9 +175,14 @@ private struct Writer {
         return component
     }
 
-    /// What `node` holds for the property `field` writes, if it writes one.
+    /// What `node` holds for the property `field` writes, if it writes one; what it reads as, held else its default,
+    /// for a form that writes the default (a list and its choice).
     private func held(_ field: A2UIMapping.Field, of node: LayerNode) -> PropertyValue? {
-        if case .property(let key) = field.source { node.content[key] } else { nil }
+        guard case .property(let key) = field.source else { return nil }
+        if field.form.writesDefault, let property = node.kind.spec.property(key) {
+            return node.content.value(of: property)
+        }
+        return node.content[key]
     }
 
     /// The component a layout is written as, holding `children`.

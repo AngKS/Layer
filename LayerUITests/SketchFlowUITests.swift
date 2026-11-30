@@ -1102,6 +1102,33 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: stroke), "a plain button's code should stroke nothing")
     }
 
+    func testASegmentedControlIsEditedFromTheFormatPanel() {
+        addAButtonAndOpenTheFormatPanel("segmented control")
+        let fields = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Segment '"))
+        XCTAssertTrue(app.textFields["Segment 1"].waitForExistence(timeout: 5), "the format panel should list the segments")
+        XCTAssertEqual(fields.count, 3, "a new segmented control has three segments")
+
+        let add = app.buttons["Add segment"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "the segments should have an Add button")
+        add.tap()
+        XCTAssertTrue(app.textFields["Segment 4"].waitForExistence(timeout: 5), "Add should add a fourth segment")
+        XCTAssertEqual(fields.count, 4)
+        XCTAssertEqual(app.textFields["Segment 4"].value as? String, "Option 4")
+
+        let selected = app.buttons["Selected"]
+        XCTAssertTrue(selected.waitForExistence(timeout: 5), "the format panel should offer which segment is chosen")
+        selected.tap()
+        let option = app.buttons["Option 4"].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5), "the menu should list the new segment")
+        option.tap()
+
+        showTheCode()
+        let tag = app.staticTexts.matching(labelContaining(#"Text("Option 4").tag(3)"#)).firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 5), "the code should write the new segment")
+        let chosen = app.staticTexts.matching(labelContaining("selection: .constant(3)")).firstMatch
+        XCTAssertTrue(chosen.waitForExistence(timeout: 5), "the code should choose the new segment")
+    }
+
     /// Shows the design's code, in the Layers panel, opening the panel when it isn't open.
     private func showTheCode() {
         let code = app.buttons["Code"]
@@ -1748,7 +1775,10 @@ final class SketchFlowUITests: XCTestCase {
 
     /// Adds a button from the library, which lands selected in the middle of the screen, and
     /// opens the format panel. Gives where the button is and what the canvas says of it.
-    private func addAButtonAndOpenTheFormatPanel() -> (centre: CGPoint, size: CGSize, value: String) {
+    /// Adds the Library's component `name` (a button unless another is given), found by searching for it, and opens
+    /// the Format panel on it.
+    @discardableResult
+    private func addAButtonAndOpenTheFormatPanel(_ name: String = "button") -> (centre: CGPoint, size: CGSize, value: String) {
         openNewDesign()
         box(sketch)
         convert()
@@ -1757,8 +1787,8 @@ final class SketchFlowUITests: XCTestCase {
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
         search.tap()
-        search.typeText("button")
-        let component = app.buttons["Button"].firstMatch
+        search.typeText(name)
+        let component = app.buttons[name.capitalized].firstMatch
         XCTAssertTrue(component.waitForExistence(timeout: 5))
         component.tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value MATCHES '[0-9]+ × [0-9]+'", timeout: 5), "the new button should be selected")

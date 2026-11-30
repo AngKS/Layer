@@ -15,6 +15,7 @@ import Testing
             .shape: [.toggle(label: "Filled")],
             .progress: [.percentSlider(label: "Progress")],
             .button: [.segmented(label: "Button style", options: ["Filled", "Bordered", "Plain"])],
+            .segmentedControl: [.list(label: "Segments", maximum: 5), .indexMenu(label: "Selected", into: .segments)],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

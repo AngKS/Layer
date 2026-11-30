@@ -18,10 +18,10 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     )
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar or sticky note.")
+    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control or sticky note.")
     var kind: ElementKindChoice
 
-    @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given.")
+    @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given. For a list, the words separated by /, such as Day / Week / Month.")
     var text: String?
 
     @Parameter(title: "Symbol", description: "For symbols only: the SF Symbol's name, such as heart.fill.")
@@ -30,7 +30,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @Parameter(title: "Colour", description: "Its fill colour, such as blue. Layer's own colour if not given.")
     var colour: ColourOption?
 
-    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%.")
+    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%, selected Week.")
     var look: String?
 
     @Parameter(title: "X", description: "Distance of its left edge from the screen's left edge, in points; on the open canvas, from the canvas's left edge in canvas points. Centred if not given.")
@@ -68,12 +68,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<ElementEntity> & ProvidesDialog {
         guard kind != .drawing else { throw LayerIntentError.drawingsAreDrawn }
-        var node = LayerNode.standard(kind.element, symbol: kind == .symbol ? (symbol ?? "star") : nil)
-        if let text, kind.element.hasText { node.content.text = text }
-        if let colour { node.style.tint = colour.colour }
-        if let look {
-            LookWords.look(from: look.components(separatedBy: ",")).apply(to: &node)
-        }
+        let node = Self.node(kind, text: text, symbol: symbol, colour: colour?.colour, look: look, in: nil)
 
         let model: AppModel
         let host: TreeIndex.Host
@@ -91,7 +86,28 @@ struct AddElementIntent: AppIntent, UndoableIntent {
         return .result(value: entity, dialog: "Added a \(kind.name.lowercased()) to \(entity.screenName).")
     }
 
-    /// Adds `node` (`LayerNode.standard`, with what the action asked of it) as one step, "Add <kind>" (call 5):
+    /// The node Add Element adds, before it is placed: `standard(_:symbol:)`, then the words, the colour and the look
+    /// given, in that order. A list's words are set by its rule (`setWords`): "Day / Week". `parent` is the screen's root
+    /// it joins (nil on the open canvas), which plan 3's sizing for a new leaf reads.
+    @MainActor
+    static func node(_ kind: ElementKindChoice, text: String?, symbol: String?, colour: RGBColor?, look: String?,
+                     in parent: LayerNode?) -> LayerNode {
+        var node = LayerNode.standard(kind.element, symbol: kind == .symbol ? (symbol ?? "star") : nil)
+        if let text {
+            if kind.element.hasText {
+                node.content.text = text
+            } else if kind != .symbol {
+                node.setWords(text)
+            }
+        }
+        if let colour { node.style.tint = colour }
+        if let look {
+            LookWords.look(from: look.components(separatedBy: ",")).apply(to: &node)
+        }
+        return node
+    }
+
+    /// Adds `node` (`node(_:text:symbol:colour:look:in:)`) as one step, "Add <kind>" (call 5):
     /// - on a screen whose root is free, at the frame given in screen points, what isn't given coming from
     ///   `DesignStore.newElementFrame`, below what is there; a width alone keeps its middle where that puts it;
     /// - on a screen whose root lays things out, appended, last in its order, each size given fixing its axis; an x or y

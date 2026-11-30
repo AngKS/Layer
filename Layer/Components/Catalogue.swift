@@ -40,8 +40,11 @@ extension Catalogue {
     ///
     /// Sound only for `Image` and Layer's own components, where a component and variant are one kind's. A Basic `Text`
     /// is written for four kinds and a `CheckBox` is read as a row, so the importer reads those by its own rules.
+    ///
+    /// A mapping that doesn't read foreign components (`A2UIMapping.readsForeign`) is passed over: its kind is read only
+    /// when Layer's trusted look names it.
     static func kind(forA2UIComponent component: String, variant: String?) -> ElementKind? {
-        let written = a2uiKinds.filter { $0.component == component }
+        let written = a2uiKinds.filter { $0.component == component && $0.readsForeign }
         return (written.first { $0.variant == variant } ?? written.first { $0.variant == nil })?.kind
     }
 
@@ -69,8 +72,8 @@ extension Catalogue {
     }()
 
     /// Each mapped kind's component and variant, in `ElementKind.allCases` order. Built once.
-    private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?)] =
-        ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant) } }
+    private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?, readsForeign: Bool)] =
+        ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant, $0.readsForeign) } }
 
     /// Each key's first declared type, in `ElementKind.allCases` order. A key is stored one way wherever it is declared
     /// (`PropertyType.storage`), and the coding reads it by that storage. Built once.
