@@ -267,6 +267,24 @@ struct SwiftUIExportTests {
         #expect(!row(.start).contains("Spacer()"))
     }
 
+    /// An image with an aspect is as tall as its width makes it, whatever its height's sizing says, as the engine lays it
+    /// out: one set to fill a column's height takes none of its room, so the column's justify still spreads what it
+    /// holds, in the code as on the canvas.
+    @Test func anAspectImageSetToFillDownStillLeavesSpacers() throws {
+        var image = Self.leaf(.image, frame: CGRect(x: 0, y: 0, width: 200, height: 150))
+        image.set(.aspect, to: .text("4:3"))
+        (image.width, image.height) = (LayerNode.Sizing(.fixed), LayerNode.Sizing(.fill(weight: 1)))
+        var column = Self.container(.group, Self.stack(.vertical, spacing: 8, alignment: .center, justify: .center),
+                                    [Self.text("Caption"), image], height: .fixed)
+        column.frame.size.height = 600
+        let content = Self.design(Self.stack(.vertical, spacing: 16), [column])
+        // The engine spreads them: the caption is well below the column's top.
+        let laidOut = try #require(content.screens.first?.root.children.first)
+        #expect(laidOut.children[0].frame.minY > 100, "\(laidOut.children.map(\.frame))")
+        let inside = Self.inside(startingWith: "VStack(alignment: .center, spacing: DesignTokens.rhythm[0])", in: Self.code(content))
+        #expect(inside.first == "Spacer()" && inside.last == "Spacer()", "\(inside)")
+    }
+
     @Test func sizingBecomesFrames() {
         let filling = Self.leaf(.body, "Fills the column")
         let fixed = Self.leaf(.button, "Fixed", frame: CGRect(x: 0, y: 0, width: 120, height: 44))

@@ -341,7 +341,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
 
     /// A stack: its cross alignment (a stretching one, which SwiftUI's stacks don't have, as its
     /// start: F6), its spacing, its children, and `Spacer()`s for how it spreads the room left
-    /// over, only when no child fills it, as the engine spreads it.
+    /// over, only when no child fills it, as the engine spreads it (an image with an aspect never fills down).
     private mutating func stackBlock(_ node: LayerNode, _ stack: LayerNode.Stack, _ children: [LayerNode]) -> [String] {
         let vertical = stack.axis == .vertical
         let cross = Generator.edge(stack.alignment)
@@ -350,7 +350,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
             : "HStack(alignment: .\(Generator.alignmentName(horizontal: nil, vertical: cross) ?? "center"), spacing: \(gap(stack.spacing))) {"
         var views: [[String]] = []
         for child in children { views.append(childLines(child, in: node)) }
+        // An image with an aspect is as tall as its width makes it, as the engine sizes it: it never fills down.
         let fills = children.contains { child in
+            if vertical, child.aspectRatio != nil { return false }
             if case .fill = (vertical ? child.height : child.width).mode { return true }
             return false
         }
