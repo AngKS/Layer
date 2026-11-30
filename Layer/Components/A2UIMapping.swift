@@ -94,6 +94,8 @@ extension A2UIMapping.Form {
         case .number(let amount): amount.isFinite ? .number(amount) : nil
         case .shape(let kind): .string(kind.rawValue)
         case .image(let id): .string(id.uuidString)
+        case .texts(let words): .array(words.map(JSONValue.string))
+        case .items(let items): .array(items.map { .object(["symbol": .string($0.symbol), "title": .string($0.title)]) })
         }
     }
 }

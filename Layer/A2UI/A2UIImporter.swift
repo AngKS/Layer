@@ -951,6 +951,9 @@ private struct ScreenBuilder {
             value = (form.ours(forTheirs: word) ?? word).map(PropertyValue.text)
         case .image:
             value = nil
+        case .texts, .items, .number, .index:
+            // Plan 4: each type's A2UI form arrives with its first kind (Tasks 5, 6 and 9).
+            value = nil
         }
         return value.flatMap(property.kept)
     }

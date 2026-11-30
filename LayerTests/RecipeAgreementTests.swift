@@ -53,16 +53,39 @@ import UIKit
     /// Kinds with nothing of their own to draw or write as a leaf.
     static let containersAndInk: Set<ElementKind> = [.drawing, .group, .card]
 
-    /// The two values a property is changed between, by its type.
-    static func pair(for spec: PropertySpec) -> (PropertyValue?, PropertyValue?) {
+    /// The two values a property is changed between, by its type, among its kind's `properties`.
+    /// - A list: its default, and that with its first word or title "Alpha".
+    /// - An index: 0 and 1.
+    /// - A number: its default and that plus its type's step (1 when nil), down instead for a lower bound so the value
+    ///   it bounds stays inside; one with no default, none and its step.
+    static func pair(for spec: PropertySpec, among properties: [PropertySpec]) -> (PropertyValue?, PropertyValue?) {
         switch spec.type {
-        case .text: (.text("Alpha"), .text("Beta"))
-        case .bool: (.bool(true), .bool(false))
-        case .fraction: (.number(0.2), .number(0.8))
-        case .symbol: (.text("bolt"), .text("heart"))
-        case .shape: (.shape(.star), .shape(.ellipse))
-        case .image: (.image(RecipeShowcase.library().picture), nil)
-        case .choice(let words): (.text(words[0]), .text(words[1]))
+        case .text: return (.text("Alpha"), .text("Beta"))
+        case .bool: return (.bool(true), .bool(false))
+        case .fraction: return (.number(0.2), .number(0.8))
+        case .symbol: return (.text("bolt"), .text("heart"))
+        case .shape: return (.shape(.star), .shape(.ellipse))
+        case .image: return (.image(RecipeShowcase.library().picture), nil)
+        case .choice(let words): return (.text(words[0]), .text(words[1]))
+        case .texts:
+            guard case .texts(var words)? = spec.defaultValue, !words.isEmpty else { return (nil, .texts(["Alpha"])) }
+            let first = PropertyValue.texts(words)
+            words[0] = "Alpha"
+            return (first, .texts(words))
+        case .items:
+            guard case .items(var items)? = spec.defaultValue, !items.isEmpty else {
+                return (nil, .items([PropertyItem(title: "Alpha", symbol: "star")]))
+            }
+            let first = PropertyValue.items(items)
+            items[0].title = "Alpha"
+            return (first, .items(items))
+        case .index:
+            return (.number(0), .number(1))
+        case .number(_, let step):
+            let step = step ?? 1
+            guard case .number(let amount)? = spec.defaultValue else { return (nil, .number(step)) }
+            let isLower = properties.contains { $0.within?.lower == spec.key }
+            return (.number(amount), .number(isLower ? amount - step : amount + step))
         }
     }
 
@@ -71,7 +94,7 @@ import UIKit
         let spec = kind.spec
         var inputs: [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] = []
         for property in spec.properties {
-            let (one, other) = pair(for: property)
+            let (one, other) = pair(for: property, among: spec.properties)
             inputs.append((.property(property.key), { $0.set(property.key, to: one) }, { $0.set(property.key, to: other) }))
         }
         inputs.append((.name, { $0.name = "Alpha" }, { $0.name = "Beta" }))

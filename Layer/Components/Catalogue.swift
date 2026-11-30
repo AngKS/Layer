@@ -71,7 +71,8 @@ extension Catalogue {
     private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?)] =
         ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant) } }
 
-    /// The type each key has wherever it is declared: what the coding reads it as. Built once.
+    /// Each key's first declared type, in `ElementKind.allCases` order. A key is stored one way wherever it is declared
+    /// (`PropertyType.storage`), and the coding reads it by that storage. Built once.
     static let propertyTypes: [PropertyKey: PropertyType] = firstDeclared.mapValues(\.type)
 
     /// The first spec for `key` in `ElementKind.allCases` order: the rule for a value held on a

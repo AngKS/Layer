@@ -53,16 +53,28 @@ enum PropertyValue: Equatable, Sendable {
     /// Text, symbol and choice properties.
     case text(String)
     case bool(Bool)
-    /// Fraction properties.
+    /// Fraction, number and index properties.
     case number(Double)
     case shape(ShapeKind)
     case image(UUID)
+    /// A list of words: segments, options.
+    case texts([String])
+    /// A list of titled symbols: tabs.
+    case items([PropertyItem])
 }
 
 enum PropertyType: Equatable, Sendable {
     case text, bool, fraction, symbol, shape, image
     /// Its words, in the order the Format panel shows them.
     case choice([String])
+    /// Words, at most `maximum`; never empty.
+    case texts(maximum: Int)
+    /// Titled symbols, at most `maximum`; never empty.
+    case items(maximum: Int)
+    /// `range` is the widest it may ever be; `step` is what the Format panel moves it by (nil: 1).
+    case number(range: ClosedRange<Double>, step: Double?)
+    /// A position in another property's list, from 0.
+    case index(into: PropertyKey)
 }
 
 /// How the outline writes a property, and how look words set it.
@@ -95,6 +107,10 @@ struct PropertySpec: Equatable, Sendable {
     /// What voice calls it when it says what a command changed.
     var spokenName: String
     var outline: OutlineForm
+    /// The two properties of the same node it is kept between: a slider's value between its minimum and maximum.
+    var within: NumberBounds? = nil
+    /// What a model is told it is (plan 4, call 14); empty for most.
+    var modelDescription = ""
 }
 
 // MARK: - The seven properties

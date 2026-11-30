@@ -115,10 +115,11 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         }
     }
 
-    @Test func aKeyHasOneTypeWhereverItIsDeclared() {
+    @Test func aKeyIsStoredOneWayWhereverItIsDeclared() {
         for kind in ElementKind.allCases {
             for property in kind.spec.properties {
-                #expect(Catalogue.propertyTypes[property.key] == property.type, "\(kind) \(property.key.rawValue)")
+                #expect(Catalogue.propertyTypes[property.key]?.storage == property.type.storage,
+                        "\(kind) \(property.key.rawValue)")
             }
         }
         #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots))
