@@ -220,6 +220,9 @@ struct GeneratedCodeExportTests {
         designs.append(("tab-bar-on-each-device", screens(families.flatMap { name, device in
             [tabScreen(name + " Column", device: device, free: false), tabScreen(name + " Free", device: device, free: true)]
         })))
+
+        // The six components together, in a column and on a free root (plan 4, Task 11).
+        designs.append(("six-components", ComponentShowcase.design()))
         return designs
     }
 

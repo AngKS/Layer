@@ -1,0 +1,138 @@
+// ----- Components
+import SwiftUI
+
+struct Components: View {
+    var body: some View {
+        TabView(selection: .constant(2)) {
+            Tab("Feed", systemImage: "newspaper", value: 0) {
+                Text("Feed")
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: 1) {
+                Text("Search")
+            }
+            Tab("Inbox", systemImage: "tray", value: 2) {
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                    // View
+                    Picker("View", selection: .constant(2)) {
+                        Text("List").tag(0)
+                        Text("Grid").tag(1)
+                        Text("Map").tag(2)
+                        Text("Saved").tag(3)
+                    }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(width: 353, height: 32)
+                        .offset(x: 20, y: 79)
+                    // Volume
+                    Slider(value: .constant(30.0), in: 0...100, step: 5)
+                        .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+                        .frame(width: 353, height: 28)
+                        .offset(x: 20, y: 127)
+                    Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+                        .frame(width: 353, height: 32)
+                        .offset(x: 20, y: 171)
+                    LabeledContent("Sort") {
+                        Picker("Sort", selection: .constant(1)) {
+                            Text("Price").tag(0)
+                            Text("Rating").tag(1)
+                            Text("Distance").tag(2)
+                        }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                    }
+                        .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+                        .frame(width: 353, height: 44)
+                        .offset(x: 20, y: 219)
+                    HStack(spacing: 12) {
+                        Label("Alerts", systemImage: "bell")
+                        Spacer()
+                        Text("Daily")
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                        .frame(width: 353, height: 44)
+                        .offset(x: 20, y: 279)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .ignoresSafeArea()
+            }
+            Tab("Me", systemImage: "person.crop.circle", value: 3) {
+                Text("Me")
+            }
+        }
+    }
+}
+
+#Preview {
+    Components()
+}
+// ----- Components Free
+import SwiftUI
+
+struct ComponentsFree: View {
+    var body: some View {
+        TabView(selection: .constant(2)) {
+            Tab("Feed", systemImage: "newspaper", value: 0) {
+                Text("Feed")
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: 1) {
+                Text("Search")
+            }
+            Tab("Inbox", systemImage: "tray", value: 2) {
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                    // View
+                    Picker("View", selection: .constant(2)) {
+                        Text("List").tag(0)
+                        Text("Grid").tag(1)
+                        Text("Map").tag(2)
+                        Text("Saved").tag(3)
+                    }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(width: 353, height: 32)
+                        .offset(x: 20, y: 60)
+                    // Volume
+                    Slider(value: .constant(30.0), in: 0...100, step: 5)
+                        .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+                        .frame(width: 353, height: 28)
+                        .offset(x: 20, y: 116)
+                    Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+                        .frame(width: 353, height: 32)
+                        .offset(x: 20, y: 172)
+                    LabeledContent("Sort") {
+                        Picker("Sort", selection: .constant(1)) {
+                            Text("Price").tag(0)
+                            Text("Rating").tag(1)
+                            Text("Distance").tag(2)
+                        }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                    }
+                        .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+                        .frame(width: 353, height: 44)
+                        .offset(x: 20, y: 228)
+                    HStack(spacing: 12) {
+                        Label("Alerts", systemImage: "bell")
+                        Spacer()
+                        Text("Daily")
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                        .frame(width: 353, height: 44)
+                        .offset(x: 20, y: 284)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .ignoresSafeArea()
+            }
+            Tab("Me", systemImage: "person.crop.circle", value: 3) {
+                Text("Me")
+            }
+        }
+    }
+}
+
+#Preview {
+    ComponentsFree()
+}

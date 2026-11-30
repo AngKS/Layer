@@ -54,6 +54,27 @@ enum ComponentShowcase {
     }
 }
 
+extension ComponentShowcase {
+    /// Two iPhone screens laid out by TreeRules:
+    /// - "Components": a column (spacing 16, start) holding `leaves()`, each filling across;
+    /// - "Components Free": a free root holding `leaves()` at their frames.
+    /// The tab bar is pinned on both, by the rules.
+    static func design() -> TreeContent {
+        let column = leaves().map { leaf -> LayerNode in
+            var node = leaf
+            (node.width, node.height) = (LayerNode.Sizing(.fill(weight: 1)), LayerNode.Sizing(.fit))
+            return node
+        }
+        let free = leaves().enumerated().map { index, leaf -> LayerNode in
+            var node = leaf
+            node.id = PropertyShowcase.id(500 + index + 1)
+            return node
+        }
+        return SwiftUIExportTests.design([(SwiftUIExportTests.stack(.vertical, spacing: 16), column), (.free, free)],
+                                         names: ["Components", "Components Free"])
+    }
+}
+
 private extension PropertyValue {
     var isList: Bool {
         switch self {
