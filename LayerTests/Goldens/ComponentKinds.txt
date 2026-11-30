@@ -19,7 +19,7 @@ font: 28 bold | text colour: #000000, bordered #000000 | radius: 0 | alignment: 
 hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: true
 loose, drawn large: 228x40 | drawn small: 228x40
 in an outline: 58x34 | in a row: 58x34 | at 40pt: 81x48
-laid out: 20,79 58x34 alignment -
+laid out: 20,79 58x34 alignment leading
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 
@@ -44,7 +44,7 @@ font: 15 regular | text colour: #55544F, bordered #55544F | radius: 0 | alignmen
 hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: true
 loose, drawn large: 297x44 | drawn small: 297x44
 in an outline: 325x36 | in a row: 168x54 | at 40pt: 323x191
-laid out: 20,79 353x36 alignment -
+laid out: 20,79 353x36 alignment leading
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 
@@ -194,7 +194,7 @@ font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignmen
 hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: true
 loose, drawn large: 455x24 | drawn small: 80x24
 in an outline: 32x21 | in a row: 32x21 | at 40pt: 71x48
-laid out: 20,79 32x21 alignment -
+laid out: 20,79 32x21 alignment leading
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 

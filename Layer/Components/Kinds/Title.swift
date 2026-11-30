@@ -14,6 +14,7 @@ extension Catalogue {
         // A title's text grows and shrinks with its box.
         fontSize: .ofHeight(0.7), fontWeight: .bold, textColour: .colour(RGBColor(hex: 0x000000)),
         textAlignment: .center,
+        alignsWithItsContainer: true,
         traits: [.border, .textAlignment],
         minimumFontSize: 11,
         library: LibraryEntry(section: .text, position: 10, variants: [

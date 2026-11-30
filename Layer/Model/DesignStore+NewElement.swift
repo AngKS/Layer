@@ -48,9 +48,13 @@ extension LayerNode {
     }
 
     /// What a new leaf takes from the container it joins: in a row, column, grid or overlay, the sizing a generated leaf
-    /// of its kind starts with (`defaultSizing`). In a free container, or none, nothing: it keeps its fixed size.
+    /// of its kind starts with (`defaultSizing`), and, for text with no alignment of its own, the container's
+    /// (`textAlignmentForChildren`). In a free container, or none, nothing: it keeps its fixed size.
     mutating func settleAsNew(in parent: LayerNode?) {
         guard !isContainer, let parent, parent.isContainer, parent.resolvedLayout != .free else { return }
         (width, height) = NaturalSize.defaultSizing(for: kind)
+        if kind.spec.alignsWithItsContainer, style.textAlignment == nil {
+            style.textAlignment = parent.textAlignmentForChildren
+        }
     }
 }

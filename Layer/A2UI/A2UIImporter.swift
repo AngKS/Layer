@@ -580,6 +580,8 @@ private struct ScreenBuilder {
 
     private let rhythm: Rhythm
     private let trustsLayerLook: Bool
+    /// The nodes whose Layer look carried a `style`: their text keeps its alignment.
+    private var styledByLayerLook: Set<UUID> = []
 
     init(surface: Surface, budget: Budget, tokens: DesignTokens, trustsLayerLook: Bool) {
         self.surface = surface
@@ -599,6 +601,9 @@ private struct ScreenBuilder {
         let rootType = rootComponent["component"]?.stringValue
         var root = screenRoot(mapped, isScreen: rootType == "Column" || rootType == "LayerFree")
         fix(&root)
+        // Other renderers' text takes its container's alignment; Layer's own keeps the style its look carried, none
+        // included, so a Layer design exported and imported is as it was (plan 3, call 11).
+        root.alignTextWithContainers(leaving: styledByLayerLook)
         budget.nodes -= Self.count(root)
         return root
     }
@@ -997,6 +1002,7 @@ private struct ScreenBuilder {
            let words = Self.nonEmpty(string(label, of: id, field: "@accessibility.label", at: place)) {
             node.accessibility = LayerNode.Accessibility(label: words)
         }
+        if look.style != nil { styledByLayerLook.insert(node.id) }
         look.apply(to: &node)
     }
 

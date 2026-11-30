@@ -95,6 +95,8 @@ struct ComponentSpec: Sendable {
     var textColour = TextColour.colour(Theme.inkTint)
     var cornerRadius = Radius.none
     var textAlignment = TextAlignmentChoice.leading
+    /// Whether text of this kind in a laid-out container is aligned by it (spec §8): title, body and text.
+    var alignsWithItsContainer = false
     /// Whether it can be made see-through and given a shadow. Ink can't: PencilKit draws it.
     var hasEffects = true
     /// The settings it has. Its values, and their controls, are its `properties`.

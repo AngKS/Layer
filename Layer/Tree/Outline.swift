@@ -138,6 +138,9 @@ enum Outline {
             closeSection()
             var root = frames[0].node
             Outline.keyAndPolish(&root)
+            // Text in a row, column, grid or overlay takes its container's alignment, unless it was given its own
+            // (spec §8; plan 3, call 3).
+            root.alignTextWithContainers()
             return root
         }
     }

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0032ED7AB79B99DD570ACE37 /* ScriptedLanguageModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B2E46AD7D408102B068947 /* ScriptedLanguageModel.swift */; };
+		0139AB91B16303EB013303B5 /* TextAlignmentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEF14648937A5D2B8D8D0D3 /* TextAlignmentTests.swift */; };
 		01B0711E6F881EC2A338EC7B /* canvas-shape-rounded.png in Resources */ = {isa = PBXBuildFile; fileRef = 48FD6C792A5EA2C0A08F490B /* canvas-shape-rounded.png */; };
 		01F1E76443B53CF2FE7AD9D4 /* SwiftUICodeGenerator+Leaves.swift in Sources */ = {isa = PBXBuildFile; fileRef = C112CBDB39D5ADB053B611CA /* SwiftUICodeGenerator+Leaves.swift */; };
 		02B785CDE42DF414CF661676 /* IntentMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D33CE8221BCCFD89B55342 /* IntentMetadata.swift */; };
@@ -1316,6 +1317,7 @@
 		EE3F2DBD758736EF88361A8A /* LayerNode+Leaves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LayerNode+Leaves.swift"; sourceTree = "<group>"; };
 		EE54558C303693792ED4E2B5 /* DictationRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationRoute.swift; sourceTree = "<group>"; };
 		EEE953FC45F3F46464D43FA0 /* title_body_title_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = title_body_title_1.json; sourceTree = "<group>"; };
+		EEEF14648937A5D2B8D8D0D3 /* TextAlignmentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextAlignmentTests.swift; sourceTree = "<group>"; };
 		EF23952C88A97F2B059721BD /* text_clean_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = text_clean_1.json; sourceTree = "<group>"; };
 		EF6B6A8D905D4BA8ACE0771F /* progress_jittered_2a.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = progress_jittered_2a.json; sourceTree = "<group>"; };
 		EFB9A6B8EEB0D7828BC1DE64 /* PinWordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinWordsTests.swift; sourceTree = "<group>"; };
@@ -1865,6 +1867,7 @@
 				2C6CDAFC9C665AE14DECD2B3 /* SystemSymbolTests.swift */,
 				119FF4D2DC7389A86B9F3DE0 /* TestSettings.swift */,
 				ADE68211AABB6C9194FC62B8 /* TestWindows.swift */,
+				EEEF14648937A5D2B8D8D0D3 /* TextAlignmentTests.swift */,
 				AF52F7D20462293795E8BFC2 /* TextMeasureTests.swift */,
 				ED6AB21412EDF15FA5E8F805 /* TidyTests.swift */,
 				33439AE49460B2DF93D3843C /* TreeBuildersTests.swift */,
@@ -2839,6 +2842,7 @@
 				A357FA5531F2A745859912AB /* TargetHosts.swift in Sources */,
 				F4EB7C81345A6EC116A6DF4F /* TestSettings.swift in Sources */,
 				3C52049C9F6256FE86626938 /* TestWindows.swift in Sources */,
+				0139AB91B16303EB013303B5 /* TextAlignmentTests.swift in Sources */,
 				4CCCD18BC3EEFA21999FD550 /* TextMeasureTests.swift in Sources */,
 				31E3C8E9DB41F6D79FD5ABEA /* TidyTests.swift in Sources */,
 				CE50FEB15B389BB42D3989FC /* TreeBuilders+Model.swift in Sources */,

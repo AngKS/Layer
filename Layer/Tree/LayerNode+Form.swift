@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// A node's form: the shape an image keeps (plan 3, Task 7).
+// A node's form: the shape an image keeps (plan 3, Task 7), and the alignment a container gives its text (Task 10).
 
 extension LayerNode {
     /// Its aspect's width ÷ height when its kind has the property and it holds one but none; nil otherwise. Returns at
@@ -20,5 +20,51 @@ extension LayerNode {
         let height = width > 0 ? min((width / ratio + 0.5).rounded(.down), LayoutEngine.maximumLength) : 0
         let size = CGSize(width: width, height: height)
         return size == frame.size ? nil : CGRect(origin: frame.origin, size: size)
+    }
+}
+
+extension LayerNode {
+    /// The alignment this container gives text with none of its own (calls 3, 10): a column's start or fill leading,
+    /// centre centre, end trailing; a row's leading; a grid's or overlay's by its horizontal edge. Nil when it is free
+    /// or a leaf.
+    var textAlignmentForChildren: TextAlignmentChoice? {
+        guard isContainer else { return nil }
+        switch resolvedLayout {
+        case .free:
+            return nil
+        case .stack(let stack):
+            guard stack.axis == .vertical else { return .leading }
+            switch stack.alignment {
+            case .start, .fill: return .leading
+            case .center: return .center
+            case .end: return .trailing
+            }
+        case .grid(let grid):
+            return Self.textAlignment(of: grid.alignment.horizontal)
+        case .overlay(let alignment):
+            return Self.textAlignment(of: alignment.horizontal)
+        }
+    }
+
+    /// Gives every leaf below this node whose kind `alignsWithItsContainer`, has no alignment of its own and isn't in
+    /// `kept`, its container's `textAlignmentForChildren`. Free containers' text is left as it is.
+    mutating func alignTextWithContainers(leaving kept: Set<UUID> = []) {
+        let given = textAlignmentForChildren
+        for index in children.indices {
+            if children[index].isContainer {
+                children[index].alignTextWithContainers(leaving: kept)
+            } else if let given, children[index].style.textAlignment == nil,
+                      children[index].kind.spec.alignsWithItsContainer, !kept.contains(children[index].id) {
+                children[index].style.textAlignment = given
+            }
+        }
+    }
+
+    private static func textAlignment(of edge: Edge3) -> TextAlignmentChoice {
+        switch edge {
+        case .start: .leading
+        case .center: .center
+        case .end: .trailing
+        }
     }
 }
