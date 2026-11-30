@@ -71,10 +71,8 @@ struct ComponentSpec: Sendable {
     var textAlignment = TextAlignmentChoice.leading
     /// Whether it can be made see-through and given a shadow. Ink can't: PencilKit draws it.
     var hasEffects = true
-    /// The settings it has.
+    /// The settings it has. Its values, and their controls, are its `properties`.
     var traits: Traits = [.border]
-    /// What its being switched on is called in the format panel.
-    var onName: String? = nil
     /// What the marks drawn inside a sketch of it say about it.
     var marks: Marks? = nil
 
@@ -115,14 +113,8 @@ extension ComponentSpec {
         static let cornerRadius = Traits(rawValue: 1 << 1)
         /// An outline can be drawn round it. Checkboxes and radio buttons draw their own.
         static let border = Traits(rawValue: 1 << 2)
-        /// It can be switched on and off.
-        static let onState = Traits(rawValue: 1 << 3)
         /// The text inside it can be aligned.
         static let textAlignment = Traits(rawValue: 1 << 4)
-        /// It shows an amount, from nothing to all: how full a progress bar is.
-        static let value = Traits(rawValue: 1 << 5)
-        /// It can be filled, outlined or plain, as a button can.
-        static let buttonLooks = Traits(rawValue: 1 << 6)
     }
 
     enum Size: Sendable {

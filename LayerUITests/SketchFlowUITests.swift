@@ -1081,6 +1081,35 @@ final class SketchFlowUITests: XCTestCase {
 
     /// A number typed into a Format field and not confirmed is applied when a tap on empty
     /// canvas closes the panel, which doesn't blur the field: it is removed with it.
+    /// A button's style is set from the Format panel's segmented picker, which its property gives it (plan 1, Task 7), and
+    /// reaches the code: bordered draws a stroke, plain none.
+    func testAButtonsStyleIsSetFromTheFormatPanel() {
+        _ = addAButtonAndOpenTheFormatPanel()
+        let bordered = app.buttons["Bordered"]
+        XCTAssertTrue(bordered.waitForExistence(timeout: 5), "the format panel should offer the button's style")
+        bordered.tap()
+        showTheCode()
+        let stroke = app.staticTexts.matching(labelContaining("strokeBorder(")).firstMatch
+        XCTAssertTrue(stroke.waitForExistence(timeout: 5), "a bordered button's code should stroke its border")
+
+        // The code may have taken the Format panel's place: open it again for Plain, then go back to the code.
+        let plain = app.buttons["Plain"]
+        let codeCovered = !(plain.exists && plain.isHittable)
+        if codeCovered { control("Format").tap() }
+        XCTAssertTrue(plain.waitForExistence(timeout: 5), "the format panel should offer Plain")
+        plain.tap()
+        if codeCovered { showTheCode() }
+        XCTAssertTrue(waitForDisappearance(of: stroke), "a plain button's code should stroke nothing")
+    }
+
+    /// Shows the design's code, in the Layers panel, opening the panel when it isn't open.
+    private func showTheCode() {
+        let code = app.buttons["Code"]
+        if !code.exists { control("Layers").tap() }
+        XCTAssertTrue(code.waitForExistence(timeout: 5), "the Layers panel should offer the code")
+        code.tap()
+    }
+
     func testATypedFormatNumberIsAppliedWhenTheCanvasIsTapped() {
         let button = addAButtonAndOpenTheFormatPanel()
         let wider = Int(button.size.width) + 40

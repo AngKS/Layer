@@ -67,13 +67,11 @@ struct StylePanel: View {
 // MARK: What is selected
 
 /// What the panel shows of a node beyond `LayerNode+Look`'s rules, which it reads for the rest: which of its kind's
-/// traits it has, and its radius as an element's was (`ElementStyle`).
+/// traits it has, and its radius as an element's was (`ElementStyle`). Its properties' controls come from the
+/// properties (`PropertyControls`).
 private extension LayerNode {
     var traits: ComponentSpec.Traits { kind.spec.traits }
-    var hasOnState: Bool { traits.contains(.onState) }
     var hasTextAlignment: Bool { traits.contains(.textAlignment) }
-    var hasValue: Bool { traits.contains(.value) }
-    var hasButtonLooks: Bool { traits.contains(.buttonLooks) }
     var hasEffects: Bool { kind.spec.hasEffects }
 
     var shownTint: RGBColor { style.tint ?? kind.spec.tint }
@@ -188,26 +186,7 @@ private struct ElementSettings: View {
             if node.hasEffects {
                 Toggle("Shadow", isOn: Binding(get: { node.style.hasShadow }, set: { shadow in change { $0.style.hasShadow = shadow } }))
             }
-            if node.hasOnState {
-                Toggle(node.kind.spec.onName ?? "On",
-                       isOn: Binding(get: { node.content.isOn }, set: { isOn in change { $0.content.isOn = isOn } }))
-            }
-            if node.hasValue {
-                PanelRow("Progress") {
-                    Slider(value: Binding(get: { node.resolvedValue }, set: { value in change { $0.content.value = (value * 100).rounded() / 100 } }), in: 0...1)
-                    Text(node.resolvedValue, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit()
-                        .frame(width: 44, alignment: .trailing)
-                }
-            }
-            if node.hasButtonLooks {
-                Picker("Button style", selection: Binding(get: { node.resolvedButtonLook }, set: { look in change { $0.content.buttonLook = look } })) {
-                    ForEach(ButtonLook.allCases, id: \.self) { look in
-                        Text(look.name).tag(look)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
+            PropertyControls(node: node, change: change)
         }
 
         if node.kind.hasText {

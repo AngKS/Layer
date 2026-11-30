@@ -84,7 +84,7 @@ private func describe(_ kind: ElementKind) throws -> [String] {
         + " | text colour: \(c(element.resolvedTextColor)), bordered \(c(outlined.resolvedTextColor))"
         + " | radius: \(n(element.resolvedCornerRadius(tokens: .standard))) | alignment: \(element.resolvedTextAlignment.rawValue)")
     lines.append("hasFill: \(element.hasFill) | hasCornerRadius: \(element.hasCornerRadius) | hasBorder: \(element.hasBorder)"
-        + " | hasOnState: \(kind.spec.traits.contains(.onState)) | hasTextAlignment: \(kind.spec.traits.contains(.textAlignment))")
+        + " | hasOnState: \(kind.spec.property(.isOn) != nil) | hasTextAlignment: \(kind.spec.traits.contains(.textAlignment))")
 
     // On the open canvas, drawn large and drawn small.
     let store = DesignStore()

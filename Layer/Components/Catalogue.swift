@@ -88,7 +88,7 @@ enum Catalogue {
         fillsWrittenWidth: true,
         fontWeight: .semibold, textColour: .onFill, cornerRadius: .ofHeight(0.5),
         textAlignment: .center,
-        traits: [.border, .fill, .cornerRadius, .buttonLooks],
+        traits: [.border, .fill, .cornerRadius],
         minimumHeight: 44
     )
 
@@ -162,8 +162,7 @@ enum Catalogue {
         properties: [.isOn(label: "On")],
         size: .fixed(CGSize(width: 51, height: 31)),
         keepsSketchedPosition: true,
-        traits: [.fill, .onState],
-        onName: "On",
+        traits: [.fill],
         marks: .knob
     )
 
@@ -189,8 +188,7 @@ enum Catalogue {
         minimumSize: CGSize(width: 12, height: 12),
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.25),
-        traits: [.fill, .cornerRadius, .onState],
-        onName: "Checked",
+        traits: [.fill, .cornerRadius],
         marks: .mark
     )
 
@@ -204,8 +202,7 @@ enum Catalogue {
         staysSquare: true,
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.5),
-        traits: [.fill, .onState],
-        onName: "Selected",
+        traits: [.fill],
         marks: .mark
     )
 
@@ -234,8 +231,7 @@ enum Catalogue {
         minimumSize: CGSize(width: 8, height: 8),
         keepsSketchedPosition: true,
         cornerRadius: .points(16),
-        traits: [.fill, .onState],
-        onName: "Filled"
+        traits: [.fill]
     )
 
     /// Several things kept together. Never sketched, written or asked for: it is made by
@@ -274,7 +270,7 @@ enum Catalogue {
         sketchFit: .box(narrowest: 60),
         fillsWrittenWidth: true,
         cornerRadius: .ofShorterSide(0.5),
-        traits: [.border, .fill, .cornerRadius, .value],
+        traits: [.border, .fill, .cornerRadius],
         marks: .shading
     )
 }
