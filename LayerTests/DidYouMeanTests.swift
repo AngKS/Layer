@@ -241,4 +241,30 @@ struct DidYouMeanTests {
         }
         #expect(corrected == "button")
     }
+
+    /// The scripted demo the close call's UI test runs (`-LayerDemo screen,closeCall`) reads its own sketches. Left to
+    /// Convert After a Pause, it read nothing once that was off: the setting is remembered between launches, and the UI
+    /// tests' `convert()` turns it on and off again, so after one of them the demo's screen stayed ink and no "Did you
+    /// mean" came.
+    @Test func theCloseCallDemoIsReadWithConvertAfterAPauseOff() async throws {
+        let suite = "LayerTests.DidYouMeanTests.closeCallDemo"
+        let settings = try #require(UserDefaults(suiteName: suite))
+        settings.removePersistentDomain(forName: suite)
+        defer { settings.removePersistentDomain(forName: suite) }
+        let model = AppModel(document: LayerDocument(), settings: settings)
+        model.convertsAutomatically = false
+        model.engine.readHandwriting = { _ in nil }
+        let canvas = InkCanvas.Coordinator(model: model)
+        canvas.documentCanvas.frame = CGRect(x: 0, y: 0, width: 1210, height: 834)
+        model.ink = canvas
+        model.canvasSize = CGSize(width: 1210, height: 834)
+
+        await DemoScript.run(["screen", "closeCall"], on: model)
+
+        let screen = try #require(model.store.tree.screens.first, "the demo's box should become a screen")
+        let offer = try #require(model.suggestion, "its close call should offer what it nearly was")
+        let made = try #require(model.store.node(offer.ref.node))
+        #expect(offer.ref.host == .screen(screen.id))
+        #expect(Set([made.kind, offer.kind]) == [.button, .textField])
+    }
 }
