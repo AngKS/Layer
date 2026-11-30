@@ -1824,9 +1824,21 @@ final class AppModel {
     /// Whatever can be selected can be locked: elements, drawings among them, and screens.
     var canLockSelection: Bool { selection != nil }
 
-    /// Copies what is selected and selects the copy, or the copies.
+    /// Copies what is selected and selects the copy, or the copies. A screen's tab bar isn't copied there: its copy would
+    /// join it at once and be gone (plan 4, call 18). Alone, it stays selected and why is said, as when a second one is
+    /// asked for; among other things, they are copied without it, and why is said.
     func duplicateSelection() {
-        guard let selection, let copies = store.duplicate(selection) else { return }
+        guard var selection else { return }
+        let things = selectedThings
+        func barScreen(_ thing: CanvasSelection) -> TreeScreen? {
+            if case .element(let ref) = thing { store.screenWhoseTabBar(is: ref) } else { nil }
+        }
+        if let screen = things.lazy.compactMap(barScreen).first {
+            addNotice = TabBars.refusal(screen: screen.name, bar: nil)
+            guard let others = CanvasSelection(things.filter { barScreen($0) == nil }) else { return }
+            selection = others
+        }
+        guard let copies = store.duplicate(selection) else { return }
         self.selection = copies
     }
 

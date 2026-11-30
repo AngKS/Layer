@@ -450,6 +450,12 @@ extension VoiceToolbox {
             switch find(element: element) {
             case .failure(let refusal): return failed(refusal.line)
             case .success(let found):
+                // A screen's tab bar: its copy would join it at once and be gone, so it is refused as a second one asked
+                // for is, and shown (plan 4, call 18).
+                if let screen = model.store.screenWhoseTabBar(is: found.ref) {
+                    reveal(.element(found.ref), in: model)
+                    return noted(TabBars.refusal(screen: handles.handle(forScreen: screen.id), bar: handles.handle(forNode: found.id)))
+                }
                 guard let copy = model.store.duplicate(node: found.id) else { return failed("That couldn't be duplicated.") }
                 reveal(.element(NodeRef(host: found.ref.host, node: copy)), in: model)
                 return done("Duplicated \(Self.describe(found.node)) as \(handles.handle(forNode: copy)).")

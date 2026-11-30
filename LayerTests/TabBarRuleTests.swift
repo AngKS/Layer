@@ -219,6 +219,65 @@ import Testing
         #expect(AddElementIntent.refusal(adding: .button, to: screen.id, in: model) == nil)
     }
 
+    /// A screen's tab bar isn't copied where it is: the copy would join it at once and be gone. Voice and the app refuse
+    /// as they refuse a second one asked for, the bar selected; with other things selected, those are copied and it isn't.
+    /// A loose bar on the canvas is a draft, and is copied.
+    @Test func duplicatingAScreensTabBarIsRefused() throws {
+        let (app, screenID) = VoiceFixture.undoableLogin()
+        let handles = VoiceHandles()
+        _ = CanvasPicture.capture(from: app, handles: handles)
+        let box = VoiceToolbox(model: app, handles: handles)
+        _ = box.addElement(screen: nil, kind: "tab bar", text: nil, look: nil, relation: nil, target: nil)
+        let bar = try #require(app.store.tabBar(on: screenID))
+        _ = CanvasPicture.capture(from: app, handles: handles)
+        app.selection = nil
+        let reply = box.duplicateElement(element: handles.handle(forNode: bar.id))
+        #expect(reply == TabBars.refusal(screen: "S1", bar: handles.handle(forNode: bar.id)))
+        #expect(app.store.tree.screens[0].root.leaves.filter { $0.kind == .tabBar }.map(\.id) == [bar.id])
+        #expect(app.selection == .element(NodeRef(host: .screen(screenID), node: bar.id)))
+
+        // The app's Duplicate.
+        let model = AppModel(document: LayerDocument())
+        model.canvasSize = CGSize(width: 1210, height: 834)
+        model.viewport = Viewport(offset: .zero, scale: 1)
+        let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: CGPoint(x: 100, y: 0), scale: 1)))
+        model.addAsset(try #require(AssetLibrary.asset(id: "component:tabBar")), at: CGPoint(x: 300, y: 400))
+        let first = try #require(model.store.tabBar(on: screen.id))
+        let barRef = NodeRef(host: .screen(screen.id), node: first.id)
+        model.selection = .element(barRef)
+        model.addNotice = nil
+        model.duplicateSelection()
+        #expect(model.store.tree.screens[0].root.leaves.filter { $0.kind == .tabBar }.count == 1)
+        #expect(model.selection == .element(barRef))
+        #expect(model.addNotice == "Screen 1 already has a tab bar; change its items instead.")
+
+        // With a title: the title is copied, the bar isn't, and only what is there is selected.
+        let title = LayerNode.standard(.title)
+        #expect(model.store.add(title, to: .screen(screen.id)))
+        model.selection = CanvasSelection([.element(barRef), .element(NodeRef(host: .screen(screen.id), node: title.id))])
+        model.addNotice = nil
+        model.duplicateSelection()
+        let root = model.store.tree.screens[0].root
+        #expect(root.leaves.filter { $0.kind == .tabBar }.count == 1)
+        #expect(root.leaves.filter { $0.kind == .title }.count == 2)
+        #expect(model.addNotice == "Screen 1 already has a tab bar; change its items instead.")
+        if case .element(let copy)? = model.selection {
+            #expect(copy.node != title.id && model.store.node(copy.node)?.kind == .title)
+        } else {
+            Issue.record("the title's copy is selected, not \(String(describing: model.selection))")
+        }
+
+        // A loose one.
+        var loose = Self.bar(Self.homeAndSearch, frame: CGRect(x: 1500, y: 100, width: 353, height: 56))
+        loose.scale = 1
+        #expect(model.store.add(loose, to: .canvas))
+        model.selection = .element(NodeRef(host: .canvas, node: loose.id))
+        model.addNotice = nil
+        model.duplicateSelection()
+        #expect(model.store.tree.canvas.filter { $0.kind == .tabBar }.count == 2)
+        #expect(model.addNotice == nil)
+    }
+
     @Test func aTabBarPastedOntoAScreenWithOneJoinsIt() throws {
         let title = Self.generated(.title, "Feed"), first = Self.bar(Self.homeAndSearch)
         let (store, undo) = Self.store(Self.screen(layout: Self.column, [title, first]))

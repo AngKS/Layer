@@ -23,6 +23,14 @@ extension DesignStore {
         treeScreen(screenID)?.root.children.first { $0.kind == .tabBar }
     }
 
+    /// The screen whose tab bar `ref` is: there a copy of it would join it at once and be gone, so voice and the app
+    /// refuse to duplicate it, as they refuse a second one asked for. Nil for anything else, a loose draft on the canvas
+    /// among them.
+    func screenWhoseTabBar(is ref: NodeRef) -> TreeScreen? {
+        guard case .screen(let id) = ref.host, tabBar(on: id)?.id == ref.node else { return nil }
+        return treeScreen(id)
+    }
+
     /// The node `parent` names: a node, or a screen's root; nil for the canvas or one the design doesn't have.
     func container(_ parent: NodeParent) -> LayerNode? {
         switch parent {
