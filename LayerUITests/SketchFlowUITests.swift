@@ -1102,6 +1102,35 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: stroke), "a plain button's code should stroke nothing")
     }
 
+    /// A button pinned from the Format panel: its Y can't be typed while it is, and the code holds it in a bottom inset
+    /// until it is unpinned (plan 3, Task 5).
+    func testAThingIsPinnedToTheBottomFromTheFormatPanel() {
+        _ = addAButtonAndOpenTheFormatPanel()
+        setPinnedToTheBottom(true)
+        XCTAssertTrue(wait(for: control("Y"), toHave: "enabled == false", timeout: 5), "a pinned thing's Y should be the rules'")
+        showTheCode()
+        let inset = app.staticTexts.matching(labelContaining("safeAreaInset(edge: .bottom")).firstMatch
+        XCTAssertTrue(inset.waitForExistence(timeout: 5), "a pinned button's code should hold it in a bottom inset")
+
+        // The code may have taken the Format panel's place: open it again to unpin, then go back to the code.
+        let toggle = app.switches["Pin to bottom"]
+        let codeCovered = !(toggle.exists && toggle.isHittable)
+        if codeCovered { control("Format").tap() }
+        setPinnedToTheBottom(false)
+        if codeCovered { showTheCode() }
+        XCTAssertTrue(waitForDisappearance(of: inset), "an unpinned button's code should have no bottom inset")
+    }
+
+    private func setPinnedToTheBottom(_ isOn: Bool) {
+        let toggle = app.switches["Pin to bottom"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the format panel should offer Pin to bottom")
+        if ((toggle.value as? String) == "1") != isOn {
+            let knob = toggle.switches.firstMatch
+            (knob.exists ? knob : toggle).tap()
+        }
+        XCTAssertTrue(wait(for: toggle, toHave: "value == '\(isOn ? 1 : 0)'", timeout: 5))
+    }
+
     /// Shows the design's code, in the Layers panel, opening the panel when it isn't open.
     private func showTheCode() {
         let code = app.buttons["Code"]

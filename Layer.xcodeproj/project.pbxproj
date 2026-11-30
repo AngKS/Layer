@@ -298,6 +298,7 @@
 		7548A7A3C5FBDB09C946CBBE /* NodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41C7F27C09FBCDCB2990E78 /* NodeView.swift */; };
 		75518C3509FEA53C1413CD34 /* TurnSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF91C2500602D5D27B28C62 /* TurnSession.swift */; };
 		7566A99A012BFF902D67EABE /* RecipeGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9620719FC0AF036FB6C10EB1 /* RecipeGoldenTests.swift */; };
+		75EC0E50304156D31C2E6DCE /* PinSurfacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60600CF727C25192B0439E73 /* PinSurfacesTests.swift */; };
 		7631749A0EC6DD9E68A52D7C /* StructureConventions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB39AEC21750D67EFC746A19 /* StructureConventions.swift */; };
 		76F8B53F744EDEEF2E66D377 /* canvas-button-radius.png in Resources */ = {isa = PBXBuildFile; fileRef = 12100F14154C0F63D56A0068 /* canvas-button-radius.png */; };
 		76F9DE689D66F42ECD1F1DC7 /* LayerNode+Leaves.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE3F2DBD758736EF88361A8A /* LayerNode+Leaves.swift */; };
@@ -930,6 +931,7 @@
 		5EB239428396D7072334A272 /* MicrophoneTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneTap.swift; sourceTree = "<group>"; };
 		6005F6BC73F06BCE8F41B816 /* DesignPackage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignPackage.swift; sourceTree = "<group>"; };
 		60371249C0F94DB75A00F668 /* VoiceHandles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceHandles.swift; sourceTree = "<group>"; };
+		60600CF727C25192B0439E73 /* PinSurfacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinSurfacesTests.swift; sourceTree = "<group>"; };
 		6146F23918E9A59F98B6A301 /* body_jittered_2a.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = body_jittered_2a.json; sourceTree = "<group>"; };
 		616CDBCE503F611A127E62A9 /* GenerationWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationWriter.swift; sourceTree = "<group>"; };
 		61C1426645AC7DC9D245A2E4 /* InkOnTheTreeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkOnTheTreeTests.swift; sourceTree = "<group>"; };
@@ -1818,6 +1820,7 @@
 				A85EF7EB01015117DC8F76E0 /* PerformanceTests.swift */,
 				FF77419D9C2A4799992DCF89 /* PinLayoutTests.swift */,
 				1E3EC6A2811EE36DC39FFC16 /* PinnedDragTests.swift */,
+				60600CF727C25192B0439E73 /* PinSurfacesTests.swift */,
 				CE3AE112224C4B57DF5E5D9A /* PinTests.swift */,
 				EFB9A6B8EEB0D7828BC1DE64 /* PinWordsTests.swift */,
 				63D857DFADF6A4B61C80947F /* PropertyControlTests.swift */,
@@ -2782,6 +2785,7 @@
 				058D4DF089BB2A16C353FB1C /* PerformanceFixTests.swift in Sources */,
 				F997EC4625D66DA01E70C75A /* PerformanceTests.swift in Sources */,
 				CD7D9520A3CC1D01EFDC8758 /* PinLayoutTests.swift in Sources */,
+				75EC0E50304156D31C2E6DCE /* PinSurfacesTests.swift in Sources */,
 				6643839826100E32276CC560 /* PinTests.swift in Sources */,
 				878A43799D6ACB7F720DFD5D /* PinWordsTests.swift in Sources */,
 				BDE805F400D0C390757ACBFA /* PinnedDragTests.swift in Sources */,

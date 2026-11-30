@@ -222,6 +222,7 @@ private struct Writer {
         look["height"] = Self.json(node.height)
         look["padding"] = Self.json(node.padding)
         if node.isContainer { look["layout"] = Self.json(node.resolvedLayout) }
+        if let pin = node.pin { look["pin"] = pin.rawValue }
         if parent?.isFree == true {
             let frame = node.frame
             let numbers = [frame.origin.x, frame.origin.y, frame.size.width, frame.size.height]

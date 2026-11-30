@@ -165,6 +165,7 @@ private struct Writer {
         if let turn = DesignLayoutWriter.turn(entry?.hostShape.degrees ?? node.rotation ?? 0) { info["rotation"] = turn }
         if entry?.isLockedWithAncestors ?? node.isLocked { info["locked"] = true }
         if entry?.isHiddenWithAncestors ?? node.isHidden { info["hidden"] = true }
+        if let pin = node.pin { info["pin"] = pin.rawValue }
         return info
     }
 

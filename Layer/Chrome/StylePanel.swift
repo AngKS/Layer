@@ -137,7 +137,9 @@ private struct ElementSettings: View {
             let isPlacedHere = SizingSection.isPositionEditable(for: placed)
             HStack(spacing: 8) {
                 NumberField("X", value: frameBinding(\.origin.x))
+                // Pinned, it sits at the bottom whatever y it is given (spec §8).
                 NumberField("Y", value: frameBinding(\.origin.y))
+                    .disabled(node.pin != nil)
             }
             .disabled(!isPlacedHere)
             if isPlacedHere {
@@ -187,6 +189,7 @@ private struct ElementSettings: View {
                 Toggle("Shadow", isOn: Binding(get: { node.style.hasShadow }, set: { shadow in change { $0.style.hasShadow = shadow } }))
             }
             PropertyControls(node: node, change: change)
+            PinToBottomToggle(node: node, change: change)
         }
 
         if node.kind.hasText {
@@ -280,6 +283,8 @@ private struct ContainerSettings: View {
                 IconButton("Ungroup", symbol: "rectangle.3.group.dashed") { model.ungroupSelection() }
                     .disabled(isLocked || !node.isContainer)
             }
+            PinToBottomToggle(node: node) { body in model.adjusting { model.store.update(node.id, body) } }
+                .disabled(isLocked)
         }
 
         // Its box, in its host's points, as an element's frame is shown.
@@ -288,6 +293,7 @@ private struct ContainerSettings: View {
             HStack(spacing: 8) {
                 NumberField("X", value: Binding(get: { placed.frame.minX }, set: { x in model.setGroupBox(ref, x: x) }))
                 NumberField("Y", value: Binding(get: { placed.frame.minY }, set: { y in model.setGroupBox(ref, y: y) }))
+                    .disabled(node.pin != nil)
             }
             .disabled(!isPlacedHere)
             if isPlacedHere {

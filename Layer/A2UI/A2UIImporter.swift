@@ -1351,6 +1351,7 @@ private struct ScreenBuilder {
         look.name = read("name", as: String.self)
         look.padding = read("padding", as: LayerNode.Padding.self)
         look.layout = read("layout", as: LayerNode.Layout.self)
+        look.pin = read("pin", as: LayerNode.Pin.self)
         return look
     }
 
@@ -1415,6 +1416,8 @@ private struct LayerLook {
     var name: String?
     var padding: LayerNode.Padding?
     var layout: LayerNode.Layout?
+    /// Held at the bottom of its screen; the rules keep it only on a screen root's own child.
+    var pin: LayerNode.Pin?
 
     /// Everything but the kind, which is given first, since it decides the starting size.
     func apply(to node: inout LayerNode) {
@@ -1427,6 +1430,7 @@ private struct LayerLook {
         if let name { node.name = name }
         if let padding { node.padding = padding }
         if let layout { node.layout = layout }
+        if let pin { node.pin = pin }
     }
 
     static func decode<Value: Decodable>(_ type: Value.Type, from json: OrderedJSON.JSONValue) -> Value? {
