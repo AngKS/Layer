@@ -69,6 +69,17 @@ import Testing
         #expect(file?["count"] as? Double == 4)
     }
 
+    /// Voice names a block's value by its own block: a stat row's count is its stats, not a gallery's images.
+    @Test func voiceNamesABlocksValueByItsBlock() throws {
+        let (model, box, handles, id) = Self.board(Catalogue.statRow)
+        box.guardsRepeats = true
+        let handle = handles.handle(forNode: id)
+        #expect(box.styleElement(element: handle, look: "4") == "Made the stat row 4 stats.")
+        let again = box.styleElement(element: handle, look: "2")
+        #expect(again.hasPrefix("\(handle)'s stats was already changed in this command"), "\(again)")
+        #expect(model.store.node(id)?.children.count == 4)
+    }
+
     @Test func valuesFollowThatPathOnly() {
         // A column made of a gallery keeps its values: they are hidden, not changed.
         var gallery = LayerNode.block(Catalogue.imageGallery, setting: [.columns: .number(2)])

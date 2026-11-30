@@ -117,7 +117,7 @@ extension VoiceToolbox {
         let restLook = rest.joined(separator: ", ")
         let unknown = rest.isEmpty || Self.look(restLook) != nil ? nil : "“\(restLook)” isn't a look, so it was left out."
         let makesRest = !rest.isEmpty && unknown == nil
-        guard !left.isEmpty || makesRest else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
+        guard !left.isEmpty || makesRest else { return noted(alreadyChangedLine(handle(of: found), repeats, of: found.node)) }
         reveal(.element(found.ref), in: model)
         let store = model.store
         var lines: [String] = []
@@ -133,7 +133,8 @@ extension VoiceToolbox {
             }
             if makesRest, case .success(let now) = find(element: element) { lines.append(restyleLook(now, look: restLook)) }
         }
-        let said = noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: lines.joined(separator: " "))
+        let leftAlone = repeats.isEmpty ? nil : leftAsTheyWereLine(repeats, of: found.node)
+        let said = noting(leftAlone, after: lines.joined(separator: " "))
         return noting(unknown, after: said)
     }
 
@@ -215,7 +216,7 @@ extension VoiceToolbox {
         let sizes = found.node.kind == .group ? [:] : words.fontSize.map { [Property.look(.fontSize): $0] } ?? [:]
         let repeats = repeated(asked, on: found.id, asking: sizes)
         if !repeats.isEmpty {
-            guard repeats != asked else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
+            guard repeats != asked else { return noted(alreadyChangedLine(handle(of: found), repeats, of: found.node)) }
             words = words.without(Set(repeats.compactMap(Self.lookPart)))
         }
         var rest = words
@@ -251,7 +252,8 @@ extension VoiceToolbox {
             ? store.node(found.id).map { LookWords.patternWords(for: $0, keys: Set(rest.named.keys)) } ?? [] : []
         let line = done("Restyled \(Self.describe(found.node))"
             + (told.isEmpty ? "." : ": \(told.joined(separator: ", "))."))
-        return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refused, after: line))
+        let leftAlone = repeats.isEmpty ? nil : leftAsTheyWereLine(repeats, of: found.node)
+        return noting(leftAlone, after: noting(refused, after: line))
     }
 
     /// Why a pin can't hold on `found`, or nil where it can: only a screen root's own child is pinned to the bottom, and

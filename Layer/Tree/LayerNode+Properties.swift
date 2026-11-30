@@ -196,6 +196,14 @@ extension LayerNode {
 }
 
 extension LayerNode {
+    /// The rule `key` is held to here: its block's property when this is a block's container, else its kind's, else the
+    /// first the catalogue declares (`Catalogue.anyProperty`), so a value left where nothing has the property is still
+    /// held to its key's rule. A stat row's count is its 2 to 4 stats, not a gallery's 1 to 24 images. Nil for a key
+    /// nothing declares.
+    func propertySpec(_ key: PropertyKey) -> PropertySpec? {
+        block?.property(key)?.spec ?? kind.spec.property(key) ?? Catalogue.anyProperty(key)
+    }
+
     /// The words its words key holds (`ComponentSpec.wordsKey`), as the outline and the canvas picture write them:
     /// its text, or a symbol's name; a list's words as `PropertySpec.words(for:)` writes them, held else its default;
     /// "" when none.

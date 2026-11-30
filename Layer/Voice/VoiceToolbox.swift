@@ -522,8 +522,8 @@ final class VoiceToolbox: VoiceActing {
     /// What the model is told of a call that would only change again what the command has changed already: `noted`,
     /// never a failure, and said as done. Told a call couldn't be done, a model may try again, as the hosted rules let
     /// it; told the command is done, it says so.
-    func alreadyChangedLine(_ handle: String, _ properties: Set<Property>) -> String {
-        let words = Self.words(for: properties)
+    func alreadyChangedLine(_ handle: String, _ properties: Set<Property>, of node: LayerNode? = nil) -> String {
+        let words = Self.words(for: properties, of: node)
         let named = Self.listed(words)
         guard words.count > 1 else {
             return "\(handle)'s \(named) was already changed in this command, and a command changes it once, so it stays as it is. The command is done: reply “Done”."
@@ -533,8 +533,8 @@ final class VoiceToolbox: VoiceActing {
 
     /// What a call that changed some properties adds to its line for those it left as they were, as the rest were
     /// already changed in this command.
-    func leftAsTheyWereLine(_ properties: Set<Property>) -> String {
-        let words = Self.words(for: properties)
+    func leftAsTheyWereLine(_ properties: Set<Property>, of node: LayerNode? = nil) -> String {
+        let words = Self.words(for: properties, of: node)
         let named = Self.listed(words)
         guard words.count > 1 else { return "Its \(named) was already changed in this command, so that was left as it is." }
         return "Its \(named) were already changed in this command, so those were left as they are."
@@ -545,8 +545,9 @@ final class VoiceToolbox: VoiceActing {
         line.contains(" already changed in this command, and a command changes ") && line.hasSuffix("The command is done: reply “Done”.")
     }
 
-    /// Properties in a model's words, in a fixed order: "position" for x or y, "size" for width and height together.
-    static func words(for properties: Set<Property>) -> [String] {
+    /// Properties in a model's words, in a fixed order: "position" for x or y, "size" for width and height together. A
+    /// property of `node` by its own name (`LayerNode.propertySpec`): a stat row's "stats", a tab bar's "selected tab".
+    static func words(for properties: Set<Property>, of node: LayerNode? = nil) -> [String] {
         var words: [String] = []
         if !properties.isDisjoint(with: [.x, .y]) { words.append("position") }
         switch (properties.contains(.width), properties.contains(.height)) {
@@ -569,11 +570,11 @@ final class VoiceToolbox: VoiceActing {
         let parts = Set(properties.compactMap { property -> Look.Part? in
             if case .look(let part) = property { part } else { nil }
         })
-        words += Look.Part.ordered(parts).map(word(for:))
+        words += Look.Part.ordered(parts).map { word(for: $0, of: node) }
         return words
     }
 
-    private static func word(for part: Look.Part) -> String {
+    private static func word(for part: Look.Part, of node: LayerNode?) -> String {
         switch part {
         case .width: "width"
         case .tint: "fill colour"
@@ -582,7 +583,7 @@ final class VoiceToolbox: VoiceActing {
         case .fontWeight: "text weight"
         case .cornerRadius: "corner radius"
         case .alignment: "text alignment"
-        case .property(let key): Catalogue.anyProperty(key)?.spokenName ?? key.rawValue
+        case .property(let key): (node?.propertySpec(key) ?? Catalogue.anyProperty(key))?.spokenName ?? key.rawValue
         case .hasShadow: "shadow"
         case .borderColor: "border colour"
         case .borderWidth: "border width"
