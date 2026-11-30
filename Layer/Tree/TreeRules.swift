@@ -57,13 +57,13 @@ enum TreeRules {
                 tidyInside(&content.screens[index].root)
                 Pinning.keepToScreenRoot(&content.screens[index].root)
             }
-            content.screens[index].root.keepBlockValuesInside()
+            if content.screens[index].root.needsBlockValuesKept { content.screens[index].root.keepBlockValuesInside() }
         }
         let count = content.canvas.count
         let removed = tidy(&content.canvas, besides: canvasKept)
         keepUnreadPlaces(&content.unreadCanvas, among: count, removing: removed)
         unpinCanvas(&content.canvas, besides: canvasKept)
-        for index in content.canvas.indices where content.canvas[index].isContainer
+        for index in content.canvas.indices where content.canvas[index].needsBlockValuesKept
             && canvasKept?.holds(content.canvas, at: index) != true {
             content.canvas[index].keepBlockValuesInside()
         }

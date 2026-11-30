@@ -158,7 +158,14 @@ extension LayerNode {
     /// rule: a gallery's columns to its grid's, while it is a grid, and its images, like a stat row's stats, to how many
     /// it holds. So however it changed (the Layout section, voice, a delete or a duplicate), nothing tells an old number.
     mutating func keepBlockValues() {
-        guard let block else { return }
+        if let kept = keptBlockValues { content = kept }
+    }
+
+    /// Its content with its block's values kept to what it holds (`keepBlockValues`); nil when it is no block, or when
+    /// they are already.
+    private var keptBlockValues: Content? {
+        guard let block else { return nil }
+        var content = content, changed = false
         for property in block.properties {
             let read: Int
             switch property.reads {
@@ -174,15 +181,26 @@ extension LayerNode {
             let value = PropertyValue.number(Double(read))
             if property.spec.kept(value) != content.value(of: property.spec) {
                 content.set(property.spec.key, to: value, among: block.propertySpecs)
+                changed = true
             }
         }
+        return changed ? content : nil
     }
 
     /// `keepBlockValues` for every block at or below this node. Only a container can be one, and only a marked one is.
+    /// Only what changes is written: a container whose blocks' values are kept already, or which holds none, keeps its
+    /// very list of children, as an unchanged one is known by (`isShared(with:)`).
     mutating func keepBlockValuesInside() {
         guard isContainer else { return }
-        if source?.origin == .template { keepBlockValues() }
-        for index in children.indices where children[index].isContainer { children[index].keepBlockValuesInside() }
+        if let kept = keptBlockValues { content = kept }
+        for index in children.indices where children[index].needsBlockValuesKept {
+            children[index].keepBlockValuesInside()
+        }
+    }
+
+    /// Whether `keepBlockValuesInside` changes anything at or below this node.
+    var needsBlockValuesKept: Bool {
+        isContainer && (keptBlockValues != nil || children.contains(where: \.needsBlockValuesKept))
     }
 
     /// Whether this node is still as `made` was made: of its kind, holding and showing what it held and showing it the

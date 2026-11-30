@@ -69,6 +69,38 @@ import Testing
         #expect(file?["count"] as? Double == 4)
     }
 
+    /// Keeping a design's block values writes only what changes: containers they leave as they were keep the very lists
+    /// of children the store's last version has, which is how the rules, the layout and the index know them unchanged
+    /// (`isShared(with:)`), with or without a block beside them.
+    @Test func keepingValuesWritesNothingWhereNothingChanged() throws {
+        func column(_ children: [LayerNode], kind: ElementKind = .group) -> LayerNode {
+            var node = LayerNode(kind: kind)
+            node.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 8))
+            node.children = children
+            return node
+        }
+        let card = column([column([LayerNode.standard(.title), LayerNode.standard(.body)])], kind: .card)
+        var root = column([card, LayerNode.block(Catalogue.statRow), LayerNode.standard(.body)])
+        let before = root
+        root.keepBlockValuesInside()
+        #expect(root.children.isShared(with: before.children))
+
+        // As the store applies the rules after a change beside them.
+        var screen = TreeScreen(name: "Shared", origin: .zero, scale: 1, deviceID: nil)
+        screen.root = before
+        var kept = TreeContent()
+        kept.screens = [screen]
+        TreeRules.apply(to: &kept, after: nil)
+        var edited = kept
+        edited.screens[0].root.children[2].content.text = "Changed"
+        TreeRules.apply(to: &edited, after: kept, kept: kept)
+        let now = edited.screens[0].root.children, was = kept.screens[0].root.children
+        #expect(now[2].content.text == "Changed")
+        #expect(now[0].children.isShared(with: was[0].children), "the card's")
+        #expect(now[0].children[0].children.isShared(with: was[0].children[0].children), "the column in the card's")
+        #expect(now[1].children.isShared(with: was[1].children), "the stat row's")
+    }
+
     @Test func valuesFollowThatPathOnly() {
         // A column made of a gallery keeps its values: they are hidden, not changed.
         var gallery = LayerNode.block(Catalogue.imageGallery, setting: [.columns: .number(2)])
