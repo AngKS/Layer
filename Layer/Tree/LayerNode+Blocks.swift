@@ -50,7 +50,7 @@ extension LayerNode {
     }
 
     /// Sets one of its block's live properties, kept by its rule, and reshapes what it holds to match, as its template
-    /// makes it with `tokens`. Its own layout takes the template's where the template's changes with it. What changes
+    /// makes it with `tokens`. Its grid takes the template's columns where they change with it. What changes
     /// is what holds its repeated things (`BlockSpec.repeats`): itself, or its card. Each repeated thing goes with what
     /// comes before it since the last (a row with its divider). One is added after the last for each one more, and for
     /// each one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is never
@@ -96,10 +96,17 @@ extension LayerNode {
             children = kids.flatMap { $0 } + rest
         }
         content = values
-        // Its layout is the template's where the change is to it (a gallery's columns, a stat row's count), and
-        // otherwise stays as a person may have set it.
-        if after.layout != before.layout { layout = after.layout }
+        followColumns(from: before.layout, to: after.layout)
         return true
+    }
+
+    /// Its grid's columns set to `made`'s where the template's change from `was` to `made` (a gallery's columns, a stat
+    /// row's count), and only those: the rest of its layout, a gap or an alignment a person may have set, stays.
+    private mutating func followColumns(from was: Layout?, to made: Layout?) {
+        guard case .grid(let old)? = was, case .grid(let new)? = made, old.columns != new.columns,
+              case .grid(var own) = resolvedLayout, own.columns != new.columns else { return }
+        own.columns = new.columns
+        layout = .grid(own)
     }
 
     /// `children` as a block's repeated things (`BlockRepeats.item`): each child by itself when `item` is nil; otherwise

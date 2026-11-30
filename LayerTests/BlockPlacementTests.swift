@@ -236,12 +236,20 @@ import Testing
     }
 
     @Test func aLayoutSetByHandStaysWhenAnotherPropertyChanges() throws {
+        let byHand = LayerNode.Alignment(horizontal: .end, vertical: .center)
         var gallery = LayerNode.block(Catalogue.imageGallery)
-        gallery.layout = .grid(LayerNode.Grid(columns: 4, columnSpacing: 12, rowSpacing: 12))
+        gallery.layout = .grid(LayerNode.Grid(columns: 4, columnSpacing: 12, rowSpacing: 20, alignment: byHand))
         #expect(Self.set(&gallery, .count, to: .number(8)))
-        #expect(gallery.children.count == 8 && Self.grid(gallery)?.columns == 4 && Self.grid(gallery)?.rowSpacing == 12)
+        #expect(gallery.children.count == 8)
+        #expect(Self.grid(gallery) == LayerNode.Grid(columns: 4, columnSpacing: 12, rowSpacing: 20, alignment: byHand))
+        // Its columns changed: only its columns change, its gaps and alignment set by hand stay.
         #expect(Self.set(&gallery, .columns, to: .number(2)))
-        #expect(Self.grid(gallery)?.columns == 2)
+        #expect(Self.grid(gallery) == LayerNode.Grid(columns: 2, columnSpacing: 12, rowSpacing: 20, alignment: byHand))
+        // A stat row's count is its columns: likewise.
+        var row = LayerNode.block(Catalogue.statRow)
+        row.layout = .grid(LayerNode.Grid(columns: 3, columnSpacing: 24, rowSpacing: 4, alignment: byHand))
+        #expect(Self.set(&row, .count, to: .number(4)))
+        #expect(Self.grid(row) == LayerNode.Grid(columns: 4, columnSpacing: 24, rowSpacing: 4, alignment: byHand))
     }
 
     @Test func aStatRowsCountIsItsColumns() throws {
