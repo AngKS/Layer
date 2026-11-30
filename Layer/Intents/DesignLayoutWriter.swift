@@ -200,10 +200,14 @@ private struct Writer {
         if style.hasShadow { info["shadow"] = true }
         // Its properties under the keys Shortcuts have always read, for a kind that has each, as it reads with nothing held.
         if let on = spec.property(.isOn), case .bool(let isOn)? = content.value(of: on) { info["on"] = isOn }
-        if let progress = spec.property(.value), case .number(let amount)? = content.value(of: progress) { info["progress"] = amount }
+        if let progress = spec.property(.value), progress.type == .fraction, case .number(let amount)? = content.value(of: progress) {
+            info["progress"] = amount
+        }
         if let look = spec.property(.buttonLook), case .text(let word)? = content.value(of: look) { info["buttonStyle"] = word }
-        // Every other property under its key, held or default (plan 4, call 22): a list's words, a choice's position.
-        for property in spec.properties where !PropertyKey.slots.contains(property.key) && property.key != "aspect" {
+        // Every other property under its key, held or default (plan 4, call 22): a list's words, a choice's position, a
+        // number, and a number keyed `value` as `value`, `progress` staying a fraction's.
+        for property in spec.properties where property.key != "aspect"
+            && (!PropertyKey.slots.contains(property.key) || property.key == .value && property.isNumber) {
             if let value = content.value(of: property).flatMap(property.kept), let written = Self.written(value) {
                 info[property.key.rawValue] = written
             }
@@ -289,5 +293,12 @@ private struct Writer {
     private static func finiteOrNil(_ value: CGFloat) -> Double? {
         guard value.isFinite else { return nil }
         return value == 0 ? 0 : Double(value)
+    }
+}
+
+private extension PropertySpec {
+    /// A number within a range, as a slider's value is; not a fraction.
+    var isNumber: Bool {
+        if case .number = type { true } else { false }
     }
 }

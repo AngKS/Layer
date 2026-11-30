@@ -11,12 +11,13 @@ enum ComponentShowcase {
     }
 
     /// A leaf of `kind`, numbered `n`, at its frame and natural height, fixed both ways.
-    private static func leaf(_ n: Int, _ kind: ElementKind, height: CGFloat, name: String? = nil,
+    private static func leaf(_ n: Int, _ kind: ElementKind, height: CGFloat, name: String? = nil, tint: RGBColor? = nil,
                              _ values: [PropertyKey: PropertyValue]) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.id = PropertyShowcase.id(400 + n)
         node.frame = frame(n, height: height)
         node.name = name
+        node.style.tint = tint
         node.width = LayerNode.Sizing(.fixed)
         node.height = LayerNode.Sizing(.fixed)
         // Lists first, so an index is kept within its list.
@@ -31,6 +32,9 @@ enum ComponentShowcase {
         [
             leaf(1, .segmentedControl, height: 32, name: "View", [
                 .segments: .texts(["List", "Grid", "Map", "Saved"]), .selection: .number(2),
+            ]),
+            leaf(2, .slider, height: 28, name: "Volume", tint: RGBColor(hex: 0x34C759), [
+                .value: .number(30), .minimum: .number(0), .maximum: .number(100), .step: .number(5),
             ]),
         ]
     }

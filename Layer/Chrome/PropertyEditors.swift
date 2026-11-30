@@ -1,7 +1,7 @@
 import SwiftUI
 
-// The Format panel's editors for plan 4's property types: a list of words edited row by row, and a menu of a list's
-// words for the one chosen. Each writes through `LayerNode.set(_:to:)` inside the panel's `change`.
+// The Format panel's editors for plan 4's property types: a list of words edited row by row, a menu of a list's words
+// for the one chosen, and a number. Each writes through `LayerNode.set(_:to:)` inside the panel's `change`.
 
 /// What a list's editor may do: add a word up to its maximum, and remove one while more than one is left, so the list is
 /// never emptied.
@@ -130,5 +130,63 @@ struct IndexMenu: View {
             .accessibilityLabel(label)
             .accessibilityValue(words.indices.contains(chosen) ? words[chosen] : "")
         }
+    }
+}
+
+/// A number typed over in the panel's field, beside a stepper that moves it by `step`. An optional one with none shows an
+/// empty field; typed empty, or 0, it is none again.
+struct NumberEditor: View {
+    let label: String
+    let step: Double
+    let isOptional: Bool
+    let number: Double?
+    /// Sets the number, kept by its property's rule; nil for none.
+    let set: (Double?) -> Void
+
+    var body: some View {
+        PanelRow(label) {
+            if isOptional {
+                OptionalNumberField(label: label, number: number, set: set)
+            } else {
+                NumberField("", label: label, value: Binding(
+                    get: { CGFloat(number ?? 0) },
+                    set: { typed in set(Double(typed)) }
+                ), range: CGFloat(-PropertySpec.largestNumber)...CGFloat(PropertySpec.largestNumber))
+            }
+            Stepper(label, onIncrement: { set((number ?? 0) + step) }, onDecrement: { set((number ?? 0) - step) })
+                .labelsHidden()
+                .fixedSize()
+        }
+    }
+}
+
+/// A number that may be none: typed, it is set as typing ends; left empty, it is none.
+private struct OptionalNumberField: View {
+    let label: String
+    let number: Double?
+    let set: (Double?) -> Void
+    @State private var typed = ""
+    @FocusState private var isEditing: Bool
+
+    var body: some View {
+        TextField(label, text: $typed, prompt: Text("None"))
+            .keyboardType(.numbersAndPunctuation)
+            .focused($isEditing)
+            .accessibilityLabel(label)
+            .font(.system(size: 14).monospacedDigit())
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 10))
+            .onAppear { typed = number.map(NumberWords.words) ?? "" }
+            .onChange(of: number) { _, now in if !isEditing { typed = now.map(NumberWords.words) ?? "" } }
+            .onSubmit(commit)
+            .onChange(of: isEditing) { _, editing in if !editing { commit() } }
+    }
+
+    private func commit() {
+        let words = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let now = NumberWords.number(words).flatMap { $0 == 0 ? nil : $0 }
+        if now != number { set(now) }
+        if now == nil { typed = "" }
     }
 }

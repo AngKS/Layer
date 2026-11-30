@@ -12,7 +12,7 @@ import Testing
             "button Buttons", "button.bordered Buttons", "button.plain Buttons",
             "textField Inputs", "searchField Inputs",
             "toggle Controls", "checkbox Controls", "radio Controls", "progress Controls", "divider Controls",
-            "segmentedControl Controls",
+            "segmentedControl Controls", "slider Controls",
             "image Media", "avatar Media",
             "stickyNote Notes",
         ])

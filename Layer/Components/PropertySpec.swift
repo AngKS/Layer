@@ -89,6 +89,12 @@ enum OutlineForm: Equatable, Sendable {
     case notWritten
     /// A look word `selected <the word at its index>`: `selected Week`.
     case selected
+    /// A look word `<name> <value words>`: `value 3`, `step 5`, `detail On`.
+    case named(String)
+    /// `from <it> to <that one>`, read and written as a pair: `from 1 to 10`.
+    case from(to: PropertyKey)
+    /// Written and read by another property's `from(to:)`.
+    case to
 }
 
 extension OutlineForm {
@@ -96,7 +102,7 @@ extension OutlineForm {
     /// rather than by a word of its own or a percentage, read into `Look.properties` (call 7).
     var isPattern: Bool {
         switch self {
-        case .selected: true
+        case .selected, .named, .from, .to: true
         case .words, .lookWords, .percent, .notWritten: false
         }
     }

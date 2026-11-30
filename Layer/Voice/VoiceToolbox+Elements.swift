@@ -144,7 +144,11 @@ extension VoiceToolbox {
                 let made = (width == nil ? [] : [Look.Part.width]) + (restyled.isEmpty ? [] : Array(rest.parts))
                 let sizeBefore = [Property.look(.fontSize): found.node.resolvedFontSize(tokens: store.tree.settings.tokens)]
                 recordChange(Set(made.map(Property.look)), on: found.id, from: sizeBefore, to: sizes)
-                let line = done("Restyled \(Self.describe(found.node)).")
+                // What a pattern set is told as it now reads: "value 30, from 0 to 100".
+                let told = restyled.contains(found.id)
+                    ? store.node(found.id).map { LookWords.patternWords(for: $0, keys: Set(rest.named.keys)) } ?? [] : []
+                let line = done("Restyled \(Self.describe(found.node))"
+                    + (told.isEmpty ? "." : ": \(told.joined(separator: ", "))."))
                 return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refusal, after: line))
             }
         }

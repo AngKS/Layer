@@ -74,6 +74,21 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                      label: "Selected", spokenName: "selected segment", outline: .selected,
                      modelDescription: "Which segment is chosen, counted from 0."),
     ]),
+    (.slider, [
+        PropertySpec(key: "value", type: .number(range: -1_000_000...1_000_000, step: 0.1), defaultValue: .number(0.5),
+                     placeholder: nil, label: "Value", spokenName: "value", outline: .named("value"),
+                     within: NumberBounds(lower: "minimum", upper: "maximum"),
+                     modelDescription: "Where its knob is, between its minimum and maximum."),
+        PropertySpec(key: "minimum", type: .number(range: -1_000_000...1_000_000, step: 1), defaultValue: .number(0),
+                     placeholder: nil, label: "Minimum", spokenName: "range", outline: .from(to: "maximum"),
+                     modelDescription: "Its least value."),
+        PropertySpec(key: "maximum", type: .number(range: -1_000_000...1_000_000, step: 1), defaultValue: .number(1),
+                     placeholder: nil, label: "Maximum", spokenName: "range", outline: .to,
+                     modelDescription: "Its greatest value."),
+        PropertySpec(key: "step", type: .number(range: 0.001...1_000_000, step: 0.1), defaultValue: nil,
+                     placeholder: nil, label: "Step", spokenName: "step", outline: .named("step"),
+                     modelDescription: "How far it moves at a time; none to move freely."),
+    ]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -82,7 +97,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let expected: [[PropertyKey]] = [
             [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
-            [.segments, .selection],
+            [.segments, .selection], [.value, .minimum, .maximum, .step],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -136,7 +151,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                         "\(kind) \(property.key.rawValue)")
             }
         }
-        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots + [.segments, .selection]))
+        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step]))
     }
 
     @Test func eachLookWordMeansOneThing() {

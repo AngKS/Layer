@@ -16,6 +16,8 @@ enum ElementKind: String, CaseIterable, Codable, Sendable {
     case card
     /// Two to five segments, one chosen.
     case segmentedControl
+    /// A number set by dragging a knob between a minimum and a maximum.
+    case slider
 
     // What each kind is called and how it behaves is in `Catalogue`; see `spec`.
 

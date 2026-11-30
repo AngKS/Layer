@@ -102,13 +102,15 @@ enum TreeValidator {
 
     /// Whether any value the node holds is bad by its rule: in plan 1, a fraction that isn't finite or is outside 0...1.
     private static func hasBadProperty(_ node: LayerNode, _ spec: ComponentSpec) -> Bool {
-        node.content.heldKeys.contains { key in
+        let bad = node.content.heldKeys.contains { key in
             guard let value = node.content[key], let rule = rule(for: key, spec) else { return false }
             return rule.isBad(value)
         }
+        return bad || !keptToEachOther(node.content, spec)
     }
 
-    /// Sets each value the node holds to what its rule keeps it as; one it can't keep goes. True if any was bad.
+    /// Sets each value the node holds to what its rule keeps it as; one it can't keep goes. Then keeps its values to
+    /// each other: bounds in order, a number between its bounds, an index within its list. True if any was bad.
     private static func fixProperties(_ node: inout LayerNode, _ spec: ComponentSpec) -> Bool {
         var wasBad = false
         for key in node.content.heldKeys {
@@ -117,7 +119,25 @@ enum TreeValidator {
             let kept = rule.kept(value)
             if kept != value { node.content[key] = kept }
         }
+        if !keptToEachOther(node.content, spec) {
+            node.content.keepToEachOther(spec.properties)
+            wasBad = true
+        }
         return wasBad
+    }
+
+    /// Whether a node's values already keep to each other (`keepToEachOther`). Only a kind with a bounded number or an
+    /// index has anything to keep.
+    private static func keptToEachOther(_ content: LayerNode.Content, _ spec: ComponentSpec) -> Bool {
+        let relates = spec.properties.contains { property in
+            if property.within != nil { return true }
+            if case .index = property.type { return true }
+            return false
+        }
+        guard relates else { return true }
+        var kept = content
+        kept.keepToEachOther(spec.properties)
+        return kept == content
     }
 
     private static func isBadPosition(_ number: CGFloat) -> Bool { !(abs(number) <= LayoutEngine.maximumLength) }

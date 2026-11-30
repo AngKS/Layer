@@ -50,6 +50,8 @@ import UIKit
         .toggle: [.name: .code],
         // A segmented control's picker's label is hidden, and written for VoiceOver.
         .segmentedControl: [.name: .code],
+        // The stand-in slides freely: a step is written, not drawn.
+        .slider: [.property(.step): .code],
     ]
 
     /// Kinds with nothing of their own to draw or write as a leaf.
@@ -58,9 +60,11 @@ import UIKit
     /// The two values a property is changed between, by its type, among its kind's `properties`.
     /// - A list: its default, and that with its first word or title "Alpha".
     /// - An index: 0 and 1.
-    /// - A number: its default and that plus its type's step (1 when nil), down instead for a lower bound so the value
-    ///   it bounds stays inside; one with no default, none and its step.
-    static func pair(for spec: PropertySpec, among properties: [PropertySpec]) -> (PropertyValue?, PropertyValue?) {
+    /// - A number: what the base holds, else its default, and that plus its type's step (1 when nil), down instead for a
+    ///   lower bound so the value it bounds stays inside; one with neither, none and its step. From what the base holds,
+    ///   so a bound moves past the value it bounds rather than to it, and is seen.
+    static func pair(for spec: PropertySpec, among properties: [PropertySpec],
+                     holding held: PropertyValue? = nil) -> (PropertyValue?, PropertyValue?) {
         switch spec.type {
         case .text: return (.text("Alpha"), .text("Beta"))
         case .bool: return (.bool(true), .bool(false))
@@ -85,18 +89,18 @@ import UIKit
             return (.number(0), .number(1))
         case .number(_, let step):
             let step = step ?? 1
-            guard case .number(let amount)? = spec.defaultValue else { return (nil, .number(step)) }
+            guard case .number(let amount)? = held ?? spec.defaultValue else { return (nil, .number(step)) }
             let isLower = properties.contains { $0.within?.lower == spec.key }
             return (.number(amount), .number(isLower ? amount - step : amount + step))
         }
     }
 
     /// Each input the kind offers, with how each of the two nodes is made from the base.
-    static func inputs(of kind: ElementKind) -> [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] {
+    static func inputs(of kind: ElementKind, base: LayerNode? = nil) -> [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] {
         let spec = kind.spec
         var inputs: [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] = []
         for property in spec.properties {
-            let (one, other) = pair(for: property, among: spec.properties)
+            let (one, other) = pair(for: property, among: spec.properties, holding: base?.content[property.key])
             inputs.append((.property(property.key), { $0.set(property.key, to: one) }, { $0.set(property.key, to: other) }))
         }
         inputs.append((.name, { $0.name = "Alpha" }, { $0.name = "Beta" }))
@@ -156,7 +160,7 @@ import UIKit
         var listedSeen: [ElementKind: Set<Input>] = [:]
         for base in bases {
             let kind = base.node.kind
-            for (input, makeOne, makeOther) in Self.inputs(of: kind) {
+            for (input, makeOne, makeOther) in Self.inputs(of: kind, base: base.node) {
                 var one = base, other = base
                 makeOne(&one.node)
                 makeOther(&other.node)

@@ -43,12 +43,17 @@ struct A2UIMapping: Sendable {
         case options
         /// An index into the list `in` as `["<index>"]`. Reading, a value that isn't an index finds its option.
         case chosen(in: PropertyKey)
+        /// A number as held; read through the binding-aware reader.
+        case number
+        /// The Basic Slider's divisions from a step: (maximum − minimum) ÷ step, rounded, at least 1; left out with no
+        /// step. Read back as (maximum − minimum) ÷ divisions.
+        case steps(minimum: PropertyKey, maximum: PropertyKey)
 
-        /// Whether it writes what the property reads as, its default when none is held: a list and its choice are
-        /// written whole. The rest write only what is held.
+        /// Whether it writes what the property reads as, its default when none is held: a list and its choice, and a
+        /// number, are written whole. The rest write only what is held.
         var writesDefault: Bool {
             switch self {
-            case .options, .chosen: true
+            case .options, .chosen, .number, .steps: true
             case .plain, .prefixed, .fraction, .words, .textChild: false
             }
         }
@@ -57,15 +62,17 @@ struct A2UIMapping: Sendable {
 
 extension A2UIMapping.Field {
     /// What this field says for a node holding `value` for its property, or named `name`; nil when it is left out. A
-    /// `.textChild` field says nothing itself: it names its child, whose words are `childWords(_:)`.
-    func written(property value: PropertyValue?, name: String?) -> JSONValue? {
+    /// `.textChild` field says nothing itself: it names its child, whose words are `childWords(_:)`. `reading` gives
+    /// what the node's other properties read as, for a form written from several (`.steps`).
+    func written(property value: PropertyValue?, name: String?,
+                 reading: (PropertyKey) -> PropertyValue? = { _ in nil }) -> JSONValue? {
         switch source {
         case .fixed(let fixed):
             return fixed
         case .name:
             return form.written(name.flatMap { $0.isEmpty ? nil : .text($0) })
         case .property:
-            return form.written(value)
+            return form.written(value, reading: reading)
         }
     }
 
@@ -76,8 +83,9 @@ extension A2UIMapping.Field {
 }
 
 extension A2UIMapping.Form {
-    /// What a field in this form says for `value`, a value as held; nil when the field is left out.
-    func written(_ value: PropertyValue?) -> JSONValue? {
+    /// What a field in this form says for `value`, a value as held; nil when the field is left out. `reading` gives
+    /// what the node's other properties read as.
+    func written(_ value: PropertyValue?, reading: (PropertyKey) -> PropertyValue? = { _ in nil }) -> JSONValue? {
         switch self {
         case .plain(let absent):
             return value.flatMap(Self.json) ?? absent
@@ -98,6 +106,15 @@ extension A2UIMapping.Form {
         case .chosen:
             guard case .number(let index)? = value, index.isFinite else { return nil }
             return .array([.string(String(Int(min(max(index.rounded(), 0), 1_000_000))))])
+        case .number:
+            guard case .number(let amount)? = value, amount.isFinite else { return nil }
+            return .number(amount)
+        case .steps(let minimum, let maximum):
+            guard case .number(let step)? = value, step.isFinite, step > 0,
+                  case .number(let low)? = reading(minimum), case .number(let high)? = reading(maximum),
+                  low.isFinite, high.isFinite else { return nil }
+            let divisions = (abs(high - low) / step).rounded()
+            return .number(divisions.isFinite ? min(max(divisions, 1), 1_000_000) : 1)
         }
     }
 

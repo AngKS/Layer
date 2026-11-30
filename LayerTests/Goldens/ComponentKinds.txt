@@ -423,5 +423,30 @@ laid out: 20,79 353x32 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, segments, selection, sizing, width, x, y
 
+## slider
+name: Slider | symbol: slider.horizontal.below.rectangle | placeholder: 
+hasText: false | belongsOnScreens: true | prompt: slider
+written as: slider, range slider
+found by each of its written names: true
+size: 353x28 | sketched small: 353x28 | sketched large: 353x28 | sketched 90x300: 353x28
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,712 353x28 - | among others: 20,712 353x28 - | on iPad: 20,712 780x28 -
+sketched half-left: 20,412 353x28 - | among others: 20,412 353x28 - | on iPad: 20,412 780x28 -
+sketched narrow-right: 20,300 353x28 - | among others: 20,300 353x28 - | on iPad: 20,300 780x28 -
+sketched small-centre: 20,212 353x28 - | among others: 20,212 353x28 - | on iPad: 20,212 780x28 -
+sketched leading-text: 20,124 353x28 - | among others: 20,124 353x28 - | on iPad: 20,124 780x28 -
+sketched tall: 20,356 353x28 - | among others: 20,356 353x28 - | on iPad: 20,356 780x28 -
+sketched short-title: 20,112 353x28 - | among others: 20,112 353x28 - | on iPad: 20,112 780x28 -
+sketched big-title: 20,132 353x28 - | among others: 20,132 353x28 - | on iPad: 20,132 780x28 -
+resized to nothing: 40,40 64x60 | resized taller: 30,40 110x60 | keeping shape: 40,40 120x60 | keeping shape from top left: 20,40 120x60
+new: 353x28 tint #CD6C57 text ""
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: true | hasCornerRadius: false | hasBorder: false | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x28 | drawn small: 353x28
+in an outline: 353x28 | in a row: 170x28 | at 40pt: 353x28
+laid out: 20,79 353x28 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, maximum, minimum, name, sizing, value, width, x, y
+
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

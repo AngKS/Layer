@@ -168,7 +168,8 @@ private struct Writer {
         for field in mapping.fields {
             if case .textChild = field.form {
                 component[field.name] = id + "_label"
-            } else if let value = field.written(property: held(field, of: node), name: node.name) {
+            } else if let value = field.written(property: held(field, of: node), name: node.name,
+                                                reading: { key in node.kind.spec.property(key).flatMap(node.content.value(of:)) }) {
                 component[field.name] = value.foundation
             }
         }

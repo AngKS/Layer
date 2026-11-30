@@ -16,6 +16,8 @@ import Testing
             .progress: [.percentSlider(label: "Progress")],
             .button: [.segmented(label: "Button style", options: ["Filled", "Bordered", "Plain"])],
             .segmentedControl: [.list(label: "Segments", maximum: 5), .indexMenu(label: "Selected", into: .segments)],
+            .slider: [.number(label: "Value", step: 0.1, isOptional: false), .number(label: "Minimum", step: 1, isOptional: false),
+                      .number(label: "Maximum", step: 1, isOptional: false), .number(label: "Step", step: 0.1, isOptional: true)],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

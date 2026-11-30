@@ -222,7 +222,7 @@ struct AddElementTool: Tool {
     struct Arguments {
         @Guide(description: "The screen's handle, such as S1. Leave out for the screen being looked at.")
         var screen: String?
-        @Guide(description: "One of: title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control.")
+        @Guide(description: "One of: title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider.")
         var kind: String
         @Guide(description: "The words on it, such as Sign in. For a symbol, the SF Symbol's name.")
         var text: String?
@@ -271,7 +271,7 @@ struct StyleElementTool: Tool {
         var element: String
         @Guide(description: "The text colour: the colour of its words, such as blue. Leave out to keep it.")
         var textColour: String?
-        @Guide(description: "Other look words, comma separated. A colour name or hex sets the fill; also bold, 18pt, radius 12, border red, shadow, opacity 50%, on, off, bordered, plain, selected Week (a choice), left, centre, right (text alignment).")
+        @Guide(description: "Other look words, comma separated. A colour name or hex sets the fill; also bold, 18pt, radius 12, border red, shadow, opacity 50%, on, off, bordered, plain, value 3, from 1 to 10, selected Week (a control's value, range and choice), left, centre, right (text alignment).")
         var look: String?
     }
 

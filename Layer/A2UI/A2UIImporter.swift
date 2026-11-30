@@ -858,9 +858,10 @@ private struct ScreenBuilder {
     /// The node for a component that holds no others in Layer: everything but containers,
     /// cards, tabs and modals. Nil for a type nothing here maps.
     private mutating func leaf(_ id: String, _ component: Component, type: String, at place: Place) -> LayerNode? {
-        // Layer's own leaves are read by their kind's mapping alone.
-        if LayerCatalog.componentNames.contains(type), let kind = Catalogue.kind(forA2UIComponent: type, variant: nil),
-           let mapping = kind.spec.a2ui {
+        // Layer's own leaves are read by their kind's mapping alone, and so are the Basic components a kind is written
+        // as whole: a Slider.
+        if LayerCatalog.componentNames.contains(type) || Self.basicReadByMapping.contains(type),
+           let kind = Catalogue.kind(forA2UIComponent: type, variant: nil), let mapping = kind.spec.a2ui {
             return mapped(kind, mapping, id, component, at: place)
         }
         var node: LayerNode
@@ -897,14 +898,6 @@ private struct ScreenBuilder {
             node = checkBox(id, component, at: place)
         case "ChoicePicker":
             node = choicePicker(id, component, at: place)
-        case "Slider":
-            node = make(.progress, id, at: place)
-            let low = component["min"]?.doubleValue ?? 0, high = component["max"]?.doubleValue ?? 1
-            if let value = number(component["value"], of: id, field: "value", at: place), high > low {
-                let fraction = (value - low) / (high - low)
-                if fraction.isFinite { node.content.value = min(max(fraction, 0), 1) }
-            }
-            report(.nearestKind, id, nil, "Layer has no slider, so it's a progress bar.")
         case "DateTimeInput":
             node = make(.textField, id, at: place)
             node.content.text = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
@@ -917,6 +910,9 @@ private struct ScreenBuilder {
         }
         return node
     }
+
+    /// The Basic components a kind's mapping reads whole, foreign or not.
+    private static let basicReadByMapping: Set<String> = ["Slider"]
 
     /// The kind Layer's look names for `component`, when Layer's look is trusted; nil otherwise, or when it names none.
     private func trustedKind(of component: Component) -> ElementKind? {
@@ -944,6 +940,18 @@ private struct ScreenBuilder {
                     // The value is an option's value: its position among the options, else the index it says.
                     guard let value = chosen(component[field.name], among: component["options"], of: id, field: field.name,
                                              at: place).flatMap(property.kept) else { continue }
+                    node.content[key] = value
+                    continue
+                }
+                if case .steps(let minimum, let maximum) = field.form {
+                    // Divisions of the range read so far: its step is the range over them.
+                    guard let divisions = number(component[field.name], of: id, field: field.name, at: place),
+                          divisions.isFinite, divisions >= 1,
+                          let low = kind.spec.property(minimum).flatMap(node.content.value(of:)),
+                          let high = kind.spec.property(maximum).flatMap(node.content.value(of:)),
+                          case .number(let from) = low, case .number(let to) = high,
+                          let value = property.kept(.number(abs(to - from) / divisions.rounded()))
+                    else { continue }
                     node.content[key] = value
                     continue
                 }
@@ -996,8 +1004,10 @@ private struct ScreenBuilder {
         case .index:
             // Read with its options in `mapped`.
             value = nil
-        case .items, .number:
-            // Plan 4: each type's A2UI form arrives with its first kind (Tasks 6 and 9).
+        case .number:
+            value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
+        case .items:
+            // Plan 4: items' A2UI form arrives with the tab bar (Task 9).
             value = nil
         }
         return value.flatMap(property.kept)

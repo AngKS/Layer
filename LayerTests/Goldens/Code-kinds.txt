@@ -1736,6 +1736,52 @@ Picker("Segmented Control", selection: .constant(0)) {
     .pickerStyle(.segmented)
     .labelsHidden()
     .frame(maxWidth: .infinity, minHeight: 44)
+## slider | inferred filling
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(maxWidth: .infinity, minHeight: 28)
+## slider | inferred centred
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 28)
+    .frame(maxWidth: .infinity)
+## slider | inferred inset
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 28)
+    .padding(.leading, 20)
+## slider | positioned
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 353, height: 28)
+    .offset(x: 20, y: 116)
+## slider | laid out fitting
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+## slider | laid out framed
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## slider-standard | inferred filling
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(maxWidth: .infinity, minHeight: 28)
+## slider-standard | inferred centred
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(width: 200, height: 28)
+    .frame(maxWidth: .infinity)
+## slider-standard | inferred inset
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(width: 200, height: 28)
+    .padding(.leading, 20)
+## slider-standard | positioned
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(width: 353, height: 28)
+    .offset(x: 20, y: 60)
+## slider-standard | laid out fitting
+Slider(value: .constant(0.5), in: 0...1)
+## slider-standard | laid out framed
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(maxWidth: .infinity, minHeight: 44)
 ## screen structure
 import SwiftUI
 

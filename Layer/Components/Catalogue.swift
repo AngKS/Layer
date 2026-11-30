@@ -28,6 +28,7 @@ extension ElementKind {
         case .group: Catalogue.group
         case .card: Catalogue.card
         case .segmentedControl: Catalogue.segmentedControl
+        case .slider: Catalogue.slider
         }
     }
 }

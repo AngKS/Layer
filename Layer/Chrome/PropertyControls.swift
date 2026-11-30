@@ -1,8 +1,8 @@
 import SwiftUI
 
 // The Format panel's property section: one control for each of the node's kind's properties that has one, built from
-// the property rather than decided kind by kind: an on/off switch, a progress slider, a button's style, a list of words
-// and a menu of a list's words.
+// the property rather than decided kind by kind: an on/off switch, a progress slider, a button's style, a list of words,
+// a menu of a list's words and a number.
 
 /// One property's control in the Format panel.
 enum PropertyControl: Equatable {
@@ -14,6 +14,8 @@ enum PropertyControl: Equatable {
     case list(label: String, maximum: Int)
     /// A menu of the list's words (`IndexMenu`).
     case indexMenu(label: String, into: PropertyKey)
+    /// A number field beside a stepper moving by `step` (`NumberEditor`). Optional: an empty field is none.
+    case number(label: String, step: Double, isOptional: Bool)
 
     /// A fraction from the panel's slider, to the nearest hundredth, as today.
     static func panelFraction(_ value: Double) -> Double {
@@ -31,9 +33,10 @@ extension PropertySpec {
         case .choice(let words): .segmented(label: label, options: words.map(\.capitalized))
         case .texts(let maximum): .list(label: label, maximum: maximum)
         case .index(let list): .indexMenu(label: label, into: list)
+        case .number(_, let step): .number(label: label, step: step ?? 1, isOptional: defaultValue == nil)
         case .text, .symbol, .shape, .image: nil
-        // Plan 4: numbers get theirs with the slider (Task 6), items with the tab bar (Task 9).
-        case .items, .number: nil
+        // Plan 4: items get theirs with the tab bar (Task 9).
+        case .items: nil
         }
     }
 }
@@ -92,7 +95,17 @@ struct PropertyControls: View {
             IndexMenu(label: label, words: words(of: list), chosen: index(of: property)) { index in
                 change { $0.set(property.key, to: .number(Double(index))) }
             }
+        case .number(let label, let step, let isOptional):
+            NumberEditor(label: label, step: step, isOptional: isOptional, number: number(of: property)) { number in
+                change { $0.set(property.key, to: number.map(PropertyValue.number)) }
+            }
         }
+    }
+
+    /// The number a property reads as, kept by its rule; nil for none.
+    private func number(of property: PropertySpec) -> Double? {
+        guard let value = node.content.value(of: property), case .number(let amount)? = property.kept(value) else { return nil }
+        return amount
     }
 
     /// The words of the list `key` reads as: held, else its default.

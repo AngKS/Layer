@@ -320,13 +320,14 @@ struct ShapeTests {
             "progress | Progress Bar | Controls | loading, bar, percent, meter | progress",
             "divider | Divider | Controls | separator, line, rule, hr | divider",
             "segmentedControl | Segmented Control | Controls | segments, switcher, filter, picker | segmentedControl",
+            "slider | Slider | Controls | range, volume, brightness, level | slider",
             "image | Image | Media | photo, picture, hero, banner, placeholder | image",
             "avatar | Avatar | Media | profile, user, person, photo | avatar",
             "stickyNote | Sticky Note | Notes | note, comment, annotation, post-it | stickyNote",
         ])
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Toggle",
-            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Image", "Avatar", "Sticky Note",
+            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Image", "Avatar", "Sticky Note",
         ])
     }
 
@@ -348,6 +349,7 @@ struct ShapeTests {
             ("progress", .progress, "", nil, true, nil, CGSize(width: 333, height: 6)),
             ("divider", .divider, "", nil, true, nil, CGSize(width: 333, height: 1)),
             ("segmentedControl", .segmentedControl, "", nil, true, nil, CGSize(width: 353, height: 32)),
+            ("slider", .slider, "", nil, true, nil, CGSize(width: 353, height: 28)),
             ("image", .image, "", nil, true, nil, CGSize(width: 333, height: 120)),
             ("avatar", .avatar, "", nil, true, nil, CGSize(width: 40, height: 40)),
             ("stickyNote", .stickyNote, "Note", nil, true, nil, CGSize(width: 150, height: 150)),
