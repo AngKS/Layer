@@ -121,6 +121,38 @@ import Testing
         #expect(section.children.last?.frame.width == 353)
     }
 
+    /// A block beside something inside another block goes beside that block, never inside it: a list section's card and
+    /// a stat's column are unmarked columns, but they are the block's.
+    @Test func aBlockBesideSomethingInABlockGoesBesideTheBlock() throws {
+        let (model, screen) = Self.board()
+        let (box, handles) = Self.voice(model)
+        _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "list section", text: nil, look: nil,
+                           relation: nil, target: nil)
+        _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "stat row", text: nil, look: nil,
+                           relation: nil, target: nil)
+        _ = CanvasPicture.capture(from: model, handles: handles)
+        var root = try Self.root(screen, in: model)
+        let privacy = try #require(root.leaves.first { $0.content.text == "Privacy" })
+        let followers = try #require(root.leaves.first { $0.content.text == "Followers" })
+
+        _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "image gallery", text: nil, look: "2",
+                           relation: "below", target: handles.handle(forNode: privacy.id))
+        _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "image gallery", text: nil, look: "4",
+                           relation: "below", target: handles.handle(forNode: followers.id))
+        #expect(box.failures.isEmpty, "\(box.failures)")
+        root = try Self.root(screen, in: model)
+        #expect(root.children.compactMap { $0.block?.id } == ["listSection", "imageGallery", "statRow", "imageGallery"])
+        let galleries = root.children.filter { $0.block?.id == "imageGallery" }
+        #expect(galleries.map(\.children.count) == [2, 4])
+        // Neither block holds a gallery.
+        let section = try #require(root.children.first { $0.block?.id == "listSection" })
+        #expect(Self.blocks(in: section).count == 1)
+        #expect(section.children.last?.children.map(\.kind) == [.listRow, .divider, .listRow, .divider, .listRow])
+        let stats = try #require(root.children.first { $0.block?.id == "statRow" })
+        #expect(Self.blocks(in: stats).count == 1)
+        #expect(stats.children.map(\.children.count) == [2, 2, 2])
+    }
+
     @Test func blocksThatStandOnTheScreenAreItsOwnChildren() throws {
         let (model, screen) = Self.board()
         let (box, handles) = Self.voice(model)

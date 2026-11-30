@@ -6,11 +6,17 @@ import Foundation
 
 extension DesignStore {
     /// Where a block goes beside `target` (a node on a screen), `after` it or before it: in the nearest column at or above
-    /// it, before or after whatever there holds it, never in a row, a grid, an overlay or another block. A block that
-    /// stands on the screen (`BlockSpec.standsOnTheScreen`) goes on the screen's root. Nil when the target is on no
-    /// screen, or its screen's root doesn't lay things out.
+    /// it, before or after whatever there holds it, never in a row, a grid, an overlay or another block. A target inside a
+    /// block stands for the outermost block holding it, since what a block holds (a list section's card, a stat's
+    /// column) carries no mark of its own. A block that stands on the screen (`BlockSpec.standsOnTheScreen`) goes on the
+    /// screen's root. Nil when the target is on no screen, or its screen's root doesn't lay things out.
     func blockSlot(beside target: UUID, after: Bool, standsOnTheScreen: Bool) -> (parent: NodeParent, index: Int)? {
         var child = target
+        var above = target
+        while case .node(let id)? = parent(of: above) {
+            if node(id)?.block != nil { child = id }
+            above = id
+        }
         while let parent = parent(of: child), let holder = container(parent) {
             let isColumn: Bool = if case .stack(let stack) = holder.resolvedLayout { stack.axis == .vertical } else { false }
             let isRoot: Bool = if case .screen = parent { true } else { false }
