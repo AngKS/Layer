@@ -50,7 +50,7 @@ private enum Row {
 private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec])] = [
     (.title, [Row.text("Title")]),
     (.body, [Row.text(bodySentence)]),
-    (.image, [Row.picture]),
+    (.image, [Row.picture, PropertySpec.aspect]),
     (.button, [Row.text("Continue"), Row.buttonLook]),
     (.textField, [Row.text("Placeholder")]),
     (.divider, []),
@@ -72,7 +72,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     @Test func everyKindHoldsWhatItShowsToday() {
         #expect(everyKindsProperties.map(\.kind) == ElementKind.allCases)
         let expected: [[PropertyKey]] = [
-            [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
+            [.text], [.text], [.imageID, .aspect], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
@@ -121,7 +121,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                 #expect(Catalogue.propertyTypes[property.key] == property.type, "\(kind) \(property.key.rawValue)")
             }
         }
-        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots))
+        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots + [.aspect]))
     }
 
     @Test func eachLookWordMeansOneThing() {
@@ -150,8 +150,8 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                 }
             }
         }
-        // Today's eighteen: eight for on and off, ten for a button's look.
-        #expect(meanings.count == 18)
+        // Twenty-five: eight for on and off, ten for a button's look, seven for an image's aspect.
+        #expect(meanings.count == 25)
         #expect(choices > 0)
         for (word, named) in meanings {
             #expect(named.count == 1, "\(word) names \(named.map { "\($0.key.rawValue) \($0.value)" })")

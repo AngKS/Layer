@@ -64,7 +64,7 @@ import Testing
     }
 
     @Test func theWordsComeFromTheCatalogue() {
-        #expect(LookWords.propertyWordTable.count == 18)
+        #expect(LookWords.propertyWordTable.count == 25)
         #expect(LookWords.percentKeys == [.value])
     }
 

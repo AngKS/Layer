@@ -68,7 +68,7 @@ enum Catalogue {
         name: "Image", symbol: "photo", promptName: "image",
         writtenNames: ["image", "photo", "picture", "hero", "hero image", "banner"],
         sketchHint: "a large box, about as tall as it is wide or taller.",
-        properties: [.picture],
+        properties: [.picture, .aspect],
         size: .tallAsDrawn(width: 333, height: 120...520, step: 8),
         runsAcross: true,
         sketchFit: .box(narrowest: 44),

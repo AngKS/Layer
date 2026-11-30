@@ -383,6 +383,11 @@ enum TreeRules {
                                         spacing: Pinning.spacingOnAFreeRoot(tokens))
             }
         }
+        // A loose image keeps its shape (plan 3, call 1): its height is its width ÷ its aspect.
+        for index in content.canvas.indices where !content.canvas[index].content.others.isEmpty
+            && !content.canvas[index].isContainer {
+            if let frame = content.canvas[index].frameKeptToItsAspect { content.canvas[index].frame = frame }
+        }
         let canvas = Dictionary((earlier?.canvas ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for index in content.canvas.indices where content.canvas[index].isContainer {
             let before = canvas[content.canvas[index].id]
