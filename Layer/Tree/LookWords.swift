@@ -62,17 +62,9 @@ struct Look: Equatable, Sendable {
         for (key, value) in properties where spec.property(key).map({ !$0.outline.isPattern }) == true {
             node.set(key, to: value)
         }
-        // Bounds before what they bound, the lower first (call 7).
-        func rank(_ key: PropertyKey) -> Int {
-            switch spec.property(key)?.outline {
-            case .from?: 0
-            case .to?: 1
-            default: 2
-            }
-        }
-        for (key, value) in named.sorted(by: { (rank($0.key), $0.key) < (rank($1.key), $1.key) })
+        for key in Self.patternOrder(Array(named.keys), among: spec.properties)
         where spec.property(key)?.outline.isPattern == true {
-            node.set(key, to: value)
+            node.set(key, to: named[key])
         }
         if let hasShadow { node.style.hasShadow = hasShadow }
         if let borderColor {
@@ -82,6 +74,25 @@ struct Look: Equatable, Sendable {
         if let borderWidth { node.style.borderWidth = borderWidth > 0 ? borderWidth : nil }
         if let opacity { node.style.opacity = opacity >= 0.995 ? nil : min(max(opacity, 0), 1) }
         if let pinned { node.pin = pinned ? .bottom : nil }
+    }
+
+    /// The order pattern values are set in among `specs` (call 7): bounds before what they bound, the lower first, then
+    /// lists before the rest, so a choice is found in the list the same look gives (`options A / B, selected B`),
+    /// whatever their keys; each rank by key.
+    static func patternOrder(_ keys: [PropertyKey], among specs: [PropertySpec]) -> [PropertyKey] {
+        func rank(_ key: PropertyKey) -> Int {
+            let spec = specs.first { $0.key == key }
+            switch spec?.outline {
+            case .from?: return 0
+            case .to?: return 1
+            default: break
+            }
+            switch spec?.type.storage {
+            case .texts?, .items?: return 2
+            default: return 3
+            }
+        }
+        return keys.sorted { (rank($0), $0) < (rank($1), $1) }
     }
 
     /// One field of a look, named apart so that voice can tell which parts of a thing a restyle changes

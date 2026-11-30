@@ -96,4 +96,23 @@ import Testing
         ])
         #expect(said == ["text alignment", "on or off setting", "value", "button style", "shadow"])
     }
+
+    /// Pattern values are set bounds first, the lower before the upper, then each list before a choice that points into
+    /// it, whatever their keys: `options A / B, selected B` chooses B however the keys sort (call 7).
+    @Test func aListIsSetBeforeTheChoiceInIt() {
+        let zones = PropertySpec.texts("zones", default: ["North"], maximum: 4, label: "Zones", spokenName: "zones",
+                                       outline: .named("zones"))
+        let chosen = PropertySpec.selection(into: "zones", label: "Selected", spokenName: "selected zone", outline: .selected)
+        let low = PropertySpec.number(.minimum, default: 0, step: 1, label: "Minimum", spokenName: "range",
+                                      outline: .from(to: .maximum))
+        let high = PropertySpec.number(.maximum, default: 10, step: 1, label: "Maximum", spokenName: "range", outline: .to)
+        let value = PropertySpec.number(.value, default: 2, step: 1, label: "Value", spokenName: "value", outline: .named("value"))
+        #expect(Look.patternOrder([.selection, "zones"], among: [chosen, zones]) == ["zones", .selection])
+        #expect(Look.patternOrder([.value, .selection, .maximum, "zones", .minimum], among: [value, chosen, high, zones, low])
+            == [.minimum, .maximum, "zones", .selection, .value])
+
+        var picker = LayerNode.standard(.pickerMenu)
+        LookWords.look(from: ["selected C", "options A / B / C"]).apply(to: &picker)
+        #expect(picker.content[.selection] == .number(2))
+    }
 }
