@@ -41,7 +41,7 @@ import Testing
         #expect(Catalogue.blocks(exposedTo: .hostedVoice).count == 5)
         #expect(Catalogue.blocks(exposedTo: .screenPrompt).count == 5)
         #expect(Catalogue.blocks(exposedTo: .onDeviceVoice).map(\.id) == ["imageGallery"])
-        #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader"])
+        #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader", "emptyState"])
         #expect(Catalogue.blocks(exposedTo: .siri).isEmpty)
     }
 

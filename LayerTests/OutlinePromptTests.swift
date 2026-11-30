@@ -51,8 +51,9 @@ struct OutlinePromptTests {
 
     /// No example carries a colour, so the compact prompt, whose rules forbid colour words, never shows one, and the
     /// full prompt's examples keep to its rule of red only for something destructive (Task 12's fix rounds). "text
-    /// grey" colours the words, not the element, and is allowed.
-    @Test func noExampleCarriesAColour() {
+    /// grey" colours the words, not the element, and is allowed. A block keeps the colours its template gives (an empty
+    /// state's grey symbol), which no example writes.
+    @Test func noExampleCarriesAColour() throws {
         let colours = ColourWords.named.keys
         for example in ScreenPrompt.library {
             let looks = example.lines.split(separator: "[").dropFirst().map { $0.prefix { $0 != "]" } }
@@ -60,7 +61,12 @@ struct OutlinePromptTests {
                 look.split(separator: ",").contains { colours.contains($0.trimmingCharacters(in: .whitespaces).lowercased()) }
             }
             #expect(coloured.isEmpty, "\(example.name): \(coloured)")
-            #expect(!nodes(in: outline(example.lines)).contains { $0.style.tint != nil }, "\(example.name)")
+            let root = outline(example.lines)
+            #expect(!nodes(outsideBlocksIn: root).contains { $0.style.tint != nil }, "\(example.name)")
+            for block in blocks(in: root) {
+                let placed = LayerNode.block(try #require(block.block))
+                #expect(block.leaves.map(\.style.tint) == placed.leaves.map(\.style.tint), "\(example.name)")
+            }
         }
         let settings = ScreenPrompt.instructions(.compact, for: "a settings screen")
         #expect(settings.contains("button: Turn off all notifications [plain]\n"))
@@ -184,6 +190,16 @@ struct OutlinePromptTests {
     /// `node` and everything under it.
     private func nodes(in node: LayerNode) -> [LayerNode] {
         [node] + node.children.flatMap(nodes(in:))
+    }
+
+    /// `node` and everything under it but what a block holds.
+    private func nodes(outsideBlocksIn node: LayerNode) -> [LayerNode] {
+        node.block != nil ? [] : [node] + node.children.flatMap(nodes(outsideBlocksIn:))
+    }
+
+    /// Every container marked as a block, depth first.
+    private func blocks(in node: LayerNode) -> [LayerNode] {
+        (node.block != nil ? [node] : []) + node.children.flatMap(blocks(in:))
     }
 
     /// The look each button is written with, in reading order, read from its line or its part of a one-line row.

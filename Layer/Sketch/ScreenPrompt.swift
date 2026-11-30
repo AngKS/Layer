@@ -390,12 +390,13 @@ enum ScreenPrompt {
         Example(
             name: "empty",
             keywords: ["empty", "no ", "nothing", "onboarding", "welcome", "intro", "get started", "permission", "success", "done"],
+            // Written as an empty state (spec §10), its lines giving the block's parts their words.
             lines: """
-                symbol: tray
-                title: No orders yet
-                body: When you buy something, it shows up here with its tracking.
-
-                button: Browse the shop
+                empty state:
+                  symbol: tray
+                  title: No orders yet
+                  body: When you buy something, it shows up here with its tracking.
+                  button: Browse the shop
                 """
         ),
         Example(

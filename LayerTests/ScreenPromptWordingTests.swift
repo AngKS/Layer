@@ -103,11 +103,11 @@ import Testing
             name: "empty",
             keywords: ["empty", "no ", "nothing", "onboarding", "welcome", "intro", "get started", "permission", "success", "done"],
             lines: """
-                symbol: tray
-                title: No orders yet
-                body: When you buy something, it shows up here with its tracking.
-
-                button: Browse the shop
+                empty state:
+                  symbol: tray
+                  title: No orders yet
+                  body: When you buy something, it shows up here with its tracking.
+                  button: Browse the shop
                 """
         ),
         ScreenPrompt.Example(
@@ -280,6 +280,7 @@ import Testing
         Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, indented two spaces, lines that give its parts their words, in order:
         - image gallery: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24), such as image gallery [3 columns, 6 images]
         - profile header: what a profile opens with: a centred avatar, the name, a short bio and, unless without actions, a Follow and a Message button; under it: title, body, button, button
+        - empty state: what a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button; under it: symbol, title, body, button
 
         Write only the lines: no introduction, no explanation, no markdown.
 
@@ -297,7 +298,7 @@ import Testing
 
         Rules:
         - Write words for this exact product, not the example's.
-        - Shape the screen for its job: settings are rows of text and a toggle, an article starts with an image, a form is fields then one button, a gallery is an image gallery, a profile starts with a profile header. Details that belong together, such as a summary or a set of figures, go in a card: or a grid 2:.
+        - Shape the screen for its job: settings are rows of text and a toggle, an article starts with an image, a form is fields then one button, a gallery is an image gallery, a profile starts with a profile header, an empty screen is an empty state. Details that belong together, such as a summary or a set of figures, go in a card: or a grid 2:.
         - The main action is one button with no look, so it is filled. Other buttons are [bordered] or [plain].
         - Real, specific words such as "Card number" or "Save address". Never "Placeholder", "Submit" or lorem ipsum. No invented claims or ratings.
         - No colour words, not even blue, red or grey, unless the description names a colour. For quieter words use text grey, which isn't one.

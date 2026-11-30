@@ -64,8 +64,8 @@ import Testing
 
     @Test func theCompactPromptNamesOnlyWhatIsToldToIt() {
         let told = Self.onScreens(.compactScreenPrompt)
-        // The user's case needs the gallery and the profile header (spec §10).
-        #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader"])
+        // The user's case needs the gallery and the profile header (spec §10); the empty example writes an empty state.
+        #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader", "emptyState"])
         for brief in Self.briefs {
             let prompt = ScreenPrompt.instructions(.compact, for: brief)
             #expect(Self.listedKinds(in: prompt) == told.map { $0.spec.writtenNames[0] }, "\(brief)")
@@ -179,6 +179,21 @@ import Testing
         #expect(header.leaves.map(\.writtenWords) == ["", "Maya Okafor", "Ceramicist in Lisbon. Small-batch tableware.", "Follow", "Message"])
         #expect(ScreenPrompt.instructions(.compact, for: "a profile").contains("\nprofile header:\n  title: Maya Okafor\n"))
         #expect(profile.lines.contains(ScreenPrompt.sampleLine(Catalogue.imageGallery)))
+    }
+
+    /// The empty example writes an empty state, as the rule says an empty screen is, and the compact prompt that may
+    /// show it names the block and its rule.
+    @Test func theEmptyExampleWritesAnEmptyState() throws {
+        let empty = try #require(ScreenPrompt.library.first { $0.name == "empty" })
+        let root = try Self.generated(empty.lines)
+        let blocks = Self.blocks(in: root)
+        #expect(blocks.map(\.block?.id) == ["emptyState"])
+        #expect(blocks.first?.leaves.map(\.writtenWords)
+            == ["tray", "No orders yet", "When you buy something, it shows up here with its tracking.", "Browse the shop"])
+        #expect(root.leaves.count == blocks.first?.leaves.count)
+        let compact = ScreenPrompt.instructions(.compact, for: "an empty inbox")
+        #expect(compact.contains("\nempty state:\n  symbol: tray\n"))
+        #expect(compact.contains("\n- empty state: ") && compact.contains("an empty screen is an empty state"))
     }
 
     // MARK: - The A2UI prompt
