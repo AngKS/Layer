@@ -68,15 +68,10 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<ElementEntity> & ProvidesDialog {
         guard kind != .drawing else { throw LayerIntentError.drawingsAreDrawn }
-        var node = LayerNode.standard(kind.element, symbol: kind == .symbol ? (symbol ?? "star") : nil)
-        if let text, kind.element.hasText { node.content.text = text }
-        if let colour { node.style.tint = colour.colour }
-        if let look {
-            LookWords.look(from: look.components(separatedBy: ",")).apply(to: &node)
-        }
-
+        // Its host found first, so that the node is made for the root it joins (spec §8).
         let model: AppModel
         let host: TreeIndex.Host
+        var parent: LayerNode?
         if kind == .stickyNote || onCanvas {
             model = try await DesignActions.model(for: screen?.designID)
             host = .canvas
@@ -84,14 +79,30 @@ struct AddElementIntent: AppIntent, UndoableIntent {
             let (found, target) = try await DesignActions.screenOrCurrent(screen)
             model = found
             host = .screen(target.id)
+            parent = target.root
         }
+        let node = Self.node(kind, text: text, symbol: symbol, colour: colour?.colour, look: look, in: parent)
         let ref = try Self.add(node, to: host, in: model, x: x, y: y, width: width, height: height, undoManager: undoManager)
         DesignActions.reveal(.element(ref), in: model)
         guard let entity = DesignActions.entity(for: ref, in: model) else { throw LayerIntentError.elementNotFound }
         return .result(value: entity, dialog: "Added a \(kind.name.lowercased()) to \(entity.screenName).")
     }
 
-    /// Adds `node` (`LayerNode.standard`, with what the action asked of it) as one step, "Add <kind>" (call 5):
+    /// The node Add Element adds, before it is placed: `standard(_:in:symbol:)` for `parent` (its screen's root; nil
+    /// on the open canvas), then the words, the colour and the look given, in that order.
+    @MainActor
+    static func node(_ kind: ElementKindChoice, text: String?, symbol: String?, colour: RGBColor?, look: String?,
+                     in parent: LayerNode?) -> LayerNode {
+        var node = LayerNode.standard(kind.element, in: parent, symbol: kind == .symbol ? (symbol ?? "star") : nil)
+        if let text, kind.element.hasText { node.content.text = text }
+        if let colour { node.style.tint = colour }
+        if let look {
+            LookWords.look(from: look.components(separatedBy: ",")).apply(to: &node)
+        }
+        return node
+    }
+
+    /// Adds `node` (`node(_:text:symbol:colour:look:in:)`) as one step, "Add <kind>" (call 5):
     /// - on a screen whose root is free, at the frame given in screen points, what isn't given coming from
     ///   `DesignStore.newElementFrame`, below what is there; a width alone keeps its middle where that puts it;
     /// - on a screen whose root lays things out, appended, last in its order, each size given fixing its axis; an x or y

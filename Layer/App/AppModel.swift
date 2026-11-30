@@ -2480,8 +2480,8 @@ final class AppModel {
     /// it joins the screen, kept inside its edges. Nil, and nothing changes, when the design
     /// can't take it, which, `sayingWhyNot`, is said (`addNotice`).
     @discardableResult
-    private func add(_ node: LayerNode, at point: CGPoint? = nil, sayingWhyNot: Bool = true) -> NodeRef? {
-        guard let ref = store.place(node, centredAt: point ?? middleOfView) else {
+    private func add(_ node: LayerNode, at point: CGPoint? = nil, sayingWhyNot: Bool = true, sizedAsNew: Bool = true) -> NodeRef? {
+        guard let ref = store.place(node, centredAt: point ?? middleOfView, sizedAsNew: sizedAsNew) else {
             if sayingWhyNot { addNotice = Self.designIsFull }
             return nil
         }
@@ -2503,7 +2503,8 @@ final class AppModel {
             node.content.shape = kind
             node.frame.size = kind.size
             node.content.isOn = filled
-            add(node, at: point)
+            // Drawn at the size its shape is listed at, as a photo keeps the size its picture gives it.
+            add(node, at: point, sizedAsNew: false)
         case .component(let id):
             guard let node = AssetLibrary.element(forComponent: id), add(node, at: point) != nil else { return }
             if node.kind == .stickyNote { isEditingText = true }
@@ -2566,7 +2567,8 @@ final class AppModel {
         let width = min(prepared.image.size.width, 280)
         node.frame.size = CGSize(width: width.rounded(), height: (width * prepared.image.size.height / max(prepared.image.size.width, 1)).rounded())
         node.content.imageID = id
-        return add(node, sayingWhyNot: sayingWhyNot)
+        // A photo keeps the shape its picture gives it (plan 3, call 12).
+        return add(node, sayingWhyNot: sayingWhyNot, sizedAsNew: false)
     }
 
     /// Adds a device frame in the middle of the view, or centred on `point` in canvas

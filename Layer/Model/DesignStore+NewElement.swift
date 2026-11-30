@@ -16,6 +16,17 @@ extension DesignStore {
     }
 }
 
+extension DesignStore {
+    /// The node `parent` names: a node, or a screen's root; nil for the canvas or one the design doesn't have.
+    func container(_ parent: NodeParent) -> LayerNode? {
+        switch parent {
+        case .node(let id): node(id)
+        case .screen(let id): treeScreen(id)?.root
+        case .canvas: nil
+        }
+    }
+}
+
 extension LayerNode {
     /// A new leaf of `kind`: the kind's placeholder text, `style.tint` the kind's tint, its standard size, `.fixed` on
     /// both axes, at the origin. Siri's Add, voice's add and the library use it (F13).
@@ -26,5 +37,20 @@ extension LayerNode {
         node.content.symbol = symbol
         node.style.tint = kind.spec.tint
         return node
+    }
+
+    /// A new leaf of `kind` made for `parent` (nil: the open canvas): `standard(_:symbol:)`, then `settleAsNew(in:)`.
+    /// Every add path makes its node with this (spec §8).
+    static func standard(_ kind: ElementKind, in parent: LayerNode?, symbol: String? = nil) -> LayerNode {
+        var node = standard(kind, symbol: symbol)
+        node.settleAsNew(in: parent)
+        return node
+    }
+
+    /// What a new leaf takes from the container it joins: in a row, column, grid or overlay, the sizing a generated leaf
+    /// of its kind starts with (`defaultSizing`). In a free container, or none, nothing: it keeps its fixed size.
+    mutating func settleAsNew(in parent: LayerNode?) {
+        guard !isContainer, let parent, parent.isContainer, parent.resolvedLayout != .free else { return }
+        (width, height) = NaturalSize.defaultSizing(for: kind)
     }
 }

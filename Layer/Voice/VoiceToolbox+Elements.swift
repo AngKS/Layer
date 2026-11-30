@@ -22,18 +22,26 @@ extension VoiceToolbox {
                 }
             }
             guard let kind = LookWords.kind(named: kind), kind.belongsOnScreens else { return failed(Self.cantAdd(kind)) }
-            let words = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            var node = LayerNode.standard(kind, symbol: kind == .symbol ? (words.isEmpty ? "star" : words) : nil)
-            if kind.hasText, !words.isEmpty { node.content.text = words }
-            if let look { Self.look(look)?.apply(to: &node) }
             let store = model.store
             let relation = relation.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
             let target = target.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-
-            // Beside a thing a row, column or grid on this screen places: it joins that one, next to it.
+            // Where it goes, worked out first, so that it is made for what it joins (spec §8): beside a thing a row,
+            // column or grid on this screen places, in that; otherwise on the screen's root.
+            var beside: (other: Found, placer: Placer, parent: NodeParent, slot: Int, side: Side)?
             if let relation, let target, let side = Self.side(named: relation), case .success(let other) = find(element: target),
                other.screen?.id == host.id, let placer = placer(of: other), let parent = store.parent(of: other.id),
                let slot = store.index[other.id]?.siblingIndex {
+                beside = (other, placer, parent, slot, side)
+            }
+            let words = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let joins = beside.map { store.container($0.parent) } ?? host.root
+            var node = LayerNode.standard(kind, in: joins, symbol: kind == .symbol ? (words.isEmpty ? "star" : words) : nil)
+            if kind.hasText, !words.isEmpty { node.content.text = words }
+            if let look { Self.look(look)?.apply(to: &node) }
+
+            // Beside a thing a row, column or grid on this screen places: it joins that one, next to it.
+            if let beside {
+                let (other, placer, parent, slot, side) = beside
                 guard store.add(node, to: parent, at: side == .below || side == .rightOf ? slot + 1 : slot) else {
                     return failed("That couldn't be added.")
                 }
