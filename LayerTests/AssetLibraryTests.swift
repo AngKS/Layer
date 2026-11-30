@@ -324,13 +324,14 @@ struct ShapeTests {
             "slider | Slider | Controls | range, volume, brightness, level | slider",
             "stepper | Stepper | Controls | plus, minus, count, quantity, increment | stepper",
             "listRow | List Row | Navigation | settings, row, cell, disclosure, chevron, table | listRow",
+            "tabBar | Tab Bar | Navigation | tabs, tab view, bottom navigation, navigation, dock | tabBar",
             "image | Image | Media | photo, picture, hero, banner, placeholder | image",
             "avatar | Avatar | Media | profile, user, person, photo | avatar",
             "stickyNote | Sticky Note | Notes | note, comment, annotation, post-it | stickyNote",
         ])
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Picker Menu", "Toggle",
-            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Image", "Avatar", "Sticky Note",
+            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar", "Image", "Avatar", "Sticky Note",
             // The blocks (spec §11), after the kinds.
             "Image Gallery", "Profile Header", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
@@ -358,6 +359,7 @@ struct ShapeTests {
             ("slider", .slider, "", nil, true, nil, CGSize(width: 353, height: 28)),
             ("stepper", .stepper, "Guests", nil, true, nil, CGSize(width: 353, height: 32)),
             ("listRow", .listRow, "Notifications", nil, true, nil, CGSize(width: 353, height: 44)),
+            ("tabBar", .tabBar, "", nil, true, nil, CGSize(width: 353, height: 56)),
             ("image", .image, "", nil, true, nil, CGSize(width: 333, height: 120)),
             ("avatar", .avatar, "", nil, true, nil, CGSize(width: 40, height: 40)),
             ("stickyNote", .stickyNote, "Note", nil, true, nil, CGSize(width: 150, height: 150)),

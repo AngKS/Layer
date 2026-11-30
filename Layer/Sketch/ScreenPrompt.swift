@@ -69,10 +69,12 @@ enum ScreenPrompt {
             """)
     }
 
-    /// The kinds a screen can be written with, by the first word each goes by: those the screen prompt is told about
-    /// (`Exposure.screenPrompt`), so a kind joins the prompt only when its entry says so.
+    /// The kinds a screen can be written with, by the first word each goes by: those both screen prompts are told about
+    /// (`Exposure.screenPrompt` and `.compactScreenPrompt`), so a kind joins the prompts only when its entry says so. A
+    /// kind told to the full prompt alone (the tab bar) waits for plan 6, which gives each prompt its own list and
+    /// measures them; until then the measured wording doesn't move.
     static var kindNames: [String] {
-        Catalogue.kinds(exposedTo: .screenPrompt)
+        Catalogue.kinds(exposedTo: [.screenPrompt, .compactScreenPrompt])
             .filter { $0.spec.belongsOnScreens }
             .compactMap { $0.spec.writtenNames.first }
     }

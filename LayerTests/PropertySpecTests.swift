@@ -127,6 +127,16 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                          ValueWords(value: .text("none"), words: ["no chevron", "no accessory"]),
                      ]), modelDescription: "Whether a chevron ends it: chevron or none."),
     ]),
+    (.tabBar, [
+        PropertySpec(key: "items", type: .items(maximum: 5), defaultValue: .items([
+            PropertyItem(title: "Home", symbol: "house"), PropertyItem(title: "Search", symbol: "magnifyingglass"),
+            PropertyItem(title: "Profile", symbol: "person"),
+        ]), placeholder: nil, label: "Tabs", spokenName: "tabs", outline: .words,
+                     modelDescription: "Its tabs, left to right, each a title and an SF Symbol."),
+        PropertySpec(key: "selection", type: .index(into: "items"), defaultValue: .number(0), placeholder: nil,
+                     label: "Selected", spokenName: "selected tab", outline: .selected,
+                     modelDescription: "Which tab is chosen, counted from 0."),
+    ]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -136,7 +146,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             [.text], [.text], [.imageID, .aspect], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
-            [.text, .options, .selection], [.symbol, .text, .detail, .accessory],
+            [.text, .options, .selection], [.symbol, .text, .detail, .accessory], [.items, .selection],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -177,6 +187,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             let key: PropertyKey = switch kind {
             case .symbol: .symbol
             case .segmentedControl: .segments
+            case .tabBar: .items
             default: .text
             }
             #expect(kind.spec.wordsKey == key, "\(kind)")
@@ -191,7 +202,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             }
         }
         #expect(Set(Catalogue.propertyTypes.keys)
-            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options, .detail, .accessory]
+            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options, .detail, .accessory, .items]
                 + [.aspect] + Catalogue.blocks.flatMap(\.propertySpecs).map(\.key)))
     }
 

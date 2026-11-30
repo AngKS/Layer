@@ -18,7 +18,8 @@ enum LayerCatalog {
     static var basicID: String { BasicCatalog.catalogURI(version: .v10) }
 
     static let componentNames = ["LayerGrid", "LayerOverlay", "LayerFree", "LayerToggle",
-                                 "LayerRadio", "LayerProgress", "LayerSymbol", "LayerShape", "LayerStepper"]
+                                 "LayerRadio", "LayerProgress", "LayerSymbol", "LayerShape", "LayerStepper",
+                                 "LayerTabBar"]
 
     /// The Basic Catalog 1.0 with Layer's components added; built once, Sendable.
     static let catalog: AnyCatalog = {
@@ -76,6 +77,7 @@ enum LayerCatalog {
             "filled": { "type": "boolean" }
             """),
         component(for: .stepper),
+        component(for: .tabBar),
     ]
 
     /// A Layer component's schema made from `kind`'s mapping and properties (plan 4, call 15): each field's JSON type

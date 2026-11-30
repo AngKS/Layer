@@ -1,8 +1,8 @@
 import SwiftUI
 
 // The Format panel's editors for plan 4's property types: a list of words edited row by row, a menu of a list's words
-// for the one chosen, a number, and a symbol from the Library's icon search. Each writes through `LayerNode.set(_:to:)`
-// inside the panel's `change`.
+// for the one chosen, a number, a symbol from the Library's icon search, and a tab bar's items, each a title and a
+// symbol. Each writes through `LayerNode.set(_:to:)` inside the panel's `change`.
 
 /// What a list's editor may do: add a word up to its maximum, and remove one while more than one is left, so the list is
 /// never emptied.
@@ -10,6 +10,11 @@ enum ListEditing {
     /// The word a new row starts with: "Option <count + 1>".
     static func newWord(after list: [String]) -> String {
         "Option \(list.count + 1)"
+    }
+
+    /// The item a new row of items starts as: "Tab <count + 1>", with `TabSymbols.fallback`.
+    static func newItem(after items: [PropertyItem]) -> PropertyItem {
+        PropertyItem(title: "Tab \(items.count + 1)", symbol: TabSymbols.fallback)
     }
 
     static func canAdd(_ count: Int, maximum: Int) -> Bool {
@@ -253,5 +258,78 @@ struct SymbolSearchField: View {
             }
             .buttonStyle(.borderless)
         }
+    }
+}
+
+/// A tab bar's items: each row a title field, a button showing its symbol that opens the Library's icon search
+/// (`SymbolSearchField`), and Remove; Add makes "Tab <n>" with `TabSymbols.fallback`. Never emptied.
+struct ItemsEditor: View {
+    let label: String
+    let maximum: Int
+    let items: [PropertyItem]
+    /// Sets the items, kept by their property's rule.
+    let set: ([PropertyItem]) -> Void
+    /// The row whose symbol is being chosen.
+    @State private var choosing: Int?
+
+    private var word: String { ListEditing.singular(of: label) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(spacing: 8) {
+                    Button {
+                        choosing = index
+                    } label: {
+                        Image(systemName: SystemSymbol.resolve(item.symbol))
+                            .frame(width: 32, height: 32)
+                            .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 8))
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("\(word) \(index + 1) symbol")
+                    .accessibilityValue(item.symbol)
+                    .popover(isPresented: Binding(get: { choosing == index }, set: { if !$0 { choosing = nil } })) {
+                        SymbolSearchField(label: "\(word) \(index + 1) symbol", isOptional: false, chosen: item.symbol) { name in
+                            guard let name else { return }
+                            change(index) { $0.symbol = name }
+                            choosing = nil
+                        }
+                        .padding()
+                        .frame(width: 300)
+                    }
+                    ListWordField(name: "\(word) \(index + 1)", word: item.title) { typed in
+                        change(index) { $0.title = typed }
+                    }
+                    Button {
+                        var list = items
+                        guard ListEditing.canRemove(list.count), list.indices.contains(index) else { return }
+                        list.remove(at: index)
+                        set(list)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!ListEditing.canRemove(items.count))
+                    .accessibilityLabel("Remove \(word.lowercased()) \(index + 1)")
+                }
+            }
+            Button {
+                guard ListEditing.canAdd(items.count, maximum: maximum) else { return }
+                set(items + [ListEditing.newItem(after: items)])
+            } label: {
+                Label("Add \(word.lowercased())", systemImage: "plus")
+            }
+            .buttonStyle(.borderless)
+            .disabled(!ListEditing.canAdd(items.count, maximum: maximum))
+        }
+    }
+
+    /// Sets the item at `index`, changed by `edit`.
+    private func change(_ index: Int, _ edit: (inout PropertyItem) -> Void) {
+        var list = items
+        guard list.indices.contains(index) else { return }
+        edit(&list[index])
+        set(list)
     }
 }

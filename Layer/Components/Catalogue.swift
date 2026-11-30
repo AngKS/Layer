@@ -32,6 +32,7 @@ extension ElementKind {
         case .stepper: Catalogue.stepper
         case .pickerMenu: Catalogue.pickerMenu
         case .listRow: Catalogue.listRow
+        case .tabBar: Catalogue.tabBar
         }
     }
 }

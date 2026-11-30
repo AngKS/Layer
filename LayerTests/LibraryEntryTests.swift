@@ -13,7 +13,7 @@ import Testing
             "textField Inputs", "searchField Inputs", "pickerMenu Inputs",
             "toggle Controls", "checkbox Controls", "radio Controls", "progress Controls", "divider Controls",
             "segmentedControl Controls", "slider Controls", "stepper Controls",
-            "listRow Navigation",
+            "listRow Navigation", "tabBar Navigation",
             "image Media", "avatar Media",
             "stickyNote Notes",
         ])

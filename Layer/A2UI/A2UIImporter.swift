@@ -1039,13 +1039,22 @@ private struct ScreenBuilder {
             }
             value = .texts(labels)
         case .index:
-            // Read with its options in `mapped`.
-            value = nil
+            // A whole number; one chosen among options is read with them in `mapped`.
+            guard case .integer = form else { value = nil; break }
+            value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
         case .number:
             value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
         case .items:
-            // Plan 4: items' A2UI form arrives with the tab bar (Task 9).
-            value = nil
+            // Each item's title and symbol, binding-aware; one without a title is left out.
+            guard case .items = form else { value = nil; break }
+            let items = self.value(written, of: id, field: field, at: place)?.arrayValue ?? []
+            value = .items(items.enumerated().compactMap { index, item in
+                let object = item.objectValue
+                guard let title = string(object?["title"], of: id, field: "\(field)[\(index)].title", at: place) else { return nil }
+                let symbol = string(object?["symbol"], of: id, field: "\(field)[\(index)].symbol", at: place)
+                return PropertyItem(title: title, symbol: symbol.flatMap { $0.isEmpty ? nil : $0 }
+                    ?? TabSymbols.guess(title) ?? TabSymbols.fallback)
+            })
         }
         return value.flatMap(property.kept)
     }

@@ -21,3 +21,4 @@ slider | natural nil 353x28, 120 120x28, 400 400x28 | takesTheWidthOffered true 
 stepper | natural nil 353x32, 120 120x32, 400 400x32 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
 pickerMenu | natural nil 353x44, 120 120x44, 400 400x44 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
 listRow | natural nil 353x44, 120 120x44, 400 400x44 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
+tabBar | natural nil 353x56, 120 120x56, 400 400x56 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false

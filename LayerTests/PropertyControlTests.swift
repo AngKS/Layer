@@ -23,6 +23,7 @@ import Testing
             .pickerMenu: [.list(label: "Options", maximum: 12), .indexMenu(label: "Selected", into: .options)],
             .listRow: [.symbolSearch(label: "Symbol", isOptional: true), .textField(label: "Detail"),
                        .segmented(label: "Accessory", options: ["Chevron", "None"])],
+            .tabBar: [.items(label: "Tabs", maximum: 5), .indexMenu(label: "Selected", into: .items)],
             // Clause k: the Symbol kind's symbol is chosen with the Library's icon search.
             .symbol: [.symbolSearch(label: "Symbol", isOptional: false)],
             .image: [.segmented(label: "Aspect", options: ["None", "Square", "4:3", "16:9", "3:4"])],

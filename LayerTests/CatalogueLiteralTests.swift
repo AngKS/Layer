@@ -38,7 +38,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { !$0.spec.writtenNames.isEmpty }
             .map { $0.spec.siriDisplayName.lowercased() }
-        #expect(expected.count == 19)
+        #expect(expected.count == 20)
         #expect(Set(named) == Set(expected))
     }
 
@@ -47,7 +47,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { $0.spec.belongsOnScreens }
             .compactMap { $0.spec.writtenNames.first }
-        #expect(expected.count == 18)
+        #expect(expected.count == 19)
         #expect(Set(named) == Set(expected))
     }
 
@@ -107,16 +107,19 @@ import Testing
         }
     }
 
+    /// Both prompts list the kinds both are told about. The tab bar is told to the full one alone, which lists it once
+    /// plan 6 gives each prompt its own list.
     @Test func theScreenPromptsAreToldTheKindsTheyListToday() {
         let listed = ScreenPrompt.kindNames.compactMap(LookWords.kind(named:))
-        #expect(Catalogue.kinds(exposedTo: .screenPrompt) == listed)
+        #expect(Catalogue.kinds(exposedTo: [.screenPrompt, .compactScreenPrompt]) == listed)
         #expect(Catalogue.kinds(exposedTo: .compactScreenPrompt) == listed)
+        #expect(Catalogue.kinds(exposedTo: .screenPrompt) == listed + [.tabBar])
     }
 
     /// Call 15: the words are today's, in the catalogue's order.
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
-            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu and list row."
+            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row and tab bar."
             + " The blocks are image gallery, profile header, stat row, empty state and bottom action bar.")
     }
 

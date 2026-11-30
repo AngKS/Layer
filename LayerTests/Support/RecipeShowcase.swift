@@ -110,6 +110,15 @@ enum RecipeShowcase {
             if leaf.kind == .listRow {
                 add("listRow-plain", node: standard) { $0.set(.accessory, to: .text("none")) }
             }
+            // A tab bar holding as many tabs as it can.
+            if leaf.kind == .tabBar {
+                add("tabBar-five", node: standard) {
+                    $0.set(.items, to: .items(["Home", "Search", "Inbox", "Saved", "Me"].map {
+                        PropertyItem(title: $0, symbol: TabSymbols.guess($0) ?? TabSymbols.fallback)
+                    }))
+                    $0.set(.selection, to: .number(4))
+                }
+            }
         }
         return all
     }

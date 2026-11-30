@@ -45,6 +45,11 @@ enum ComponentShowcase {
             leaf(5, .listRow, height: 44, [
                 .symbol: .text("bell"), .text: .text("Alerts"), .detail: .text("Daily"), .accessory: .text("none"),
             ]),
+            leaf(6, .tabBar, height: 56, [
+                .items: .items([PropertyItem(title: "Feed", symbol: "newspaper"), PropertyItem(title: "Search", symbol: "magnifyingglass"),
+                                PropertyItem(title: "Inbox", symbol: "tray"), PropertyItem(title: "Me", symbol: "person.crop.circle")]),
+                .selection: .number(2),
+            ]),
         ]
     }
 }

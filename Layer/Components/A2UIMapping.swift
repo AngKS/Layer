@@ -52,12 +52,16 @@ struct A2UIMapping: Sendable {
         /// name, a choice as `words[value]`. Listed in the parent's `children` in field order, and left out when the
         /// value is none or empty, a symbol has no icon name, or `words` has nothing for a choice.
         case part(component: String, field: String, words: [String: String] = [:])
+        /// Items as `[{"title": …, "symbol": …}]`.
+        case items
+        /// An index as a whole number from 0.
+        case integer
 
         /// Whether it writes what the property reads as, its default when none is held: a list and its choice, and a
         /// number, are written whole. The rest write only what is held.
         var writesDefault: Bool {
             switch self {
-            case .options, .chosen, .number, .steps, .part: true
+            case .options, .chosen, .number, .steps, .part, .items, .integer: true
             case .plain, .prefixed, .fraction, .words, .textChild: false
             }
         }
@@ -115,6 +119,12 @@ extension A2UIMapping.Form {
             return .number(amount)
         case .part:
             return nil
+        case .items:
+            guard case .items(let items)? = value else { return nil }
+            return .array(items.map { .object(["title": .string($0.title), "symbol": .string($0.symbol)]) })
+        case .integer:
+            guard case .number(let index)? = value, index.isFinite else { return nil }
+            return .number(min(max(index.rounded(), 0), 1_000_000))
         case .steps(let minimum, let maximum):
             guard case .number(let step)? = value, step.isFinite, step > 0,
                   case .number(let low)? = reading(minimum), case .number(let high)? = reading(maximum),

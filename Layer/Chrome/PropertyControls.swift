@@ -20,6 +20,8 @@ enum PropertyControl: Equatable {
     case textField(label: String)
     /// The Library's icon search (`SymbolSearchField`); "None" when optional.
     case symbolSearch(label: String, isOptional: Bool)
+    /// Rows of a title and a symbol, with Add and Remove (`ItemsEditor`).
+    case items(label: String, maximum: Int)
 
     /// A fraction from the panel's slider, to the nearest hundredth, as today.
     static func panelFraction(_ value: Double) -> Double {
@@ -28,8 +30,8 @@ enum PropertyControl: Equatable {
 }
 
 extension PropertySpec {
-    /// Its control in the panel's property section; nil for its text (its own section), for shape and image (none yet),
-    /// and for plan 4's items until the tab bar.
+    /// Its control in the panel's property section; nil for its text (its own section), and for shape and image (none
+    /// yet).
     var formatControl: PropertyControl? {
         switch type {
         case .bool: .toggle(label: label)
@@ -42,8 +44,7 @@ extension PropertySpec {
         case .text: key == .text ? nil : .textField(label: label)
         case .symbol: .symbolSearch(label: label, isOptional: placeholder == nil)
         case .shape, .image: nil
-        // Plan 4: items get theirs with the tab bar (Task 9).
-        case .items: nil
+        case .items(let maximum): .items(label: label, maximum: maximum)
         }
     }
 }
@@ -121,7 +122,16 @@ struct PropertyControls: View {
                               chosen: node.content[property.key].flatMap { if case .text(let name) = $0 { name } else { nil } }) { name in
                 change { $0.set(property.key, to: name.map(PropertyValue.text)) }
             }
+        case .items(let label, let maximum):
+            ItemsEditor(label: label, maximum: maximum, items: items(of: property)) { items in
+                change { $0.set(property.key, to: .items(items)) }
+            }
         }
+    }
+
+    /// The items a property reads as: held, else its default.
+    private func items(of property: PropertySpec) -> [PropertyItem] {
+        if case .items(let items)? = node.content.value(of: property) { items } else { [] }
     }
 
     /// The number a property reads as, kept by its rule; nil for none.

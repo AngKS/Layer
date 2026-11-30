@@ -2114,6 +2114,588 @@ HStack(spacing: 12) {
     Spacer()
 }
     .frame(maxWidth: .infinity, minHeight: 44)
+## tabBar | inferred filling
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 56)
+## tabBar | inferred centred
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .frame(maxWidth: .infinity)
+## tabBar | inferred inset
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .padding(.leading, 20)
+## tabBar | positioned
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 353, height: 56)
+    .offset(x: 20, y: 340)
+## tabBar | laid out fitting
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+## tabBar | laid out framed
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## tabBar-standard | inferred filling
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 56)
+## tabBar-standard | inferred centred
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .frame(maxWidth: .infinity)
+## tabBar-standard | inferred inset
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .padding(.leading, 20)
+## tabBar-standard | positioned
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 353, height: 56)
+    .offset(x: 20, y: 60)
+## tabBar-standard | laid out fitting
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+## tabBar-standard | laid out framed
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## tabBar-five | inferred filling
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(maxWidth: .infinity, minHeight: 56)
+## tabBar-five | inferred centred
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(width: 200, height: 56)
+    .frame(maxWidth: .infinity)
+## tabBar-five | inferred inset
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(width: 200, height: 56)
+    .padding(.leading, 20)
+## tabBar-five | positioned
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(width: 353, height: 56)
+    .offset(x: 20, y: 60)
+## tabBar-five | laid out fitting
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+## tabBar-five | laid out framed
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
 ## screen structure
 import SwiftUI
 

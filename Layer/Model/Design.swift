@@ -24,6 +24,8 @@ enum ElementKind: String, CaseIterable, Codable, Sendable {
     case pickerMenu
     /// A row of a list: a symbol, its words, a detail and a chevron.
     case listRow
+    /// Up to five tabs, each a title and a symbol, one chosen; on a screen's root, pinned to the bottom.
+    case tabBar
 
     // What each kind is called and how it behaves is in `Catalogue`; see `spec`.
 

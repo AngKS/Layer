@@ -50,6 +50,8 @@ import Testing
                       modifiers: [.init(.font(.textStyle(".footnote", at: 13))), .init(.foregroundStyle(.role(.tertiary)))],
                       when: .equals(.accessory, .text("chevron"))),
             ], spacing: 12), .init(inferred: .sizeOrFill, positioned: .size)),
+            .tabBar: (.tabBar(items: .property(.items), selection: .property(.selection)),
+                      .init(inferred: .sizeOrFill, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {

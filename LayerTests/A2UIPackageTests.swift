@@ -72,7 +72,7 @@ struct A2UIPackageTests {
         #expect(Set(BasicCatalog.makeCatalog(version: .v10).components.keys) == Self.basicNames)
         #expect(Self.basicNames.isSubset(of: names))
         #expect(Set(LayerCatalog.componentNames).isSubset(of: names))
-        #expect(names.count == 18 + 9)
+        #expect(names.count == 18 + 10)
         // The Basic Catalog's functions stay, so components that call them still validate.
         #expect(catalog.functions["formatString"] != nil)
 
