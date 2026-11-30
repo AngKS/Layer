@@ -203,6 +203,15 @@ import Testing
         #expect(gallery.content[.count] == .number(3))
     }
 
+    @Test func aLayoutSetByHandStaysWhenAnotherPropertyChanges() throws {
+        var gallery = LayerNode.block(Catalogue.imageGallery)
+        gallery.layout = .grid(LayerNode.Grid(columns: 4, columnSpacing: 12, rowSpacing: 12))
+        #expect(Self.set(&gallery, .count, to: .number(8)))
+        #expect(gallery.children.count == 8 && Self.grid(gallery)?.columns == 4 && Self.grid(gallery)?.rowSpacing == 12)
+        #expect(Self.set(&gallery, .columns, to: .number(2)))
+        #expect(Self.grid(gallery)?.columns == 2)
+    }
+
     @Test func aStatRowsCountIsItsColumns() throws {
         var row = LayerNode.block(Catalogue.statRow)
         #expect(Self.set(&row, .count, to: .number(4)))

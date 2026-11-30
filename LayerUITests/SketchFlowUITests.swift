@@ -867,6 +867,33 @@ final class SketchFlowUITests: XCTestCase {
         add(searched)
     }
 
+    func testABlockFromTheLibraryIsPlacedWholeAndItsColumnsAreSetInTheFormatPanel() {
+        openNewDesign()
+        box(sketch)
+        convert()
+        XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
+        control("Library").tap()
+        let search = app.textFields["Search the library"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
+        search.tap()
+        search.typeText("gallery")
+        let gallery = app.buttons["Image Gallery"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5), "the Blocks section should offer the image gallery")
+        gallery.tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value BEGINSWITH 'Image Gallery'", timeout: 5),
+                      "the gallery should be placed whole, selected")
+        let columns = app.steppers["Columns"]
+        if !columns.exists { control("Format").tap() }
+        XCTAssertTrue(columns.waitForExistence(timeout: 5), "the format panel should show the gallery's columns")
+        XCTAssertEqual(columns.value as? String, "3")
+        columns.buttons["Increment"].tap()
+        XCTAssertTrue(wait(for: columns, toHave: "value == '4'", timeout: 5), "the columns should go up to 4")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "block-gallery-four-columns"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testWithTheLassoInHandAFingerStillTapsAndPans() {
         // As once Apple Pencil has been seen: the Pencil draws the lasso and a finger doesn't.
         app.launchArguments += ["-fingerDraws", "NO"]

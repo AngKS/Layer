@@ -33,7 +33,7 @@ extension LayerNode {
     }
 
     /// Sets one of its block's live properties, kept by its rule, and reshapes what it holds to match, as its template
-    /// makes it with `tokens`. Its own layout takes the template's. A child is added at the end for each one more, and
+    /// makes it with `tokens`. Its own layout takes the template's where the template's changes with it. A child is added at the end for each one more, and
     /// for each one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is
     /// never taken. When too few are untouched, as many go as can, and the property holds the number reached.
     /// False, and nothing changes, when it isn't a block, the property isn't live here or the value can't be kept.
@@ -64,7 +64,9 @@ extension LayerNode {
         }
         children = kids
         content = values
-        layout = after.layout
+        // Its layout is the template's where the change is to it (a gallery's columns, a stat row's count), and
+        // otherwise stays as a person may have set it.
+        if after.layout != before.layout { layout = after.layout }
         return true
     }
 

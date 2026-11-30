@@ -267,11 +267,12 @@ private struct ContainerSettings: View {
         let ref = placed.ref
         let isLocked = model.isSelectionLocked
         PanelHeader(
-            symbol: node.kind.symbol,
+            // A block goes by its own name and symbol.
+            symbol: node.block?.symbol ?? node.kind.symbol,
             name: Binding(get: { node.name ?? "" }, set: { name in
                 model.adjusting { model.store.update(node.id) { $0.name = name.isEmpty ? nil : name } }
             }),
-            placeholder: node.kind.layerName,
+            placeholder: node.block?.name ?? node.kind.layerName,
             onDelete: { withAnimation(.smooth(duration: 0.3)) { model.deleteSelection() } }
         )
 
@@ -320,6 +321,10 @@ private struct ContainerSettings: View {
             ), range: 0...360, pointsPerStep: 2, degreesPerStep: 1, wraps: true, ticksEvery: 15)
             .disabled(isLocked)
         }
+
+        // A block's live properties, above how it lays out what it holds (spec §11).
+        BlockControls(node: node)
+            .disabled(isLocked)
 
         // After what was always here, so that nothing a person knows moves.
         LayoutSection(id: node.id, layout: node.resolvedLayout, padding: node.padding, isScreenRoot: false, children: node.children)

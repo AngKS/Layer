@@ -326,6 +326,8 @@ struct ShapeTests {
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Toggle",
             "Checkbox", "Radio Button", "Progress Bar", "Divider", "Image", "Avatar", "Sticky Note",
+            // The blocks (spec §11), after the kinds.
+            "Image Gallery", "Profile Header", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
     }
 
