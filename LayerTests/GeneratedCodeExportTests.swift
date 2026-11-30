@@ -165,6 +165,20 @@ struct GeneratedCodeExportTests {
             }
         }
         designs.append(("pinned-on-each-device", screens(pinnedScreens(layout: column, frames: false) + pinnedScreens(layout: .free, frames: true))))
+
+        // Images that keep a shape, in a column, a grid, a row and on a free root (plan 3, Task 8).
+        let shapes = ["square", "4:3", "16:9", "3:4"]
+        let gallery = Tests.container(.group, .grid(LayerNode.Grid(columns: 3, columnSpacing: 8, rowSpacing: 8)),
+                                      shapes.map(FormCodeTests.shaped))
+        let side = Tests.container(.group, Tests.stack(.horizontal, spacing: 8), [FormCodeTests.shaped("square"), Tests.text("Beside")])
+        let loose = shapes.enumerated().map { index, shape -> LayerNode in
+            var image = Tests.leaf(.image, frame: CGRect(x: 20, y: 80 + CGFloat(index) * 180, width: 160, height: 120))
+            image.content[.aspect] = .text(shape)
+            return image
+        }
+        designs.append(("aspect-images", screens([("Column", nil, column, shapes.map(FormCodeTests.shaped) + [gallery, side]),
+                                                  ("Fill", "ipad", fillColumn, shapes.map(FormCodeTests.shaped)),
+                                                  ("Free", nil, .free, loose)])))
         return designs
     }
 

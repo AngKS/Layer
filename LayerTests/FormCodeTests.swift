@@ -41,7 +41,8 @@ private final class FormCodeBundleMarker {}
             .joined(separator: "\n")
     }
 
-    /// Three iPhone screens and one MacBook Air screen with pinned children (Task 8 adds "Aspect").
+    /// Three iPhone screens and one MacBook Air screen with pinned children, and an iPhone screen of images that keep
+    /// their shapes.
     static func formDesign() -> TreeContent {
         let row = Self.pinned(Tests.container(.group, Tests.stack(.horizontal, spacing: 12),
                                               [Self.button("Back", look: .bordered), Self.button("Pay")]))
@@ -54,9 +55,23 @@ private final class FormCodeBundleMarker {}
                                  Self.pinned(Tests.leaf(.button, "Continue", frame: CGRect(x: 20, y: 400, width: 353, height: 50))),
                                  Self.pinned(terms)]
         let desktop: [LayerNode] = [Tests.leaf(.title, "Settings"), Self.pinned(Self.button("Save"))]
+        let grid = Tests.container(.group, .grid(LayerNode.Grid(columns: 3, columnSpacing: 8, rowSpacing: 8)),
+                                   (0..<3).map { _ in Self.shaped("square") })
+        var fixed = Self.shaped("4:3")
+        fixed.width = LayerNode.Sizing(.fixed)
+        fixed.frame.size.width = 200
+        let aspect: [LayerNode] = [Self.shaped("16:9"), grid, fixed]
         return Tests.design([(Tests.stack(.vertical, spacing: 24), column), (.free, free),
-                             (Tests.stack(.vertical, spacing: 24), desktop)],
-                            devices: [nil, nil, "macbook-air"], names: ["Pinned Column", "Pinned Free", "Pinned Desktop"])
+                             (Tests.stack(.vertical, spacing: 24), desktop), (Tests.stack(.vertical, spacing: 24), aspect)],
+                            devices: [nil, nil, "macbook-air", nil],
+                            names: ["Pinned Column", "Pinned Free", "Pinned Desktop", "Aspect"])
+    }
+
+    /// An image that fills across and keeps `aspect`.
+    static func shaped(_ aspect: String) -> LayerNode {
+        var image = Tests.leaf(.image)
+        image.content[.aspect] = .text(aspect)
+        return image
     }
 
     // MARK: - A column screen

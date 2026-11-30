@@ -1121,6 +1121,20 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: inset), "an unpinned button's code should have no bottom inset")
     }
 
+    /// An image's shape set from the Format panel: its height follows its width, and its H can't be typed while it
+    /// keeps a shape (plan 3, Task 8).
+    func testAnImagesAspectIsSetFromTheFormatPanel() {
+        _ = addAButtonAndOpenTheFormatPanel("image")
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 120'", timeout: 5), "a new image should be 333 × 120")
+        let wide = app.buttons["16:9"]
+        XCTAssertTrue(wide.waitForExistence(timeout: 5), "the format panel should offer the image's aspect")
+        wide.tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 187'", timeout: 5), "a 16:9 image 333 wide should be 187 tall")
+        app.buttons["Square"].tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 333'", timeout: 5), "a square image should be as tall as it is wide")
+        XCTAssertTrue(wait(for: control("H"), toHave: "enabled == false", timeout: 5), "an image that keeps a shape should have no height of its own")
+    }
+
     private func setPinnedToTheBottom(_ isOn: Bool) {
         let toggle = app.switches["Pin to bottom"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the format panel should offer Pin to bottom")
@@ -1777,7 +1791,7 @@ final class SketchFlowUITests: XCTestCase {
 
     /// Adds a button from the library, which lands selected in the middle of the screen, and
     /// opens the format panel. Gives where the button is and what the canvas says of it.
-    private func addAButtonAndOpenTheFormatPanel() -> (centre: CGPoint, size: CGSize, value: String) {
+    private func addAButtonAndOpenTheFormatPanel(_ name: String = "button") -> (centre: CGPoint, size: CGSize, value: String) {
         openNewDesign()
         box(sketch)
         convert()
@@ -1786,11 +1800,11 @@ final class SketchFlowUITests: XCTestCase {
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
         search.tap()
-        search.typeText("button")
-        let component = app.buttons["Button"].firstMatch
+        search.typeText(name)
+        let component = app.buttons[name.capitalized].firstMatch
         XCTAssertTrue(component.waitForExistence(timeout: 5))
         component.tap()
-        XCTAssertTrue(wait(for: selectionElement, toHave: "value MATCHES '[0-9]+ × [0-9]+'", timeout: 5), "the new button should be selected")
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value MATCHES '[0-9]+ × [0-9]+'", timeout: 5), "the new \(name) should be selected")
         let size = selectionSize
         let value = selectionElement.value as? String ?? ""
         if !control("Rotation").exists { control("Format").tap() }

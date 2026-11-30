@@ -203,6 +203,8 @@ private struct Writer {
         if let on = spec.property(.isOn), case .bool(let isOn)? = content.value(of: on) { info["on"] = isOn }
         if let progress = spec.property(.value), case .number(let amount)? = content.value(of: progress) { info["progress"] = amount }
         if let look = spec.property(.buttonLook), case .text(let word)? = content.value(of: look) { info["buttonStyle"] = word }
+        // Only when the image holds one, so the published goldens don't change (plan 3, call 17).
+        if node.aspectRatio != nil, case .text(let word)? = content[.aspect] { info["aspect"] = word }
         return info
     }
 

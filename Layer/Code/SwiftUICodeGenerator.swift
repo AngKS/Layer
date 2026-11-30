@@ -391,6 +391,10 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var width = (exact: exact(child.width, child.frame.width, across: true), flexible: fills(child.width), edge: own.horizontal)
         var height = (exact: exact(child.height, child.frame.height, across: false), flexible: fills(child.height), edge: own.vertical)
         var found = ChildFrames()
+        // An image that keeps a shape: its box takes the aspect, the picture fills it, and its height is never its own
+        // (plan 3, calls 1 and 2). Its width frame follows, as today.
+        let aspect = child.isContainer ? nil : child.aspectRatio.flatMap { _ in Self.aspectLiteral(of: child) }
+        if aspect != nil { height = (exact: nil, flexible: false, edge: own.vertical) }
 
         switch parent.resolvedLayout {
         case .stack(let stack) where stack.alignment == .fill && !NaturalSize.keepsItsShape(child.kind):
@@ -401,7 +405,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
                 (width.flexible, width.edge) = (true, keepsItsPlace ? own.horizontal : .start)
                 found.stretchedAcross = true
             }
-            if stack.axis == .horizontal, child.height.mode != .fixed {
+            if stack.axis == .horizontal, child.height.mode != .fixed, aspect == nil {
                 (height.flexible, height.edge) = (true, keepsItsPlace ? own.vertical : .start)
                 found.stretchedDown = true
             }
@@ -415,6 +419,10 @@ extension SwiftUICodeGenerator.ScreenWriter {
         (found.growsAcross, found.growsDown) = (width.flexible, height.flexible)
 
         var frames: [String] = []
+        if let aspect {
+            frames.append(".frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)")
+            frames.append(".aspectRatio(\(aspect), contentMode: .fit)")
+        }
         let exactParts = [width.exact.map { "width: \(Generator.number($0))" }, height.exact.map { "height: \(Generator.number($0))" }]
         if exactParts.contains(where: { $0 != nil }) {
             let alignment = Generator.alignmentName(horizontal: width.exact == nil ? nil : own.horizontal,
@@ -428,6 +436,15 @@ extension SwiftUICodeGenerator.ScreenWriter {
         }
         found.lines = frames
         return found
+    }
+
+    /// An image's aspect as the code writes its ratio: `1`, `4 / 3`, `16 / 9` or `3 / 4`. Nil for none.
+    static func aspectLiteral(of node: LayerNode) -> String? {
+        guard node.aspectRatio != nil, case .text(let word)? = node.content.others[.aspect] else { return nil }
+        if word == "square" { return "1" }
+        let sides = word.split(separator: ":")
+        guard sides.count == 2 else { return nil }
+        return "\(sides[0]) / \(sides[1])"
     }
 
     private static func fills(_ sizing: LayerNode.Sizing) -> Bool {

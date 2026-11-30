@@ -145,7 +145,9 @@ private struct ElementSettings: View {
             if isPlacedHere {
                 HStack(spacing: 8) {
                     NumberField("W", value: frameBinding(\.size.width), range: 1...4000)
+                    // An image that keeps a shape takes its height from its width (plan 3, call 1).
                     NumberField("H", value: frameBinding(\.size.height), range: 1...4000)
+                        .disabled(node.aspectRatio != nil)
                 }
             } else {
                 // What lays it out gives it its place: its size is Fit, Fill or Fixed along each axis.

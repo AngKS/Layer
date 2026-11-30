@@ -191,11 +191,18 @@ extension VoiceToolbox {
                 var given = [x, y, width, height].map { $0?.trimmingCharacters(in: .whitespaces) }.map { $0?.isEmpty == true ? nil : $0 }
                 let placer = placer(of: found)
                 // A free root's pinned child sits at the bottom whatever y it is given: only its x moves (spec §8).
-                var pinnedNote: String?
+                var heldNote: String?
                 if placer == nil, found.node.pin != nil, given[1] != nil {
-                    pinnedNote = "\(handle) is pinned to the bottom, so it moves only sideways. Unpin it to move it up or down."
+                    heldNote = "\(handle) is pinned to the bottom, so it moves only sideways. Unpin it to move it up or down."
                     given[1] = nil
-                    if !given.contains(where: { $0 != nil }), let pinnedNote { return failed(pinnedNote) }
+                    if !given.contains(where: { $0 != nil }), let heldNote { return failed(heldNote) }
+                }
+                // An image that keeps a shape takes its height from its width (plan 3, call 1).
+                if given[3] != nil, found.node.aspectRatio != nil, case .text(let word)? = found.node.content[.aspect] {
+                    let shapeNote = "\(handle) keeps its \(word) shape, so its height follows its width. Give it a width, or make it any aspect first."
+                    given[3] = nil
+                    heldNote = [heldNote, shapeNote].compactMap { $0 }.joined(separator: " ")
+                    if !given.contains(where: { $0 != nil }), let heldNote { return failed(heldNote) }
                 }
                 let isPositioned = given[0] != nil || given[1] != nil
                 var isTakingOut = Self.saysYes(takeOut)
@@ -256,7 +263,7 @@ extension VoiceToolbox {
                     guard isTakingOut else {
                         store.move(found.id, toHostFrame: frame, size: true)
                         recordChange(made, on: found.id, from: before, to: asking)
-                        return noting(leftAlone, after: done("Resized \(Self.describe(found.node))."))
+                        return noting(leftAlone, after: noting(heldNote, after: done("Resized \(Self.describe(found.node)).")))
                     }
                     // Only a take-out that changed something counts: one it is there for already doesn't.
                     let linesBefore = lines.count
@@ -272,7 +279,7 @@ extension VoiceToolbox {
                 }
                 recordChange(made, on: found.id, from: before, to: asking)
                 let line = done("\(isResize ? "Resized" : "Moved") \(Self.describe(found.node)).")
-                return noting(leftAlone, after: noting(pinnedNote, after: line))
+                return noting(leftAlone, after: noting(heldNote, after: line))
             }
         }
     }
