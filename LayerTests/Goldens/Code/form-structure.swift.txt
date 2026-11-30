@@ -1,0 +1,278 @@
+// ----- Pinned Column
+import SwiftUI
+
+struct PinnedColumn: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.rhythm[3]) {
+            Text("Checkout")
+                .font(.title.bold())
+                .multilineTextAlignment(.center)
+            Text("Two items, delivered tomorrow")
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Image("photo")
+                .resizable()
+                .scaledToFill()
+                .frame(height: 200)
+                .frame(maxWidth: .infinity)
+                .clipShape(.rect(cornerRadius: 16))
+        }
+        .padding([.top, .horizontal], DesignTokens.marginIPhone)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 24) {
+            VStack(alignment: .leading, spacing: DesignTokens.rhythm[3]) {
+                HStack(alignment: .top, spacing: DesignTokens.rhythm[1]) {
+                    Button {
+                    } label: {
+                        Text("Back")
+                            .font(.headline)
+                            .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+                            .frame(height: 50)
+                            .frame(maxWidth: .infinity)
+                            .overlay {
+                                Capsule()
+                                    .strokeBorder(Color(red: 0.80, green: 0.42, blue: 0.34), lineWidth: 1.5)
+                            }
+                    }
+                    Button {
+                    } label: {
+                        Text("Pay")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(height: 50)
+                            .frame(maxWidth: .infinity)
+                            .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+                    }
+                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Secure payment")
+                    .font(.body)
+            }
+            .padding([.horizontal, .bottom], DesignTokens.marginIPhone)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The numbers this design is laid out and styled by.
+enum DesignTokens {
+    /// The steps the space between things is made of, smallest first.
+    static let rhythm: [CGFloat] = [8, 12, 16, 24, 32]
+    static let cornerRadiusSmall: CGFloat = 8
+    static let cornerRadiusMedium: CGFloat = 12
+    static let cornerRadiusLarge: CGFloat = 16
+    static let cardPadding: CGFloat = 16
+    static let cardRadius: CGFloat = 16
+    static let cardFill = Color(red: 0.95, green: 0.95, blue: 0.97)
+    static let titleSize: CGFloat = 28
+    static let bodySize: CGFloat = 15
+    static let textSize: CGFloat = 17
+    /// The space kept round a screen's column, inside its safe area.
+    static let marginIPhone: CGFloat = 20
+    static let marginMacBookAir13: CGFloat = 48
+    /// The widest a screen's column runs.
+    static let maxContentWidth: CGFloat = 1080
+}
+
+#Preview {
+    PinnedColumn()
+}
+// ----- Pinned Free
+import SwiftUI
+
+struct PinnedFree: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Welcome")
+                .font(.title.bold())
+                .frame(width: 228, alignment: .leading)
+            Image("photo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 353, height: 200)
+                .clipShape(.rect(cornerRadius: 16))
+                .padding(.top, 4)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 21)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: DesignTokens.rhythm[1]) {
+                Button {
+                } label: {
+                    Text("Continue")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(width: 353, height: 50)
+                        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+                }
+                    .frame(maxWidth: .infinity)
+                Text("Terms")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 100, alignment: .center)
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 20)
+        }
+    }
+}
+
+/// The numbers this design is laid out and styled by.
+enum DesignTokens {
+    /// The steps the space between things is made of, smallest first.
+    static let rhythm: [CGFloat] = [8, 12, 16, 24, 32]
+    static let cornerRadiusSmall: CGFloat = 8
+    static let cornerRadiusMedium: CGFloat = 12
+    static let cornerRadiusLarge: CGFloat = 16
+    static let cardPadding: CGFloat = 16
+    static let cardRadius: CGFloat = 16
+    static let cardFill = Color(red: 0.95, green: 0.95, blue: 0.97)
+    static let titleSize: CGFloat = 28
+    static let bodySize: CGFloat = 15
+    static let textSize: CGFloat = 17
+    /// The space kept round a screen's column, inside its safe area.
+    static let marginIPhone: CGFloat = 20
+    static let marginMacBookAir13: CGFloat = 48
+    /// The widest a screen's column runs.
+    static let maxContentWidth: CGFloat = 1080
+}
+
+#Preview {
+    PinnedFree()
+}
+// ----- Pinned Desktop
+import SwiftUI
+
+struct PinnedDesktop: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.rhythm[3]) {
+            Text("Settings")
+                .font(.title.bold())
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: DesignTokens.maxContentWidth)
+        .padding([.top, .horizontal], DesignTokens.marginMacBookAir13)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom, spacing: 24) {
+            VStack(alignment: .leading, spacing: DesignTokens.rhythm[3]) {
+                Button {
+                } label: {
+                    Text("Save")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(height: 50)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: DesignTokens.maxContentWidth)
+            .padding([.horizontal, .bottom], DesignTokens.marginMacBookAir13)
+        }
+    }
+}
+
+/// The numbers this design is laid out and styled by.
+enum DesignTokens {
+    /// The steps the space between things is made of, smallest first.
+    static let rhythm: [CGFloat] = [8, 12, 16, 24, 32]
+    static let cornerRadiusSmall: CGFloat = 8
+    static let cornerRadiusMedium: CGFloat = 12
+    static let cornerRadiusLarge: CGFloat = 16
+    static let cardPadding: CGFloat = 16
+    static let cardRadius: CGFloat = 16
+    static let cardFill = Color(red: 0.95, green: 0.95, blue: 0.97)
+    static let titleSize: CGFloat = 28
+    static let bodySize: CGFloat = 15
+    static let textSize: CGFloat = 17
+    /// The space kept round a screen's column, inside its safe area.
+    static let marginIPhone: CGFloat = 20
+    static let marginMacBookAir13: CGFloat = 48
+    /// The widest a screen's column runs.
+    static let maxContentWidth: CGFloat = 1080
+}
+
+#Preview {
+    PinnedDesktop()
+}
+// ----- Aspect
+import SwiftUI
+
+struct Aspect: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.rhythm[3]) {
+            Image("photo")
+                .resizable()
+                .scaledToFill()
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .clipShape(.rect(cornerRadius: 16))
+            Grid(horizontalSpacing: DesignTokens.rhythm[0], verticalSpacing: DesignTokens.rhythm[0]) {
+                GridRow {
+                    Image("photo")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 16))
+                    Image("photo")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 16))
+                    Image("photo")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 16))
+                }
+            }
+                .frame(maxWidth: .infinity)
+            Image("photo")
+                .resizable()
+                .scaledToFill()
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .aspectRatio(4 / 3, contentMode: .fit)
+                .frame(width: 200)
+                .clipShape(.rect(cornerRadius: 16))
+        }
+        .padding(DesignTokens.marginIPhone)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// The numbers this design is laid out and styled by.
+enum DesignTokens {
+    /// The steps the space between things is made of, smallest first.
+    static let rhythm: [CGFloat] = [8, 12, 16, 24, 32]
+    static let cornerRadiusSmall: CGFloat = 8
+    static let cornerRadiusMedium: CGFloat = 12
+    static let cornerRadiusLarge: CGFloat = 16
+    static let cardPadding: CGFloat = 16
+    static let cardRadius: CGFloat = 16
+    static let cardFill = Color(red: 0.95, green: 0.95, blue: 0.97)
+    static let titleSize: CGFloat = 28
+    static let bodySize: CGFloat = 15
+    static let textSize: CGFloat = 17
+    /// The space kept round a screen's column, inside its safe area.
+    static let marginIPhone: CGFloat = 20
+    static let marginMacBookAir13: CGFloat = 48
+    /// The widest a screen's column runs.
+    static let maxContentWidth: CGFloat = 1080
+}
+
+#Preview {
+    Aspect()
+}

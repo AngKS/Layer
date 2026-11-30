@@ -40,7 +40,17 @@ extension CanvasPicture {
                 frame: isOnAScreen ? placed.frame : nil, rotation: Rotation.kept(placed.degrees) ?? 0,
                 isSelected: selectedNodes.contains(node.id), isLocked: isLocked, isHidden: node.isHidden
             )
-            if node.isContainer {
+            element.isPinned = node.pin != nil
+            if let block = node.block {
+                // A block is told as its block (spec §7): its name and its properties as look words, then its leaves
+                // beneath it, as an outline writes them, so that what is told reads back as the same block.
+                element.isContainer = true
+                element.kind = block.writtenNames[0]
+                element.look = block.lookWords(for: node.content)
+                element.children = leaves(of: node, in: placed.space).compactMap {
+                    picture(of: $0.placed, $0.node, isOnAScreen: isOnAScreen, inLocked: isLocked)
+                }
+            } else if node.isContainer {
                 element.isContainer = true
                 element.layout = words(for: node.layout)
                 element.children = inReadingOrder(node, in: placed.space).compactMap {
@@ -101,6 +111,15 @@ extension CanvasPicture {
             return "grid of \(grid.columns), \(spacing)"
         case .overlay:
             return "overlay"
+        }
+    }
+
+    /// The leaves a block holds, each placed in its own space, in the order they are read, the containers they are in
+    /// passed through.
+    private static func leaves(of container: LayerNode, in space: TreeIndex.OwnSpace)
+        -> [(node: LayerNode, placed: TreeIndex.OwnSpace.Placed)] {
+        inReadingOrder(container, in: space).flatMap { child in
+            child.node.isContainer ? leaves(of: child.node, in: child.placed.space) : [child]
         }
     }
 

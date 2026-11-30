@@ -50,7 +50,7 @@ private enum Row {
 private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec])] = [
     (.title, [Row.text("Title")]),
     (.body, [Row.text(bodySentence)]),
-    (.image, [Row.picture]),
+    (.image, [Row.picture, PropertySpec.aspect]),
     (.button, [Row.text("Continue"), Row.buttonLook]),
     (.textField, [Row.text("Placeholder")]),
     (.divider, []),
@@ -133,7 +133,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     @Test func everyKindHoldsWhatItShowsToday() {
         #expect(everyKindsProperties.map(\.kind) == ElementKind.allCases)
         let expected: [[PropertyKey]] = [
-            [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
+            [.text], [.text], [.imageID, .aspect], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
             [.text, .options, .selection], [.symbol, .text, .detail, .accessory],
@@ -191,7 +191,8 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             }
         }
         #expect(Set(Catalogue.propertyTypes.keys)
-            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options, .detail, .accessory]))
+            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options, .detail, .accessory]
+                + [.aspect] + Catalogue.blocks.flatMap(\.propertySpecs).map(\.key)))
     }
 
     @Test func eachLookWordMeansOneThing() {
@@ -220,8 +221,9 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                 }
             }
         }
-        // Twenty-two: eight for on and off, ten for a button's look, and plan 4's list row's four for its chevron.
-        #expect(meanings.count == 22)
+        // Twenty-nine: eight for on and off, ten for a button's look, plan 4's list row's four for its chevron, and seven
+        // for an image's aspect.
+        #expect(meanings.count == 29)
         #expect(choices > 0)
         for (word, named) in meanings {
             #expect(named.count == 1, "\(word) names \(named.map { "\($0.key.rawValue) \($0.value)" })")

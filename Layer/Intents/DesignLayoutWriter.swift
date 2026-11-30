@@ -165,6 +165,7 @@ private struct Writer {
         if let turn = DesignLayoutWriter.turn(entry?.hostShape.degrees ?? node.rotation ?? 0) { info["rotation"] = turn }
         if entry?.isLockedWithAncestors ?? node.isLocked { info["locked"] = true }
         if entry?.isHiddenWithAncestors ?? node.isHidden { info["hidden"] = true }
+        if let pin = node.pin { info["pin"] = pin.rawValue }
         return info
     }
 
@@ -212,6 +213,8 @@ private struct Writer {
                 info[property.key.rawValue] = written
             }
         }
+        // Only when the image holds one, so the published goldens don't change (plan 3, call 17).
+        if node.aspectRatio != nil, case .text(let word)? = content[.aspect] { info["aspect"] = word }
         return info
     }
 

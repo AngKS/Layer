@@ -50,6 +50,7 @@ extension LayerNode {
         visitor.visit("frame", \.frame)
         visitor.visit("rotation", \.rotation)
         visitor.visit("scale", \.scale)
+        visitor.visit("pin", \.pin)
         visitor.visit("content.text", \.content.text)
         visitor.visit("content.symbol", \.content.symbol)
         visitor.visit("content.shape", \.content.shape)

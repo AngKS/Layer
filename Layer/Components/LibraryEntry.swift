@@ -21,8 +21,9 @@ struct LibraryVariant: Equatable, Sendable {
     var cornerRadius: CGFloat? = nil
 }
 
-/// The Components tab's headings, in the order they are shown.
+/// The Components tab's headings, in the order they are shown. Blocks (`Catalogue.blocks`) are listed last.
 enum LibrarySection: String, CaseIterable, Sendable {
     case text = "Text", buttons = "Buttons", inputs = "Inputs", controls = "Controls", navigation = "Navigation"
     case media = "Media", notes = "Notes"
+    case blocks = "Blocks"
 }

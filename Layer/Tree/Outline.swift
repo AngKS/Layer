@@ -59,6 +59,8 @@ enum Outline {
         /// At the top level: it belongs to the section being collected, as a one-line `row: a | b`
         /// does, and a container written straight after the section's lines.
         var joinsSection = false
+        /// For a block: the lines written beneath it, which fill its slots when it closes (`fillSlots`).
+        var blockLines: [String]? = nil
     }
 
     private struct Builder {
@@ -92,7 +94,26 @@ enum Outline {
             defer { breakPending = false }
             if steps == 0, breakPending { closeSection() }
 
-            if let opener = Outline.container(from: line, tokens: tokens) {
+            // Beneath a block, every line is one of its own: a leaf fills a slot when the block closes, and a
+            // container's lines are read as the leaves they hold (a one-line row's items each), the container itself
+            // passed over.
+            if frames[frames.count - 1].blockLines != nil {
+                if let opener = Outline.container(from: line, tokens: tokens) {
+                    frames[frames.count - 1].blockLines? += opener.inlineItems ?? []
+                } else if Outline.blockOpener(from: line) == nil {
+                    frames[frames.count - 1].blockLines?.append(line)
+                }
+                return
+            }
+
+            // A block's name is read before a kind's (spec §7): `profile header:` opens a block, `header:` is a title.
+            if let (block, values) = Outline.blockOpener(from: line) {
+                guard frames.count <= Outline.maxNesting else { return }
+                // A block that stands on the screen is a section of its own, the screen's own child.
+                let joinsSection = frames.count == 1 && section != nil && !block.standsOnTheScreen
+                frames.append(Frame(node: LayerNode.block(block, setting: values, tokens: tokens), depth: steps,
+                                    joinsSection: joinsSection, blockLines: []))
+            } else if let opener = Outline.container(from: line, tokens: tokens) {
                 guard frames.count <= Outline.maxNesting else { return }
                 // Decided as it opens, so its key never changes as the lines after it come.
                 let joinsSection = frames.count == 1 && (opener.inlineItems != nil || section != nil)
@@ -113,8 +134,10 @@ enum Outline {
 
         /// Closes the innermost container into its parent.
         private mutating func pop() {
-            let frame = frames.removeLast()
+            var frame = frames.removeLast()
             guard !frame.node.children.isEmpty else { return }
+            // A block's lines fill its slots; a line that fits none goes after it, in the same section.
+            let after = frame.blockLines.map { Outline.fillSlots(of: &frame.node, with: $0, readsLookNumbers: readsLookNumbers) } ?? []
             if frames.count == 1 {
                 if frame.joinsSection {
                     section = section ?? Outline.section(tokens)
@@ -123,8 +146,13 @@ enum Outline {
                     closeSection()
                     frames[0].node.children.append(frame.node)
                 }
+                if !after.isEmpty {
+                    section = section ?? Outline.section(tokens)
+                    section?.children += after
+                }
             } else {
                 frames[frames.count - 1].node.children.append(frame.node)
+                frames[frames.count - 1].node.children += after
             }
         }
 
@@ -138,6 +166,9 @@ enum Outline {
             closeSection()
             var root = frames[0].node
             Outline.keyAndPolish(&root)
+            // Text in a row, column, grid or overlay takes its container's alignment, unless it was given its own
+            // (spec §8; plan 3, call 3).
+            root.alignTextWithContainers()
             return root
         }
     }
@@ -174,9 +205,8 @@ enum Outline {
         return nil
     }
 
-    /// A leaf from `kind: words [look, …]`; a line with no known kind is text. Without `readsLookNumbers` a look's
-    /// numbers are passed over.
-    private static func leaf(_ written: String, readsLookNumbers: Bool) -> LayerNode? {
+    /// A line's look words in brackets at its end, and the line before them.
+    private static func splitLook(_ written: String) -> (text: String, look: [String]) {
         var text = written.trimmingCharacters(in: .whitespaces)
         var look: [String] = []
         if let open = text.lastIndex(of: "["), text.hasSuffix("]") {
@@ -184,6 +214,13 @@ enum Outline {
                 .split(separator: ",").map { String($0) }
             text = String(text[..<open]).trimmingCharacters(in: .whitespaces)
         }
+        return (text, look)
+    }
+
+    /// A leaf line's kind, words and look words: `kind: words [look, …]`; a line with no known kind is text. Nil for a
+    /// line with nothing in it.
+    private static func parts(of written: String) -> (kind: ElementKind, words: String, look: [String])? {
+        var (text, look) = splitLook(written)
         guard !text.isEmpty || !look.isEmpty else { return nil }
 
         var kind = ElementKind.text
@@ -194,7 +231,73 @@ enum Outline {
             kind = named
             text = ""
         }
-        text = text.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'"))
+        return (kind, text.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'")), look)
+    }
+
+    /// The look a line's look words ask for: the outline doesn't pin (plan 3, call 15), and without `readsLookNumbers`
+    /// its numbers are passed over.
+    private static func asked(_ look: [String], readsLookNumbers: Bool) -> Look {
+        var asked = LookWords.look(from: look)
+        asked.pinned = nil
+        return readsLookNumbers ? asked : asked.withoutNumbers
+    }
+
+    /// A block opener: a line whose words before its `:` or `[` are a block's written name, with its properties from
+    /// its look words, in brackets or after the colon: `image gallery [3 columns, 6]`, `profile header:`,
+    /// `stat row: 4`. Nil for any other line.
+    static func blockOpener(from line: String) -> (block: BlockSpec, values: [PropertyKey: PropertyValue])? {
+        var written = line.trimmingCharacters(in: .whitespaces)
+        if written.hasSuffix(":") { written.removeLast() }
+        var (text, look) = splitLook(written)
+        if let colon = text.firstIndex(of: ":") {
+            look += text[text.index(after: colon)...].split(separator: ",").map(String.init)
+            text = String(text[..<colon])
+        }
+        guard let block = Catalogue.block(named: text) else { return nil }
+        return (block, block.values(fromLook: look))
+    }
+
+    /// Fills `block`'s slots with `lines`, each the next unfilled leaf of its kind in reading order, a title, body or
+    /// text line taking any of the three when none of its own kind is left: its words, when it has some, and its look.
+    /// Words not given keep the block's placeholders. Returns, as leaves, the lines that fit no slot.
+    fileprivate static func fillSlots(of block: inout LayerNode, with lines: [String], readsLookNumbers: Bool) -> [LayerNode] {
+        var slots: [(path: [Int], kind: ElementKind)] = []
+        func collect(_ node: LayerNode, _ path: [Int]) {
+            for (index, child) in node.children.enumerated() {
+                if child.isContainer { collect(child, path + [index]) } else { slots.append((path + [index], child.kind)) }
+            }
+        }
+        collect(block, [])
+        let words: Set<ElementKind> = [.title, .body, .text]
+        var filled = Set<Int>()
+        var rest: [LayerNode] = []
+        for line in lines {
+            guard let (kind, text, look) = parts(of: line) else { continue }
+            let slot = slots.indices.first { !filled.contains($0) && slots[$0].kind == kind }
+                ?? (words.contains(kind) ? slots.indices.first { !filled.contains($0) && words.contains(slots[$0].kind) } : nil)
+            guard let slot else {
+                if let leaf = leaf(line, readsLookNumbers: readsLookNumbers) { rest.append(leaf) }
+                continue
+            }
+            filled.insert(slot)
+            edit(slots[slot].path, in: &block) { leaf in
+                if !text.isEmpty { leaf.content[leaf.kind.spec.wordsKey] = .text(text) }
+                asked(look, readsLookNumbers: readsLookNumbers).apply(to: &leaf)
+            }
+        }
+        return rest
+    }
+
+    /// Changes the node at `path` below `node`.
+    private static func edit(_ path: [Int], in node: inout LayerNode, _ change: (inout LayerNode) -> Void) {
+        guard let first = path.first, node.children.indices.contains(first) else { return change(&node) }
+        if path.count == 1 { change(&node.children[first]) } else { edit(Array(path.dropFirst()), in: &node.children[first], change) }
+    }
+
+    /// A leaf from `kind: words [look, …]`; a line with no known kind is text. Without `readsLookNumbers` a look's
+    /// numbers are passed over.
+    private static func leaf(_ written: String, readsLookNumbers: Bool) -> LayerNode? {
+        guard let (kind, text, look) = parts(of: written) else { return nil }
 
         var node = LayerNode(kind: kind)
         node.source = LayerNode.Source(origin: .generated, key: nil)
@@ -210,8 +313,8 @@ enum Outline {
         } else if !text.isEmpty {
             node.content[key] = .text(text)
         }
-        let asked = LookWords.look(from: look)
-        (readsLookNumbers ? asked : asked.withoutNumbers).apply(to: &node)
+        // The outline doesn't pin (plan 3, call 15): the tab bar and the bottom action bar pin themselves.
+        asked(look, readsLookNumbers: readsLookNumbers).apply(to: &node)
         return node
     }
 
@@ -257,6 +360,8 @@ enum Outline {
 
     /// What a node is called in a key.
     private static func keyName(_ node: LayerNode) -> String {
+        // A block keeps its mark as its step, so that its key still names it (`Catalogue.block(markedBy:)`).
+        if let block = node.block { return block.mark }
         guard node.isContainer else { return node.kind.rawValue }
         if node.kind == .card { return "card" }
         switch node.resolvedLayout {
@@ -291,12 +396,12 @@ enum Outline {
         }
     }
 
-    /// Keeps one filled button: the only explicitly filled one, else the first. The others become
-    /// bordered, or plain inside a row. When every button was bordered the last one outside a row
-    /// becomes filled. Plain buttons stay plain.
+    /// Keeps one filled button: a bottom action bar's (spec §10), else the only explicitly filled one, else the
+    /// first. The others become bordered, or plain inside a row. When every button was bordered the last one outside a
+    /// row becomes filled. Plain buttons stay plain.
     private static func onePrimaryAction(in root: inout LayerNode) {
-        var filled: [[Int]] = [], explicit: [[Int]] = [], bordered: [[Int]] = []
-        func scan(_ node: LayerNode, path: [Int]) {
+        var filled: [[Int]] = [], explicit: [[Int]] = [], bordered: [[Int]] = [], inBar: [[Int]] = []
+        func scan(_ node: LayerNode, path: [Int], isBar: Bool = false) {
             let inRow: Bool = {
                 if case .stack(let stack) = node.resolvedLayout { return stack.axis == .horizontal }
                 return false
@@ -310,8 +415,9 @@ enum Outline {
                     case .bordered?: if !inRow { bordered.append(childPath) }
                     case .plain?: break
                     }
+                    if isBar, child.content.buttonLook == nil || child.content.buttonLook == .filled { inBar.append(childPath) }
                 } else {
-                    scan(child, path: childPath)
+                    scan(child, path: childPath, isBar: isBar || child.block?.id == Catalogue.bottomActionBar.id)
                 }
             }
         }
@@ -331,7 +437,7 @@ enum Outline {
             return
         }
         guard filled.count > 1 else { return }
-        let keeper = explicit.count == 1 ? explicit[0] : filled[0]
+        let keeper = inBar.first ?? (explicit.count == 1 ? explicit[0] : filled[0])
         for path in filled where path != keeper {
             edit(path, in: &root) { button, inRow in button.content.buttonLook = inRow ? .plain : .bordered }
         }

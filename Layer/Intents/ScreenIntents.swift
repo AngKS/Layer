@@ -80,8 +80,9 @@ struct BuildScreenIntent: AppIntent, UndoableIntent {
         “|” to put them side by side; a blank line or “---” starts a new section. Kinds: title, body, button, \
         text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider, stepper, picker menu, list row. \
         Square brackets hold the look: a colour name or hex code, a weight, text white, fill or fit, on or off, a \
-        percentage such as 40% for a progress bar, filled, bordered or plain for a button, left, centre or right, \
-        shadow, border red, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, no chevron. Write a list's words separated by /, such as segmented control: Day / \
+        percentage such as 40% for a progress bar, filled, bordered or plain for a button, square, 4:3, 16:9, 3:4 or \
+        any aspect for an image, left, centre or right, shadow, border red, value 3, from 1 to 10, step 5, selected \
+        Week, options A / B, detail On, symbol bell, no chevron. Write a list's words separated by /, such as segmented control: Day / \
         Week / Month. Or give A2UI 1.0 JSON, starting with “{” or “[”, \
         and Layer builds its components. When rebuilding a screen, what was built before is kept in place and \
         what was added by hand is left alone.

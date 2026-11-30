@@ -30,7 +30,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @Parameter(title: "Colour", description: "Its fill colour, such as blue. Layer's own colour if not given.")
     var colour: ColourOption?
 
-    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, chevron/no chevron.")
+    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, square, 4:3, 16:9, 3:4 or any aspect for an image, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, chevron/no chevron.")
     var look: String?
 
     @Parameter(title: "X", description: "Distance of its left edge from the screen's left edge, in points; on the open canvas, from the canvas's left edge in canvas points. Centred if not given.")
@@ -68,10 +68,10 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<ElementEntity> & ProvidesDialog {
         guard kind != .drawing else { throw LayerIntentError.drawingsAreDrawn }
-        let node = Self.node(kind, text: text, symbol: symbol, colour: colour?.colour, look: look, in: nil)
-
+        // Its host found first, so that the node is made for the root it joins (spec §8).
         let model: AppModel
         let host: TreeIndex.Host
+        var parent: LayerNode?
         if kind == .stickyNote || onCanvas {
             model = try await DesignActions.model(for: screen?.designID)
             host = .canvas
@@ -79,22 +79,24 @@ struct AddElementIntent: AppIntent, UndoableIntent {
             let (found, target) = try await DesignActions.screenOrCurrent(screen)
             model = found
             host = .screen(target.id)
+            parent = target.root
         }
+        let node = Self.node(kind, text: text, symbol: symbol, colour: colour?.colour, look: look, in: parent)
         let ref = try Self.add(node, to: host, in: model, x: x, y: y, width: width, height: height, undoManager: undoManager)
         DesignActions.reveal(.element(ref), in: model)
         guard let entity = DesignActions.entity(for: ref, in: model) else { throw LayerIntentError.elementNotFound }
         return .result(value: entity, dialog: "Added a \(kind.name.lowercased()) to \(entity.screenName).")
     }
 
-    /// The node Add Element adds, before it is placed: `standard(_:symbol:)`, then the words, the colour and the look
-    /// given, in that order. A list's words are set by its rule (`setWords`): "Day / Week". `parent` is the screen's root
-    /// it joins (nil on the open canvas), which plan 3's sizing for a new leaf reads.
+    /// The node Add Element adds, before it is placed: `standard(_:in:symbol:)` for `parent` (its screen's root; nil
+    /// on the open canvas), then the words, the colour and the look given, in that order. A list's words are set by its
+    /// rule (`setWords`): "Day / Week".
     @MainActor
     static func node(_ kind: ElementKindChoice, text: String?, symbol: String?, colour: RGBColor?, look: String?,
                      in parent: LayerNode?) -> LayerNode {
         // A symbol's name, and any other kind's that has one: a list row's.
         let named = kind == .symbol ? (symbol ?? "star") : kind.element.spec.property(.symbol) != nil ? symbol : nil
-        var node = LayerNode.standard(kind.element, symbol: named)
+        var node = LayerNode.standard(kind.element, in: parent, symbol: named)
         if let text {
             if kind.element.hasText {
                 node.content.text = text

@@ -151,6 +151,50 @@ struct GeneratedCodeExportTests {
             return node
         }
         designs.append(("own-text-sizes", screens([("Column", nil, column, words), ("Free", nil, .free, placed)], tokens: ownSizes)))
+
+        // Pinned children, written in a bottom safe area inset (plan 3, Task 3).
+        let form = FormCodeTests.formDesign()
+        designs.append(("pinned-in-a-column", screens([("Pinned", nil, column, form.screens[0].root.children)])))
+        designs.append(("pinned-on-a-free-root", screens([("Pinned", nil, .free, form.screens[1].root.children)])))
+        func pinnedScreens(layout: LayerNode.Layout, frames: Bool) -> [(name: String, device: String?, layout: LayerNode.Layout, children: [LayerNode])] {
+            families.map { name, device in
+                (name + (frames ? " Free" : " Column"), device, layout,
+                 [Tests.leaf(.title, "Hello", frame: frames ? CGRect(x: 20, y: 80, width: 228, height: 40) : nil),
+                  FormCodeTests.pinned(frames ? Tests.leaf(.button, "Continue", frame: CGRect(x: 20, y: 140, width: 160, height: 50))
+                                              : FormCodeTests.button("Continue"))])
+            }
+        }
+        designs.append(("pinned-on-each-device", screens(pinnedScreens(layout: column, frames: false) + pinnedScreens(layout: .free, frames: true))))
+
+        // Images that keep a shape, in a column, a grid, a row and on a free root (plan 3, Task 8).
+        let shapes = ["square", "4:3", "16:9", "3:4"]
+        let gallery = Tests.container(.group, .grid(LayerNode.Grid(columns: 3, columnSpacing: 8, rowSpacing: 8)),
+                                      shapes.map(FormCodeTests.shaped))
+        let side = Tests.container(.group, Tests.stack(.horizontal, spacing: 8), [FormCodeTests.shaped("square"), Tests.text("Beside")])
+        let loose = shapes.enumerated().map { index, shape -> LayerNode in
+            var image = Tests.leaf(.image, frame: CGRect(x: 20, y: 80 + CGFloat(index) * 180, width: 160, height: 120))
+            image.content[.aspect] = .text(shape)
+            return image
+        }
+        designs.append(("aspect-images", screens([("Column", nil, column, shapes.map(FormCodeTests.shaped) + [gallery, side]),
+                                                  ("Fill", "ipad", fillColumn, shapes.map(FormCodeTests.shaped)),
+                                                  ("Free", nil, .free, loose)])))
+
+        // Every block, as placed and with other properties, in a column and on a free root (plan 5, the blocks).
+        let blocks = Catalogue.blocks.map { LayerNode.block($0) } + [
+            LayerNode.block(Catalogue.imageGallery, setting: [.columns: .number(4), .count: .number(9), .aspect: .text("4:3")]),
+            LayerNode.block(Catalogue.profileHeader, setting: [.actions: .bool(false)]),
+            LayerNode.block(Catalogue.statRow, setting: [.count: .number(2)]),
+            LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("magnifyingglass"), .action: .bool(false)]),
+        ]
+        let freeBlocks = Catalogue.blocks.enumerated().map { index, block -> LayerNode in
+            var node = LayerNode.block(block, setting: block.id == "bottomActionBar" ? [.secondary: .bool(true)] : [:])
+            node.width = LayerNode.Sizing(.fixed)
+            if node.height.mode != .fit { node.height = LayerNode.Sizing(.fixed) }
+            node.frame = CGRect(x: 20, y: 60 + CGFloat(index) * 150, width: 353, height: 140)
+            return node
+        }
+        designs.append(("every-block", screens([("Column", nil, column, blocks), ("Free", nil, .free, freeBlocks)])))
         return designs
     }
 

@@ -14,7 +14,7 @@ import Testing
 
     struct IDs {
         var free, column, row, label, toggle, body, group, square, tilted, card, cardTitle, cardText, chip, canvasRow,
-            canvasGroup: UUID
+            canvasGroup, heading, columnImage: UUID
     }
 
     /// Words of a kind, fitting both ways, as generation makes them.
@@ -61,7 +61,10 @@ import Testing
         free.root.children = [row, group, card]
         var column = TreeScreen(name: "Column", origin: CGPoint(x: 500, y: 0), scale: 1, deviceID: nil)
         column.root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .fill))
-        column.root.children = [words(.title, "Heading"), words(.text, "In a column")]
+        let heading = words(.title, "Heading")
+        var columnImage = LayerNode(kind: .image)
+        (columnImage.width, columnImage.height) = NaturalSize.defaultSizing(for: .image)
+        column.root.children = [heading, words(.text, "In a column"), columnImage]
         let chip = words(.text, "Chip")
         var canvasRow = container(.stack(LayerNode.Stack(axis: .horizontal, spacing: 8)), at: CGRect(x: 0, y: 1200, width: 10, height: 10),
                                   [chip, fixed(.shape, CGRect(x: 0, y: 0, width: 30, height: 30))])
@@ -75,7 +78,8 @@ import Testing
         TreeRules.apply(to: &content, after: nil)
         return (content, IDs(free: free.id, column: column.id, row: row.id, label: label.id, toggle: toggle.id, body: body.id,
                              group: group.id, square: square.id, tilted: tilted.id, card: card.id, cardTitle: cardTitle.id,
-                             cardText: cardText.id, chip: chip.id, canvasRow: canvasRow.id, canvasGroup: canvasGroup.id))
+                             cardText: cardText.id, chip: chip.id, canvasRow: canvasRow.id, canvasGroup: canvasGroup.id,
+                             heading: heading.id, columnImage: columnImage.id))
     }
 
     /// Every node's frame, by id.
@@ -104,7 +108,7 @@ import Testing
     enum Field: String, CaseIterable, Sendable {
         case fontWeight, fontSize, words, kind, widthSizing, heightSizing, layoutSpacing, layoutAxis, padding, fixedFrame,
              angle, hidden, nestedScale, unreadChildren, canvasFontWeight, canvasScale, lock, passStructure, titleSize,
-             bodySize, textSize, look, cardRadius, device
+             bodySize, textSize, look, cardRadius, device, pinInAColumn, pinOnAFreeRoot, aspect
 
         var moves: Bool {
             switch self {
@@ -155,6 +159,9 @@ import Testing
                 }
             case .cardRadius: store.updateCanvas { $0.tokens.card.radius = 4 }
             case .device: store.setDevice(of: ids.column, to: "ipad")
+            case .pinInAColumn: store.update(ids.heading) { $0.pin = .bottom }
+            case .pinOnAFreeRoot: store.update(ids.card) { $0.pin = .bottom }
+            case .aspect: store.update(ids.columnImage) { $0.content[.aspect] = .text("16:9") }
             }
         }
     }
@@ -186,12 +193,12 @@ import Testing
     /// `LayoutEngine.laysOutAlike`; or never read by it.
     static let readByLayout: Set<String> = [
         "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
-        "isHidden", "content.text", "style.fontSize", "style.fontWeight",
+        "pin", "isHidden", "content.text", "content.others", "style.fontSize", "style.fontWeight",
     ]
     static let layoutFree: Set<String> = [
         "name", "isLocked", "accessibility", "sketch", "source", "interaction", "unknownKeys", "unknownPartKeys",
         "content.symbol", "content.shape", "content.imageID", "content.isOn", "content.value", "content.buttonLook",
-        "content.ink", "content.others", "style.tint", "style.textColor", "style.textAlignment", "style.cornerRadius", "style.opacity",
+        "content.ink", "style.tint", "style.textColor", "style.textAlignment", "style.cornerRadius", "style.opacity",
         "style.borderColor", "style.borderWidth", "style.hasShadow",
     ]
 
@@ -227,7 +234,7 @@ import Testing
 
         #expect(Self.fields(of: LayerNode(kind: .text)) == [
             "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
-            "content", "style", "name", "isLocked", "isHidden", "accessibility", "sketch", "source", "interaction",
+            "pin", "content", "style", "name", "isLocked", "isHidden", "accessibility", "sketch", "source", "interaction",
             "unknownKeys", "unknownPartKeys",
         ], "a node's fields changed: class the new one for the index too (readByTheIndex)")
         #expect(Self.fields(of: LayerNode.Stack(axis: .horizontal)) == ["axis", "spacing", "alignment", "justify"])
@@ -254,6 +261,7 @@ import Testing
             "frame": { $0.frame.origin.x += 1 },
             "rotation": { $0.rotation = 10 },
             "scale": { $0.scale = 2 },
+            "pin": { $0.pin = .bottom },
             "isHidden": { $0.isHidden.toggle() },
             "content.text": { $0.content.text += " more" },
             "style.fontSize": { $0.style.fontSize = 30 },

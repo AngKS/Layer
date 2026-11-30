@@ -11,7 +11,7 @@ import Foundation
 extension LayerNode: KeepsUnknownKeys {
     /// The node's own keys. Its properties are written among them as flat keys (`LayerNode+PropertyCoding.swift`).
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, kind, children, layout, padding, width, height, frame, rotation, scale
+        case id, kind, children, layout, padding, width, height, frame, rotation, scale, pin
         case style, name, isLocked, isHidden, accessibility, sketch, source, interaction
     }
 
@@ -36,6 +36,7 @@ extension LayerNode: KeepsUnknownKeys {
         // Kept as any angle set here is: from 0 up to 360, none when upright or not a number.
         rotation = try container.decodeIfPresent(Double.self, forKey: .rotation).flatMap(Rotation.kept)
         scale = try container.decodeIfPresent(CGFloat.self, forKey: .scale)
+        pin = try container.decodeIfPresent(Pin.self, forKey: .pin)
         content = try Content(properties: decoder)
         style = try container.decodeIfPresent(Style.self, forKey: .style) ?? Style()
         name = try container.decodeIfPresent(String.self, forKey: .name)
@@ -71,6 +72,7 @@ extension LayerNode: KeepsUnknownKeys {
         if frame != .zero { try container.encode(frame, forKey: .frame) }
         try container.encodeIfPresent(rotation, forKey: .rotation)
         try container.encodeIfPresent(scale, forKey: .scale)
+        try container.encodeIfPresent(pin, forKey: .pin)
         try content.encodeProperties(to: encoder)
         if style != Style() || has(.style) { try container.encode(part(style, .style), forKey: .style) }
         try container.encodeIfPresent(name, forKey: .name)

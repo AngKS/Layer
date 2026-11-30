@@ -16,6 +16,8 @@ import os
 /// - Layer's own look is in every component's `@metadata.extensions.layer`, in the shapes
 ///   `LayerNode` is saved in. A Column or Row has no spacing, so a container's `layout` is there
 ///   too, and a node's `frame` (as `[x, y, width, height]`) and `rotation` when its parent is free.
+///   A block's container adds `block`, its block's id, beside its properties in `content`, so that
+///   Layer reads it back as the block and other renderers see plain components.
 /// - Hidden nodes and drawings are left out. A button's action is an inert event that is never run.
 /// - A screen's name and device, when given, are in `createSurface.metadata.extensions.layer`,
 ///   which the importer reads back.
@@ -250,6 +252,9 @@ private struct Writer {
         look["height"] = Self.json(node.height)
         look["padding"] = Self.json(node.padding)
         if node.isContainer { look["layout"] = Self.json(node.resolvedLayout) }
+        // A block's container says which block it is; its properties are among its content (spec §9).
+        if let block = node.block { look["block"] = block.id }
+        if let pin = node.pin { look["pin"] = pin.rawValue }
         if parent?.isFree == true {
             let frame = node.frame
             let numbers = [frame.origin.x, frame.origin.y, frame.size.width, frame.size.height]

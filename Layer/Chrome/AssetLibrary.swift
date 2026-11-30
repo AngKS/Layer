@@ -30,6 +30,8 @@ struct Asset: Identifiable, Hashable, Sendable {
         case frame(String)
         /// A ready-made screen: one of `ScreenPrompt.library`, by name.
         case template(String)
+        /// A block (`Catalogue.blocks`), by its id.
+        case block(String)
     }
 
     let content: Content
@@ -59,6 +61,7 @@ struct Asset: Identifiable, Hashable, Sendable {
         case .component(let id): "component:\(id)"
         case .frame(let id): "frame:\(id)"
         case .template(let name): "template:\(name)"
+        case .block(let id): "block:\(id)"
         }
     }
 
@@ -144,7 +147,7 @@ enum AssetLibrary {
 
     // MARK: Everything
 
-    static let all: [Asset] = icons + wireframes + shapes + componentAssets
+    static let all: [Asset] = icons + wireframes + shapes + componentAssets + blockAssets
 
     private static let byID: [String: Asset] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -229,6 +232,17 @@ enum AssetLibrary {
         Asset(content: .component(component.id), name: component.name, tab: .components, section: component.section,
               terms: words(in: component.name) + component.keywords.flatMap(words(in:)) + ["component", "control"])
     }
+
+    /// The blocks, under Blocks at the end of the Components tab, in their Library order (spec §11).
+    private static let blockAssets: [Asset] = Catalogue.blocks
+        .sorted { $0.library.position < $1.library.position }
+        .flatMap { block in
+            block.library.variants.map { variant in
+                Asset(content: .block(block.id), name: variant.name, tab: .components, section: block.library.section.rawValue,
+                      terms: words(in: variant.name) + variant.keywords.flatMap(words(in:))
+                          + block.writtenNames.flatMap(words(in:)) + ["block", "section"])
+            }
+        }
 
     // MARK: Searching
 
@@ -838,6 +852,13 @@ private struct AssetTile: View {
                 if let root = AssetLibrary.templateRoot(named: name) {
                     TemplatePreview(root: root, device: .iPhone, height: 52)
                 }
+            }
+
+        case .block(let id):
+            labelled(asset.name) {
+                Image(systemName: Catalogue.block(id: id)?.symbol ?? "square.grid.2x2")
+                    .font(.system(size: 24))
+                    .foregroundStyle(.secondary)
             }
         }
     }

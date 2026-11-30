@@ -58,15 +58,17 @@ import Testing
         ]
         for text in texts {
             let words = Set(text.split { !($0.isLetter || $0.isNumber || $0 == "%") }.map { $0.lowercased() })
+            // A look word of more than one token, "any aspect", "16:9" or "no chevron", is looked for as it is written.
+            let phrases = text.lowercased()
             for kind in Catalogue.kinds(exposedTo: .siri) {
                 for property in kind.spec.properties {
                     switch property.outline {
                     case .lookWords(let values):
                         for value in values {
-                            // A look word of two words, "no chevron", is found as written.
                             let word = value.words.first ?? ""
-                            let named = word.contains(" ") ? text.lowercased().contains(word) : words.contains(word)
-                            #expect(named, "\(kind.rawValue)'s \(property.key.rawValue): “\(word)” in \(text.prefix(40))…")
+                            let isOneToken = word.allSatisfy { $0.isLetter || $0.isNumber || $0 == "%" }
+                            #expect(isOneToken ? words.contains(word) : phrases.contains(word),
+                                    "\(kind.rawValue)'s \(property.key.rawValue): “\(word)” in \(text.prefix(40))…")
                         }
                     case .percent:
                         #expect(words.contains("percentage") || words.contains { $0.hasSuffix("%") },
@@ -93,7 +95,7 @@ import Testing
         let kind = try #require(properties["kind"] as? [String: Any])
         let description = try #require(kind["description"] as? String)
         #expect(Set(IntentMetadata.listedNames(in: description, after: "One of: "))
-            == Set(Catalogue.writtenKindNames(exposedTo: .onDeviceVoice)))
+            == Set(Catalogue.writtenKindNames(exposedTo: .onDeviceVoice) + Catalogue.writtenBlockNames(exposedTo: .onDeviceVoice)))
     }
 
     @Test func everyKindToldToVoiceCanBeAdded() {
@@ -114,7 +116,8 @@ import Testing
     /// Call 15: the words are today's, in the catalogue's order.
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
-            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu and list row.")
+            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu and list row."
+            + " The blocks are image gallery, profile header, stat row, empty state and bottom action bar.")
     }
 
     @MainActor @Test func aFieldIsntCalledByWhatItIsFor() {

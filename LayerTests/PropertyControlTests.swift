@@ -25,6 +25,7 @@ import Testing
                        .segmented(label: "Accessory", options: ["Chevron", "None"])],
             // Clause k: the Symbol kind's symbol is chosen with the Library's icon search.
             .symbol: [.symbolSearch(label: "Symbol", isOptional: false)],
+            .image: [.segmented(label: "Aspect", options: ["None", "Square", "4:3", "16:9", "3:4"])],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

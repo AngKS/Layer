@@ -69,6 +69,13 @@ enum LayoutEngine {
         guard node.isContainer else { return }
         let free = node.resolvedLayout == .free
         if !isUnchanged(node, since: previous) {
+            // In a free container, an image keeps its shape: its height is its width ÷ its aspect (plan 3, call 1).
+            if free {
+                for index in node.children.indices where !node.children[index].isContainer && !node.children[index].isHidden
+                    && !node.children[index].content.others.isEmpty {
+                    if let frame = node.children[index].frameKeptToItsAspect { node.children[index].frame = frame }
+                }
+            }
             let earlier = sameIDContainers(in: previous)
             // Hidden children, and what is inside them, are left as they are.
             for index in node.children.indices where node.children[index].isContainer && !node.children[index].isHidden {
@@ -104,6 +111,8 @@ enum LayoutEngine {
                       diagnostics: &diagnostics)
             }
             return
+        case .stack(let stack) where stack.axis == .vertical && kids.contains(where: { $0.pin != nil }):
+            placement = placeColumnWithPins(kids, stack, in: contentBox(of: node), measure: measure, tokens: tokens)
         case .stack(let stack): placement = placeStack(kids, stack, in: contentBox(of: node), measure: measure, tokens: tokens)
         case .grid(let grid): placement = placeGrid(kids, grid, in: contentBox(of: node), measure: measure, tokens: tokens)
         case .overlay(let alignment):
@@ -133,10 +142,12 @@ enum LayoutEngine {
         }
     }
 
-    /// A node's height once its width has settled.
+    /// A node's height once its width has settled. An image with an aspect is its width ÷ the aspect, whatever its
+    /// height's sizing says (plan 3, call 1), within its minimum and maximum.
     private static func height(of node: LayerNode, width: CGFloat, offered: CGFloat?, measure: TextMeasure,
                                tokens: DesignTokens) -> CGFloat {
-        switch (node.height.mode, offered) {
+        if let ratio = node.aspectRatio { return clamped(width > 0 && width.isFinite ? width / ratio : 0, node.height) }
+        return switch (node.height.mode, offered) {
         case (.fixed, _): clean(node.frame.size.height)
         case (.fill, let offered?): clamped(offered, node.height)
         default: clamped(fittingHeight(of: node, width: width, measure: measure, tokens: tokens), node.height)
@@ -269,16 +280,16 @@ enum LayoutEngine {
                                 measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
         guard stack.axis == .horizontal else {
             // A fitting height is the same whatever room is offered: it depends on the width alone.
-            return mainSizes(of: kids, sizing: \.height, room: box, spacing: stack.spacing,
+            return mainSizes(of: kids, sizing: heightSizing(of:), room: box, spacing: stack.spacing,
                              takesTheRoomOffered: { _ in false }) { index, offered in
                 height(of: kids[index], width: widths[index], offered: offered, measure: measure, tokens: tokens)
             }
         }
         let stretches = stack.alignment == .fill
         return kids.indices.map { index in
-            let kid = kids[index]
-            if stretches, let box, kid.height.mode != .fixed, !NaturalSize.keepsItsShape(kid.kind) {
-                return clamped(box, kid.height)
+            let kid = kids[index], sizing = heightSizing(of: kid)
+            if stretches, let box, sizing.mode != .fixed, !NaturalSize.keepsItsShape(kid.kind) {
+                return clamped(box, sizing)
             }
             return height(of: kid, width: widths[index], offered: box, measure: measure, tokens: tokens)
         }
@@ -353,7 +364,7 @@ enum LayoutEngine {
         let spacing = gap(stack.spacing)
         let needed = along.reduce(0, +) + gaps(spacing, kids.count)
         // Justify spreads leftover room only when no child fills it.
-        let fills = kids.contains { (vertical ? $0.height : $0.width).mode.fills }
+        let fills = kids.contains { (vertical ? heightSizing(of: $0) : $0.width).mode.fills }
         let (lead, gap) = distribution(stack.justify, leftover: fills ? 0 : max(0, room - needed), count: kids.count,
                                        spacing: spacing)
         var position = lead
@@ -371,6 +382,32 @@ enum LayoutEngine {
         return Placement(frames: frames, overflows: needed > room + slack)
     }
 
+    /// A column holding pinned children (after the rules, only a screen's root): they sit at the bottom of its content
+    /// box, stacked upward in their order the last lowest, each at its fitting height (one that fills its height fits),
+    /// across as the column places any child. The others are laid out as a column lays them out, in the room above,
+    /// one spacing clear of the pins: justify and fill share only that room (spec §8; plan 3, Task 2).
+    private static func placeColumnWithPins(_ kids: [LayerNode], _ stack: LayerNode.Stack, in box: CGRect,
+                                            measure: TextMeasure, tokens: DesignTokens) -> Placement {
+        let pinnedIndices = kids.indices.filter { kids[$0].pin != nil }
+        let otherIndices = kids.indices.filter { kids[$0].pin == nil }
+        let pinned = pinnedIndices.map { kids[$0] }, others = otherIndices.map { kids[$0] }
+        let spacing = gap(stack.spacing)
+        let sizes = stackSizes(pinned, stack, width: box.width, height: nil, measure: measure, tokens: tokens)
+        let zone = sizes.map(\.height).reduce(0, +) + gaps(spacing, pinned.count)
+        var room = box
+        room.size.height = max(0, box.height - zone - (others.isEmpty ? 0 : spacing))
+        let placed = placeStack(others, stack, in: room, measure: measure, tokens: tokens)
+        var frames = [CGRect](repeating: .zero, count: kids.count)
+        for (index, frame) in zip(otherIndices, placed.frames) { frames[index] = frame }
+        var top = box.maxY - zone
+        for (index, size) in zip(pinnedIndices, sizes) {
+            frames[index] = CGRect(x: box.minX + offset(stack.alignment, room: box.width, size: size.width), y: top,
+                                   width: size.width, height: size.height)
+            top += size.height + spacing
+        }
+        return Placement(frames: frames, overflows: placed.overflows || zone > box.height + slack)
+    }
+
     private static func placeGrid(_ kids: [LayerNode], _ grid: LayerNode.Grid, in box: CGRect,
                                   measure: TextMeasure, tokens: DesignTokens) -> Placement {
         let columns = columnCount(grid)
@@ -384,7 +421,8 @@ enum LayoutEngine {
         for (row, rowHeight) in rows.enumerated() {
             for index in (row * columns)..<min((row + 1) * columns, kids.count) {
                 var size = sizes[index]
-                if kids[index].height.mode.fills { size.height = clamped(rowHeight, kids[index].height) }
+                let sizing = heightSizing(of: kids[index])
+                if sizing.mode.fills { size.height = clamped(rowHeight, sizing) }
                 let cellX = box.minX + CGFloat(index - row * columns) * (column + columnSpacing)
                 frames.append(CGRect(
                     x: cellX + offset(grid.alignment.horizontal, room: column, size: size.width),
@@ -546,12 +584,12 @@ enum LayoutEngine {
 
     /// Whether the engine lays `a` and `b` out alike: they differ, if at all, only in what it never reads, a look (a fill,
     /// a corner radius, a shadow, a text's colour), a name, a lock or a sketch's intent, and not in an id, a kind, a
-    /// frame, an angle, a layout, a padding, a sizing, a hide, words or their font, at any depth. Laid out with the same
+    /// frame, an angle, a layout, a padding, a sizing, a hide, a pin, words or their font, a property beyond the seven (an image's aspect), at any depth. Laid out with the same
     /// tokens, each gives the other's frames, so a node laid out as it is needs no layout when it becomes the other.
     static func laysOutAlike(_ a: LayerNode, _ b: LayerNode) -> Bool {
         guard a.id == b.id, a.kind == b.kind, a.frame == b.frame, a.rotation == b.rotation, a.layout == b.layout,
               a.padding == b.padding, a.width == b.width, a.height == b.height, a.isHidden == b.isHidden,
-              a.scale == b.scale, a.content.text == b.content.text, a.style.fontSize == b.style.fontSize,
+              a.scale == b.scale, a.pin == b.pin, a.content.text == b.content.text, a.content.others == b.content.others, a.style.fontSize == b.style.fontSize,
               a.style.fontWeight == b.style.fontWeight, a.unreadChildren == b.unreadChildren,
               a.children.count == b.children.count else { return false }
         return a.children.isShared(with: b.children) || zip(a.children, b.children).allSatisfy { laysOutAlike($0, $1) }
@@ -628,6 +666,13 @@ enum LayoutEngine {
         if let maximum = limit(sizing.maximum) { value = min(value, maximum) }
         if let minimum = limit(sizing.minimum) { value = max(value, minimum) }
         return value
+    }
+
+    /// How a child's height is sized, as the engine reads it: an image with an aspect is fixed by it, its minimum and
+    /// maximum kept, so nothing stretches or fills it down (plan 3, Task 7).
+    private static func heightSizing(of node: LayerNode) -> LayerNode.Sizing {
+        guard node.aspectRatio != nil else { return node.height }
+        return LayerNode.Sizing(.fixed, minimum: node.height.minimum, maximum: node.height.maximum)
     }
 
     /// A filling child's weight; a bad one is 0, and so takes no share.

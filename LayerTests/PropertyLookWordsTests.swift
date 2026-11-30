@@ -64,8 +64,8 @@ import Testing
     }
 
     @Test func theWordsComeFromTheCatalogue() {
-        // Plan 4's list row adds chevron, disclosure, no chevron and no accessory.
-        #expect(LookWords.propertyWordTable.count == 22)
+        // Plan 4's list row adds chevron, disclosure, no chevron and no accessory; plan 3's image aspect adds seven.
+        #expect(LookWords.propertyWordTable.count == 29)
         #expect(LookWords.percentKeys == [.value])
     }
 

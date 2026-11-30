@@ -867,6 +867,33 @@ final class SketchFlowUITests: XCTestCase {
         add(searched)
     }
 
+    func testABlockFromTheLibraryIsPlacedWholeAndItsColumnsAreSetInTheFormatPanel() {
+        openNewDesign()
+        box(sketch)
+        convert()
+        XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
+        control("Library").tap()
+        let search = app.textFields["Search the library"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
+        search.tap()
+        search.typeText("gallery")
+        let gallery = app.buttons["Image Gallery"].firstMatch
+        XCTAssertTrue(gallery.waitForExistence(timeout: 5), "the Blocks section should offer the image gallery")
+        gallery.tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value BEGINSWITH 'Image Gallery'", timeout: 5),
+                      "the gallery should be placed whole, selected")
+        let columns = app.steppers["Columns"]
+        if !columns.exists { control("Format").tap() }
+        XCTAssertTrue(columns.waitForExistence(timeout: 5), "the format panel should show the gallery's columns")
+        XCTAssertEqual(columns.value as? String, "3")
+        columns.buttons["Increment"].tap()
+        XCTAssertTrue(wait(for: columns, toHave: "value == '4'", timeout: 5), "the columns should go up to 4")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "block-gallery-four-columns"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testWithTheLassoInHandAFingerStillTapsAndPans() {
         // As once Apple Pencil has been seen: the Pencil draws the lasso and a finger doesn't.
         app.launchArguments += ["-fingerDraws", "NO"]
@@ -1142,6 +1169,49 @@ final class SketchFlowUITests: XCTestCase {
         showTheCode()
         let symbol = app.staticTexts.matching(labelContaining(#"systemImage: "bell""#)).firstMatch
         XCTAssertTrue(symbol.waitForExistence(timeout: 5), "the code should write the row's symbol")
+    }
+
+    /// A button pinned from the Format panel: its Y can't be typed while it is, and the code holds it in a bottom inset
+    /// until it is unpinned (plan 3, Task 5).
+    func testAThingIsPinnedToTheBottomFromTheFormatPanel() {
+        _ = addAButtonAndOpenTheFormatPanel()
+        setPinnedToTheBottom(true)
+        XCTAssertTrue(wait(for: control("Y"), toHave: "enabled == false", timeout: 5), "a pinned thing's Y should be the rules'")
+        showTheCode()
+        let inset = app.staticTexts.matching(labelContaining("safeAreaInset(edge: .bottom")).firstMatch
+        XCTAssertTrue(inset.waitForExistence(timeout: 5), "a pinned button's code should hold it in a bottom inset")
+
+        // The code may have taken the Format panel's place: open it again to unpin, then go back to the code.
+        let toggle = app.switches["Pin to bottom"]
+        let codeCovered = !(toggle.exists && toggle.isHittable)
+        if codeCovered { control("Format").tap() }
+        setPinnedToTheBottom(false)
+        if codeCovered { showTheCode() }
+        XCTAssertTrue(waitForDisappearance(of: inset), "an unpinned button's code should have no bottom inset")
+    }
+
+    /// An image's shape set from the Format panel: its height follows its width, and its H can't be typed while it
+    /// keeps a shape (plan 3, Task 8).
+    func testAnImagesAspectIsSetFromTheFormatPanel() {
+        _ = addAButtonAndOpenTheFormatPanel("image")
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 120'", timeout: 5), "a new image should be 333 × 120")
+        let wide = app.buttons["16:9"]
+        XCTAssertTrue(wide.waitForExistence(timeout: 5), "the format panel should offer the image's aspect")
+        wide.tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 187'", timeout: 5), "a 16:9 image 333 wide should be 187 tall")
+        app.buttons["Square"].tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 333'", timeout: 5), "a square image should be as tall as it is wide")
+        XCTAssertTrue(wait(for: control("H"), toHave: "enabled == false", timeout: 5), "an image that keeps a shape should have no height of its own")
+    }
+
+    private func setPinnedToTheBottom(_ isOn: Bool) {
+        let toggle = app.switches["Pin to bottom"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "the format panel should offer Pin to bottom")
+        if ((toggle.value as? String) == "1") != isOn {
+            let knob = toggle.switches.firstMatch
+            (knob.exists ? knob : toggle).tap()
+        }
+        XCTAssertTrue(wait(for: toggle, toHave: "value == '\(isOn ? 1 : 0)'", timeout: 5))
     }
 
     /// Shows the design's code, in the Layers panel, opening the panel when it isn't open.
@@ -1790,8 +1860,7 @@ final class SketchFlowUITests: XCTestCase {
 
     /// Adds a button from the library, which lands selected in the middle of the screen, and
     /// opens the format panel. Gives where the button is and what the canvas says of it.
-    /// Adds the Library's component `name` (a button unless another is given), found by searching for it, and opens
-    /// the Format panel on it.
+    /// The Library's component `name` (a button unless another is given) is found by searching for it.
     @discardableResult
     private func addAButtonAndOpenTheFormatPanel(_ name: String = "button") -> (centre: CGPoint, size: CGSize, value: String) {
         openNewDesign()
@@ -1806,7 +1875,7 @@ final class SketchFlowUITests: XCTestCase {
         let component = app.buttons[name.capitalized].firstMatch
         XCTAssertTrue(component.waitForExistence(timeout: 5))
         component.tap()
-        XCTAssertTrue(wait(for: selectionElement, toHave: "value MATCHES '[0-9]+ × [0-9]+'", timeout: 5), "the new button should be selected")
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value MATCHES '[0-9]+ × [0-9]+'", timeout: 5), "the new \(name) should be selected")
         let size = selectionSize
         let value = selectionElement.value as? String ?? ""
         if !control("Rotation").exists { control("Format").tap() }

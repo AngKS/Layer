@@ -2480,8 +2480,8 @@ final class AppModel {
     /// it joins the screen, kept inside its edges. Nil, and nothing changes, when the design
     /// can't take it, which, `sayingWhyNot`, is said (`addNotice`).
     @discardableResult
-    private func add(_ node: LayerNode, at point: CGPoint? = nil, sayingWhyNot: Bool = true) -> NodeRef? {
-        guard let ref = store.place(node, centredAt: point ?? middleOfView) else {
+    private func add(_ node: LayerNode, at point: CGPoint? = nil, sayingWhyNot: Bool = true, sizedAsNew: Bool = true) -> NodeRef? {
+        guard let ref = store.place(node, centredAt: point ?? middleOfView, sizedAsNew: sizedAsNew) else {
             if sayingWhyNot { addNotice = Self.designIsFull }
             return nil
         }
@@ -2503,7 +2503,8 @@ final class AppModel {
             node.content.shape = kind
             node.frame.size = kind.size
             node.content.isOn = filled
-            add(node, at: point)
+            // Drawn at the size its shape is listed at, as a photo keeps the size its picture gives it.
+            add(node, at: point, sizedAsNew: false)
         case .component(let id):
             guard let node = AssetLibrary.element(forComponent: id), add(node, at: point) != nil else { return }
             if node.kind == .stickyNote { isEditingText = true }
@@ -2514,7 +2515,28 @@ final class AppModel {
             addFrame(device, centeredAt: point)
         case .template(let name):
             addTemplate(name, centeredAt: point)
+        case .block(let id):
+            addBlock(id, at: point)
         }
+    }
+
+    /// Puts a block down with its defaults, as one step, selected (spec §11): on the screen under `point` (canvas
+    /// points), where it lands in a column, or else in the middle of the view; off every screen, loose on the canvas.
+    /// A bottom action bar pins itself. Nothing changes, and why is said, when the design can't take it.
+    func addBlock(_ id: String, at point: CGPoint? = nil) {
+        guard let block = Catalogue.block(id: id) else { return }
+        guard let ref = store.placeBlock(LayerNode.block(block, tokens: store.canvas.tokens), centredAt: point ?? middleOfView)
+        else {
+            addNotice = Self.designIsFull
+            return
+        }
+        tool = .select
+        selection = .element(ref)
+    }
+
+    /// Sets a live property of the block `id` is, from the Format panel, in the panel's run of changes.
+    func setBlockProperty(_ key: PropertyKey, to value: PropertyValue, of id: UUID) {
+        adjusting { store.setBlockProperty(key, to: value, of: id) }
     }
 
     /// Adds a ready-made screen from the library, with its rows, cards and grids, spaced and
@@ -2566,7 +2588,8 @@ final class AppModel {
         let width = min(prepared.image.size.width, 280)
         node.frame.size = CGSize(width: width.rounded(), height: (width * prepared.image.size.height / max(prepared.image.size.width, 1)).rounded())
         node.content.imageID = id
-        return add(node, sayingWhyNot: sayingWhyNot)
+        // A photo keeps the shape its picture gives it (plan 3, call 12).
+        return add(node, sayingWhyNot: sayingWhyNot, sizedAsNew: false)
     }
 
     /// Adds a device frame in the middle of the view, or centred on `point` in canvas

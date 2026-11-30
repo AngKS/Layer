@@ -79,8 +79,8 @@ extension Catalogue {
     private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?, readsForeign: Bool)] =
         ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant, $0.readsForeign) } }
 
-    /// Each key's first declared type, in `ElementKind.allCases` order. A key is stored one way wherever it is declared
-    /// (`PropertyType.storage`), and the coding reads it by that storage. Built once.
+    /// Each key's first declared type, in `ElementKind.allCases` order, then `blocks`. A key is stored one way wherever
+    /// it is declared (`PropertyType.storage`), and the coding reads it by that storage. Built once.
     static let propertyTypes: [PropertyKey: PropertyType] = firstDeclared.mapValues(\.type)
 
     /// The first spec for `key` in `ElementKind.allCases` order: the rule for a value held on a
@@ -89,13 +89,13 @@ extension Catalogue {
         firstDeclared[key]
     }
 
-    /// Each key's first spec, in `ElementKind.allCases` order.
+    /// Each key's first spec, in `ElementKind.allCases` order, then each block's in `blocks` order: a block's
+    /// properties are held by the container it places.
     private static let firstDeclared: [PropertyKey: PropertySpec] = {
         var first: [PropertyKey: PropertySpec] = [:]
-        for kind in ElementKind.allCases {
-            for property in kind.spec.properties where first[property.key] == nil {
-                first[property.key] = property
-            }
+        for property in ElementKind.allCases.flatMap(\.spec.properties) + blocks.flatMap(\.propertySpecs)
+        where first[property.key] == nil {
+            first[property.key] = property
         }
         return first
     }()

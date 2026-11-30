@@ -16,6 +16,7 @@ extension Catalogue {
         // title, still easy to read.
         fontSize: .points(15), textColour: .colour(RGBColor(hex: 0x55544F)),
         textAlignment: .center,
+        alignsWithItsContainer: true,
         traits: [.border, .textAlignment],
         minimumFontSize: 11,
         library: LibraryEntry(section: .text, position: 20, variants: [
