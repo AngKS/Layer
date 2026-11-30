@@ -23,6 +23,28 @@ struct RecipeView: View {
     }
 
     var body: some View {
+        if isPart { part } else { whole }
+    }
+
+    /// A part, at its own size, in the font, colour and line limit its modifiers give (plan 4, call 11). A control as a
+    /// part is drawn as a whole one is, at its own size.
+    @ViewBuilder private var part: some View {
+        switch step.view {
+        case .text(let words, _):
+            styled(Text(reading.text(words) ?? ""))
+        case .label(let title, let symbol):
+            styled(labelPart(title: title, symbol: symbol))
+        case .glyph(let name):
+            styled(glyphPart(name))
+        case .spacer:
+            Spacer(minLength: 0)
+        default:
+            whole
+        }
+    }
+
+    /// The step filling the frame it is given, from the node's resolved look.
+    @ViewBuilder private var whole: some View {
         let radius = reading.points(.style(.cornerRadius))
         let tint = reading.colour(.style(.tint)).color
         let frame = reading.node.frame
@@ -199,12 +221,72 @@ struct RecipeView: View {
             HStack(spacing: 0) {
                 self.text(reading.text(label) ?? "")
                 Spacer(minLength: 8)
-                ForEach(content.indices, id: \.self) { index in
-                    RecipeView(step: content[index], reading: reading, isLaidOut: isLaidOut, isPart: true)
-                }
+                parts(content)
             }
             .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
+
+        case .hStack(let steps, let spacing):
+            HStack(spacing: spacing) {
+                parts(steps)
+            }
+            .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
+
+        case .tabBar(let items, let selection):
+            TabBarStandIn(items: reading.items(items), chosen: reading.index(selection, in: items), tint: tint)
+
+        case .label(let title, let symbol):
+            styled(labelPart(title: title, symbol: symbol))
+
+        case .glyph(let name):
+            styled(glyphPart(name))
+
+        case .spacer:
+            Spacer(minLength: 0)
         }
+    }
+
+    /// The steps whose `when` holds on the canvas, each as a part.
+    private func parts(_ steps: [Recipe.Step]) -> some View {
+        let shown = steps.filter { reading.holds($0.when, at: .canvas) }
+        return ForEach(shown.indices, id: \.self) { index in
+            RecipeView(step: shown[index], reading: reading, isLaidOut: isLaidOut, isPart: true)
+        }
+    }
+
+    /// A symbol, as `SystemSymbol.resolve` draws it, then its title, 8 apart.
+    private func labelPart(title: Recipe.Value, symbol: Recipe.Value) -> some View {
+        HStack(spacing: 8) {
+            if let symbol = reading.symbol(symbol) {
+                Image(systemName: SystemSymbol.resolve(symbol))
+            }
+            Text(reading.text(title) ?? "")
+        }
+    }
+
+    private func glyphPart(_ name: Recipe.Value) -> some View {
+        Image(systemName: SystemSymbol.resolve(reading.text(name) ?? ""))
+    }
+
+    /// The modifiers of this step whose condition holds on the canvas.
+    private var shownModifiers: [Recipe.Modifier] {
+        step.modifiers.filter { reading.holds($0.when, at: .canvas) }.map(\.modifier)
+    }
+
+    /// In a part's font, colour and line limit: its own where its modifiers give one, else the node's font and text
+    /// colour, on one line.
+    private func styled(_ view: some View) -> some View {
+        var font = Font.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight)
+        var colour = reading.colour(.style(.textColor)).color
+        var lines = 1
+        for modifier in shownModifiers {
+            switch modifier {
+            case .font(.textStyle(_, let size)): font = .system(size: size)
+            case .foregroundStyle(let value): colour = reading.colour(value).color
+            case .lineLimit(let limit): lines = limit
+            default: break
+            }
+        }
+        return view.font(font).foregroundStyle(colour).lineLimit(lines)
     }
 
     private var alignment: Alignment {
@@ -333,5 +415,41 @@ private struct StepperStandIn: View {
                 .foregroundStyle(Theme.inkTint.color)
             }
             .frame(width: 94, height: height)
+    }
+}
+
+/// A tab bar: a rounded rectangle of radius half its height in `Theme.panel`, outlined in `Theme.dividerLine`, with a
+/// shadow; equal columns, each its symbol at 0.36 of the height over its title at 10 pt, both medium, 2 apart; the chosen
+/// one in the tint and the others in `Theme.label`, each title on one line that shrinks to 0.6.
+private struct TabBarStandIn: View {
+    let items: [PropertyItem]
+    let chosen: Int
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = max(proxy.size.height, 0)
+            ZStack {
+                RoundedRectangle(cornerRadius: height / 2, style: .continuous)
+                    .fill(Theme.panel)
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+                RoundedRectangle(cornerRadius: height / 2, style: .continuous)
+                    .strokeBorder(Theme.dividerLine, lineWidth: 1)
+                HStack(spacing: 0) {
+                    ForEach(items.indices, id: \.self) { index in
+                        VStack(spacing: 2) {
+                            Image(systemName: SystemSymbol.resolve(items[index].symbol))
+                                .font(.system(size: height * 0.36, weight: .medium))
+                            Text(items[index].title)
+                                .font(.system(size: 10, weight: .medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .foregroundStyle(index == chosen ? tint : Theme.label)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
     }
 }

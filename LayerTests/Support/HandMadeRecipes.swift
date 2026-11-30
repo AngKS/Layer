@@ -72,8 +72,60 @@ enum HandMadeRecipes {
         ]
     }
 
+    /// A list row's parts: its label, a spacer, its detail when it has one, and a chevron when its accessory says so.
+    static let row = Recipe.Step(view: .hStack([
+        Recipe.Step(view: .label(title: bound("words"), symbol: bound("mark"))),
+        Recipe.Step(view: .spacer),
+        Recipe.Step(view: .text(bound("note"), fit: .top),
+                    modifiers: [.init(.foregroundStyle(.role(.secondary))), .init(.lineLimit(1))], when: .has("note")),
+        Recipe.Step(view: .glyph(.literal(.text("chevron.right"))),
+                    modifiers: [.init(.font(.textStyle(".footnote", at: 13))), .init(.foregroundStyle(.role(.tertiary)))],
+                    when: .equals("end", .text("chevron"))),
+    ], spacing: 12))
+
+    static let bar = Recipe.Step(view: .tabBar(items: bound("tabs"), selection: bound("chosen")))
+
+    static let tabs: [PropertyItem] = [
+        PropertyItem(title: "Home", symbol: "house"), PropertyItem(title: "Search", symbol: "magnifyingglass"),
+        PropertyItem(title: "Profile", symbol: "person"),
+    ]
+
+    /// The plan's second table: a row of parts with and without its detail and chevron, a tab bar, long words in small
+    /// frames, and symbols SF Symbols doesn't have.
+    static func parts() -> [Made] {
+        let rowSize = CGSize(width: 300, height: 44), barSize = CGSize(width: 300, height: 56)
+        let long = String(repeating: "Wordy", count: 8)
+        let longDetail = String(repeating: "Detail", count: 5)
+        let full: [PropertyKey: PropertyValue] = [
+            "words": .text("Notifications"), "mark": .text("bell"), "note": .text("On"), "end": .text("chevron"),
+        ]
+        var unknownRow = full
+        unknownRow["mark"] = .text("nope.nope")
+        var unknownTabs = tabs
+        unknownTabs[2].symbol = "nope.nope"
+        let segmented = picker("Period", .segmented, modifiers: [.init(.labelsHidden), .frame])
+        return [
+            Made(name: "row", step: row, node: node(full, size: rowSize), size: rowSize),
+            Made(name: "row-plain", step: row, node: node(["words": .text("Notifications")], size: rowSize), size: rowSize),
+            Made(name: "bar", step: bar, node: node(["tabs": .items(tabs), "chosen": .number(1)], size: barSize), size: barSize),
+            Made(name: "long-row", step: row,
+                 node: node(["words": .text(long), "mark": .text("bell"), "note": .text(longDetail), "end": .text("chevron")],
+                            size: CGSize(width: 100, height: 44)), size: CGSize(width: 100, height: 44)),
+            Made(name: "long-bar", step: bar,
+                 node: node(["tabs": .items(Array(repeating: PropertyItem(title: "Notifications", symbol: "bell"), count: 5)),
+                             "chosen": .number(0)], size: CGSize(width: 120, height: 56)),
+                 size: CGSize(width: 120, height: 56)),
+            Made(name: "long-segmented", step: segmented,
+                 node: node(["words": .texts([long, "Week"]), "chosen": .number(0)], size: CGSize(width: 100, height: 32)),
+                 size: CGSize(width: 100, height: 32)),
+            Made(name: "unknown-row", step: row, node: node(unknownRow, size: rowSize), size: rowSize),
+            Made(name: "unknown-bar", step: bar,
+                 node: node(["tabs": .items(unknownTabs), "chosen": .number(1)], size: barSize), size: barSize),
+        ]
+    }
+
     static func made(_ name: String) -> Made {
-        controls().first { $0.name == name }!
+        (controls() + parts()).first { $0.name == name }!
     }
 
     /// Its lines from the printer, at `.laidOut`, with `frames` where its `.frame` is.
@@ -92,10 +144,11 @@ enum HandMadeRecipes {
             .frame(width: size.width, height: size.height)
     }
 
-    /// Every made recipe as a file of views for the typecheck: `HandMadeRecipe<n>`, each body the printer's lines.
+    /// Every made recipe, controls and parts, as a file of views for the typecheck: `HandMadeRecipe<n>`, each body the
+    /// printer's lines.
     static func viewTypesFile() -> String {
         var lines = ["import SwiftUI", ""]
-        for (index, made) in controls().enumerated() {
+        for (index, made) in (controls() + parts()).enumerated() {
             lines.append("// \(made.name)")
             lines.append("struct HandMadeRecipe\(index + 1): View {")
             lines.append("    var body: some View {")

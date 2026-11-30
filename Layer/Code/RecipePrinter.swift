@@ -15,19 +15,30 @@ enum RecipePrinter {
     static func lines(_ recipe: Recipe, for leaf: SwiftUICodeGenerator.Leaf, at target: Recipe.Target,
                       frames: [String]) -> [String] {
         lines(of: recipe.root, for: leaf, reading: RecipeReading(node: leaf.node, tokens: leaf.tokens), at: target,
-              frames: frames)
+              frames: frames, isPart: false)
     }
 
-    /// One step's lines: its view, then its modifiers whose condition holds, indented under it. A step's parts are
-    /// written inside it, each the same way.
+    /// Whether `recipe`'s root is a tab bar, which a screen's writer writes as its `TabView`.
+    static func isTabBar(_ recipe: Recipe) -> Bool {
+        if case .tabBar = recipe.root.view { true } else { false }
+    }
+
+    /// One step's lines: its view, then its modifiers whose condition holds, indented under it. A step's parts whose
+    /// `when` holds are written inside it, each the same way.
     private static func lines(of step: Recipe.Step, for leaf: SwiftUICodeGenerator.Leaf, reading: RecipeReading,
-                              at target: Recipe.Target, frames: [String]) -> [String] {
+                              at target: Recipe.Target, frames: [String], isPart: Bool) -> [String] {
         /// The modifiers whose condition holds here, each line indented by `indent`.
         func modifiers(_ indent: String) -> [String] {
             step.modifiers
                 .filter { reading.holds($0.when, at: target) }
-                .flatMap { lines(of: $0.modifier, for: leaf, reading: reading, at: target, frames: frames) }
+                .flatMap { lines(of: $0.modifier, for: leaf, reading: reading, at: target, frames: frames, isPart: isPart) }
                 .map { indent + $0 }
+        }
+        /// The parts whose `when` holds, indented by four.
+        func parts(_ steps: [Recipe.Step]) -> [String] {
+            steps.filter { reading.holds($0.when, at: target) }
+                .flatMap { lines(of: $0, for: leaf, reading: reading, at: target, frames: frames, isPart: true) }
+                .map { "    " + $0 }
         }
         let tint = Generator.color(reading.colour(.style(.tint)))
         let radius = Generator.number(reading.points(.style(.cornerRadius)))
@@ -122,9 +133,37 @@ enum RecipePrinter {
                 + "in: \(bounds(range))\(stepped))"] + modifiers("    ")
 
         case .labeledContent(let label, let content):
-            return ["LabeledContent(\(Generator.literal(reading.text(label) ?? ""))) {"]
-                + content.flatMap { lines(of: $0, for: leaf, reading: reading, at: target, frames: frames) }.map { "    " + $0 }
-                + ["}"] + modifiers("    ")
+            return ["LabeledContent(\(Generator.literal(reading.text(label) ?? ""))) {"] + parts(content) + ["}"]
+                + modifiers("    ")
+
+        case .label(let title, let symbol):
+            let words = Generator.literal(reading.text(title) ?? "")
+            guard let symbol = reading.symbol(symbol) else { return ["Text(\(words))"] + modifiers("    ") }
+            return ["Label(\(words), systemImage: \(Generator.literal(symbol)))"] + modifiers("    ")
+
+        case .hStack(let steps, let spacing):
+            return ["HStack(spacing: \(Generator.number(spacing))) {"] + parts(steps) + ["}"] + modifiers("    ")
+
+        case .spacer:
+            return ["Spacer()"] + modifiers("    ")
+
+        case .glyph(let name):
+            // As given, a name SF Symbols doesn't have too: it still typechecks.
+            return ["Image(systemName: \(Generator.literal(reading.text(name) ?? "")))"] + modifiers("    ")
+
+        case .tabBar(let items, let selection):
+            // Only when a writer is given one as a leaf; a screen's is its `TabView`.
+            let chosen = reading.index(selection, in: items)
+            let columns = reading.items(items).enumerated().flatMap { index, item in [
+                "    VStack(spacing: 2) {",
+                "        Image(systemName: \(Generator.literal(item.symbol)))",
+                "        Text(\(Generator.literal(item.title)))",
+                "            .font(.caption2)",
+                "    }",
+                "        .frame(maxWidth: .infinity)",
+                "        .foregroundStyle(\(index == chosen ? ".tint" : ".secondary"))",
+            ] }
+            return ["HStack(spacing: 0) {"] + columns + ["}"] + modifiers("    ")
         }
     }
 
@@ -145,8 +184,8 @@ enum RecipePrinter {
     static func sizesItself(_ recipe: Recipe, across: Bool) -> Bool {
         switch recipe.root.view {
         case .text, .toggle, .divider, .progress: true
-        case .textField, .picker, .slider, .stepper, .labeledContent: across
-        case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty: false
+        case .textField, .picker, .slider, .stepper, .labeledContent, .hStack: across
+        case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty, .label, .spacer, .glyph, .tabBar: false
         }
     }
 
@@ -155,17 +194,21 @@ enum RecipePrinter {
         switch recipe.root.view {
         case .text, .note: true
         case .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink, .panel, .empty,
-             .picker, .slider, .stepper, .labeledContent:
+             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar:
             false
         }
     }
 
     // MARK: Modifiers
 
-    /// One modifier's lines, unindented: `frames` for `.frame`.
+    /// One modifier's lines, unindented: `frames` for `.frame`. A part's text style is written as its style.
     private static func lines(of modifier: Recipe.Modifier, for leaf: SwiftUICodeGenerator.Leaf, reading: RecipeReading,
-                              at target: Recipe.Target, frames: [String]) -> [String] {
+                              at target: Recipe.Target, frames: [String], isPart: Bool) -> [String] {
         switch modifier {
+        case .font(.textStyle(let style, _)) where isPart:
+            return [".font(\(style))"]
+        case .font(.usual(let usual)) where isPart:
+            return [".font(\(usual))"]
         case .font(let form):
             return [".font(\(font(form, of: leaf, at: target)))"]
         case .foregroundStyle(let value):
@@ -190,12 +233,15 @@ enum RecipePrinter {
             return [".labelsHidden()"]
         case .frame:
             return frames
+        case .lineLimit(let lines):
+            return [".lineLimit(\(lines))"]
         }
     }
 
     /// A colour as `foregroundStyle` writes it. A text colour is the node's own; with none, a kind whose text is
     /// `.onFill` is `.white` on a filled look and its tint otherwise, and any other kind its kind's colour.
     private static func paint(_ value: Recipe.Value, of leaf: SwiftUICodeGenerator.Leaf, reading: RecipeReading) -> String {
+        if case .role(let role) = value { return role == .secondary ? ".secondary" : ".tertiary" }
         guard case .style(.textColor) = value, !reading.isOwn(.textColor) else {
             return Generator.color(reading.colour(value))
         }

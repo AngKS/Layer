@@ -8,15 +8,25 @@ struct Recipe: Equatable, Sendable {
     var root: Step
     var frame: Frame
 
-    /// Every property its values bind, its parts' too: for tests, and plan 4's agreement checks.
+    /// Every property its values bind, and the conditions on its steps and modifiers read, its parts' too: for tests,
+    /// and plan 4's agreement checks.
     var boundProperties: Set<PropertyKey> {
         var keys = Set<PropertyKey>()
         func bind(_ value: Value) {
             if case .property(let key) = value { keys.insert(key) }
         }
+        func read(_ condition: Condition) {
+            switch condition {
+            case .has(let key), .equals(let key, _): keys.insert(key)
+            case .all(let conditions), .any(let conditions): conditions.forEach(read)
+            case .always, .notLeading, .hasOwn, .differsFromKind, .only: break
+            }
+        }
         func walk(_ step: Step) {
             step.view.values.forEach(bind)
             step.modifiers.flatMap(\.modifier.values).forEach(bind)
+            read(step.when)
+            step.modifiers.map(\.when).forEach(read)
             step.view.parts.forEach(walk)
         }
         walk(root)
@@ -27,6 +37,8 @@ struct Recipe: Equatable, Sendable {
     struct Step: Equatable, Sendable {
         var view: ViewType
         var modifiers: [Modified] = []
+        /// Where a part is drawn and written at all: a list row's detail only when it has one. A root is always.
+        var when: Condition = .always
     }
 
     /// A modifier, and where it is written.
@@ -70,6 +82,16 @@ struct Recipe: Equatable, Sendable {
         case stepper(label: Value, value: Value, minimum: Value, maximum: Value, step: Value)
         /// A label leading and its content, drawn as parts, trailing.
         case labeledContent(label: Value, content: [Step])
+        /// A symbol and a title; a Text when the symbol is none.
+        case label(title: Value, symbol: Value)
+        /// Parts in a row, each drawn and written when its `when` holds.
+        case hStack([Step], spacing: CGFloat)
+        case spacer
+        /// An SF Symbol set in text, sized by its font.
+        case glyph(Value)
+        /// Titled symbols in equal columns, `selection` the one chosen. Written as a row of items only when a writer is
+        /// given one as a leaf: a screen's is its `TabView` (plan 4, Task 10).
+        case tabBar(items: Value, selection: Value)
 
         /// The values it binds, in order, not its parts'.
         var values: [Value] {
@@ -87,6 +109,10 @@ struct Recipe: Equatable, Sendable {
             case .slider(let value, let minimum, let maximum, let step): [value, minimum, maximum, step]
             case .stepper(let label, let value, let minimum, let maximum, let step): [label, value, minimum, maximum, step]
             case .labeledContent(let label, _): [label]
+            case .label(let title, let symbol): [title, symbol]
+            case .glyph(let name): [name]
+            case .tabBar(let items, let selection): [items, selection]
+            case .hStack, .spacer: []
             }
         }
 
@@ -94,8 +120,9 @@ struct Recipe: Equatable, Sendable {
         var parts: [Step] {
             switch self {
             case .labeledContent(_, let content): content
+            case .hStack(let steps, _): steps
             case .text, .note, .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink,
-                 .panel, .empty, .picker, .slider, .stepper:
+                 .panel, .empty, .picker, .slider, .stepper, .label, .spacer, .glyph, .tabBar:
                 []
             }
         }
@@ -135,6 +162,13 @@ struct Recipe: Equatable, Sendable {
         /// The node's own name; none when empty.
         case name
         case literal(PropertyValue)
+        /// A colour by its role, as the system's hierarchy names it.
+        case role(ColourRole)
+    }
+
+    /// Secondary and tertiary: words and marks less than the primary.
+    enum ColourRole: Equatable, Sendable {
+        case secondary, tertiary
     }
 
     enum StyleInput: Equatable, Sendable {
@@ -158,6 +192,7 @@ struct Recipe: Equatable, Sendable {
         case resizable, scaledToFit, scaledToFill, labelsHidden
         /// Where the writer's frame goes: one per recipe.
         case frame
+        case lineLimit(Int)
 
         /// The values it binds, in order.
         var values: [Value] {
@@ -166,7 +201,7 @@ struct Recipe: Equatable, Sendable {
                  .clipShape(let value):
                 [value]
             case .background(let fill, let radius): [fill, radius]
-            case .font, .padding, .resizable, .scaledToFit, .scaledToFill, .labelsHidden, .frame: []
+            case .font, .padding, .resizable, .scaledToFit, .scaledToFill, .labelsHidden, .frame, .lineLimit: []
             }
         }
     }
@@ -196,6 +231,10 @@ struct Recipe: Equatable, Sendable {
         case only(Set<Target>)
         case all([Condition])
         case any([Condition])
+        /// It holds a value for the property that isn't empty.
+        case has(PropertyKey)
+        /// The property reads as this value.
+        case equals(PropertyKey, PropertyValue)
     }
 
     /// How the inferred and positioned writers frame it. Laid out, `sizingFrames` frames it.

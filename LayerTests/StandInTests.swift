@@ -64,3 +64,79 @@ import Testing
         }
     }
 }
+
+/// The parts' stand-ins (Task 3).
+extension StandInTests {
+    /// Every channel of every pixel of `made` drawn over white.
+    private func pixels(_ made: HandMadeRecipes.Made) throws -> [UInt8] {
+        let renderer = ImageRenderer(content: HandMadeRecipes.view(made).background(Color.white).environment(ImageLibrary()))
+        renderer.scale = 1
+        let image = try #require(renderer.cgImage)
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let context = try #require(CGContext(
+            data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return bytes
+    }
+
+    @Test func theListRowsChevronIsShownOnlyWithIt() throws {
+        let edge = CGRect(x: 284, y: 0, width: 16, height: 44)
+        #expect(try picture("row").count(near: 0xB8B5AE, in: edge) > 5)
+        #expect(try picture("row-plain").count(near: 0xB8B5AE, in: edge) == 0)
+    }
+
+    @Test func theTabBarsChosenItemIsTinted() throws {
+        let bar = try picture("bar")
+        #expect(bar.count(near: 0xFF0000, in: CGRect(x: 100, y: 0, width: 100, height: 56)) > 20)
+        #expect(bar.count(near: 0xFF0000, in: CGRect(x: 0, y: 0, width: 100, height: 56)) == 0)
+        #expect(bar.count(near: 0xFF0000, in: CGRect(x: 200, y: 0, width: 100, height: 56)) == 0)
+    }
+
+    @Test func longWordsInASmallFrameStayOnOneLine() throws {
+        for name in ["long-row", "long-bar", "long-segmented"] {
+            let made = HandMadeRecipes.made(name)
+            let size = made.size
+            let picture = try Picture(of: HandMadeRecipes.view(made)
+                .frame(width: size.width, height: size.height * 2, alignment: .top)
+                .background(Color.white))
+            #expect(picture.height == Int(size.height * 2), Comment(rawValue: name))
+            #expect(!Self.isMarked(picture, rows: size.height, size.height * 2), Comment(rawValue: name))
+            #expect(Self.isMarked(picture, rows: 0, size.height), Comment(rawValue: name))
+        }
+    }
+
+    /// Whether anything is drawn along the rows from `top` up to `bottom`: a channel under 215, darker than a shadow
+    /// over white.
+    private static func isMarked(_ picture: Picture, rows top: CGFloat, _ bottom: CGFloat) -> Bool {
+        stride(from: Int(top), to: min(Int(bottom), picture.height), by: 1).contains { y in
+            (0..<picture.width).contains { x in picture.pixel(CGFloat(x), CGFloat(y)).contains { $0 < 215 } }
+        }
+    }
+
+    @Test func anUnknownSymbolIsDrawnAsTheFallback() throws {
+        let fallback = SystemSymbol.resolve("nope.nope")
+        var row = HandMadeRecipes.made("unknown-row")
+        let unknownRow = try pixels(row)
+        row.node.content.others["mark"] = .text(fallback)
+        #expect(try pixels(row) == unknownRow)
+
+        var bar = HandMadeRecipes.made("unknown-bar")
+        let unknownBar = try pixels(bar)
+        var tabs = HandMadeRecipes.tabs
+        tabs[2].symbol = fallback
+        bar.node.content.others["tabs"] = .items(tabs)
+        #expect(try pixels(bar) == unknownBar)
+    }
+
+    @Test func everyPartDrawsAtAnySize() throws {
+        let sizes = [CGSize.zero, CGSize(width: 1, height: 300), CGSize(width: 300, height: 1)]
+        for made in HandMadeRecipes.parts() {
+            for size in sizes {
+                let view = HandMadeRecipes.view(made, size: size).frame(width: 320, height: 320)
+                #expect(ImageRenderer(content: view.environment(ImageLibrary())).cgImage != nil,
+                        Comment(rawValue: "\(made.name) at \(size)"))
+            }
+        }
+    }
+}

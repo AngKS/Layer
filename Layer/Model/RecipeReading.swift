@@ -34,7 +34,7 @@ struct RecipeReading {
             return node.resolvedTextAlignment.rawValue
         case .style(.fontWeight):
             return node.resolvedFontWeight.rawValue
-        case .style, .literal:
+        case .style, .literal, .role:
             return nil
         }
     }
@@ -48,7 +48,7 @@ struct RecipeReading {
             return on
         case .style(let input):
             return isOwn(input)
-        case .name, .literal:
+        case .name, .literal, .role:
             return false
         }
     }
@@ -70,7 +70,7 @@ struct RecipeReading {
             return amount
         case .style:
             return Double(points(value))
-        case .name, .literal:
+        case .name, .literal, .role:
             return 0
         }
     }
@@ -101,9 +101,28 @@ struct RecipeReading {
         }
     }
 
-    /// The position `value` chooses in `list`, a whole number within it; 0 for an empty list.
+    /// A list's items, held else its default; [] for none.
+    func items(_ value: Recipe.Value) -> [PropertyItem] {
+        switch value {
+        case .property(let key):
+            if case .items(let items)? = held(key) { return items }
+            return []
+        case .literal(.items(let items)):
+            return items
+        default:
+            return []
+        }
+    }
+
+    /// An SF Symbol's name as written; nil when there is none, or it is empty.
+    func symbol(_ value: Recipe.Value) -> String? {
+        guard let name = text(value), !name.isEmpty else { return nil }
+        return name
+    }
+
+    /// The position `value` chooses in `list`, words or items, a whole number within it; 0 for an empty list.
     func index(_ value: Recipe.Value, in list: Recipe.Value) -> Int {
-        let count = texts(list).count
+        let count = max(texts(list).count, items(list).count)
         guard count > 0 else { return 0 }
         let chosen = number(value).rounded()
         return Int(min(max(chosen, 0), Double(count - 1)))
@@ -117,10 +136,13 @@ struct RecipeReading {
         return words.isEmpty ? NumberWords.words(amount) : "\(words): \(NumberWords.words(amount))"
     }
 
+    /// A colour; a role as the canvas draws it, `Theme.label` for secondary and `Theme.controlOutline` for tertiary.
     func colour(_ value: Recipe.Value) -> RGBColor {
         switch value {
         case .style(.fill): node.resolvedFill(tokens: tokens)
         case .style(.textColor): node.resolvedTextColor
+        case .role(.secondary): RGBColor(hex: 0x9A9892)
+        case .role(.tertiary): RGBColor(hex: 0xB8B5AE)
         default: node.resolvedTint
         }
     }
@@ -195,6 +217,19 @@ struct RecipeReading {
         case .only(let targets): targets.contains(target)
         case .all(let conditions): conditions.allSatisfy { holds($0, at: target) }
         case .any(let conditions): conditions.contains { holds($0, at: target) }
+        case .has(let key): Self.isFull(held(key))
+        case .equals(let key, let value): held(key) == value
+        }
+    }
+
+    /// A value that isn't empty: words, a list or anything else held.
+    private static func isFull(_ value: PropertyValue?) -> Bool {
+        switch value {
+        case nil: false
+        case .text(let words)?: !words.isEmpty
+        case .texts(let words)?: !words.isEmpty
+        case .items(let items)?: !items.isEmpty
+        case .bool?, .number?, .shape?, .image?: true
         }
     }
 
