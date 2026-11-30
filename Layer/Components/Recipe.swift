@@ -8,14 +8,18 @@ struct Recipe: Equatable, Sendable {
     var root: Step
     var frame: Frame
 
-    /// Every property its values bind: for tests, and plan 4's agreement checks.
+    /// Every property its values bind, its parts' too: for tests, and plan 4's agreement checks.
     var boundProperties: Set<PropertyKey> {
         var keys = Set<PropertyKey>()
         func bind(_ value: Value) {
             if case .property(let key) = value { keys.insert(key) }
         }
-        root.view.values.forEach(bind)
-        root.modifiers.flatMap(\.modifier.values).forEach(bind)
+        func walk(_ step: Step) {
+            step.view.values.forEach(bind)
+            step.modifiers.flatMap(\.modifier.values).forEach(bind)
+            step.view.parts.forEach(walk)
+        }
+        walk(root)
         return keys
     }
 
@@ -58,8 +62,16 @@ struct Recipe: Equatable, Sendable {
         case panel(fill: Value)
         /// A group: nothing of its own.
         case empty
+        /// A choice of `options`' words, `selection` the one chosen; labelled by `label`, else the kind's name.
+        case picker(label: Value, options: Value, selection: Value, style: PickerForm)
+        /// A number between two others, moved by `step` when there is one.
+        case slider(value: Value, minimum: Value, maximum: Value, step: Value)
+        /// Its label says its value: "Guests: 2".
+        case stepper(label: Value, value: Value, minimum: Value, maximum: Value, step: Value)
+        /// A label leading and its content, drawn as parts, trailing.
+        case labeledContent(label: Value, content: [Step])
 
-        /// The values it binds, in order.
+        /// The values it binds, in order, not its parts'.
         var values: [Value] {
             switch self {
             case .text(let value, _), .note(let value), .textField(let value), .progress(let value),
@@ -71,8 +83,27 @@ struct Recipe: Equatable, Sendable {
             case .toggle(let isOn, let label): [isOn, label]
             case .shape(let kind, let filled): [kind, filled]
             case .divider, .ink, .empty: []
+            case .picker(let label, let options, let selection, _): [label, options, selection]
+            case .slider(let value, let minimum, let maximum, let step): [value, minimum, maximum, step]
+            case .stepper(let label, let value, let minimum, let maximum, let step): [label, value, minimum, maximum, step]
+            case .labeledContent(let label, _): [label]
             }
         }
+
+        /// The steps inside it, drawn and written as parts.
+        var parts: [Step] {
+            switch self {
+            case .labeledContent(_, let content): content
+            case .text, .note, .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink,
+                 .panel, .empty, .picker, .slider, .stepper:
+                []
+            }
+        }
+    }
+
+    /// How a picker shows its choices.
+    enum PickerForm: Equatable, Sendable {
+        case segmented, menu
     }
 
     enum ImageSource: Equatable, Sendable {

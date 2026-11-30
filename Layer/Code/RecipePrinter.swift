@@ -14,8 +14,14 @@ enum RecipePrinter {
 
     static func lines(_ recipe: Recipe, for leaf: SwiftUICodeGenerator.Leaf, at target: Recipe.Target,
                       frames: [String]) -> [String] {
-        let reading = RecipeReading(node: leaf.node, tokens: leaf.tokens)
-        let step = recipe.root
+        lines(of: recipe.root, for: leaf, reading: RecipeReading(node: leaf.node, tokens: leaf.tokens), at: target,
+              frames: frames)
+    }
+
+    /// One step's lines: its view, then its modifiers whose condition holds, indented under it. A step's parts are
+    /// written inside it, each the same way.
+    private static func lines(of step: Recipe.Step, for leaf: SwiftUICodeGenerator.Leaf, reading: RecipeReading,
+                              at target: Recipe.Target, frames: [String]) -> [String] {
         /// The modifiers whose condition holds here, each line indented by `indent`.
         func modifiers(_ indent: String) -> [String] {
             step.modifiers
@@ -88,15 +94,58 @@ enum RecipePrinter {
             // Ink is a note about the design, not part of the interface, and a card's or group's code is the
             // container walk's.
             return []
+
+        case .picker(let label, let options, let selection, let style):
+            // A tagged Text per word, the chosen one by its tag.
+            let words = reading.texts(options)
+            let title = reading.text(label) ?? leaf.kind.spec.name
+            let chosen = reading.index(selection, in: options)
+            return ["Picker(\(Generator.literal(title)), selection: .constant(\(chosen))) {"]
+                + words.enumerated().map { "    Text(\(Generator.literal($0.element))).tag(\($0.offset))" }
+                + ["}", "    .pickerStyle(.\(style == .segmented ? "segmented" : "menu"))"] + modifiers("    ")
+
+        case .slider(let value, let minimum, let maximum, let step):
+            let range = reading.range(minimum, maximum)
+            let amount = min(max(reading.number(value), range.lowerBound), range.upperBound)
+            let stepped = reading.step(step).map { ", step: \(NumberWords.words($0))" } ?? ""
+            // A decimal point, so the value is a Double whatever the bounds are.
+            return ["Slider(value: .constant(\(decimal(amount))), in: \(bounds(range))\(stepped))"] + modifiers("    ")
+
+        case .stepper(let label, let value, let minimum, let maximum, let step):
+            let range = reading.range(minimum, maximum)
+            let amount = min(max(reading.number(value), range.lowerBound), range.upperBound)
+            let every = reading.step(step) ?? 1
+            let whole = [amount, range.lowerBound, range.upperBound, every].allSatisfy { $0 == $0.rounded() }
+            let stepped = every == 1 ? "" : ", step: \(NumberWords.words(every))"
+            let title = reading.labelWithValue(label, value, within: range)
+            return ["Stepper(\(Generator.literal(title)), value: .constant(\(whole ? NumberWords.words(amount) : decimal(amount))), "
+                + "in: \(bounds(range))\(stepped))"] + modifiers("    ")
+
+        case .labeledContent(let label, let content):
+            return ["LabeledContent(\(Generator.literal(reading.text(label) ?? ""))) {"]
+                + content.flatMap { lines(of: $0, for: leaf, reading: reading, at: target, frames: frames) }.map { "    " + $0 }
+                + ["}"] + modifiers("    ")
         }
     }
 
+    /// A number with a decimal point: "30.0", "0.25".
+    private static func decimal(_ number: Double) -> String {
+        let words = NumberWords.words(number)
+        return words.contains(".") ? words : words + ".0"
+    }
+
+    /// `lo...hi`.
+    private static func bounds(_ range: ClosedRange<Double>) -> String {
+        "\(NumberWords.words(range.lowerBound))...\(NumberWords.words(range.upperBound))"
+    }
+
     /// Whether SwiftUI's view for `recipe` takes, by itself, the length the engine gives one that fits: text and a
-    /// toggle both ways, a divider and a progress bar, and a text field across.
+    /// toggle both ways, a divider and a progress bar, and a text field, picker, slider, stepper and labeled content
+    /// across.
     static func sizesItself(_ recipe: Recipe, across: Bool) -> Bool {
         switch recipe.root.view {
         case .text, .toggle, .divider, .progress: true
-        case .textField: across
+        case .textField, .picker, .slider, .stepper, .labeledContent: across
         case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty: false
         }
     }
@@ -105,7 +154,9 @@ enum RecipePrinter {
     static func isWords(_ recipe: Recipe) -> Bool {
         switch recipe.root.view {
         case .text, .note: true
-        case .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink, .panel, .empty: false
+        case .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink, .panel, .empty,
+             .picker, .slider, .stepper, .labeledContent:
+            false
         }
     }
 

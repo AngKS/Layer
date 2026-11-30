@@ -8,10 +8,15 @@ struct RecipeReading {
     let tokens: DesignTokens
 
     /// What `key` reads as here: the value held, else its spec's default. A key the kind doesn't hold reads by the
-    /// first kind that does.
+    /// first kind that does; a key no kind declares reads what is held, with no default.
     private func held(_ key: PropertyKey) -> PropertyValue? {
-        guard let spec = node.kind.spec.property(key) ?? Catalogue.anyProperty(key) else { return node.content[key] }
+        guard let spec = spec(key) else { return node.content[key] }
         return node.content.value(of: spec)
+    }
+
+    /// The spec `key` is read by: its kind's, else the first kind's that declares it.
+    private func spec(_ key: PropertyKey) -> PropertySpec? {
+        node.kind.spec.property(key) ?? Catalogue.anyProperty(key)
     }
 
     /// Words: nil when nothing is held and there is no default (a symbol), or for a name that is empty.
@@ -49,11 +54,18 @@ struct RecipeReading {
     }
 
     /// A fraction as `resolvedValue` gives a progress value: kept between 0 and 1 (and not a number left as it is).
+    /// Any other number held, else its default, finite (0 for one that isn't), and kept between its spec's `within`
+    /// bounds when it has them.
     func number(_ value: Recipe.Value) -> Double {
         switch value {
         case .property(let key):
-            if case .number(let amount)? = held(key) { return min(max(amount, 0), 1) }
-            return 0
+            guard case .number(let amount)? = held(key) else { return 0 }
+            let spec = spec(key)
+            if case .fraction? = spec?.type { return min(max(amount, 0), 1) }
+            let finite = amount.isFinite ? amount : 0
+            guard let bounds = spec?.within else { return finite }
+            let kept = range(.property(bounds.lower), .property(bounds.upper))
+            return min(max(finite, kept.lowerBound), kept.upperBound)
         case .literal(.number(let amount)):
             return amount
         case .style:
@@ -61,6 +73,48 @@ struct RecipeReading {
         case .name, .literal:
             return 0
         }
+    }
+
+    /// The bounds two numbers give, in order and finite, so no backwards range is ever made.
+    func range(_ minimum: Recipe.Value, _ maximum: Recipe.Value) -> ClosedRange<Double> {
+        let low = number(minimum), high = number(maximum)
+        let (first, second) = (low.isFinite ? low : 0, high.isFinite ? high : 0)
+        return min(first, second)...max(first, second)
+    }
+
+    /// A step: nil when there is none, or it isn't finite or isn't more than 0.
+    func step(_ value: Recipe.Value) -> Double? {
+        let step = number(value)
+        return step.isFinite && step > 0 ? step : nil
+    }
+
+    /// A list's words, held else its default; [] for none.
+    func texts(_ value: Recipe.Value) -> [String] {
+        switch value {
+        case .property(let key):
+            if case .texts(let words)? = held(key) { return words }
+            return []
+        case .literal(.texts(let words)):
+            return words
+        default:
+            return []
+        }
+    }
+
+    /// The position `value` chooses in `list`, a whole number within it; 0 for an empty list.
+    func index(_ value: Recipe.Value, in list: Recipe.Value) -> Int {
+        let count = texts(list).count
+        guard count > 0 else { return 0 }
+        let chosen = number(value).rounded()
+        return Int(min(max(chosen, 0), Double(count - 1)))
+    }
+
+    /// "Guests: 2", its value as `NumberWords` writes it, kept within `range` when given; "2" with no words.
+    func labelWithValue(_ label: Recipe.Value, _ value: Recipe.Value, within range: ClosedRange<Double>? = nil) -> String {
+        var amount = number(value)
+        if let range { amount = min(max(amount, range.lowerBound), range.upperBound) }
+        let words = text(label) ?? ""
+        return words.isEmpty ? NumberWords.words(amount) : "\(words): \(NumberWords.words(amount))"
     }
 
     func colour(_ value: Recipe.Value) -> RGBColor {

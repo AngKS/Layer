@@ -193,6 +193,10 @@ struct GeneratedCodeExportTests {
                 }
             }
         }
+        // The view types no kind uses yet, from hand-made recipes (plan 4, Tasks 2 and 3).
+        written += try Self.write([("ViewTypes.swift", HandMadeRecipes.viewTypesFile())],
+                                  to: root.appendingPathComponent("view-types--alone", isDirectory: true))
+        expected += 1
         #expect(written == expected)
         #expect(written >= 100)
 

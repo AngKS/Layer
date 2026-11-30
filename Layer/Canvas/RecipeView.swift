@@ -11,12 +11,15 @@ struct RecipeView: View {
     let reading: RecipeReading
     /// Its parent lays it out: text is drawn whole and top-aligned, never shrunk (My call 18).
     let isLaidOut: Bool
+    /// A step inside another (plan 4): drawn at its own size, not filling the node's frame.
+    let isPart: Bool
     @Environment(ImageLibrary.self) private var images
 
-    init(step: Recipe.Step, reading: RecipeReading, isLaidOut: Bool) {
+    init(step: Recipe.Step, reading: RecipeReading, isLaidOut: Bool, isPart: Bool = false) {
         self.step = step
         self.reading = reading
         self.isLaidOut = isLaidOut
+        self.isPart = isPart
     }
 
     var body: some View {
@@ -159,6 +162,48 @@ struct RecipeView: View {
                         .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                         .padding(frame.height * 0.07)
                 }
+
+        case .picker(_, let options, let selection, .segmented):
+            SegmentedStandIn(words: reading.texts(options), chosen: reading.index(selection, in: options))
+
+        case .picker(_, let options, let selection, .menu):
+            // The chosen option and the menu's chevrons, in its tint, trailing.
+            let words = reading.texts(options)
+            let size = reading.points(.style(.fontSize))
+            HStack(spacing: 4) {
+                Text(words.isEmpty ? "" : words[reading.index(selection, in: options)])
+                    .font(.system(size: size))
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: size * 0.75, weight: .semibold))
+            }
+            .foregroundStyle(tint)
+            .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity, alignment: .trailing)
+
+        case .slider(let value, let minimum, let maximum, _):
+            let range = reading.range(minimum, maximum)
+            let amount = min(max(reading.number(value), range.lowerBound), range.upperBound)
+            let span = range.upperBound - range.lowerBound
+            SliderStandIn(share: span > 0 ? (amount - range.lowerBound) / span : 0, tint: tint)
+
+        case .stepper(let label, let value, let minimum, let maximum, _):
+            let range = reading.range(minimum, maximum)
+            HStack(spacing: 0) {
+                self.text(reading.labelWithValue(label, value, within: range))
+                Spacer(minLength: 8)
+                StepperStandIn(height: min(frame.height, 32))
+            }
+            .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
+
+        case .labeledContent(let label, let content):
+            HStack(spacing: 0) {
+                self.text(reading.text(label) ?? "")
+                Spacer(minLength: 8)
+                ForEach(content.indices, id: \.self) { index in
+                    RecipeView(step: content[index], reading: reading, isLaidOut: isLaidOut, isPart: true)
+                }
+            }
+            .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
         }
     }
 
@@ -178,10 +223,115 @@ struct RecipeView: View {
         }
     }
 
+    /// Words leading a control: in the node's font and text colour, on one line that shrinks to 0.6.
+    private func text(_ words: String) -> some View {
+        Text(words)
+            .font(.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight))
+            .foregroundStyle(reading.colour(.style(.textColor)).color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+
     /// Its words in its font and text colour.
     private func label(_ words: Recipe.Value) -> some View {
         Text(reading.text(words) ?? "")
             .font(.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight))
             .foregroundStyle(reading.colour(.style(.textColor)).color)
+    }
+}
+
+// MARK: - Plan 4's stand-ins
+
+/// A segmented picker: a rounded track in `Theme.segmentTrack`, equal segments, the chosen one a white pill inset 2 with a
+/// shadow, each word 13 pt in `Theme.inkTint`, the chosen one semibold, on one line that shrinks to 0.6.
+private struct SegmentedStandIn: View {
+    let words: [String]
+    let chosen: Int
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let radius = max(min(9, size.height / 2), 0)
+            let width = words.isEmpty ? 0 : size.width / CGFloat(words.count)
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(Theme.segmentTrack)
+                if words.indices.contains(chosen) {
+                    RoundedRectangle(cornerRadius: max(radius - 2, 0), style: .continuous)
+                        .fill(.white)
+                        .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                        .frame(width: max(width - 4, 0), height: max(size.height - 4, 0))
+                        .offset(x: width * CGFloat(chosen) + 2, y: 2)
+                }
+                HStack(spacing: 0) {
+                    ForEach(words.indices, id: \.self) { index in
+                        Text(words[index])
+                            .font(.system(size: 13, weight: index == chosen ? .semibold : .regular))
+                            .foregroundStyle(Theme.inkTint.color)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .padding(.horizontal, 4)
+                            .frame(width: width, height: size.height)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A slider: a track 4 tall in `Theme.dividerLine`, tinted from its start to the knob's middle, and a white knob as
+/// tall as it is, up to 28, with the toggle knob's shadow. The knob's middle is `share` of the way between its two ends.
+private struct SliderStandIn: View {
+    let share: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let knob = max(min(size.height, 28), 0)
+            let middle = knob / 2 + CGFloat(min(max(share, 0), 1)) * max(size.width - knob, 0)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Theme.dividerLine)
+                    .frame(width: size.width, height: min(4, size.height))
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(min(middle, size.width), 0), height: min(4, size.height))
+                Circle()
+                    .fill(.white)
+                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                    .frame(width: knob, height: knob)
+                    .offset(x: middle - knob / 2)
+            }
+            .frame(width: size.width, height: size.height)
+        }
+    }
+}
+
+/// A stepper's buttons: a capsule 94 wide in `Theme.segmentTrack`, a line in `Theme.controlOutline` at its middle half
+/// as tall, and a minus and a plus, 15 pt medium in `Theme.inkTint`, in the middle of each half.
+private struct StepperStandIn: View {
+    let height: CGFloat
+
+    var body: some View {
+        let height = max(height, 0)
+        Capsule()
+            .fill(Theme.segmentTrack)
+            .overlay(alignment: .leading) {
+                // From the middle, so a whole point of it falls on the middle's pixel.
+                Rectangle()
+                    .fill(Theme.controlOutline)
+                    .frame(width: 1, height: height / 2)
+                    .offset(x: 47)
+            }
+            .overlay {
+                HStack(spacing: 0) {
+                    Image(systemName: "minus").frame(maxWidth: .infinity)
+                    Image(systemName: "plus").frame(maxWidth: .infinity)
+                }
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Theme.inkTint.color)
+            }
+            .frame(width: 94, height: height)
     }
 }
