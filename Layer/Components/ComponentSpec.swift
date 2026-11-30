@@ -1,10 +1,10 @@
 import CoreGraphics
 
 /// What Layer knows about one kind of element, apart from how it is drawn and how it is
-/// written out as code: what it is called, how large it starts, where a sketch of it is
-/// put, how it usually looks, and which settings it has. Each kind has one entry in
-/// `Catalogue`, and the rest of the app asks the catalogue rather than deciding kind by
-/// kind.
+/// written out as code: what it is called, what it holds, how large it starts, where a
+/// sketch of it is put, how it usually looks, and which settings it has. Each kind has one
+/// entry in `Catalogue`, and the rest of the app asks the catalogue rather than deciding
+/// kind by kind.
 struct ComponentSpec: Sendable {
     // MARK: Names
 
@@ -12,8 +12,6 @@ struct ComponentSpec: Sendable {
     var name: String
     /// The SF Symbol that stands for it in lists.
     var symbol: String
-    /// The copy a new one starts with. Empty for kinds that show no words.
-    var placeholder = ""
     /// The name it goes by in prompts to models, and in their answers.
     var promptName: String
     /// The words people use for it when a screen is written out, as Shortcuts and
@@ -24,6 +22,11 @@ struct ComponentSpec: Sendable {
     /// offer as a close call. Sizes come from `SketchConventions`, so the model and the
     /// rules draw the same lines.
     var sketchHint: String? = nil
+
+    // MARK: What it holds
+
+    /// The values a node of this kind holds, in the order they are shown and written.
+    var properties: [PropertySpec] = []
 
     // MARK: Where it goes
 
@@ -74,6 +77,32 @@ struct ComponentSpec: Sendable {
     var onName: String? = nil
     /// What the marks drawn inside a sketch of it say about it.
     var marks: Marks? = nil
+
+    // MARK: In a generated tree
+
+    /// The least its text is raised to in a generated tree.
+    var minimumFontSize: CGFloat? = nil
+    /// The least a fixed height is raised to in a generated tree.
+    var minimumHeight: CGFloat? = nil
+}
+
+extension ComponentSpec {
+    /// The copy a new one starts with: its `text` property's placeholder words. Empty for
+    /// kinds that show no words.
+    var placeholder: String {
+        if case .text(let words)? = property(.text)?.placeholder { words } else { "" }
+    }
+
+    /// Its property for `key`, or nil when it doesn't hold one.
+    func property(_ key: PropertyKey) -> PropertySpec? {
+        properties.first { $0.key == key }
+    }
+
+    /// The key an outline line's words fill: its first property written as words. A kind
+    /// with none (an image, a toggle, a divider) keeps them in `.text`.
+    var wordsKey: PropertyKey {
+        properties.first { $0.outline == .words }?.key ?? .text
+    }
 }
 
 extension ComponentSpec {

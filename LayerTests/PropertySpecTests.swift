@@ -1,0 +1,168 @@
+import CoreGraphics
+import Testing
+@testable import Layer
+
+// What each kind holds, as its catalogue entry declares it: the seven values a node had fields for before properties,
+// with what each reads as when nothing is held, what a new one starts with, what the Format panel and voice call it, and
+// how the outline writes it. The table below is written out field by field, so the factories and the catalogue are both
+// held to it rather than to each other.
+
+/// The words a body starts with.
+private let bodySentence = "A short description goes here, a line or two that says what this is."
+
+/// The plan's table of the seven properties, one row each, as literal values.
+private enum Row {
+    static func text(_ placeholder: String) -> PropertySpec {
+        PropertySpec(key: "text", type: .text, defaultValue: .text(""), placeholder: .text(placeholder),
+                     label: "Text", spokenName: "text", outline: .words)
+    }
+
+    static let symbol = PropertySpec(key: "symbol", type: .symbol, defaultValue: nil, placeholder: .text("star"),
+                                     label: "Symbol", spokenName: "symbol", outline: .words)
+
+    static let picture = PropertySpec(key: "imageID", type: .image, defaultValue: nil, placeholder: nil,
+                                      label: "Image", spokenName: "picture", outline: .notWritten)
+
+    static let shape = PropertySpec(key: "shape", type: .shape, defaultValue: .shape(.rectangle), placeholder: nil,
+                                    label: "Shape", spokenName: "shape", outline: .notWritten)
+
+    static func isOn(_ label: String) -> PropertySpec {
+        PropertySpec(key: "isOn", type: .bool, defaultValue: .bool(true), placeholder: nil,
+                     label: label, spokenName: "on or off setting", outline: .lookWords([
+                         ValueWords(value: .bool(true), words: ["on", "checked", "ticked", "selected"]),
+                         ValueWords(value: .bool(false), words: ["off", "unchecked", "unticked", "unselected"]),
+                     ]))
+    }
+
+    static let progress = PropertySpec(key: "value", type: .fraction, defaultValue: .number(0.5), placeholder: nil,
+                                       label: "Progress", spokenName: "value", outline: .percent)
+
+    static let buttonLook = PropertySpec(key: "buttonLook", type: .choice(["filled", "bordered", "plain"]),
+                                         defaultValue: .text("filled"), placeholder: nil,
+                                         label: "Button style", spokenName: "button style", outline: .lookWords([
+                                             ValueWords(value: .text("filled"), words: ["filled", "solid", "primary"]),
+                                             ValueWords(value: .text("bordered"), words: ["bordered", "outlined", "secondary"]),
+                                             ValueWords(value: .text("plain"), words: ["plain", "borderless", "link", "text only"]),
+                                         ]))
+}
+
+/// Every kind's properties, in `ElementKind.allCases` order, as the plan lists them.
+private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec])] = [
+    (.title, [Row.text("Title")]),
+    (.body, [Row.text(bodySentence)]),
+    (.image, [Row.picture]),
+    (.button, [Row.text("Continue"), Row.buttonLook]),
+    (.textField, [Row.text("Placeholder")]),
+    (.divider, []),
+    (.symbol, [Row.symbol]),
+    (.text, [Row.text("Text")]),
+    (.stickyNote, [Row.text("Note")]),
+    (.toggle, [Row.isOn("On")]),
+    (.avatar, [Row.picture]),
+    (.checkbox, [Row.isOn("Checked")]),
+    (.radio, [Row.isOn("Selected")]),
+    (.progress, [Row.progress]),
+    (.shape, [Row.shape, Row.isOn("Filled")]),
+    (.drawing, []),
+    (.group, []),
+    (.card, []),
+]
+
+@Suite struct PropertySpecTests {
+    @Test func everyKindHoldsWhatItShowsToday() {
+        #expect(everyKindsProperties.map(\.kind) == ElementKind.allCases)
+        let expected: [[PropertyKey]] = [
+            [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
+            [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
+        ]
+        #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
+    }
+
+    @Test func eachPropertyIsAsTheTableSays() {
+        // The factories are the table's rows.
+        #expect(PropertySpec.text(placeholder: "Sign in") == Row.text("Sign in"))
+        #expect(PropertySpec.symbolName == Row.symbol)
+        #expect(PropertySpec.picture == Row.picture)
+        #expect(PropertySpec.shapeKind == Row.shape)
+        #expect(PropertySpec.isOn(label: "Wi-Fi") == Row.isOn("Wi-Fi"))
+        #expect(PropertySpec.progress == Row.progress)
+        #expect(PropertySpec.buttonLook == Row.buttonLook)
+
+        // So is every kind's every property, with its own placeholder and label.
+        #expect(everyKindsProperties.map(\.kind) == ElementKind.allCases)
+        for (kind, properties) in everyKindsProperties {
+            #expect(kind.spec.properties == properties, "\(kind)")
+        }
+
+        // The keys are the file's keys, in the order it has always written them.
+        #expect(PropertyKey.slots.map(\.rawValue) == ["text", "symbol", "shape", "imageID", "isOn", "value", "buttonLook"])
+    }
+
+    @Test func aKindsPlaceholderIsItsTextsPlaceholder() {
+        let today: [ElementKind: String] = [
+            .title: "Title", .button: "Continue", .textField: "Placeholder", .text: "Text", .stickyNote: "Note",
+            .body: bodySentence,
+        ]
+        for kind in ElementKind.allCases {
+            #expect(kind.placeholder == today[kind, default: ""], "\(kind)")
+        }
+        #expect(ElementKind.symbol.spec.property(.symbol)?.placeholder == .text("star"))
+    }
+
+    @Test func wordsGoWhereTheOutlinePutsThemToday() {
+        for kind in ElementKind.allCases {
+            #expect(kind.spec.wordsKey == (kind == .symbol ? .symbol : .text), "\(kind)")
+        }
+    }
+
+    @Test func aKeyHasOneTypeWhereverItIsDeclared() {
+        for kind in ElementKind.allCases {
+            for property in kind.spec.properties {
+                #expect(Catalogue.propertyTypes[property.key] == property.type, "\(kind) \(property.key.rawValue)")
+            }
+        }
+        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots))
+    }
+
+    @Test func eachLookWordMeansOneThing() {
+        // Every (key, value) each look word names, over every kind.
+        var meanings: [String: [(key: PropertyKey, value: PropertyValue)]] = [:]
+        var choices = 0
+        for kind in ElementKind.allCases {
+            for property in kind.spec.properties {
+                guard case .lookWords(let table) = property.outline else { continue }
+                for entry in table {
+                    for word in entry.words where !meanings[word, default: []].contains(where: {
+                        $0.key == property.key && $0.value == entry.value
+                    }) {
+                        meanings[word, default: []].append((property.key, entry.value))
+                    }
+                }
+                // A choice's look words name the values its type lists, and no others.
+                if case .choice(let words) = property.type {
+                    choices += 1
+                    let named = table.compactMap { entry -> String? in
+                        if case .text(let word) = entry.value { word } else { nil }
+                    }
+                    #expect(named.count == table.count, "\(kind) \(property.key.rawValue)")
+                    #expect(Set(named) == Set(words), "\(kind) \(property.key.rawValue)")
+                    #expect(named.count == words.count, "\(kind) \(property.key.rawValue)")
+                }
+            }
+        }
+        // Today's eighteen: eight for on and off, ten for a button's look.
+        #expect(meanings.count == 18)
+        #expect(choices > 0)
+        for (word, named) in meanings {
+            #expect(named.count == 1, "\(word) names \(named.map { "\($0.key.rawValue) \($0.value)" })")
+        }
+    }
+
+    @Test func theMinimumsAreTheValidatorsToday() {
+        let kinds = ElementKind.allCases
+        #expect(Set(kinds.filter { $0.spec.minimumFontSize == 11 }) == [.title, .body, .text])
+        #expect(Set(kinds.filter { $0.spec.minimumFontSize != nil }) == [.title, .body, .text])
+        #expect(Set(kinds.filter { $0.spec.minimumHeight == 44 }) == [.button, .textField])
+        #expect(Set(kinds.filter { $0.spec.minimumHeight != nil }) == [.button, .textField])
+    }
+}

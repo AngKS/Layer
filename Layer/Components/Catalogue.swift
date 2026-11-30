@@ -33,24 +33,25 @@ extension ElementKind {
 /// Every kind of element, one entry each. Sizes are in points on the standard phone.
 enum Catalogue {
     static let title = ComponentSpec(
-        name: "Title", symbol: "textformat", placeholder: "Title", promptName: "title",
+        name: "Title", symbol: "textformat", promptName: "title",
         writtenNames: ["title", "heading", "header", "headline", "large title"],
         sketchHint: "a short squiggle near the top. A screen has one title.",
+        properties: [.text(placeholder: "Title")],
         size: .fixed(CGSize(width: 228, height: 40)),
         // Bigger scribbles are bigger titles: Title 2, Title, or Large Title.
         sketchFit: .words(sizedByHeight: true),
         // A title's text grows and shrinks with its box.
         fontSize: .ofHeight(0.7), fontWeight: .bold, textColour: .colour(RGBColor(hex: 0x000000)),
         textAlignment: .center,
-        traits: [.border, .textAlignment]
+        traits: [.border, .textAlignment],
+        minimumFontSize: 11
     )
 
     static let body = ComponentSpec(
-        name: "Body", symbol: "text.alignleft",
-        placeholder: "A short description goes here, a line or two that says what this is.",
-        promptName: "bodyText",
+        name: "Body", symbol: "text.alignleft", promptName: "bodyText",
         writtenNames: ["body", "body text", "description", "paragraph", "subtitle", "caption"],
         sketchHint: "a longer squiggle, or a squiggle below a title or an image.",
+        properties: [.text(placeholder: "A short description goes here, a line or two that says what this is.")],
         size: .fixed(CGSize(width: 297, height: 44)),
         sketchFit: .words(sizedByHeight: false),
         fillsWrittenWidth: true,
@@ -59,13 +60,15 @@ enum Catalogue {
         // title, still easy to read.
         fontSize: .points(15), textColour: .colour(RGBColor(hex: 0x55544F)),
         textAlignment: .center,
-        traits: [.border, .textAlignment]
+        traits: [.border, .textAlignment],
+        minimumFontSize: 11
     )
 
     static let image = ComponentSpec(
         name: "Image", symbol: "photo", promptName: "image",
         writtenNames: ["image", "photo", "picture", "hero", "hero image", "banner"],
         sketchHint: "a large box, about as tall as it is wide or taller.",
+        properties: [.picture],
         size: .tallAsDrawn(width: 333, height: 120...520, step: 8),
         runsAcross: true,
         sketchFit: .box(narrowest: 44),
@@ -75,28 +78,32 @@ enum Catalogue {
     )
 
     static let button = ComponentSpec(
-        name: "Button", symbol: "capsule.fill", placeholder: "Continue", promptName: "button",
+        name: "Button", symbol: "capsule.fill", promptName: "button",
         writtenNames: ["button", "primary button", "cta"],
         sketchHint: "a wide pill or rounded box. Usually near the bottom of a screen, and a screen rarely has more than one or two.",
+        properties: [.text(placeholder: "Continue"), .buttonLook],
         size: .fixed(CGSize(width: 353, height: 50)),
         runsAcross: true,
         sketchFit: .box(narrowest: 88),
         fillsWrittenWidth: true,
         fontWeight: .semibold, textColour: .onFill, cornerRadius: .ofHeight(0.5),
         textAlignment: .center,
-        traits: [.border, .fill, .cornerRadius, .buttonLooks]
+        traits: [.border, .fill, .cornerRadius, .buttonLooks],
+        minimumHeight: 44
     )
 
     static let textField = ComponentSpec(
-        name: "Text Field", symbol: "character.cursor.ibeam", placeholder: "Placeholder", promptName: "textField",
+        name: "Text Field", symbol: "character.cursor.ibeam", promptName: "textField",
         writtenNames: ["text field", "textfield", "field", "input", "search field", "email field", "password field"],
         sketchHint: "a wide box with squarish or slightly rounded corners. Often stacked with other text fields in the upper or middle part of a screen.",
+        properties: [.text(placeholder: "Placeholder")],
         size: .fixed(CGSize(width: 333, height: 48)),
         runsAcross: true,
         sketchFit: .box(narrowest: 120),
         fillsWrittenWidth: true,
         fontSize: .points(16), textColour: .colour(RGBColor(hex: 0x9A9892)), cornerRadius: .points(12),
-        traits: [.border, .cornerRadius, .textAlignment]
+        traits: [.border, .cornerRadius, .textAlignment],
+        minimumHeight: 44
     )
 
     static let divider = ComponentSpec(
@@ -113,6 +120,7 @@ enum Catalogue {
     static let symbol = ComponentSpec(
         name: "Symbol", symbol: "star", promptName: "symbol",
         writtenNames: ["symbol", "icon", "sf symbol"],
+        properties: [.symbolName],
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 44, height: 44)),
         minimumSize: CGSize(width: 12, height: 12),
@@ -122,18 +130,21 @@ enum Catalogue {
     )
 
     static let text = ComponentSpec(
-        name: "Text", symbol: "character.textbox", placeholder: "Text", promptName: "text",
+        name: "Text", symbol: "character.textbox", promptName: "text",
         writtenNames: ["text", "label"],
+        properties: [.text(placeholder: "Text")],
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 200, height: 24)),
         looseSize: .wideAsDrawn(80...600),
-        traits: [.border, .textAlignment]
+        traits: [.border, .textAlignment],
+        minimumFontSize: 11
     )
 
     /// Sticky notes are notes about a design, not part of one, so they never join a screen.
     static let stickyNote = ComponentSpec(
-        name: "Sticky Note", symbol: "note.text", placeholder: "Note", promptName: "stickyNote",
+        name: "Sticky Note", symbol: "note.text", promptName: "stickyNote",
         writtenNames: ["sticky note", "note"],
+        properties: [.text(placeholder: "Note")],
         belongsOnScreens: false,
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 150, height: 150)),
@@ -148,6 +159,7 @@ enum Catalogue {
         name: "Toggle", symbol: "switch.2", promptName: "toggle",
         writtenNames: ["toggle", "switch"],
         sketchHint: "a small pill with a circle (its knob) nearer one end than the middle.",
+        properties: [.isOn(label: "On")],
         size: .fixed(CGSize(width: 51, height: 31)),
         keepsSketchedPosition: true,
         traits: [.fill, .onState],
@@ -159,6 +171,7 @@ enum Catalogue {
         name: "Avatar", symbol: "person.crop.circle", promptName: "avatar",
         writtenNames: ["avatar", "profile picture", "profile photo"],
         sketchHint: "a circle about \(SketchConventions.radioPoints + 1) points across or more, usually alone rather than in a column.",
+        properties: [.picture],
         // As large as it was drawn, within reason.
         size: .squareAsDrawn(side: 40...160, step: 4),
         staysSquare: true,
@@ -171,6 +184,7 @@ enum Catalogue {
         name: "Checkbox", symbol: "checkmark.square", promptName: "checkbox",
         writtenNames: ["checkbox", "check box", "tick box"],
         sketchHint: "a tiny square, often with a tick or an X in it, usually beside a label.",
+        properties: [.isOn(label: "Checked")],
         size: .fixed(CGSize(width: 24, height: 24)),
         minimumSize: CGSize(width: 12, height: 12),
         keepsSketchedPosition: true,
@@ -184,6 +198,7 @@ enum Catalogue {
         name: "Radio Button", symbol: "largecircle.fill.circle", promptName: "radioButton",
         writtenNames: ["radio", "radio button", "option"],
         sketchHint: "a tiny circle, under about \(SketchConventions.radioPoints) points across, often with a dot in it, usually one of a column of them.",
+        properties: [.isOn(label: "Selected")],
         size: .fixed(CGSize(width: 24, height: 24)),
         minimumSize: CGSize(width: 12, height: 12),
         staysSquare: true,
@@ -213,6 +228,7 @@ enum Catalogue {
     static let shape = ComponentSpec(
         name: "Shape", symbol: "square.on.circle", promptName: "shape",
         writtenNames: [],
+        properties: [.shapeKind, .isOn(label: "Filled")],
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 100, height: 100)),
         minimumSize: CGSize(width: 8, height: 8),
@@ -251,6 +267,7 @@ enum Catalogue {
         name: "Progress Bar", symbol: "progress.indicator", promptName: "progressBar",
         writtenNames: ["progress", "progress bar", "progress view", "loading bar"],
         sketchHint: "a long, very thin outline, often partly shaded in.",
+        properties: [.progress],
         size: .fixed(CGSize(width: 333, height: 6)),
         minimumSize: CGSize(width: 32, height: 1),
         runsAcross: true,
@@ -260,4 +277,26 @@ enum Catalogue {
         traits: [.border, .fill, .cornerRadius, .value],
         marks: .shading
     )
+}
+
+extension Catalogue {
+    /// The type each key has wherever it is declared: what the coding reads it as. Built once.
+    static let propertyTypes: [PropertyKey: PropertyType] = firstDeclared.mapValues(\.type)
+
+    /// The first spec for `key` in `ElementKind.allCases` order: the rule for a value held on a
+    /// kind without that property.
+    static func anyProperty(_ key: PropertyKey) -> PropertySpec? {
+        firstDeclared[key]
+    }
+
+    /// Each key's first spec, in `ElementKind.allCases` order.
+    private static let firstDeclared: [PropertyKey: PropertySpec] = {
+        var first: [PropertyKey: PropertySpec] = [:]
+        for kind in ElementKind.allCases {
+            for property in kind.spec.properties where first[property.key] == nil {
+                first[property.key] = property
+            }
+        }
+        return first
+    }()
 }
