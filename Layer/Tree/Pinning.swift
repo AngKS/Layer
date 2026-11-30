@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import os
 
 /// The pin rules (spec §8). A pin holds only on a screen root's own child: the rules take it off anything else, however
 /// it got there (grouped, dropped into a card, pasted, taken to the canvas, read from a file or A2UI). A root's pinned
@@ -7,8 +8,13 @@ import Foundation
 /// calls 4 and 5).
 enum Pinning {
     /// A screen's root kept to the pin rules: the root's own pin, and any below its own children, removed; the pinned
-    /// children after the others, each group in its order (call 5). Unread children keep their indices. Idempotent.
-    static func keepToScreenRoot(_ root: inout LayerNode) {
+    /// children after the others, each group in its order (call 5); then the tab bar rules (`TabBars.keep`, plan 4),
+    /// logging the titles a merge had no room for. Unread children keep their indices. Idempotent.
+    ///
+    /// Returns whether a tab bar was taken out of a container below the root, which may leave it empty or alone for the
+    /// structure's tidying (`TreeRules`).
+    @discardableResult
+    static func keepToScreenRoot(_ root: inout LayerNode) -> Bool {
         if root.pin != nil { root.pin = nil }
         for index in root.children.indices where holdsAPin(root.children[index]) {
             for inner in root.children[index].children.indices where isOrHoldsAPin(root.children[index].children[inner]) {
@@ -16,7 +22,15 @@ enum Pinning {
             }
         }
         keepPinnedLast(&root.children)
+        let kept = TabBars.kept(&root)
+        let dropped = kept.merged.flatMap(\.dropped)
+        if !dropped.isEmpty {
+            log.info("A tab bar merged into another had no room for \(dropped.joined(separator: ", "), privacy: .private).")
+        }
+        return kept.tookOutOfContainers
     }
+
+    private static let log = Logger(subsystem: "kahshin.Layer", category: "rules")
 
     /// Every pin in `node` and below it removed: nothing on the open canvas is pinned.
     static func unpinAll(_ node: inout LayerNode) {

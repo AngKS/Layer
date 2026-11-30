@@ -24,6 +24,7 @@ extension Catalogue {
         natural: .widthOffered(ideal: 353, height: 56),
         runsAcross: true,
         fillsWrittenWidth: true,
+        staysPinned: true,
         traits: [.fill],
         library: LibraryEntry(section: .navigation, position: 20, variants: [
             LibraryVariant(id: "tabBar", name: "Tab Bar", keywords: ["tabs", "tab view", "bottom navigation", "navigation", "dock"]),

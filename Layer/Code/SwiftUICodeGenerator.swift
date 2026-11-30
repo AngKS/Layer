@@ -136,6 +136,8 @@ extension SwiftUICodeGenerator {
         let device: DeviceFrame
         /// The topmost title, written as the navigation title rather than as a view of its own.
         private(set) var navigationTitle: LayerNode?
+        /// The screen's tab bar, written as the `TabView` round the rest rather than as a view of its own.
+        private(set) var screenTabBar: LayerNode?
         /// Whether the code names one of the design's tokens.
         var usesTokens = false
 
@@ -144,12 +146,14 @@ extension SwiftUICodeGenerator {
             self.context = context
             self.settings = settings
             device = context.device(of: screen)
+            screenTabBar = tabBar(of: screen.root)
             if settings.usesNavigationTitle { navigationTitle = firstTitle(in: screen.root) }
         }
 
-        /// Whether a node is in the code: one that shows, isn't ink and isn't the navigation title.
+        /// Whether a node is in the code: one that shows, isn't ink, and isn't the navigation title or the screen's tab
+        /// bar.
         func isWritten(_ node: LayerNode) -> Bool {
-            !node.isHidden && node.kind != .drawing && node.id != navigationTitle?.id
+            !node.isHidden && node.kind != .drawing && node.id != navigationTitle?.id && node.id != screenTabBar?.id
         }
 
         /// The first title in reading order: a free container's items top to bottom, a laid-out one's children in order.
@@ -171,8 +175,42 @@ extension SwiftUICodeGenerator {
             if let navigationTitle {
                 root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root + [".navigationTitle(\(SwiftUICodeGenerator.literal(navigationTitle.content.text)))"]) + ["}"]
             }
+            if let screenTabBar { root = tabView(screenTabBar, holding: root) }
             return root
         }
+    }
+}
+
+// MARK: - A tab bar's TabView
+
+extension SwiftUICodeGenerator.ScreenWriter {
+    /// The screen's tab bar its code writes as a `TabView`: the root's visible tab bar, which the rules keep its only
+    /// one, pinned and last (`TabBars`). Found by its recipe, as the printer knows one.
+    func tabBar(of root: LayerNode) -> LayerNode? {
+        root.children.first { !$0.isHidden && RecipePrinter.isTabBar($0.kind.spec.recipe) }
+    }
+
+    /// `lines` as the chosen tab of a `TabView` of `bar`'s items, every other tab a `Text` of its title (plan 4, call 9):
+    /// `Tab(_:systemImage:value:)` for each, valued by its place, and the bar's tint after it where its recipe writes one.
+    func tabView(_ bar: LayerNode, holding lines: [String]) -> [String] {
+        let recipe = bar.kind.spec.recipe
+        guard case .tabBar(let itemsValue, let selectionValue) = recipe.root.view else { return lines }
+        let reading = RecipeReading(node: bar, tokens: context.tokens)
+        let items = reading.items(itemsValue)
+        guard !items.isEmpty else { return lines }
+        let chosen = reading.index(selectionValue, in: itemsValue)
+        var tabs: [String] = []
+        for (index, item) in items.enumerated() {
+            let content = index == chosen ? lines : ["Text(\(Generator.literal(item.title)))"]
+            tabs += ["Tab(\(Generator.literal(item.title)), systemImage: \(Generator.literal(item.symbol)), value: \(index)) {"]
+                + Generator.indented(content) + ["}"]
+        }
+        var written = ["TabView(selection: .constant(\(chosen))) {"] + Generator.indented(tabs) + ["}"]
+        let target: Recipe.Target = settings.layout == .absolute ? .positioned : .inferred
+        for modified in recipe.root.modifiers where reading.holds(modified.when, at: target) {
+            if case .tint(let value) = modified.modifier { written.append(".tint(\(Generator.color(reading.colour(value))))") }
+        }
+        return written
     }
 }
 

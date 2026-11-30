@@ -31,7 +31,7 @@ enum UnfixedIssue: String, CaseIterable, Sendable {
             case .clipped: note(.runsOffTheScreen, issue.node)
             case .smallText: note(.textTooSmall, issue.node)
             case .smallControl: note(.controlTooSmall, issue.node)
-            case .notAllowedHere, .tooDeep, .tooMany, .badGeometry: break
+            case .notAllowedHere, .tooDeep, .tooMany, .badGeometry, .tabBarsMerged: break
             }
         }
         for diagnostic in diagnostics where diagnostic.kind == .overflow { note(.overflowsItsContainer, diagnostic.node) }

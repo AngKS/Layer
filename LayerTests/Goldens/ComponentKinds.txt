@@ -544,7 +544,7 @@ font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignmen
 hasFill: true | hasCornerRadius: false | hasBorder: false | hasOnState: false | hasTextAlignment: false
 loose, drawn large: 353x56 | drawn small: 353x56
 in an outline: 353x56 | in a row: 170x56 | at 40pt: 353x56
-laid out: 20,79 353x56 alignment -
+laid out: 20,742 353x56 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, items, kind, name, selection, sizing, width, x, y
 

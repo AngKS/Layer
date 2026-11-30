@@ -1190,6 +1190,29 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(of: inset), "an unpinned button's code should have no bottom inset")
     }
 
+    /// A second tab bar from the Library is refused: the first is selected and the canvas says why (plan 4, Task 10).
+    func testASecondTabBarFromTheLibrarySelectsTheFirst() {
+        addAButtonAndOpenTheFormatPanel("tab bar")
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '353 × 56'", timeout: 5), "a new tab bar should be 353 × 56")
+
+        control("Library").tap()
+        let search = app.textFields["Search the library"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open again")
+        search.tap()
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "tab bar")
+        let component = app.buttons["Tab Bar"].firstMatch
+        XCTAssertTrue(component.waitForExistence(timeout: 5))
+        component.tap()
+        let said = app.staticTexts["Screen 1 already has a tab bar; change its items instead."]
+        XCTAssertTrue(said.waitForExistence(timeout: 5), "a second tab bar should be refused, saying why")
+        app.alerts.buttons["OK"].firstMatch.tap()
+        XCTAssertTrue(wait(for: selectionElement, toHave: "value == '353 × 56'", timeout: 5), "the first tab bar should be selected")
+
+        if layerRow("Tab Bar") == nil { control("Layers").tap() }
+        XCTAssertTrue(waitForLayers { self.layerRow("Tab Bar") != nil }, "the Layers panel should list the tab bar")
+        XCTAssertNil(layerRow("Tab Bar", index: 1), "the Layers panel should list one tab bar")
+    }
+
     /// An image's shape set from the Format panel: its height follows its width, and its H can't be typed while it
     /// keeps a shape (plan 3, Task 8).
     func testAnImagesAspectIsSetFromTheFormatPanel() {

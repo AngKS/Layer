@@ -165,7 +165,7 @@ struct PropertyControls: View {
 }
 
 /// "Pin to bottom": shown for a screen root's own child, leaf or container; sets `node.pin` in the panel's `change`
-/// (spec §8; plan 3, Task 5).
+/// (spec §8; plan 3, Task 5). A kind that stays pinned (a tab bar) shows it on and can't turn it off (plan 4, call 20).
 struct PinToBottomToggle: View {
     @Environment(AppModel.self) private var model
     let node: LayerNode
@@ -174,10 +174,12 @@ struct PinToBottomToggle: View {
 
     var body: some View {
         if model.store.isOnScreenItself(node.id) {
+            let staysPinned = node.kind.spec.staysPinned
             Toggle("Pin to bottom", isOn: Binding(
-                get: { node.pin != nil },
+                get: { staysPinned || node.pin != nil },
                 set: { pinned in change { $0.pin = pinned ? .bottom : nil } }
             ))
+            .disabled(staysPinned)
         }
     }
 }

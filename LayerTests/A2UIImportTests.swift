@@ -125,6 +125,8 @@ import UIKit
             ("ChoicePicker", "group(column)[group(row)[radio,text],group(row)[radio,text]]"),
             ("Slider", "slider"),
             ("DateTimeInput", "textField"),
+            // Clause m: a foreign Tabs gains a tab bar of its titles, pinned last on the screen's root (spec §9).
+            ("Tabs' bar", "tabBar"),
         ]
         #expect(root.children.count == rows.count)
         for (index, row) in rows.enumerated() {
@@ -146,6 +148,9 @@ import UIKit
         #expect(root.child(16).content[.minimum] == nil)
         #expect(root.child(16).content.value(of: ElementKind.slider.spec.property(.minimum)!) == .number(0))
         #expect(root.child(16).content[.maximum] == .number(10))
+        #expect(root.child(18).content[.items] == .items([PropertyItem(title: "One", symbol: "circle"),
+                                                          PropertyItem(title: "Two", symbol: "circle")]))
+        #expect(root.child(18).pin == .bottom)
 
         let nearest = Set(result.diagnostics.filter { $0.reason == .nearestKind }.compactMap(\.componentID))
         #expect(nearest.isSuperset(of: ["video", "audio", "list", "tabs", "modal", "date"]))

@@ -88,7 +88,7 @@ private struct Touch {
         #expect(Pinning.comesLoose(by: CGSize(width: 0, height: -51), height: 50, staysPinned: false))
         #expect(!Pinning.comesLoose(by: CGSize(width: 300, height: 0), height: 50, staysPinned: false))
         #expect(!Pinning.comesLoose(by: CGSize(width: 0, height: -200), height: 50, staysPinned: true))
-        #expect(ElementKind.allCases.allSatisfy { !$0.spec.staysPinned }, "no kind stays pinned until plan 4's tab bar")
+        #expect(ElementKind.allCases.filter(\.spec.staysPinned) == [.tabBar], "only plan 4's tab bar stays pinned")
     }
 
     @Test func aPinnedChildOnAFreeRootIsDraggedSideways() throws {

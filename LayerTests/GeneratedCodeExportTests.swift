@@ -195,6 +195,31 @@ struct GeneratedCodeExportTests {
             return node
         }
         designs.append(("every-block", screens([("Column", nil, column, blocks), ("Free", nil, .free, freeBlocks)])))
+
+        // A tab bar, written as the screen's TabView, beside a pinned button (plan 4, Task 10).
+        func tabBar(frame: CGRect?, tint: RGBColor? = nil) -> LayerNode {
+            var bar = Tests.leaf(.tabBar, frame: frame)
+            bar.set(.items, to: .items([PropertyItem(title: "Home", symbol: "house"), PropertyItem(title: "Search", symbol: "magnifyingglass"),
+                                        PropertyItem(title: "Profile", symbol: "person")]))
+            bar.set(.selection, to: .number(1))
+            bar.style.tint = tint
+            return bar
+        }
+        func tabScreen(_ name: String, device: String?, free: Bool, tint: RGBColor? = nil)
+            -> (name: String, device: String?, layout: LayerNode.Layout, children: [LayerNode]) {
+            (name, device, free ? .free : column, [
+                Tests.leaf(.title, "Feed", frame: free ? CGRect(x: 20, y: 80, width: 228, height: 40) : nil),
+                FormCodeTests.pinned(free ? Tests.leaf(.button, "Post", frame: CGRect(x: 20, y: 500, width: 353, height: 50))
+                                          : FormCodeTests.button("Post")),
+                tabBar(frame: free ? CGRect(x: 20, y: 600, width: 353, height: 56) : nil, tint: tint),
+            ])
+        }
+        designs.append(("tab-bar-in-a-column", screens([tabScreen("Tabs", device: nil, free: false),
+                                                         tabScreen("Tinted", device: nil, free: false, tint: RGBColor(hex: 0xFF0000))])))
+        designs.append(("tab-bar-on-a-free-root", screens([tabScreen("Tabs", device: nil, free: true)])))
+        designs.append(("tab-bar-on-each-device", screens(families.flatMap { name, device in
+            [tabScreen(name + " Column", device: device, free: false), tabScreen(name + " Free", device: device, free: true)]
+        })))
         return designs
     }
 

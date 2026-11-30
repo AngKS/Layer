@@ -17,6 +17,12 @@ extension DesignStore {
 }
 
 extension DesignStore {
+    /// The tab bar on the screen's root, if it has one: the rules keep it there, and keep it the only one (`TabBars`).
+    /// Voice, Siri and the Library look for it before adding another (plan 4, call 18).
+    func tabBar(on screenID: TreeScreen.ID) -> LayerNode? {
+        treeScreen(screenID)?.root.children.first { $0.kind == .tabBar }
+    }
+
     /// The node `parent` names: a node, or a screen's root; nil for the canvas or one the design doesn't have.
     func container(_ parent: NodeParent) -> LayerNode? {
         switch parent {

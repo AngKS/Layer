@@ -562,6 +562,8 @@ private struct ScreenBuilder {
     private var keysMade: [String: Int] = [:]
     /// Each diagnostic given so far, so a template's items don't repeat them.
     private var given: Set<String> = []
+    /// The tab bars a foreign `Tabs` makes, which join the screen's root once it is made.
+    private var tabBars: [LayerNode] = []
     /// Each component's references, by id, read the first time they're asked for.
     private var referencesOf: [String: [GraphTopologyValidator.Reference]] = [:]
     /// The Text a button's words come from, by the id of the button's child: looked for once for each child, however
@@ -602,6 +604,7 @@ private struct ScreenBuilder {
         guard let mapped = tree(from: "root") else { return nil }
         let rootType = rootComponent["component"]?.stringValue
         var root = screenRoot(mapped, isScreen: rootType == "Column" || rootType == "LayerFree")
+        root.children += tabBars
         fix(&root)
         // Other renderers' text takes its container's alignment; Layer's own keeps the style its look carried, none
         // included, so a Layer design exported and imported is as it was (plan 3, call 11).
@@ -850,7 +853,24 @@ private struct ScreenBuilder {
         case "Card":
             return .container(card(id, component, at: place))
         case "Tabs":
-            report(.nearestKind, id, "tabs", "Layer has no tabs, so only the first tab's content is imported.")
+            // The first tab's content, and a tab bar of the tabs' titles at most five, pinned last on the screen's root
+            // (spec §9): kept aside until the root is made.
+            let tabs = component["tabs"]?.arrayValue ?? []
+            let titles = tabs.enumerated().compactMap { index, tab in
+                string(tab.objectValue?["title"], of: id, field: "tabs[\(index)].title", at: place)
+            }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            var said = "Layer has no tabs, so the first tab's content is imported, with a tab bar of the tabs' titles."
+            if titles.count > TabBars.maximum { said += " A tab bar holds five, so the rest are left out." }
+            report(.nearestKind, id, "tabs", said)
+            if !titles.isEmpty {
+                var bar = make(.tabBar, id, part: "tabBar", at: place)
+                bar.frame.size = ElementKind.tabBar.spec.size.size(sketched: .zero)
+                bar.set(.items, to: .items(titles.prefix(TabBars.maximum).map {
+                    PropertyItem(title: $0, symbol: TabSymbols.guess($0) ?? TabSymbols.fallback)
+                }))
+                bar.pin = .bottom
+                tabBars.append(bar)
+            }
             guard let first = component["tabs"]?.arrayValue?.first?.objectValue?["child"]?.stringValue else { return .nothing }
             return .instead(Request(id: first, parent: id, field: "tabs[0].child", place: place.inside(id, axis: place.axis)))
         case "Modal":
@@ -1501,6 +1521,8 @@ private struct ScreenBuilder {
                 report(.nearestKind, id, nil, "It's raised to 44 points high, the least a control can be.")
             case .clipped:
                 report(.nearestKind, id, nil, "It goes past its screen.")
+            case .tabBarsMerged(let dropped):
+                report(.nearestKind, id, nil, TabBars.mergedReport(dropped: dropped))
             }
         }
     }

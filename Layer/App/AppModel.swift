@@ -2506,7 +2506,9 @@ final class AppModel {
             // Drawn at the size its shape is listed at, as a photo keeps the size its picture gives it.
             add(node, at: point, sizedAsNew: false)
         case .component(let id):
-            guard let node = AssetLibrary.element(forComponent: id), add(node, at: point) != nil else { return }
+            guard let node = AssetLibrary.element(forComponent: id) else { return }
+            if refusesASecondTabBar(node, at: point ?? middleOfView) { return }
+            guard add(node, at: point) != nil else { return }
             if node.kind == .stickyNote { isEditingText = true }
         case .frame(let id):
             // A built-in, or one of the design's own; a frame this design doesn't have adds nothing.
@@ -2518,6 +2520,18 @@ final class AppModel {
         case .block(let id):
             addBlock(id, at: point)
         }
+    }
+
+    /// Whether `node` is a tab bar dropped on a screen that has one (canvas points): then nothing is added, the screen's
+    /// bar is selected, and why is said (plan 4, call 18). One dropped off every screen is a loose draft, never refused.
+    private func refusesASecondTabBar(_ node: LayerNode, at point: CGPoint) -> Bool {
+        guard node.kind == .tabBar, let screen = store.treeScreen(at: point), let bar = store.tabBar(on: screen.id) else {
+            return false
+        }
+        tool = .select
+        selection = .element(NodeRef(host: .screen(screen.id), node: bar.id))
+        addNotice = TabBars.refusal(screen: screen.name, bar: nil)
+        return true
     }
 
     /// Puts a block down with its defaults, as one step, selected (spec §11): on the screen under `point` (canvas

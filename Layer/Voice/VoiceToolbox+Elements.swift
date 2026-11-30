@@ -27,6 +27,11 @@ extension VoiceToolbox {
             }
             guard let kind = LookWords.kind(named: kind), kind.belongsOnScreens else { return failed(Self.cantAdd(kind)) }
             let store = model.store
+            // A screen has one tab bar: asked for another, nothing is added and its own is shown (plan 4, call 18).
+            if kind == .tabBar, let bar = store.tabBar(on: host.id) {
+                reveal(.element(NodeRef(host: .screen(host.id), node: bar.id)), in: model)
+                return noted(TabBars.refusal(screen: handles.handle(forScreen: host.id), bar: handles.handle(forNode: bar.id)))
+            }
             let relation = relation.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
             let target = target.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
             // Where it goes, worked out first, so that it is made for what it joins (spec §8): beside a thing a row,
@@ -228,10 +233,15 @@ extension VoiceToolbox {
         }
     }
 
-    /// Why a pin can't hold on `found`, or nil where it can: only a screen root's own child is pinned to the bottom.
-    /// Unpinning is never refused.
+    /// Why a pin can't hold on `found`, or nil where it can: only a screen root's own child is pinned to the bottom, and
+    /// a kind that stays pinned (a tab bar) is never unpinned.
     private func pinRefusal(_ pinned: Bool, for found: Found) -> String? {
-        guard pinned, let store = model?.store, !store.isOnScreenItself(found.id) else { return nil }
+        guard pinned else {
+            guard found.node.kind.spec.staysPinned else { return nil }
+            let what = found.node.kindName.lowercased()
+            return "\(handle(of: found)) is \(Self.article(for: what)) \(what), which always stays pinned to the bottom."
+        }
+        guard let store = model?.store, !store.isOnScreenItself(found.id) else { return nil }
         return "\(handle(of: found)) isn't directly on a screen, so it can't be pinned to the bottom."
     }
 

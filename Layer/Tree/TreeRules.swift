@@ -16,7 +16,8 @@ import Foundation
 ///    so do groups that lay their children out, with any number of children, none included: a row
 ///    of one is still a row, and a row whose last child was dragged out is still there.
 /// 6. A pin holds only on a screen root's own child (`Pinning`): the root's own, any below its children and any on the
-///    canvas are taken off, and the root's pinned children come after the others, each group in its order.
+///    canvas are taken off, and the root's pinned children come after the others, each group in its order. A screen
+///    holds one tab bar, its root's last child and pinned (`TabBars`); a group a bar left empty or alone is tidied.
 /// 7. A block's values follow what its container holds (`LayerNode.keepBlockValues`): a gallery's columns its grid's,
 ///    its images and a stat row's stats how many it holds.
 ///
@@ -50,7 +51,12 @@ enum TreeRules {
         moveToCanvas(&content, screensKept: screensKept, canvasKept: canvasKept)
         for index in content.screens.indices where screensKept?[index] != true {
             tidyInside(&content.screens[index].root)
-            Pinning.keepToScreenRoot(&content.screens[index].root)
+            // A tab bar taken out of a group can leave it empty or alone: tidied again, and kept to the pins again in
+            // case a group of one gave way to its child.
+            if Pinning.keepToScreenRoot(&content.screens[index].root) {
+                tidyInside(&content.screens[index].root)
+                Pinning.keepToScreenRoot(&content.screens[index].root)
+            }
             content.screens[index].root.keepBlockValuesInside()
         }
         let count = content.canvas.count

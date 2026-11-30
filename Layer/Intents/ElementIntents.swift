@@ -80,12 +80,28 @@ struct AddElementIntent: AppIntent, UndoableIntent {
             model = found
             host = .screen(target.id)
             parent = target.root
+            // A screen has one tab bar: asked for another, its own is shown and returned (plan 4, call 18).
+            if let refused = Self.refusal(adding: kind, to: target.id, in: model) {
+                DesignActions.reveal(.element(refused.ref), in: model)
+                guard let entity = DesignActions.entity(for: refused.ref, in: model) else { throw LayerIntentError.elementNotFound }
+                return .result(value: entity, dialog: "\(refused.words)")
+            }
         }
         let node = Self.node(kind, text: text, symbol: symbol, colour: colour?.colour, look: look, in: parent)
         let ref = try Self.add(node, to: host, in: model, x: x, y: y, width: width, height: height, undoManager: undoManager)
         DesignActions.reveal(.element(ref), in: model)
         guard let entity = DesignActions.entity(for: ref, in: model) else { throw LayerIntentError.elementNotFound }
         return .result(value: entity, dialog: "Added a \(kind.name.lowercased()) to \(entity.screenName).")
+    }
+
+    /// Where Add Element adds nothing: a tab bar asked for on a screen that has one. Its bar, and what is said:
+    /// `TabBars.refusal(screen:bar:)` with the screen's name. Nil for anything else.
+    @MainActor
+    static func refusal(adding kind: ElementKindChoice, to screenID: TreeScreen.ID, in model: AppModel) -> (ref: NodeRef, words: String)? {
+        guard kind.element == .tabBar, let screen = model.store.treeScreen(screenID), let bar = model.store.tabBar(on: screenID) else {
+            return nil
+        }
+        return (NodeRef(host: .screen(screenID), node: bar.id), TabBars.refusal(screen: screen.name, bar: nil))
     }
 
     /// The node Add Element adds, before it is placed: `standard(_:in:symbol:)` for `parent` (its screen's root; nil

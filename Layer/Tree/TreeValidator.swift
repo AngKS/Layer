@@ -12,7 +12,12 @@ import Foundation
 /// 0 to 1 for opacity and progress).
 enum TreeValidator {
     struct Issue: Equatable, Sendable {
-        enum Kind: Equatable, Sendable { case notAllowedHere, tooDeep, tooMany, badGeometry, clipped, smallText, smallControl }
+        enum Kind: Equatable, Sendable {
+            case notAllowedHere, tooDeep, tooMany, badGeometry, clipped, smallText, smallControl
+            /// A second tab bar on the screen merged into the first (`TabBars`), with the titles that didn't fit. Said of
+            /// the bar merged away.
+            case tabBarsMerged(dropped: [String])
+        }
         var node: UUID?
         var kind: Kind
     }
@@ -162,7 +167,8 @@ enum TreeValidator {
     /// be; columns are clamped to 1-12. Each value a node holds is kept by its property's rule
     /// (`PropertySpec.kept`): a progress is clamped to 0-1, none when it isn't finite. Text is raised
     /// to its kind's least size (11 pt), and buttons and text fields whose height is fixed to 44 high. A control the layout sizes is left to it,
-    /// as it gets its natural height there, unless its maximum keeps it under 44, which is raised.
+    /// as it gets its natural height there, unless its maximum keeps it under 44, which is raised. The root is kept to the
+    /// tab bar rules (`TabBars.keep`): one bar, pinned and last, a second merged into it and reported.
     static func fixGenerated(_ root: inout LayerNode, keepingAtMost limit: Int = TreeRules.maximumNodes) -> [Issue] {
         var issues: [Issue] = []
         flatten(&root, depth: 0, issues: &issues)
@@ -171,6 +177,9 @@ enum TreeValidator {
         cut(&root, remaining: &remaining, firstDropped: &dropped)
         if let dropped { issues.append(Issue(node: dropped, kind: .tooMany)) }
         fixNodes(&root, issues: &issues)
+        for merged in TabBars.kept(&root).merged {
+            issues.append(Issue(node: merged.bar, kind: .tabBarsMerged(dropped: merged.dropped)))
+        }
         return issues
     }
 
