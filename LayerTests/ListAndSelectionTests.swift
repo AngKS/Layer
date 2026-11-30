@@ -176,6 +176,27 @@ import Testing
         #expect(read.writtenWords == "Day / Week / Month")
     }
 
+    /// Voice knows a control by the words the canvas picture shows of it: a segmented control by a segment, a tab bar by
+    /// a tab, a picker menu by an option.
+    @Test func voiceKnowsAListByItsWords() throws {
+        for (kind, named) in [("segmented control", "the Week segment"), ("tab bar", "the Search tab"), ("picker menu", "Oldest")] {
+            let board = self.bench()
+            _ = board.box.addElement(screen: nil, kind: kind, text: nil, look: nil, relation: nil, target: nil)
+            let node = try #require(board.app.store.tree.screens.flatMap(\.root.leaves).first {
+                $0.kind == LookWords.kind(named: kind)
+            })
+            let line = board.box.deleteElement(element: board.handles.handle(forNode: node.id), named: named)
+            #expect(line.hasPrefix("Deleted"), "\(kind): \(line)")
+            #expect(board.app.store.node(node.id) == nil, "\(kind)")
+        }
+        // Not by words it doesn't show.
+        let board = self.bench()
+        _ = board.box.addElement(screen: nil, kind: "segmented control", text: nil, look: nil, relation: nil, target: nil)
+        let (node, handle) = try board.segmented()
+        #expect(board.box.deleteElement(element: handle, named: "the Year segment").hasPrefix("There is no"))
+        #expect(board.app.store.node(node.id) != nil)
+    }
+
     @Test func getDesignLayoutTellsTheSegments() throws {
         var content = TreeContent()
         content.screens = [TreeScreen(name: "Screen 1", origin: .zero, scale: 1, deviceID: nil,

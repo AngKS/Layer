@@ -533,11 +533,17 @@ extension VoiceToolbox {
     /// called, by the words on it, or by its own name. A container goes by what the Layers
     /// panel calls it too, such as "row" or "card", and by its own name, never by the
     /// words of what it holds: "delete the Wi-Fi" isn't the row.
+    ///
+    /// The words on it are those the canvas picture shows: its words (`writtenWords`), a segmented control's segments and
+    /// a tab bar's tabs among them, and each of its other lists, a picker menu's options.
     private static func fits(_ named: String, _ node: LayerNode) -> Bool {
         // Anything with words on it can be called "the text".
         let loose = node.kind.hasText ? ["text", "words", "label", "copy"] : []
-        return VoiceNaming.fits(named, names: kindNames(of: node) + loose,
-                                words: "\(node.content.text) \(node.name ?? "") \(node.content.symbol ?? "")")
+        let spec = node.kind.spec
+        let lists = spec.properties.filter { [.texts, .items].contains($0.type.storage) && $0.key != spec.wordsKey }
+            .compactMap { property in node.content.value(of: property).map(property.words(for:)) }
+        let words = [node.writtenWords, node.name ?? "", node.content.symbol ?? ""] + lists
+        return VoiceNaming.fits(named, names: kindNames(of: node) + loose, words: words.joined(separator: " "))
     }
 
     /// The look some words describe; nil if none of them meant anything.
