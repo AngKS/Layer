@@ -42,6 +42,17 @@ struct BlockProperty: Sendable {
     var units: [String] = []
     /// For a number, whether one on its own is this one: a gallery's `6`.
     var takesABareNumber = false
+    /// What it reads as in the container the block placed, which it follows however that changes
+    /// (`LayerNode.keepBlockValues`); nil for one that is only set.
+    var reads: BlockReading? = nil
+}
+
+/// What in a block's container a property follows.
+enum BlockReading: Sendable {
+    /// Its grid's columns, while it is a grid.
+    case gridColumns
+    /// How many things it holds.
+    case childCount
 }
 
 extension BlockSpec {

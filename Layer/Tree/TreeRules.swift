@@ -17,6 +17,8 @@ import Foundation
 ///    of one is still a row, and a row whose last child was dragged out is still there.
 /// 6. A pin holds only on a screen root's own child (`Pinning`): the root's own, any below its children and any on the
 ///    canvas are taken off, and the root's pinned children come after the others, each group in its order.
+/// 7. A block's values follow what its container holds (`LayerNode.keepBlockValues`): a gallery's columns its grid's,
+///    its images and a stat row's stats how many it holds.
 ///
 /// Then each screen that changed is laid out at its device's size, and each container on the
 /// canvas's top level that changed at its own size, which it fits on each axis sized to fit, as
@@ -49,11 +51,16 @@ enum TreeRules {
         for index in content.screens.indices where screensKept?[index] != true {
             tidyInside(&content.screens[index].root)
             Pinning.keepToScreenRoot(&content.screens[index].root)
+            content.screens[index].root.keepBlockValuesInside()
         }
         let count = content.canvas.count
         let removed = tidy(&content.canvas, besides: canvasKept)
         keepUnreadPlaces(&content.unreadCanvas, among: count, removing: removed)
         unpinCanvas(&content.canvas, besides: canvasKept)
+        for index in content.canvas.indices where content.canvas[index].isContainer
+            && canvasKept?.holds(content.canvas, at: index) != true {
+            content.canvas[index].keepBlockValuesInside()
+        }
         return layOut(&content, after: previous, kept: kept, measure: measure)
     }
 

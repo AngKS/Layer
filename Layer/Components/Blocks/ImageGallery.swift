@@ -14,9 +14,10 @@ extension Catalogue {
         ]),
         properties: [
             .count(.columns, 2...4, default: 3, label: "Columns", spokenName: "columns",
-                   units: ["columns", "column", "cols", "across", "wide"]),
+                   units: ["columns", "column", "cols", "across", "wide"], reads: .gridColumns),
             .count(.count, 1...24, default: 6, label: "Images", spokenName: "images",
-                   units: ["images", "image", "photos", "photo", "pictures", "picture", "items"], bare: true),
+                   units: ["images", "image", "photos", "photo", "pictures", "picture", "items"], bare: true,
+                   reads: .childCount),
             BlockProperty(spec: { var aspect = PropertySpec.aspect; aspect.defaultValue = .text("square"); return aspect }()),
         ],
         template: { values, tokens in

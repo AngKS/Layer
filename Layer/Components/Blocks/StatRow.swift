@@ -14,7 +14,7 @@ extension Catalogue {
         ]),
         properties: [
             .count(.count, 2...4, default: 3, label: "Stats", spokenName: "stats",
-                   units: ["stats", "stat", "figures", "numbers", "items"], bare: true),
+                   units: ["stats", "stat", "figures", "numbers", "items"], bare: true, reads: .childCount),
         ],
         template: { values, tokens in
             let block = Catalogue.statRow

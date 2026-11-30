@@ -93,12 +93,14 @@ enum BlockParts {
 }
 
 extension BlockProperty {
-    /// A whole number from `range`, `fallback` when none is held, written `<n> <units.first>`.
+    /// A whole number from `range`, `fallback` when none is held, written `<n> <units.first>`, following what `reads`
+    /// names in its container when it is given.
     static func count(_ key: PropertyKey, _ range: ClosedRange<Double>, default fallback: Double, label: String,
-                      spokenName: String, units: [String], bare: Bool = false, isLive: Bool = true) -> BlockProperty {
+                      spokenName: String, units: [String], bare: Bool = false, isLive: Bool = true,
+                      reads: BlockReading? = nil) -> BlockProperty {
         BlockProperty(spec: .number(key, default: fallback, range: range, step: 1, label: label, spokenName: spokenName,
                                     outline: .notWritten),
-                      isLive: isLive, units: units, takesABareNumber: bare)
+                      isLive: isLive, units: units, takesABareNumber: bare, reads: reads)
     }
 
     /// On or off, `fallback` when none is held, set by `on` and `off` words (the first of each is the one written).

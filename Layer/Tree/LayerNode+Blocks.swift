@@ -105,6 +105,36 @@ extension LayerNode {
         for (index, child) in zip(children.indices, made.children) { children[index].keepFixedSizes(of: child) }
     }
 
+    /// Its block's values that follow what it holds (`BlockProperty.reads`) set to what it holds now, each kept by its
+    /// rule: a gallery's columns to its grid's, while it is a grid, and its images, like a stat row's stats, to how many
+    /// it holds. So however it changed (the Layout section, voice, a delete or a duplicate), nothing tells an old number.
+    mutating func keepBlockValues() {
+        guard let block else { return }
+        for property in block.properties {
+            let read: Int
+            switch property.reads {
+            case .gridColumns?:
+                guard case .grid(let grid) = resolvedLayout else { continue }
+                read = grid.columns
+            case .childCount?:
+                read = children.count
+            case nil:
+                continue
+            }
+            let value = PropertyValue.number(Double(read))
+            if property.spec.kept(value) != content.value(of: property.spec) {
+                content.set(property.spec.key, to: value, among: block.propertySpecs)
+            }
+        }
+    }
+
+    /// `keepBlockValues` for every block at or below this node. Only a container can be one, and only a marked one is.
+    mutating func keepBlockValuesInside() {
+        guard isContainer else { return }
+        if source?.origin == .template { keepBlockValues() }
+        for index in children.indices where children[index].isContainer { children[index].keepBlockValuesInside() }
+    }
+
     /// Whether this node is still as `made` was made: of its kind, holding and showing what it held and showing it the
     /// same way, sized, turned, named, shown and locked as it was, and what it holds likewise. Its id, frame, source and
     /// what a sketch said aren't looked at: they change as it is placed, keyed and laid out.
