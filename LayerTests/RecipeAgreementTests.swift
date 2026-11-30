@@ -1,0 +1,191 @@
+import CoreGraphics
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import Layer
+
+/// The canvas and the code agree (plan 2, Task 9; spec §3): every property of a kind, its name, and each style the
+/// Format panel offers it are changed one at a time, and the change must show on the canvas exactly when it shows in
+/// the code. Black-box: it reads what a person sees, the picture `ElementView` draws and the lines the three writers
+/// write, whatever the recipe's insides.
+@MainActor
+@Suite struct RecipeAgreementTests {
+    /// One input changed between two nodes.
+    enum Input: Hashable, CustomStringConvertible {
+        case property(PropertyKey)
+        case name
+        case tint, cornerRadius, alignment, fontSize, fontWeight, textColour
+
+        var description: String {
+            switch self {
+            case .property(let key): "property \(key.rawValue)"
+            case .name: "name"
+            case .tint: "tint"
+            case .cornerRadius: "corner radius"
+            case .alignment: "alignment"
+            case .fontSize: "font size"
+            case .fontWeight: "font weight"
+            case .textColour: "text colour"
+            }
+        }
+    }
+
+    enum Side: CustomStringConvertible {
+        case canvas, code
+        var description: String { self == .canvas ? "only the canvas" : "only the code" }
+    }
+
+    /// Today's differences (call 8), each with exactly the listed side changing. A pair not listed must change both or
+    /// neither; a pair listed must still change its side alone, so the table can't go stale.
+    static let differences: [ElementKind: [Input: Side]] = [
+        // A text field's prompt is drawn in its font and colour; the code leaves it the system's placeholder.
+        .textField: [.fontSize: .canvas, .fontWeight: .canvas, .textColour: .canvas],
+        // A checkbox is written as the SF Symbol iOS uses, which has its own corners.
+        .checkbox: [.cornerRadius: .canvas],
+        // A picture is drawn from the design's images and written as the asset its name gives.
+        .image: [.property(.imageID): .canvas, .name: .code],
+        .avatar: [.property(.imageID): .canvas, .name: .code],
+        // A toggle's label is its name, written for VoiceOver and hidden; the canvas draws only the switch.
+        .toggle: [.name: .code],
+    ]
+
+    /// Kinds with nothing of their own to draw or write as a leaf.
+    static let containersAndInk: Set<ElementKind> = [.drawing, .group, .card]
+
+    /// The two values a property is changed between, by its type.
+    static func pair(for spec: PropertySpec) -> (PropertyValue?, PropertyValue?) {
+        switch spec.type {
+        case .text: (.text("Alpha"), .text("Beta"))
+        case .bool: (.bool(true), .bool(false))
+        case .fraction: (.number(0.2), .number(0.8))
+        case .symbol: (.text("bolt"), .text("heart"))
+        case .shape: (.shape(.star), .shape(.ellipse))
+        case .image: (.image(RecipeShowcase.library().picture), nil)
+        case .choice(let words): (.text(words[0]), .text(words[1]))
+        }
+    }
+
+    /// Each input the kind offers, with how each of the two nodes is made from the base.
+    static func inputs(of kind: ElementKind) -> [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] {
+        let spec = kind.spec
+        var inputs: [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] = []
+        for property in spec.properties {
+            let (one, other) = pair(for: property)
+            inputs.append((.property(property.key), { $0.set(property.key, to: one) }, { $0.set(property.key, to: other) }))
+        }
+        inputs.append((.name, { $0.name = "Alpha" }, { $0.name = "Beta" }))
+        if spec.traits.contains(.fill) {
+            inputs.append((.tint, { $0.style.tint = RGBColor(hex: 0xFF3B30) }, { $0.style.tint = RGBColor(hex: 0x007AFF) }))
+        }
+        if spec.traits.contains(.cornerRadius) {
+            inputs.append((.cornerRadius, { $0.style.cornerRadius = 0 }, { $0.style.cornerRadius = 12 }))
+        }
+        if spec.traits.contains(.textAlignment) {
+            inputs.append((.alignment, { $0.style.textAlignment = .leading }, { $0.style.textAlignment = .trailing }))
+        }
+        if kind.hasText {
+            inputs.append((.fontSize, { $0.style.fontSize = 13 }, { $0.style.fontSize = 22 }))
+            inputs.append((.fontWeight, { $0.style.fontWeight = .regular }, { $0.style.fontWeight = .bold }))
+            inputs.append((.textColour, { $0.style.textColor = RGBColor(hex: 0xFF3B30) },
+                           { $0.style.textColor = RGBColor(hex: 0x007AFF) }))
+        }
+        return inputs
+    }
+
+    /// Every pixel, drawn into one RGBA context.
+    private static func pixels(of image: CGImage) throws -> [UInt8] {
+        let (width, height) = (image.width, image.height)
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return bytes
+    }
+
+    private static func everyWriter(_ variant: RecipeShowcase.Variant) -> [[String]] {
+        RecipeShowcase.writerPlaces.map { RecipeShowcase.written(variant, in: $0) }
+    }
+
+    /// Each kind's base: its first showcase leaf with every bool property on.
+    static func bases() -> [RecipeShowcase.Variant] {
+        var seen = Set<ElementKind>()
+        return RecipeShowcase.variants().filter { variant in
+            let kind = variant.node.kind
+            guard !containersAndInk.contains(kind), !seen.contains(kind) else { return false }
+            seen.insert(kind)
+            return true
+        }.map { variant in
+            var base = variant
+            for property in base.node.kind.spec.properties where property.type == .bool {
+                base.node.set(property.key, to: .bool(true))
+            }
+            return base
+        }
+    }
+
+    @Test func whatAKindShowsReachesTheCanvasAndTheCodeAlike() throws {
+        let bases = Self.bases()
+        #expect(Set(bases.map(\.node.kind)) == Set(ElementKind.allCases).subtracting(Self.containersAndInk))
+        var listedSeen: [ElementKind: Set<Input>] = [:]
+        for base in bases {
+            let kind = base.node.kind
+            for (input, makeOne, makeOther) in Self.inputs(of: kind) {
+                var one = base, other = base
+                makeOne(&one.node)
+                makeOther(&other.node)
+                let canvasChanged = try Self.pixels(of: RecipeShowcase.picture(of: one))
+                    != Self.pixels(of: RecipeShowcase.picture(of: other))
+                let codeChanged = Self.everyWriter(one) != Self.everyWriter(other)
+                let what = "\(kind.rawValue), \(input): canvas \(canvasChanged ? "changed" : "unchanged"), "
+                    + "code \(codeChanged ? "changed" : "unchanged")"
+                switch Self.differences[kind]?[input] {
+                case .canvas?:
+                    listedSeen[kind, default: []].insert(input)
+                    #expect(canvasChanged && !codeChanged, Comment(rawValue: what + "; listed as only the canvas"))
+                case .code?:
+                    listedSeen[kind, default: []].insert(input)
+                    #expect(codeChanged && !canvasChanged, Comment(rawValue: what + "; listed as only the code"))
+                case nil:
+                    #expect(canvasChanged == codeChanged, Comment(rawValue: what))
+                }
+            }
+        }
+        // Every listed difference is an input its kind still offers.
+        for (kind, listed) in Self.differences {
+            #expect(listedSeen[kind] == Set(listed.keys), Comment(rawValue: "\(kind.rawValue)'s listed inputs"))
+        }
+    }
+
+    @Test func everyKindIsDrawnAndWritten() throws {
+        var seen = Set<ElementKind>()
+        let firsts = RecipeShowcase.variants().filter { seen.insert($0.node.kind).inserted }
+        #expect(Set(firsts.map(\.node.kind)) == Set(ElementKind.allCases))
+        for variant in firsts {
+            let kind = variant.node.kind
+            if kind != .group, kind != .drawing {
+                // Drawn over white: some pixel isn't white.
+                let image = try RecipeShowcase.picture(of: variant)
+                let (width, height) = (image.width, image.height)
+                var bytes = [UInt8](repeating: 0, count: width * height * 4)
+                let context = try #require(CGContext(
+                    data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+                context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+                let marked = stride(from: 0, to: bytes.count, by: 4).contains { i in
+                    bytes[i] < 255 || bytes[i + 1] < 255 || bytes[i + 2] < 255
+                }
+                #expect(marked, Comment(rawValue: "\(kind.rawValue) draws nothing"))
+            }
+            if !Self.containersAndInk.contains(kind) {
+                for place in RecipeShowcase.writerPlaces {
+                    #expect(!RecipeShowcase.written(variant, in: place).isEmpty,
+                            Comment(rawValue: "\(kind.rawValue) isn't written \(place)"))
+                }
+            }
+        }
+    }
+}
