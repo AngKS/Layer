@@ -76,7 +76,7 @@ import Testing
         #expect(spec.library == LibraryEntry(section: .controls, position: 70, variants: [
             LibraryVariant(id: "slider", name: "Slider", keywords: ["range", "volume", "brightness", "level"]),
         ]))
-        #expect(spec.exposure == [.hostedVoice, .onDeviceVoice, .siri])
+        #expect(spec.exposure == [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri])
         let mapping = spec.a2ui
         #expect(mapping?.component == "Slider")
         #expect(mapping?.fields.map(\.name) == ["label", "min", "max", "value", "steps"])

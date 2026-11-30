@@ -4,8 +4,9 @@ extension Catalogue {
     static let stepper = ComponentSpec(
         name: "Stepper", symbol: "plusminus", promptName: "stepper",
         writtenNames: ["stepper", "quantity stepper"],
-        exposure: [.hostedVoice, .onDeviceVoice, .siri],
+        exposure: [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri],
         modelDescription: "A stepper: its words and a number raised or lowered by its step, within a range.",
+        screenRule: "a small count set one at a time is a stepper",
         properties: [
             .text(placeholder: "Guests").described("The words before its value, such as Guests."),
             .number(.value, default: 2, step: 1, label: "Value", spokenName: "value", outline: .named("value"),

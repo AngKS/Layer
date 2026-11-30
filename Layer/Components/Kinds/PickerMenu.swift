@@ -6,8 +6,9 @@ extension Catalogue {
     static let pickerMenu = ComponentSpec(
         name: "Picker Menu", symbol: "chevron.up.chevron.down", promptName: "pickerMenu",
         writtenNames: ["picker menu", "picker", "menu picker", "dropdown", "pop-up button"],
-        exposure: [.hostedVoice, .onDeviceVoice, .siri],
+        exposure: [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri],
         modelDescription: "A menu picker: its words, and one of its options chosen.",
+        screenRule: "one choice from a longer list is a picker menu",
         properties: [
             .text(placeholder: "Sort by").described("The words before its choice, such as Sort by."),
             .texts(.options, default: ["Newest", "Oldest", "Price"], maximum: 12, label: "Options", spokenName: "options",

@@ -8,6 +8,7 @@ extension Catalogue {
         writtenNames: ["image gallery", "gallery", "photo gallery", "photo grid", "image grid", "grid gallery"],
         modelDescription: "A grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24).",
         exposure: [.screenPrompt, .compactScreenPrompt, .hostedVoice, .onDeviceVoice],
+        screenRule: "a gallery is an image gallery",
         library: LibraryEntry(section: .blocks, position: 10, variants: [
             LibraryVariant(id: "imageGallery", name: "Image Gallery",
                            keywords: ["gallery", "photos", "pictures", "images", "grid", "portfolio"]),

@@ -88,26 +88,28 @@ struct OutlinePromptTests {
     }
 
     @Test func theGrammarTeachesTheContainers() {
-        let grammar = ScreenPrompt.grammar
-        for words in ["row:", "card:", "grid 2:", "two spaces"] {
-            #expect(grammar.contains(words), "the grammar should say \(words)")
-        }
-        for name in ScreenPrompt.kindNames {
-            #expect(grammar.contains(name), "the grammar should name \(name)")
+        for room in [ScreenPrompt.Room.compact, .full] {
+            let grammar = ScreenPrompt.grammar(room)
+            for words in ["row:", "card:", "grid 2:", "two spaces"] {
+                #expect(grammar.contains(words), "the grammar should say \(words)")
+            }
+            for name in ScreenPrompt.kindNames(room) {
+                #expect(grammar.contains(name), "the grammar should name \(name)")
+            }
         }
     }
 
     /// The lines the grammar shows its form with are outlines too: each is in the grammar,
     /// reads as what it shows and fits a phone.
     @Test func theGrammarsOwnLinesAreOutlines() throws {
-        let grammar = ScreenPrompt.grammar
+        let grammars = [ScreenPrompt.grammar(.compact), ScreenPrompt.grammar(.full)]
         let shown = [
             "text field: Card number\nbutton: Skip [plain]",
             "card:\n  text: Arrives Thursday [semibold]\n  body: Free delivery to your door.",
             "row: text: Wi-Fi | toggle [on]",
         ]
         for lines in shown {
-            #expect(grammar.contains(lines), "the grammar should show \(lines.debugDescription)")
+            #expect(grammars.allSatisfy { $0.contains(lines) }, "the grammar should show \(lines.debugDescription)")
             let root = outline(lines)
             let laidOut = TreeRules.laidOut(root, deviceID: "iphone", settings: CanvasSettings(), previous: nil)
             #expect(TreeValidator.check(laidOut, on: .iPhone).isEmpty, "\(lines.debugDescription)")

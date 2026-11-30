@@ -4,8 +4,10 @@ extension Catalogue {
     static let listRow = ComponentSpec(
         name: "List Row", symbol: "list.bullet.rectangle", promptName: "listRow",
         writtenNames: ["list row", "settings row", "list item", "table row"],
-        exposure: [.hostedVoice, .onDeviceVoice, .siri],
+        exposure: [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri],
         modelDescription: "A list row: an optional symbol, its words, an optional detail on the right, and a chevron.",
+        screenRule: "settings that open a page of their own are list rows, with their value as detail",
+        sample: [.symbol: .text("bell"), .detail: .text("On")],
         properties: [
             PropertySpec(key: .symbol, type: .symbol, defaultValue: nil, placeholder: nil, label: "Symbol", spokenName: "symbol",
                          outline: .named("symbol"))

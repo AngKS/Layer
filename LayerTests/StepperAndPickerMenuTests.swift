@@ -124,7 +124,7 @@ import Testing
 
         for spec in [stepper, menu] {
             #expect(!spec.isAskedForOnScreens && spec.runsAcross && spec.fillsWrittenWidth)
-            #expect(spec.exposure == [.hostedVoice, .onDeviceVoice, .siri])
+            #expect(spec.exposure == [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri])
         }
         #expect(ElementKind.segmentedControl.spec.modelDescription == "A segmented control: two to five segments, one chosen.")
         #expect(ElementKind.slider.spec.modelDescription

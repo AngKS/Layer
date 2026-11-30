@@ -107,10 +107,15 @@ import Testing
         }
     }
 
-    @Test func theScreenPromptsAreToldTheKindsTheyListToday() {
-        let listed = ScreenPrompt.kindNames.compactMap(LookWords.kind(named:))
-        #expect(Catalogue.kinds(exposedTo: .screenPrompt) == listed)
-        #expect(Catalogue.kinds(exposedTo: .compactScreenPrompt) == listed)
+    /// Each screen prompt lists the kinds told to it (spec §10): the full one plan 4's kinds too, the compact one the
+    /// kinds it has always listed.
+    @Test func theScreenPromptsAreToldTheKindsTheyList() {
+        for room in [ScreenPrompt.Room.compact, .full] {
+            let listed = ScreenPrompt.kindNames(room).compactMap(LookWords.kind(named:))
+            #expect(Catalogue.kinds(exposedTo: room.audience) == listed, "\(room)")
+        }
+        #expect(ScreenPrompt.kindNames(.compact) == ["title", "body", "image", "button", "text field", "divider", "symbol", "text",
+                                                     "toggle", "avatar", "checkbox", "radio", "progress"])
     }
 
     /// Call 15: the words are today's, in the catalogue's order.

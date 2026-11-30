@@ -3,24 +3,29 @@ import Foundation
 /// What a model is told when it writes a whole screen (`ScreenGenerator`), put together
 /// from parts so each can be changed, measured and overridden on its own:
 ///
-/// - **grammar**: how a screen is written down, with the kinds read from the catalogue,
-///   so a new kind reaches the prompt without anyone editing it;
+/// - **grammar**: how a screen is written down, with the kinds, their looks and the blocks read from the catalogue
+///   entries told to the prompt (`Exposure`), each described by its entry with a line it reads back from, so a new
+///   kind or block reaches the prompt without anyone editing it;
 /// - **rules**: what makes a written screen good: one job, one primary action, real
-///   words, colour left to the design, a shape that fits the job. They follow the
-///   anti-"AI look" rules Hallmark uses for web pages, turned into wireframe terms;
+///   words, colour left to the design, a shape that fits the job, with the rule each told kind and block gives for
+///   when it fits (`screenRule`). They follow the anti-"AI look" rules Hallmark uses for web pages, turned into
+///   wireframe terms;
 /// - **examples**: one or two short screens chosen to suit the description, so the
 ///   model isn't anchored on a sign-in form whatever it is asked for;
 /// - **the board**: what the design's other screens say, so a new one matches their
 ///   words and voice.
 ///
-/// The on-device model has a small context, so it gets the compact rules and one
-/// example; a hosted model gets all of it.
+/// The on-device model has a small context, so it gets the compact rules, one example and only the kinds and blocks
+/// told to it (`Exposure.compactScreenPrompt`); a hosted model gets all of it.
 enum ScreenPrompt {
     enum Room: Sendable {
         /// The on-device model: little room.
         case compact
         /// A hosted model: room for everything.
         case full
+
+        /// Whom a catalogue entry is told to when it is in this room's prompt.
+        var audience: Exposure { self == .compact ? .compactScreenPrompt : .screenPrompt }
     }
 
     // MARK: Instructions
@@ -34,58 +39,200 @@ enum ScreenPrompt {
         // Rules last: a small model follows best what it read most recently.
         return [
             "You design phone app screens for a wireframing tool. Given a description of a screen, write it down.",
-            grammar,
+            grammar(room),
             "\(heading)\n\n\(shown)",
             rules(room),
         ].joined(separator: "\n\n")
     }
 
-    /// How a screen is written down: the outline `Outline.parse` reads. Shown with real lines
-    /// rather than a `kind: words` template, which the on-device model measurably copied word
+    /// How a screen is written down: the outline `Outline.parse` reads, with the kinds and blocks told to `room`.
+    /// Shown with real lines rather than a `kind: words` template, which the on-device model measurably copied word
     /// for word.
-    static var grammar: String {
-        PromptOverrides.text(.screenGrammar, default: """
-            Write one line per element, from top to bottom. A line is the element's kind, a colon \
-            and its words, then its look in square brackets only when it needs one, such as:
-            text field: Card number
-            button: Skip [plain]
-
-            Kinds: \(kindNames.joined(separator: ", ")). Use only the kinds the screen needs.
+    static func grammar(_ room: Room) -> String {
+        let kindLines: [String] = [
+            "Kinds: \(kindNames(room).joined(separator: ", ")). Use only the kinds the screen needs.",
+            """
             - "row:", "card:" or "grid 2:" on a line of its own holds the lines indented two spaces \
             under it. A row puts them side by side, a card groups them on a panel, and a grid sets \
             them in that many columns, such as:
             card:
               text: Arrives Thursday [semibold]
               body: Free delivery to your door.
-            - A short row can stay on one line, its elements separated by "|", such as \
-            row: text: Wi-Fi | toggle [on]
-            - A blank line starts a new section.
-            - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
-            - Most lines need no look. Looks: filled, bordered or plain for a button; bold or \
-            semibold; text grey for quieter words; a colour name; on or off; \
-            40% for a progress bar; left, centre or right.
-
-            Write only the lines: no introduction, no explanation, no markdown.
-            """)
+            """,
+            "- A short row can stay on one line, its elements separated by \"|\", such as row: text: Wi-Fi | toggle [on]",
+            "- A blank line starts a new section.",
+        ] + symbolWords(room) + [
+            "- Most lines need no look. Looks: \(looks(room)).",
+        ] + kinds(room).compactMap { hint($0) }
+        let toldBlocks = blocks(room)
+        let parts: [String?] = [
+            """
+            Write one line per element, from top to bottom. A line is the element's kind, a colon \
+            and its words, then its look in square brackets only when it needs one, such as:
+            text field: Card number
+            button: Skip [plain]
+            """,
+            kindLines.joined(separator: "\n"),
+            toldBlocks.isEmpty ? nil : ([Self.blockForm] + toldBlocks.map { hint($0) }).joined(separator: "\n"),
+            "Write only the lines: no introduction, no explanation, no markdown.",
+        ]
+        return PromptOverrides.text(.screenGrammar, default: parts.compactMap { $0 }.joined(separator: "\n\n"))
     }
 
-    /// The kinds a screen can be written with, by the first word each goes by: those the screen prompt is told about
-    /// (`Exposure.screenPrompt`), so a kind joins the prompt only when its entry says so.
-    static var kindNames: [String] {
-        Catalogue.kinds(exposedTo: .screenPrompt)
-            .filter { $0.spec.belongsOnScreens }
-            .compactMap { $0.spec.writtenNames.first }
+    /// How a block is written, before the blocks told to the room.
+    private static let blockForm = """
+        Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, \
+        indented two spaces, lines that give its parts their words, in order:
+        """
+
+    /// The kinds a screen can be written with in `room`: those told to it (`Room.audience`) that go on screens, in the
+    /// catalogue's order, so a kind joins a prompt only when its entry says so.
+    static func kinds(_ room: Room) -> [ElementKind] {
+        Catalogue.kinds(exposedTo: room.audience).filter { $0.spec.belongsOnScreens && !$0.spec.writtenNames.isEmpty }
     }
+
+    /// The first word each of `room`'s kinds goes by.
+    static func kindNames(_ room: Room) -> [String] {
+        kinds(room).map { $0.spec.writtenNames[0] }
+    }
+
+    /// The blocks told to `room`, in the catalogue's order.
+    static func blocks(_ room: Room) -> [BlockSpec] {
+        Catalogue.blocks(exposedTo: room.audience)
+    }
+
+    // MARK: Looks
+
+    /// What a kind's words are when they name an SF Symbol: a symbol's.
+    private static func symbolWords(_ room: Room) -> [String] {
+        let named = kinds(room)
+            .filter { $0.spec.property($0.spec.wordsKey)?.type == .symbol }
+            .map { $0.spec.name.lowercased() }
+        guard !named.isEmpty else { return [] }
+        return ["- For \(listed(named.map(withArticle))), the words are an SF Symbol name, such as bell or gearshape."]
+    }
+
+    /// The look words `room`'s kinds are read with: each property written as words of its own or as a percentage, in
+    /// the catalogue's order, all its words, for the one kind that has it (`filled, bordered or plain for a button`) or
+    /// for none when several do (`on or off`); then how any text looks.
+    static func looks(_ room: Room) -> String {
+        let told = kinds(room)
+        var seen: Set<PropertyKey> = []
+        var looks: [String] = []
+        for kind in told {
+            for property in kind.spec.properties where !seen.contains(property.key) {
+                let words: String
+                switch property.outline {
+                case .lookWords(let values): words = listed(values.compactMap(\.words.first))
+                case .percent: words = "40%"
+                default: continue
+                }
+                seen.insert(property.key)
+                let holders = told.filter { $0.spec.property(property.key)?.outline == property.outline }
+                looks.append(holders.count == 1 ? "\(words) for \(withArticle(kind.spec.name.lowercased()))" : words)
+            }
+        }
+        return (looks + ["bold or semibold", "text grey for quieter words", "a colour name", "left, centre or right"])
+            .joined(separator: "; ")
+    }
+
+    // MARK: Hints
+
+    /// What a kind its entry describes is, and a line it reads back from (`sampleLine`): `- slider: a number set by
+    /// dragging its knob between a minimum and a maximum, such as slider [value 0.5, from 0 to 1]`. Nil for a kind
+    /// with no description, whose words and looks the grammar already tells.
+    static func hint(_ kind: ElementKind) -> String? {
+        let spec = kind.spec
+        guard let description = spec.modelDescription else { return nil }
+        return hint(name: spec.writtenNames[0], names: spec.writtenNames + [spec.name.lowercased()], description: description,
+                    sample: sampleLine(kind))
+    }
+
+    /// What a block is, a line that opens it (`sampleLine`), and the kinds of the lines under it that give its parts
+    /// their words, in order: `- profile header: what a profile opens with: …; under it: title, body, button, button`.
+    static func hint(_ block: BlockSpec) -> String {
+        let under = block.template(LayerNode.Content(), .standard).leaves
+            .filter { $0.kind.spec.hasWords }
+            .compactMap { $0.kind.spec.writtenNames.first }
+        var line = hint(name: block.writtenNames[0], names: block.writtenNames, description: block.modelDescription,
+                        sample: sampleLine(block))
+        if !under.isEmpty { line += "; under it: \(under.joined(separator: ", "))" }
+        return line
+    }
+
+    /// `- <name>: <what it is>, such as <sample>` (`what(_:names:)`), the sample left out when it is the name alone.
+    private static func hint(name: String, names: [String], description: String, sample: String) -> String {
+        "- \(name): \(what(description, names: names))" + (sample == name ? "" : ", such as \(sample)")
+    }
+
+    /// A model description as a prompt's list tells it after a name: without a closing full stop or an opening that
+    /// only names it again by one of `names` (`A slider: `), and starting in lower case.
+    static func what(_ description: String, names: [String]) -> String {
+        var what = description.trimmingCharacters(in: .whitespaces)
+        if what.hasSuffix(".") { what.removeLast() }
+        if let colon = what.range(of: ": ") {
+            let opening = what[..<colon.lowerBound].lowercased()
+            let rest = String(opening.drop { $0 != " " }.dropFirst())
+            if opening.hasPrefix("a ") || opening.hasPrefix("an "), names.contains(rest) {
+                what = String(what[colon.upperBound...])
+            }
+        }
+        return what.prefix(1).lowercased() + what.dropFirst()
+    }
+
+    /// The line a prompt shows `kind` with: its first written name, its words and its look as the outline reads them,
+    /// holding its sample (`sample(_:)`). Every pattern a property is written in shows, its value or its default.
+    static func sampleLine(_ kind: ElementKind) -> String {
+        let node = sample(kind)
+        var line = kind.spec.writtenNames[0]
+        let words = node.writtenWords
+        if !words.isEmpty { line += ": \(words)" }
+        let keys = Set(kind.spec.properties.map(\.key))
+        var look = LookWords.patternWords(for: node, keys: keys)
+        for word in LookWords.words(for: node) where !look.contains(word) { look.append(word) }
+        if !look.isEmpty { line += " [\(look.joined(separator: ", "))]" }
+        return line
+    }
+
+    /// A node of `kind` as a prompt shows it: its placeholders, the values its entry gives a sample
+    /// (`ComponentSpec.sample`), and each list's second word chosen, so that a choice's form shows.
+    static func sample(_ kind: ElementKind) -> LayerNode {
+        let spec = kind.spec
+        var node = LayerNode(kind: kind)
+        for property in spec.properties {
+            if let placeholder = property.placeholder { node.content[property.key] = placeholder }
+        }
+        for (key, value) in spec.sample.sorted(by: { $0.key < $1.key }) { node.set(key, to: value) }
+        for property in spec.properties {
+            if case .index = property.type { node.set(property.key, to: .number(1)) }
+        }
+        return node
+    }
+
+    /// The line that opens `block` as a prompt shows it: its first written name and the look words of its values as
+    /// placed with none given (`BlockSpec.lookWords(for:)`): `image gallery [3 columns, 6 images]`.
+    static func sampleLine(_ block: BlockSpec) -> String {
+        let look = block.lookWords(for: LayerNode.Content())
+        return block.writtenNames[0] + (look.isEmpty ? "" : " [\(look.joined(separator: ", "))]")
+    }
+
+    // MARK: Rules
 
     static func rules(_ room: Room) -> String {
+        let kindRules = kinds(room).compactMap(\.spec.screenRule)
+        let blockRules = blocks(room).compactMap(\.screenRule)
         switch room {
         case .full:
-            PromptOverrides.text(.screenRules, default: """
-                What makes a screen good:
-                - Give it one job and build it around that. The title names the job in plain words.
-                - Shape it for the job instead of a title, a paragraph and a button every time: \
-                settings are rows of text and a toggle; a profile starts with an avatar; an article \
-                or a product starts with an image; a form is its fields, then its action.
+            let shape = ["settings are rows of text and a toggle", "an article or a product starts with an image",
+                         "a form is its fields, then its action"] + kindRules
+            let useBlocks = blockRules.isEmpty ? [] : ["- Use a block where one fits: \(blockRules.joined(separator: "; "))."]
+            return PromptOverrides.text(.screenRules, default: ([
+                "What makes a screen good:",
+                "- Give it one job and build it around that. The title names the job in plain words.",
+                "- Shape it for the job instead of a title, a paragraph and a button every time: "
+                    + "\(shape.joined(separator: "; ")).",
+            ] + useBlocks + [
+                """
                 - One primary action, written as the only filled button, usually last. Every other \
                 button is bordered or plain. Of two side by side, the less important one is plain.
                 - Write real copy for this product. Fields name what goes in them ("Card number"). \
@@ -100,13 +247,15 @@ enum ScreenPrompt {
                 - Group with blank lines or in a card: a form's fields together, a list's rows together. \
                 Two to four sections.
                 - Use 5 to 14 elements. Fewer, better elements beat a crowded screen.
-                """)
+                """,
+            ]).joined(separator: "\n"))
         case .compact:
-            PromptOverrides.text(.screenRulesCompact, default: """
+            let shape = ["settings are rows of text and a toggle", "an article starts with an image",
+                         "a form is fields then one button"] + kindRules + blockRules
+            return PromptOverrides.text(.screenRulesCompact, default: """
                 Rules:
                 - Write words for this exact product, not the example's.
-                - Shape the screen for its job: settings are rows of text and a toggle, a profile \
-                starts with an avatar, an article starts with an image, a form is fields then one button. \
+                - Shape the screen for its job: \(shape.joined(separator: ", ")). \
                 Details that belong together, such as a summary or a set of figures, go in a card: or a grid 2:.
                 - The main action is one button with no look, so it is filled. Other buttons are [bordered] or [plain].
                 - Real, specific words such as "Card number" or "Save address". Never "Placeholder", \
@@ -116,6 +265,20 @@ enum ScreenPrompt {
                 - Use 6 to 12 elements.
                 """)
         }
+    }
+
+    // MARK: Words
+
+    /// `a, b or c`.
+    private static func listed(_ words: [String]) -> String {
+        guard let last = words.last else { return "" }
+        guard words.count > 1 else { return last }
+        return words.dropLast().joined(separator: ", ") + " or " + last
+    }
+
+    /// `a button`, `an image`.
+    private static func withArticle(_ name: String) -> String {
+        ("aeiou".contains(name.prefix(1).lowercased()) ? "an " : "a ") + name
     }
 
     // MARK: The request
@@ -193,20 +356,17 @@ enum ScreenPrompt {
         Example(
             name: "profile",
             keywords: ["profile", "user", "bio", "follower", "member", "person", "contact"],
+            // Written with its blocks (spec §10): the profile header's lines give its parts their words, and the
+            // gallery is written as the prompts' block hints show it.
             lines: """
-                avatar
-                title: Maya Okafor
-                body: Ceramicist in Lisbon. Small-batch tableware.
-                row: button: Follow | button: Message [bordered]
+                profile header:
+                  title: Maya Okafor
+                  body: Ceramicist in Lisbon. Small-batch tableware.
+                  button: Follow
+                  button: Message [bordered]
 
                 text: Recent work [semibold]
-                grid 3:
-                  image
-                  image
-                  image
-                  image
-                  image
-                  image
+                image gallery [3 columns, 6 images]
                 """
         ),
         Example(

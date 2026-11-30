@@ -6,8 +6,9 @@ extension Catalogue {
     static let statRow: BlockSpec = BlockSpec(
         id: "statRow", name: "Stat Row", symbol: "chart.bar",
         writtenNames: ["stat row", "stats row", "stats", "statistics", "stat grid"],
-        modelDescription: "A row of 2 to 4 figures, each a bold value over a short label, such as 128 Posts.",
+        modelDescription: "A row of 2 to 4 figures, each a bold value over a short label.",
         exposure: [.screenPrompt, .hostedVoice],
+        screenRule: "figures the description gives, side by side, are a stat row",
         library: LibraryEntry(section: .blocks, position: 30, variants: [
             LibraryVariant(id: "statRow", name: "Stat Row",
                            keywords: ["stats", "statistics", "numbers", "figures", "counts", "metrics", "followers"]),

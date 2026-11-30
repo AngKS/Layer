@@ -6,7 +6,9 @@ import Testing
 @Suite struct ScreenPromptWordingTests {
     private static let brief = "a settings screen for a podcast app"
 
-    /// The outline prompts: the compact one measured on the on-device model (plan 3, Task 12), and the full one.
+    /// The outline prompts: the compact one measured on the on-device model (plan 3, Task 12), and the full one. Since
+    /// the component catalogue's generation work (2026-12-01) their kinds, looks, hints, blocks and the kinds' and
+    /// blocks' rules come from the catalogue; that wording waits for its harness run, which the user deferred.
     @Test func theMeasuredOutlinePromptIsUnchanged() {
         #expect(ScreenPrompt.instructions(.compact, for: Self.brief) == Self.compact)
         #expect(ScreenPrompt.instructions(.full, for: Self.brief) == Self.full)
@@ -68,19 +70,14 @@ import Testing
             name: "profile",
             keywords: ["profile", "user", "bio", "follower", "member", "person", "contact"],
             lines: """
-                avatar
-                title: Maya Okafor
-                body: Ceramicist in Lisbon. Small-batch tableware.
-                row: button: Follow | button: Message [bordered]
+                profile header:
+                  title: Maya Okafor
+                  body: Ceramicist in Lisbon. Small-batch tableware.
+                  button: Follow
+                  button: Message [bordered]
 
                 text: Recent work [semibold]
-                grid 3:
-                  image
-                  image
-                  image
-                  image
-                  image
-                  image
+                image gallery [3 columns, 6 images]
                 """
         ),
         ScreenPrompt.Example(
@@ -277,7 +274,11 @@ import Testing
         - A short row can stay on one line, its elements separated by "|", such as row: text: Wi-Fi | toggle [on]
         - A blank line starts a new section.
         - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
-        - Most lines need no look. Looks: filled, bordered or plain for a button; bold or semibold; text grey for quieter words; a colour name; on or off; 40% for a progress bar; left, centre or right.
+        - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image; filled, bordered or plain for a button; on or off; 40% for a progress bar; bold or semibold; text grey for quieter words; a colour name; left, centre or right.
+
+        Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, indented two spaces, lines that give its parts their words, in order:
+        - image gallery: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24), such as image gallery [3 columns, 6 images]
+        - profile header: what a profile opens with: a centred avatar, the name, a short bio and, unless without actions, a Follow and a Message button; under it: title, body, button, button
 
         Write only the lines: no introduction, no explanation, no markdown.
 
@@ -295,7 +296,7 @@ import Testing
 
         Rules:
         - Write words for this exact product, not the example's.
-        - Shape the screen for its job: settings are rows of text and a toggle, a profile starts with an avatar, an article starts with an image, a form is fields then one button. Details that belong together, such as a summary or a set of figures, go in a card: or a grid 2:.
+        - Shape the screen for its job: settings are rows of text and a toggle, an article starts with an image, a form is fields then one button, a gallery is an image gallery, a profile starts with a profile header. Details that belong together, such as a summary or a set of figures, go in a card: or a grid 2:.
         - The main action is one button with no look, so it is filled. Other buttons are [bordered] or [plain].
         - Real, specific words such as "Card number" or "Save address". Never "Placeholder", "Submit" or lorem ipsum. No invented claims or ratings.
         - No colour words, not even blue, red or grey, unless the description names a colour. For quieter words use text grey, which isn't one.
@@ -309,7 +310,7 @@ import Testing
         text field: Card number
         button: Skip [plain]
 
-        Kinds: title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress. Use only the kinds the screen needs.
+        Kinds: title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row. Use only the kinds the screen needs.
         - "row:", "card:" or "grid 2:" on a line of its own holds the lines indented two spaces under it. A row puts them side by side, a card groups them on a panel, and a grid sets them in that many columns, such as:
         card:
           text: Arrives Thursday [semibold]
@@ -317,7 +318,19 @@ import Testing
         - A short row can stay on one line, its elements separated by "|", such as row: text: Wi-Fi | toggle [on]
         - A blank line starts a new section.
         - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
-        - Most lines need no look. Looks: filled, bordered or plain for a button; bold or semibold; text grey for quieter words; a colour name; on or off; 40% for a progress bar; left, centre or right.
+        - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image; filled, bordered or plain for a button; on or off; 40% for a progress bar; chevron or no chevron for a list row; bold or semibold; text grey for quieter words; a colour name; left, centre or right.
+        - segmented control: two to five segments, one chosen, such as segmented control: Day / Week / Month [selected Week]
+        - slider: a number set by dragging its knob between a minimum and a maximum, such as slider [value 0.5, from 0 to 1]
+        - stepper: its words and a number raised or lowered by its step, within a range, such as stepper: Guests [value 2, from 0 to 10, step 1]
+        - picker menu: its words, and one of its options chosen, such as picker menu: Sort by [options Newest / Oldest / Price, selected Oldest]
+        - list row: an optional symbol, its words, an optional detail on the right, and a chevron, such as list row: Notifications [symbol bell, detail On]
+
+        Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, indented two spaces, lines that give its parts their words, in order:
+        - image gallery: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24), such as image gallery [3 columns, 6 images]
+        - profile header: what a profile opens with: a centred avatar, the name, a short bio and, unless without actions, a Follow and a Message button; under it: title, body, button, button
+        - stat row: a row of 2 to 4 figures, each a bold value over a short label, such as stat row [3 stats]; under it: text, body, text, body, text, body
+        - empty state: what a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button; under it: symbol, title, body, button
+        - bottom action bar: the main action of a long screen, pinned to its bottom: a full-width filled button and, with secondary, a plain one beneath it; under it: button
 
         Write only the lines: no introduction, no explanation, no markdown.
 
@@ -348,7 +361,8 @@ import Testing
 
         What makes a screen good:
         - Give it one job and build it around that. The title names the job in plain words.
-        - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; a profile starts with an avatar; an article or a product starts with an image; a form is its fields, then its action.
+        - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; an article or a product starts with an image; a form is its fields, then its action; a switch between two to five views of one thing is a segmented control; a level set by dragging is a slider; a small count set one at a time is a stepper; one choice from a longer list is a picker menu; settings that open a page of their own are list rows, with their value as detail.
+        - Use a block where one fits: a gallery is an image gallery; a profile starts with a profile header; figures the description gives, side by side, are a stat row; an empty screen is an empty state; the main action of a long screen goes in a bottom action bar.
         - One primary action, written as the only filled button, usually last. Every other button is bordered or plain. Of two side by side, the less important one is plain.
         - Write real copy for this product. Fields name what goes in them ("Card number"). Buttons are verbs that say what happens ("Save address", not "Submit" or "OK"). Never lorem ipsum, "Placeholder", "Button" or "Click here".
         - Sample content such as a name, a date or a price is fine. Invented claims are not: no "10× faster", no "trusted by thousands", no ratings or counts the description didn't give.

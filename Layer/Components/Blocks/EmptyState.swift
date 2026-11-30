@@ -9,6 +9,7 @@ extension Catalogue {
         writtenNames: ["empty state", "empty view", "empty message", "nothing here"],
         modelDescription: "What a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button.",
         exposure: [.screenPrompt, .hostedVoice],
+        screenRule: "an empty screen is an empty state",
         library: LibraryEntry(section: .blocks, position: 40, variants: [
             LibraryVariant(id: "emptyState", name: "Empty State",
                            keywords: ["empty", "nothing", "no results", "placeholder", "blank", "zero"]),
