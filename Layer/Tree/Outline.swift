@@ -199,10 +199,13 @@ enum Outline {
         var node = LayerNode(kind: kind)
         node.source = LayerNode.Source(origin: .generated, key: nil)
         (node.width, node.height) = NaturalSize.defaultSizing(for: kind)
-        if kind == .symbol {
-            node.content.symbol = text.isEmpty ? "star" : text
-        } else {
-            node.content.text = text.isEmpty ? kind.placeholder : text
+        // The words fill the kind's words property: its text, or a symbol's name. A kind with none keeps them as text.
+        // Without words, that property starts as its placeholder; a kind whose words key isn't its own has none.
+        let key = kind.spec.wordsKey
+        if !text.isEmpty {
+            node.content[key] = .text(text)
+        } else if let placeholder = kind.spec.property(key)?.placeholder {
+            node.content[key] = placeholder
         }
         let asked = LookWords.look(from: look)
         (readsLookNumbers ? asked : asked.withoutNumbers).apply(to: &node)

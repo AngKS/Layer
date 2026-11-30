@@ -108,3 +108,11 @@ extension LayerNode {
         return true
     }
 }
+
+extension LayerNode {
+    /// The words its words key holds (`ComponentSpec.wordsKey`), as the outline and the canvas picture write them:
+    /// its text, or a symbol's name; "" when none.
+    var writtenWords: String {
+        if case .text(let words)? = content[kind.spec.wordsKey] { words } else { "" }
+    }
+}

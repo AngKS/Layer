@@ -9,11 +9,11 @@ S1 "Showcase" 393x852
   E7 symbol "heart.fill" x20 y348 w200 h40 colour blue
   E8 text "Label" x20 y396 w200 h40
   E9 toggle "Wi-Fi" x20 y492 w200 h40 colour accent off
-  E10 avatar x20 y540 w200 h40 colour accent
+  E10 avatar x20 y540 w200 h40
   E11 checkbox x20 y588 w200 h40 colour accent off
   E12 radio button x20 y636 w200 h40 colour accent off
   E13 progress bar x20 y684 w200 h40 colour accent 25%
-  E14 shape x20 y732 w200 h40
+  E14 shape x20 y732 w200 h40 colour green off
   E15 text "Stray" x20 y780 w200 h40
 Loose on the canvas:
   E16 sticky note "Note" colour #FCE38A
