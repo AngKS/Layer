@@ -48,6 +48,19 @@ struct ComponentSpec: Sendable {
     /// Whether resizing keeps it as wide as it is tall.
     var staysSquare = false
 
+    // MARK: Natural size
+
+    /// Its size when it is laid out and nothing else decides (`NaturalSize`).
+    var natural: NaturalSizing
+    /// Whether a stretch across a row or column leaves it at its size (Ruling M3): drawn any other size, it is
+    /// drawn wrong.
+    var keepsItsShape = false
+    /// How far in from each side its words sit, for the layout's check of a word too wide. Nil: no words to check.
+    var wordsInset: CGFloat? = nil
+    /// Which of the design's text sizes it is measured and drawn at, when the node has no size of its own. Nil:
+    /// its own `fontSize`.
+    var designTextSize: DesignTextSize? = nil
+
     // MARK: Placement
 
     /// Whether it usually runs across the screen, and keeps its side margins on wider

@@ -10,6 +10,7 @@ extension Catalogue {
         isAskedForOnScreens: false,
         size: .fixed(.zero),
         minimumSize: CGSize(width: 8, height: 8),
+        natural: .fixed(.zero),
         hasEffects: false,
         traits: []
     )

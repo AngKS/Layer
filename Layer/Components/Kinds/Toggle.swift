@@ -7,6 +7,7 @@ extension Catalogue {
         sketchHint: "a small pill with a circle (its knob) nearer one end than the middle.",
         properties: [.isOn(label: "On")],
         size: .fixed(CGSize(width: 51, height: 31)),
+        natural: .fixed(CGSize(width: 51, height: 31)), keepsItsShape: true,
         keepsSketchedPosition: true,
         traits: [.fill],
         marks: .knob,

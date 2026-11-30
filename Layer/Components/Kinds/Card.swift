@@ -7,6 +7,7 @@ extension Catalogue {
         isAskedForOnScreens: false,
         size: .fixed(.zero),
         minimumSize: CGSize(width: 8, height: 8),
+        natural: .fixed(.zero),
         tint: DesignTokens.standard.card.fill,
         cornerRadius: .points(DesignTokens.standard.card.radius),
         hasEffects: true,

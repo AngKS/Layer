@@ -9,6 +9,7 @@ extension Catalogue {
         size: .fixed(CGSize(width: 24, height: 24)),
         minimumSize: CGSize(width: 12, height: 12),
         staysSquare: true,
+        natural: .fixed(CGSize(width: 24, height: 24)), keepsItsShape: true,
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.5),
         traits: [.fill],

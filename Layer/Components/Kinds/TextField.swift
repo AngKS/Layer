@@ -7,6 +7,7 @@ extension Catalogue {
         sketchHint: "a wide box with squarish or slightly rounded corners. Often stacked with other text fields in the upper or middle part of a screen.",
         properties: [.text(placeholder: "Placeholder")],
         size: .fixed(CGSize(width: 333, height: 48)),
+        natural: .widthOffered(ideal: 280, height: 48),
         runsAcross: true,
         sketchFit: .box(narrowest: 120),
         fillsWrittenWidth: true,

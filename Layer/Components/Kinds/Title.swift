@@ -7,6 +7,7 @@ extension Catalogue {
         sketchHint: "a short squiggle near the top. A screen has one title.",
         properties: [.text(placeholder: "Title")],
         size: .fixed(CGSize(width: 228, height: 40)),
+        natural: .measuredText, wordsInset: 0, designTextSize: .title,
         // Bigger scribbles are bigger titles: Title 2, Title, or Large Title.
         sketchFit: .words(sizedByHeight: true),
         // A title's text grows and shrinks with its box.

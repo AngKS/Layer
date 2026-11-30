@@ -8,6 +8,7 @@ extension Catalogue {
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 44, height: 44)),
         minimumSize: CGSize(width: 12, height: 12),
+        natural: .fixed(CGSize(width: 44, height: 44)), keepsItsShape: true,
         keepsSketchedPosition: true,
         tint: Theme.inkTint,
         traits: [.fill],

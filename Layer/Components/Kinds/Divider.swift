@@ -7,6 +7,7 @@ extension Catalogue {
         size: .fixed(CGSize(width: 333, height: 1)),
         minimumSize: CGSize(width: 32, height: 1),
         hasFixedHeight: true,
+        natural: .widthOffered(ideal: 1, height: 1),
         runsAcross: true,
         fillsWrittenWidth: true,
         traits: [],

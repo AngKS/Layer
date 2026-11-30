@@ -10,6 +10,7 @@ extension Catalogue {
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 100, height: 100)),
         minimumSize: CGSize(width: 8, height: 8),
+        natural: .fixed(CGSize(width: 100, height: 100)),
         keepsSketchedPosition: true,
         cornerRadius: .points(16),
         traits: [.fill],

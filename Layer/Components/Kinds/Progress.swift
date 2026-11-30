@@ -8,6 +8,7 @@ extension Catalogue {
         properties: [.progress],
         size: .fixed(CGSize(width: 333, height: 6)),
         minimumSize: CGSize(width: 32, height: 1),
+        natural: .widthOffered(ideal: 333, height: 6),
         runsAcross: true,
         sketchFit: .box(narrowest: 60),
         fillsWrittenWidth: true,

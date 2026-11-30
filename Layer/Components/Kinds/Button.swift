@@ -7,6 +7,7 @@ extension Catalogue {
         sketchHint: "a wide pill or rounded box. Usually near the bottom of a screen, and a screen rarely has more than one or two.",
         properties: [.text(placeholder: "Continue"), .buttonLook],
         size: .fixed(CGSize(width: 353, height: 50)),
+        natural: .labelPlus(padding: 40, minimumWidth: 44, height: 50),
         runsAcross: true,
         sketchFit: .box(narrowest: 88),
         fillsWrittenWidth: true,

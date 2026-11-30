@@ -10,6 +10,7 @@ extension Catalogue {
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 120, height: 120)),
         minimumSize: CGSize(width: 8, height: 8),
+        natural: .asDrawn,
         tint: Theme.inkTint,
         hasEffects: false,
         traits: []

@@ -7,6 +7,7 @@ extension Catalogue {
         sketchHint: "a large box, about as tall as it is wide or taller.",
         properties: [.picture],
         size: .tallAsDrawn(width: 333, height: 120...520, step: 8),
+        natural: .widthOffered(ideal: 333, height: 200),
         runsAcross: true,
         sketchFit: .box(narrowest: 44),
         fillsWrittenWidth: true,

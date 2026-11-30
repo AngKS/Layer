@@ -7,6 +7,7 @@ extension Catalogue {
         sketchHint: "a longer squiggle, or a squiggle below a title or an image.",
         properties: [.text(placeholder: "A short description goes here, a line or two that says what this is.")],
         size: .fixed(CGSize(width: 297, height: 44)),
+        natural: .measuredText, wordsInset: 0, designTextSize: .body,
         sketchFit: .words(sizedByHeight: false),
         fillsWrittenWidth: true,
         // The size of iOS's subheadline: large enough to read, and two lines still fit the

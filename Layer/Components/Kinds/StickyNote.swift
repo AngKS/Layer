@@ -10,6 +10,8 @@ extension Catalogue {
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 150, height: 150)),
         looseSize: .squareAsDrawn(100...320),
+        // Fixed, though §4 lists it with measured words; its words sit 12 in, as the canvas draws them.
+        natural: .fixed(CGSize(width: 150, height: 150)), wordsInset: 12,
         tint: Theme.stickyNote,
         fontSize: .points(15), cornerRadius: .points(6),
         textAlignment: .center,

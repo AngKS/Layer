@@ -9,6 +9,7 @@ extension Catalogue {
         // As large as it was drawn, within reason.
         size: .squareAsDrawn(side: 40...160, step: 4),
         staysSquare: true,
+        natural: .fixed(CGSize(width: 48, height: 48)), keepsItsShape: true,
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.5),
         traits: [.border, .cornerRadius],
