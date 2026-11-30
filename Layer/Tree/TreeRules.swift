@@ -378,6 +378,10 @@ enum TreeRules {
             if let laidOut, laidOut.laysOutAlike(screen, in: content) { continue }
             LayoutEngine.layOut(&content.screens[index].root, previous: before?.root, measure: measure, tokens: tokens,
                                 diagnostics: &diagnostics)
+            if content.screens[index].root.resolvedLayout == .free {
+                Pinning.placeOnFreeRoot(&content.screens[index].root, bottom: Pinning.bottom(on: content.device(of: screen)),
+                                        spacing: Pinning.spacingOnAFreeRoot(tokens))
+            }
         }
         let canvas = Dictionary((earlier?.canvas ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for index in content.canvas.indices where content.canvas[index].isContainer {

@@ -6,11 +6,12 @@ import Foundation
 
 extension DesignStore {
     /// Where a new leaf goes on a screen: `ElementLayout.newElementFrame` below the host shapes of the root's visible
-    /// children, containers whole, so a card's padding below its last leaf isn't taken (F28). Nil for an unknown screen.
+    /// children, containers whole, so a card's padding below its last leaf isn't taken (F28). The pinned children sit
+    /// at the bottom whatever is above them, so it goes below the others, not below the pins. Nil for an unknown screen.
     func newElementFrame(_ kind: ElementKind, on screenID: TreeScreen.ID) -> CGRect? {
         let tree = tree, index = index
         guard let screen = tree.screens.first(where: { $0.id == screenID }) else { return nil }
-        let visible = screen.root.children.filter { !$0.isHidden }.compactMap { index[$0.id]?.hostShape.rect }
+        let visible = screen.root.children.filter { !$0.isHidden && $0.pin == nil }.compactMap { index[$0.id]?.hostShape.rect }
         return ElementLayout.newElementFrame(for: kind, on: tree.device(of: screen), below: visible)
     }
 }

@@ -40,3 +40,40 @@ enum Pinning {
         children = children.filter { $0.pin == nil } + children.filter { $0.pin != nil }
     }
 }
+
+// MARK: - On a free root
+
+extension Pinning {
+    /// The line a free root's pinned children sit on: the device's height less its bottom safe area and margin.
+    static func bottom(on device: DeviceFrame) -> CGFloat {
+        device.size.height - device.safeBottom - TreeRules.margin(for: device)
+    }
+
+    /// How far apart a free root's pinned children are: `tokens.spacing(nearest: 12)` (call 6).
+    static func spacingOnAFreeRoot(_ tokens: DesignTokens) -> CGFloat {
+        tokens.spacing(nearest: 12)
+    }
+
+    /// A free root's visible pinned children, each keeping its x and size, stacked upward from `bottom` in their
+    /// order, the last lowest, `spacing` apart, on whole points. Nothing else moves. A free root has no padding, so
+    /// the engine can't know where its safe area ends: the rules place these after it (call 18).
+    static func placeOnFreeRoot(_ root: inout LayerNode, bottom: CGFloat, spacing: CGFloat) {
+        guard root.children.contains(where: { $0.pin != nil }) else { return }
+        var line = finite(bottom)
+        let gap = finite(spacing) > 0 ? finite(spacing) : 0
+        for index in root.children.indices.reversed() where root.children[index].pin != nil && !root.children[index].isHidden {
+            let height = root.children[index].frame.size.height
+            let top = snapped(line - (height.isFinite && height > 0 ? height : 0))
+            if root.children[index].frame.origin.y != top { root.children[index].frame.origin.y = top }
+            line = top - gap
+        }
+    }
+
+    /// Whole points, half up, as the engine writes them.
+    private static func snapped(_ value: CGFloat) -> CGFloat { (value + 0.5).rounded(.down) }
+
+    /// A number as a frame can hold it: non-finite is 0, and it's never farther than the engine reaches.
+    private static func finite(_ value: CGFloat) -> CGFloat {
+        value.isFinite ? min(max(value, -LayoutEngine.maximumLength), LayoutEngine.maximumLength) : 0
+    }
+}

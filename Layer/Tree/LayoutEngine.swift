@@ -104,6 +104,8 @@ enum LayoutEngine {
                       diagnostics: &diagnostics)
             }
             return
+        case .stack(let stack) where stack.axis == .vertical && kids.contains(where: { $0.pin != nil }):
+            placement = placeColumnWithPins(kids, stack, in: contentBox(of: node), measure: measure, tokens: tokens)
         case .stack(let stack): placement = placeStack(kids, stack, in: contentBox(of: node), measure: measure, tokens: tokens)
         case .grid(let grid): placement = placeGrid(kids, grid, in: contentBox(of: node), measure: measure, tokens: tokens)
         case .overlay(let alignment):
@@ -369,6 +371,32 @@ enum LayoutEngine {
             position += length + gap
         }
         return Placement(frames: frames, overflows: needed > room + slack)
+    }
+
+    /// A column holding pinned children (after the rules, only a screen's root): they sit at the bottom of its content
+    /// box, stacked upward in their order the last lowest, each at its fitting height (one that fills its height fits),
+    /// across as the column places any child. The others are laid out as a column lays them out, in the room above,
+    /// one spacing clear of the pins: justify and fill share only that room (spec §8; plan 3, Task 2).
+    private static func placeColumnWithPins(_ kids: [LayerNode], _ stack: LayerNode.Stack, in box: CGRect,
+                                            measure: TextMeasure, tokens: DesignTokens) -> Placement {
+        let pinnedIndices = kids.indices.filter { kids[$0].pin != nil }
+        let otherIndices = kids.indices.filter { kids[$0].pin == nil }
+        let pinned = pinnedIndices.map { kids[$0] }, others = otherIndices.map { kids[$0] }
+        let spacing = gap(stack.spacing)
+        let sizes = stackSizes(pinned, stack, width: box.width, height: nil, measure: measure, tokens: tokens)
+        let zone = sizes.map(\.height).reduce(0, +) + gaps(spacing, pinned.count)
+        var room = box
+        room.size.height = max(0, box.height - zone - (others.isEmpty ? 0 : spacing))
+        let placed = placeStack(others, stack, in: room, measure: measure, tokens: tokens)
+        var frames = [CGRect](repeating: .zero, count: kids.count)
+        for (index, frame) in zip(otherIndices, placed.frames) { frames[index] = frame }
+        var top = box.maxY - zone
+        for (index, size) in zip(pinnedIndices, sizes) {
+            frames[index] = CGRect(x: box.minX + offset(stack.alignment, room: box.width, size: size.width), y: top,
+                                   width: size.width, height: size.height)
+            top += size.height + spacing
+        }
+        return Placement(frames: frames, overflows: placed.overflows || zone > box.height + slack)
     }
 
     private static func placeGrid(_ kids: [LayerNode], _ grid: LayerNode.Grid, in box: CGRect,
