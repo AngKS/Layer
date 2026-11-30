@@ -1,10 +1,10 @@
 import Foundation
 
 // A property's value from words and as words, as the outline, look words and voice read and write it (plan 4, calls 6
-// and 7): a list split at "/", an item `Title (symbol)`, a number as `NumberWords` writes it.
+// and 7): a list written and split at " / ", an item `Title (symbol)`, a number as `NumberWords` writes it.
 
 extension PropertySpec {
-    /// The value `words` give: as written for text and symbol; split at "/" for texts; items each `Title (symbol)`, a
+    /// The value `words` give: as written for text and symbol; split as a list (`parts(of:)`) for texts; items each `Title (symbol)`, a
     /// missing symbol kept by title from `old`, else `TabSymbols.guess`, else "circle"; a number read by
     /// `NumberWords.number`. Kept by this spec's rule; nil when nothing is left. A bool, a shape and a picture aren't
     /// read from words here: look words set them.
@@ -29,7 +29,7 @@ extension PropertySpec {
         return value.flatMap(kept)
     }
 
-    /// `value` as words: texts joined " / ", items "Title (symbol)" joined " / ", numbers by `NumberWords`.
+    /// `value` as words: texts joined " / ", items "Title (symbol)" joined " / " (`listed`), numbers by `NumberWords`.
     func words(for value: PropertyValue) -> String {
         switch value {
         case .text(let words): words
@@ -37,16 +37,40 @@ extension PropertySpec {
         case .number(let amount): NumberWords.words(amount)
         case .shape(let kind): kind.rawValue
         case .image(let id): id.uuidString
-        case .texts(let words): words.joined(separator: " / ")
-        case .items(let items): items.map { "\($0.title) (\($0.symbol))" }.joined(separator: " / ")
+        case .texts(let words): Self.listed(words)
+        case .items(let items): Self.listed(items.map { "\($0.title) (\($0.symbol))" })
         }
     }
 
-    /// Words split at "/", each trimmed, empty ones dropped.
+    /// A list's parts as words, joined " / ", as `parts(of:)` reads them back: a part alone holding a slash of its own
+    /// ("N/A") is followed by " /", so that it isn't read as a list written with bare slashes.
+    private static func listed(_ parts: [String]) -> String {
+        let joined = parts.joined(separator: " / ")
+        return parts.count == 1 && joined.contains("/") ? joined + " /" : joined
+    }
+
+    /// Words split into a list's parts, each trimmed, empty ones dropped. A list is written " / ": where the words have a
+    /// slash with a space, the start or the end beside it, they are split only at those, and a slash between two other
+    /// characters is a part's own ("N/A", "Day/Night"). Words with none, only bare slashes, as a model may write
+    /// "Day/Week/Month", are split at each.
     private static func parts(of words: String) -> [String] {
-        words.split(separator: "/", omittingEmptySubsequences: true)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+        let characters = Array(words)
+        func isOwn(_ index: Int) -> Bool {
+            func isWord(_ at: Int) -> Bool {
+                characters.indices.contains(at) && !characters[at].isWhitespace && characters[at] != "/"
+            }
+            return isWord(index - 1) && isWord(index + 1)
+        }
+        let slashes = characters.indices.filter { characters[$0] == "/" }
+        let cuts = slashes.allSatisfy(isOwn) ? slashes : slashes.filter { !isOwn($0) }
+        var parts: [String] = []
+        var start = 0
+        for cut in cuts {
+            parts.append(String(characters[start..<cut]))
+            start = cut + 1
+        }
+        parts.append(String(characters[start...]))
+        return parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
     /// `Title (symbol)`, the brackets read only at the end. With no symbol, the symbol of the item in `old` with the same

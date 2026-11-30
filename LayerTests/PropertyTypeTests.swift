@@ -151,6 +151,39 @@ private struct Coded: Codable {
         ]))
     }
 
+    /// A word with a slash of its own ("N/A", "Day/Night"), as the list editors take one, comes back whole from the
+    /// words a list is written as: a list is split at the spaced " / " it is written with, and a word alone with a bare
+    /// slash is written with one after it. One written with bare slashes only, as a model may write "Day/Week/Month",
+    /// is still split at each.
+    @Test func aWordWithASlashOfItsOwnComesBackWhole() throws {
+        let segments = Specs.segments
+        for list in [["Yes", "No", "N/A"], ["Day/Night", "Auto"], ["N/A"], ["Day/Night"], ["a/b/c", "d"]] {
+            let words = segments.words(for: .texts(list))
+            #expect(segments.value(fromWords: words, replacing: nil) == .texts(list), "\(words)")
+        }
+        #expect(segments.words(for: .texts(["Yes", "N/A"])) == "Yes / N/A")
+        #expect(segments.words(for: .texts(["N/A"])) == "N/A /")
+        #expect(segments.value(fromWords: "Day/Week/Month", replacing: nil) == .texts(["Day", "Week", "Month"]))
+        #expect(segments.value(fromWords: "Day / Week / Month", replacing: nil) == .texts(["Day", "Week", "Month"]))
+        #expect(segments.value(fromWords: "Day/ Week/ Month", replacing: nil) == .texts(["Day", "Week", "Month"]))
+        for items in [[PropertyItem(title: "N/A", symbol: "circle"), PropertyItem(title: "Day/Night", symbol: "moon")],
+                      [PropertyItem(title: "On/Off", symbol: "power")]] {
+            let words = Specs.items.words(for: .items(items))
+            #expect(Specs.items.value(fromWords: words, replacing: nil) == .items(items), "\(words)")
+        }
+        #expect(Specs.items.value(fromWords: "Home/Search", replacing: nil)
+            == .items([PropertyItem(title: "Home", symbol: "house"), PropertyItem(title: "Search", symbol: "magnifyingglass")]))
+
+        // Through a node's words, as the outline and the canvas picture write and read them.
+        var control = LayerNode.standard(.segmentedControl)
+        let set = control.set(.segments, to: .texts(["Yes", "No", "N/A"]))
+        #expect(set)
+        var read = LayerNode.standard(.segmentedControl)
+        let readBack = read.setWords(control.writtenWords)
+        #expect(readBack)
+        #expect(read.content[.segments] == .texts(["Yes", "No", "N/A"]), "\(control.writtenWords)")
+    }
+
     @Test func anItemWithoutASymbolKeepsOrGuessesOne() {
         let old = PropertyValue.items([PropertyItem(title: "Home", symbol: "house"),
                                        PropertyItem(title: "Saved", symbol: "bookmark.fill")])
