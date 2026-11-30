@@ -17,6 +17,15 @@ enum BlockParts {
         return node
     }
 
+    /// A card inside a block (a list section's): laid out by `layout`, padded by `padding`, as wide as it is offered
+    /// and as tall as what it holds.
+    static func card(_ layout: LayerNode.Layout, padding: LayerNode.Padding, children: [LayerNode]) -> LayerNode {
+        var node = group(layout, children: children)
+        node.kind = .card
+        node.padding = padding
+        return node
+    }
+
     /// A group inside a block (a row of buttons, a stat): laid out by `layout`, as wide as it is offered, as tall as
     /// what it holds.
     static func group(_ layout: LayerNode.Layout, children: [LayerNode]) -> LayerNode {
@@ -125,4 +134,6 @@ extension PropertyKey {
     static let action: PropertyKey = "action"
     /// Whether a bottom action bar has a second, plain button.
     static let secondary: PropertyKey = "secondary"
+    /// A list section's header words.
+    static let header: PropertyKey = "header"
 }

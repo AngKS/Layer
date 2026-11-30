@@ -26,48 +26,94 @@ extension LayerNode {
     }
 
     /// The live properties a person can change here, in order: none when this is no block, or when what holds the block
-    /// has been laid out another way than its template lays it (a grid made a column), where they no longer make sense.
+    /// has been laid out another way than its template lays it (a grid made a column), or no longer holds what its
+    /// repeated things are in (a list section's card), where they no longer make sense.
     func liveBlockProperties(tokens: DesignTokens = .standard) -> [BlockProperty] {
-        guard let block, Self.laysOutAlike(layout, block.template(content, tokens).layout) else { return [] }
+        guard let block, Self.laysOutAlike(layout, block.template(content, tokens).layout), blockHolderPlace != nil else {
+            return []
+        }
         return block.liveProperties
     }
 
+    /// Where its block's repeated things are (`BlockSpec.repeats`): [] for itself, [i] for its first child of the
+    /// holder's kind; nil when it isn't a block, or has no such child.
+    var blockHolderPlace: [Int]? {
+        guard let block else { return nil }
+        guard let kind = block.repeats.holder else { return [] }
+        return children.firstIndex { $0.kind == kind && $0.isContainer }.map { [$0] }
+    }
+
+    /// The container its block's repeated things are in: itself, or its card; nil when there is none.
+    var blockHolder: LayerNode? {
+        guard let place = blockHolderPlace else { return nil }
+        return place.first.map { children[$0] } ?? self
+    }
+
     /// Sets one of its block's live properties, kept by its rule, and reshapes what it holds to match, as its template
-    /// makes it with `tokens`. Its own layout takes the template's where the template's changes with it. A child is added at the end for each one more, and
-    /// for each one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is
-    /// never taken. When too few are untouched, as many go as can, and the property holds the number reached.
-    /// False, and nothing changes, when it isn't a block, the property isn't live here or the value can't be kept.
+    /// makes it with `tokens`. Its own layout takes the template's where the template's changes with it. What changes
+    /// is what holds its repeated things (`BlockSpec.repeats`): itself, or its card. Each repeated thing goes with what
+    /// comes before it since the last (a row with its divider). One is added at the end for each one more, and for each
+    /// one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is never
+    /// taken, nor a list's first row, which has no divider to go with it. When too few are untouched, as many go as can,
+    /// and the property holds the number reached. False, and nothing changes, when it isn't a block, the property isn't
+    /// live here or the value can't be kept.
     @discardableResult
     mutating func setBlockProperty(_ key: PropertyKey, to value: PropertyValue, tokens: DesignTokens = .standard) -> Bool {
-        guard let block, liveBlockProperties(tokens: tokens).contains(where: { $0.spec.key == key }) else { return false }
+        guard let block, liveBlockProperties(tokens: tokens).contains(where: { $0.spec.key == key }),
+              let place = blockHolderPlace else { return false }
         let before = block.template(content, tokens)
         var values = content
         guard values.set(key, to: value, among: block.propertySpecs) else { return false }
         var after = block.template(values, tokens)
         guard values != content else { return true }
 
-        var kids = children
-        if kids.count < after.children.count {
-            kids += after.children[kids.count...]
-        } else if kids.count > after.children.count {
-            var surplus = kids.count - after.children.count
+        let item = block.repeats.item
+        let made = Self.units(before.blockHolder?.children ?? [], item: item)
+        let wanted = Self.units(after.blockHolder?.children ?? [], item: item)
+        var kids = Self.units(blockHolder?.children ?? [], item: item)
+        if kids.count < wanted.count {
+            kids += wanted[kids.count...]
+        } else if kids.count > wanted.count {
+            var surplus = kids.count - wanted.count
             for index in kids.indices.reversed() where surplus > 0 {
-                guard index < before.children.count, kids[index].isUntouched(asMade: before.children[index]) else { continue }
+                guard index < made.count, index > 0 || item == nil, kids[index].count == made[index].count,
+                      zip(kids[index], made[index]).allSatisfy({ $0.isUntouched(asMade: $1) }) else { continue }
                 kids.remove(at: index)
                 surplus -= 1
             }
             // Fewer could go than were asked: the count is what is left, as far as its rule keeps it.
-            if kids.count != after.children.count, case .number = values[key] ?? block.property(key)?.spec.defaultValue {
+            if kids.count != wanted.count, case .number = values[key] ?? block.property(key)?.spec.defaultValue {
                 values.set(key, to: .number(Double(kids.count)), among: block.propertySpecs)
                 after = block.template(values, tokens)
             }
         }
-        children = kids
+        if let first = place.first {
+            children[first].children = kids.flatMap { $0 }
+        } else {
+            children = kids.flatMap { $0 }
+        }
         content = values
         // Its layout is the template's where the change is to it (a gallery's columns, a stat row's count), and
         // otherwise stays as a person may have set it.
         if after.layout != before.layout { layout = after.layout }
         return true
+    }
+
+    /// `children` as a block's repeated things (`BlockRepeats.item`): each child by itself when `item` is nil; otherwise
+    /// each `item` with what comes before it since the last, and what is left after the last as one more.
+    private static func units(_ children: [LayerNode], item: ElementKind?) -> [[LayerNode]] {
+        guard let item else { return children.map { [$0] } }
+        var units: [[LayerNode]] = []
+        var unit: [LayerNode] = []
+        for child in children {
+            unit.append(child)
+            if child.kind == item {
+                units.append(unit)
+                unit = []
+            }
+        }
+        if !unit.isEmpty { units.append(unit) }
+        return units
     }
 
     /// Puts `words` on the first leaf that shows words of its own (a title, a body, a text or a button), depth first:
@@ -117,7 +163,8 @@ extension LayerNode {
                 guard case .grid(let grid) = resolvedLayout else { continue }
                 read = grid.columns
             case .childCount?:
-                read = children.count
+                guard let holder = blockHolder else { continue }
+                read = block.repeats.item.map { item in holder.children.count { $0.kind == item } } ?? holder.children.count
             case nil:
                 continue
             }

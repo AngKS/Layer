@@ -22,8 +22,8 @@ import Testing
 
     // MARK: - The catalogue
 
-    @Test func theFiveBlocksAreListedOnceEach() {
-        #expect(Catalogue.blocks.map(\.id) == ["imageGallery", "profileHeader", "statRow", "emptyState", "bottomActionBar"])
+    @Test func theSixBlocksAreListedOnceEach() {
+        #expect(Catalogue.blocks.map(\.id) == ["imageGallery", "profileHeader", "listSection", "statRow", "emptyState", "bottomActionBar"])
         let names = Catalogue.blocks.flatMap(\.writtenNames)
         #expect(Set(names).count == names.count)
         let kindNames = Set(ElementKind.allCases.flatMap(\.spec.writtenNames))
@@ -38,8 +38,8 @@ import Testing
     }
 
     @Test func eachBlockIsToldWhereItWasDecided() {
-        #expect(Catalogue.blocks(exposedTo: .hostedVoice).count == 5)
-        #expect(Catalogue.blocks(exposedTo: .screenPrompt).count == 5)
+        #expect(Catalogue.blocks(exposedTo: .hostedVoice).count == 6)
+        #expect(Catalogue.blocks(exposedTo: .screenPrompt).count == 6)
         #expect(Catalogue.blocks(exposedTo: .onDeviceVoice).map(\.id) == ["imageGallery"])
         #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader"])
         #expect(Catalogue.blocks(exposedTo: .siri).isEmpty)

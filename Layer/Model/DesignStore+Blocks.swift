@@ -78,8 +78,11 @@ extension DesignStore {
         guard node.setBlockProperty(key, to: value, tokens: canvas.tokens) else { return false }
         asOneStep {
             update(id) { ($0.content, $0.layout) = (node.content, node.layout) }
-            // What it holds is changed apart: `update` keeps a node's children.
-            if node.children.map(\.id) != before.children.map(\.id) { replaceChildren(of: .node(id), with: node.children) }
+            // What holds its repeated things (itself, or a list section's card) is changed apart: `update` keeps a
+            // node's children.
+            if let holder = node.blockHolder, let old = before.blockHolder, holder.children.map(\.id) != old.children.map(\.id) {
+                replaceChildren(of: .node(holder.id), with: holder.children)
+            }
         }
         return true
     }

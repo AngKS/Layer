@@ -28,7 +28,7 @@ import Testing
 
     @Test func aHostedModelIsToldEveryBlockAndTheOnDeviceModelItsOne() {
         let (_, _, box, _) = Self.board()
-        #expect(VoiceProfile.hostedBlocks == ["image gallery", "profile header", "stat row", "empty state", "bottom action bar"])
+        #expect(VoiceProfile.hostedBlocks == ["image gallery", "profile header", "list section", "stat row", "empty state", "bottom action bar"])
         let hosted = AddElementTool(actor: box, blocks: VoiceProfile.hostedBlocks).description
         for block in VoiceProfile.hostedBlocks { #expect(hosted.contains(block), "\(block)") }
         #expect(hosted.contains("2 columns, 8"))

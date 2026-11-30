@@ -28,9 +28,22 @@ struct BlockSpec: Sendable {
     /// Whether it is a screen's own child wherever it is put: an empty state takes the room left on the screen, and a
     /// bottom action bar pins itself to the bottom, which only a screen root's own child can be.
     var standsOnTheScreen = false
+    /// Where the things its count repeats are, and what one is: by default each child of its container (a gallery's
+    /// images, a stat row's stats).
+    var repeats = BlockRepeats()
     /// What it places for these values (only those held: the rest read as their defaults) and the design's tokens:
     /// a container marked as this block, holding catalogue kinds only.
     var template: @Sendable (LayerNode.Content, DesignTokens) -> LayerNode
+}
+
+/// Where a block's repeated things are, and what one is (`BlockSpec.repeats`): what its count adds and takes away, and
+/// what `BlockReading.childCount` counts.
+struct BlockRepeats: Sendable {
+    /// The kind of the container's first child that holds them (a list section's card); nil for the container itself.
+    var holder: ElementKind? = nil
+    /// The kind of each (a list section's row), which goes with whatever comes before it since the last (its divider);
+    /// nil for any child, each one by itself.
+    var item: ElementKind? = nil
 }
 
 /// One of a block's properties.
@@ -51,7 +64,7 @@ struct BlockProperty: Sendable {
 enum BlockReading: Sendable {
     /// Its grid's columns, while it is a grid.
     case gridColumns
-    /// How many things it holds.
+    /// How many of its repeated things it holds (`BlockSpec.repeats`): a gallery's images, a list section's rows.
     case childCount
 }
 
@@ -173,7 +186,7 @@ extension BlockSpec {
 extension Catalogue {
     /// Every block, in the order the Library lists them and models are told them. Adding one is its file in `Blocks/`
     /// and its line here.
-    static let blocks: [BlockSpec] = [imageGallery, profileHeader, statRow, emptyState, bottomActionBar]
+    static let blocks: [BlockSpec] = [imageGallery, profileHeader, listSection, statRow, emptyState, bottomActionBar]
 
     /// The block one of whose written names is `name`, ignoring case and the spaces round it.
     static func block(named name: String) -> BlockSpec? {

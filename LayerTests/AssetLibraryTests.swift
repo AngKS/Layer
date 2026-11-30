@@ -333,7 +333,7 @@ struct ShapeTests {
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Picker Menu", "Toggle",
             "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar", "Image", "Avatar", "Sticky Note",
             // The blocks (spec §11), after the kinds.
-            "Image Gallery", "Profile Header", "Stat Row", "Empty State", "Bottom Action Bar",
+            "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
     }
 

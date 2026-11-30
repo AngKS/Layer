@@ -120,7 +120,7 @@ import Testing
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
             == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row and tab bar."
-            + " The blocks are image gallery, profile header, stat row, empty state and bottom action bar.")
+            + " The blocks are image gallery, profile header, list section, stat row, empty state and bottom action bar.")
     }
 
     @MainActor @Test func aFieldIsntCalledByWhatItIsFor() {

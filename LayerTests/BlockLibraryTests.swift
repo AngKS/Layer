@@ -32,7 +32,7 @@ import Testing
     @Test func theComponentsTabListsTheBlocksLast() throws {
         let components = AssetLibrary.matching("", in: .components)
         let blocks = components.filter { if case .block = $0.content { true } else { false } }
-        #expect(blocks.map(\.name) == ["Image Gallery", "Profile Header", "Stat Row", "Empty State", "Bottom Action Bar"])
+        #expect(blocks.map(\.name) == ["Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar"])
         #expect(blocks.allSatisfy { $0.section == "Blocks" })
         #expect(Array(components.suffix(blocks.count)).map(\.id) == blocks.map(\.id))
         let gallery = try #require(AssetLibrary.asset(id: "block:imageGallery"))
