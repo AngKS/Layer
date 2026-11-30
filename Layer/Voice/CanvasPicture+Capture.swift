@@ -40,6 +40,7 @@ extension CanvasPicture {
                 frame: isOnAScreen ? placed.frame : nil, rotation: Rotation.kept(placed.degrees) ?? 0,
                 isSelected: selectedNodes.contains(node.id), isLocked: isLocked, isHidden: node.isHidden
             )
+            element.isPinned = node.pin != nil
             if node.isContainer {
                 element.isContainer = true
                 element.layout = words(for: node.layout)

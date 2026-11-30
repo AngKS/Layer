@@ -91,7 +91,8 @@ extension VoiceToolbox {
     /// it itself (call 7).
     ///
     /// A width word (fill, fit) is about the thing named, never what it holds: "make the row full width" stretches the
-    /// row. It is told where it changes nothing, rather than kept there (`widthRefusal`).
+    /// row. It is told where it changes nothing, rather than kept there (`widthRefusal`). So is a pin: "pin bottom" pins
+    /// a row itself, and only a screen's own child, which is told why anything else can't be (`pinRefusal`).
     ///
     /// A field of the look this command has changed on the thing already is left as it is, and the rest is made: "bigger
     /// and bold" asked again as `bold, 40pt` after `32pt` still makes it bold (`repeated(_:on:)`).
@@ -114,26 +115,43 @@ extension VoiceToolbox {
                 }
                 var rest = words
                 rest.width = nil
-                let refusal = words.width.flatMap { widthRefusal($0, for: found) }
-                let width = refusal == nil ? words.width : nil
+                rest.pinned = nil
+                let widthNote = words.width.flatMap { widthRefusal($0, for: found) }
+                let width = widthNote == nil ? words.width : nil
+                let pinNote = words.pinned.flatMap { pinRefusal($0, for: found) }
+                let pinned = pinNote == nil ? words.pinned : nil
+                let notes = [widthNote, pinNote].compactMap { $0 }
+                let refused = notes.isEmpty ? nil : notes.joined(separator: " ")
                 let restyled = rest == Look() ? [] : found.node.kind == .group ? found.node.leaves.map(\.id) : [found.id]
-                guard width != nil || !restyled.isEmpty else {
-                    // Only a width that changes nothing where it is, or a group that holds nothing to restyle.
-                    return failed(refusal ?? "\(handle(of: found)) holds nothing, so nothing was restyled.")
+                guard width != nil || pinned != nil || !restyled.isEmpty else {
+                    // Only a width or pin that changes nothing where it is, or a group that holds nothing to restyle.
+                    return failed(refused ?? "\(handle(of: found)) holds nothing, so nothing was restyled.")
                 }
                 reveal(.element(found.ref), in: model)
                 let store = model.store
                 store.asOneStep {
-                    if let width { store.update(found.id) { Look(width: width).apply(to: &$0) } }
+                    if width != nil || pinned != nil {
+                        var own = Look()
+                        (own.width, own.pinned) = (width, pinned)
+                        store.update(found.id) { own.apply(to: &$0) }
+                    }
                     for id in restyled { store.update(id) { rest.apply(to: &$0) } }
                 }
-                let made = (width == nil ? [] : [Look.Part.width]) + (restyled.isEmpty ? [] : Array(rest.parts))
+                let made = (width == nil ? [] : [Look.Part.width]) + (pinned == nil ? [] : [Look.Part.pin])
+                    + (restyled.isEmpty ? [] : Array(rest.parts))
                 let sizeBefore = [Property.look(.fontSize): found.node.resolvedFontSize(tokens: store.tree.settings.tokens)]
                 recordChange(Set(made.map(Property.look)), on: found.id, from: sizeBefore, to: sizes)
                 let line = done("Restyled \(Self.describe(found.node)).")
-                return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refusal, after: line))
+                return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refused, after: line))
             }
         }
+    }
+
+    /// Why a pin can't hold on `found`, or nil where it can: only a screen root's own child is pinned to the bottom.
+    /// Unpinning is never refused.
+    private func pinRefusal(_ pinned: Bool, for found: Found) -> String? {
+        guard pinned, let store = model?.store, !store.isOnScreenItself(found.id) else { return nil }
+        return "\(handle(of: found)) isn't directly on a screen, so it can't be pinned to the bottom."
     }
 
     /// The field of a look a property is, if it is one.
@@ -172,10 +190,17 @@ extension VoiceToolbox {
             case .success(let found):
                 let handle = handle(of: found)
                 guard !found.placed.isLocked else { return failed("\(handle) is locked.") }
-                let given = [x, y, width, height].map { $0?.trimmingCharacters(in: .whitespaces) }.map { $0?.isEmpty == true ? nil : $0 }
+                var given = [x, y, width, height].map { $0?.trimmingCharacters(in: .whitespaces) }.map { $0?.isEmpty == true ? nil : $0 }
+                let placer = placer(of: found)
+                // A free root's pinned child sits at the bottom whatever y it is given: only its x moves (spec §8).
+                var pinnedNote: String?
+                if placer == nil, found.node.pin != nil, given[1] != nil {
+                    pinnedNote = "\(handle) is pinned to the bottom, so it moves only sideways. Unpin it to move it up or down."
+                    given[1] = nil
+                    if !given.contains(where: { $0 != nil }), let pinnedNote { return failed(pinnedNote) }
+                }
                 let isPositioned = given[0] != nil || given[1] != nil
                 var isTakingOut = Self.saysYes(takeOut)
-                let placer = placer(of: found)
                 if let placer {
                     if !placer.canTakeOut, isPositioned || isTakingOut { return failed(placedLine(handle, placer)) }
                     if isTakingOut, !isPositioned { return failed("Say where \(handle) goes: x and y.") }
@@ -248,7 +273,8 @@ extension VoiceToolbox {
                     store.place(found.id, at: frame)
                 }
                 recordChange(made, on: found.id, from: before, to: asking)
-                return noting(leftAlone, after: done("\(isResize ? "Resized" : "Moved") \(Self.describe(found.node))."))
+                let line = done("\(isResize ? "Resized" : "Moved") \(Self.describe(found.node)).")
+                return noting(leftAlone, after: noting(pinnedNote, after: line))
             }
         }
     }

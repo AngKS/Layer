@@ -17,6 +17,9 @@ struct Look: Equatable, Sendable {
     var borderColor: RGBColor?
     var borderWidth: CGFloat?
     var opacity: Double?
+    /// Pin to the bottom (true) or unpin (false), as the words asked; nil when they didn't. Applied to the node itself
+    /// (`node.pin`), never to what a group holds; the rules keep it only on a screen root's own child.
+    var pinned: Bool?
     /// The property values the words asked for, by key. Applied only to a node whose kind has the property
     /// (`LayerNode.set(_:to:)`).
     var properties: [PropertyKey: PropertyValue] = [:]
@@ -60,20 +63,22 @@ struct Look: Equatable, Sendable {
         }
         if let borderWidth { node.style.borderWidth = borderWidth > 0 ? borderWidth : nil }
         if let opacity { node.style.opacity = opacity >= 0.995 ? nil : min(max(opacity, 0), 1) }
+        if let pinned { node.pin = pinned ? .bottom : nil }
     }
 
     /// One field of a look, named apart so that voice can tell which parts of a thing a restyle changes
     /// (`VoiceToolbox.Property`).
     enum Part: Hashable, Sendable {
         case width, tint, textColor, fontSize, fontWeight, cornerRadius, alignment, hasShadow, borderColor, borderWidth,
-             opacity
+             opacity, pin
         case property(PropertyKey)
 
         /// `parts` in the order voice says them: the style fields as ever, with the properties where the on or off
-        /// setting, the value and the button style were, the seven in `PropertyKey.slots` order and then by key.
+        /// setting, the value and the button style were, the seven in `PropertyKey.slots` order and then by key, and the
+        /// pin last.
         static func ordered(_ parts: Set<Part>) -> [Part] {
             let before: [Part] = [.width, .tint, .textColor, .fontSize, .fontWeight, .cornerRadius, .alignment]
-            let after: [Part] = [.hasShadow, .borderColor, .borderWidth, .opacity]
+            let after: [Part] = [.hasShadow, .borderColor, .borderWidth, .opacity, .pin]
             let keys = Set(parts.compactMap { part -> PropertyKey? in
                 if case .property(let key) = part { key } else { nil }
             })
@@ -89,7 +94,7 @@ struct Look: Equatable, Sendable {
             (.width, width != nil), (.tint, tint != nil), (.textColor, textColor != nil), (.fontSize, fontSize != nil),
             (.fontWeight, fontWeight != nil), (.cornerRadius, cornerRadius != nil), (.alignment, alignment != nil),
             (.hasShadow, hasShadow != nil), (.borderColor, borderColor != nil), (.borderWidth, borderWidth != nil),
-            (.opacity, opacity != nil),
+            (.opacity, opacity != nil), (.pin, pinned != nil),
         ]
         return Set(fields.filter(\.1).map(\.0)).union(properties.keys.map(Part.property))
     }
@@ -111,6 +116,7 @@ struct Look: Equatable, Sendable {
             case .borderColor: look.borderColor = nil
             case .borderWidth: look.borderWidth = nil
             case .opacity: look.opacity = nil
+            case .pin: look.pinned = nil
             }
         }
         return look
@@ -118,7 +124,7 @@ struct Look: Equatable, Sendable {
 
     /// This look without the numbers a person may pick and a model may not (spec §14): a text size, a radius, a
     /// border width and an opacity, so the kind keeps its own and a border colour its default width. A property, such
-    /// as a progress bar's value, is what the node shows, not how it looks, and stays.
+    /// as a progress bar's value, is what the node shows, not how it looks, and stays, and so does a pin.
     var withoutNumbers: Look {
         var look = self
         look.fontSize = nil
@@ -166,6 +172,10 @@ enum LookWords {
                 look.hasShadow = true
             } else if word == "no shadow" {
                 look.hasShadow = false
+            } else if pinWords.contains(word) {
+                look.pinned = true
+            } else if unpinWords.contains(word) {
+                look.pinned = false
             } else if let amount = stripPrefix(word, ["opacity"]).flatMap(fraction) {
                 look.opacity = amount
             } else if let border = stripPrefix(word, ["border", "outline"]) {
@@ -188,6 +198,14 @@ enum LookWords {
         }
         return look
     }
+
+    // MARK: Pins
+
+    /// The words that pin a screen's own child to the bottom (plan 3, call 14). The first is the one written.
+    static let pinWords = ["pin bottom", "pin to bottom", "pin to the bottom", "pin", "pinned", "pinned to bottom",
+                           "pinned to the bottom"]
+    /// The words that unpin one.
+    static let unpinWords = ["unpin", "unpinned", "not pinned"]
 
     // MARK: Properties
 

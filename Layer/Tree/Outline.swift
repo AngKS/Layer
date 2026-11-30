@@ -207,7 +207,9 @@ enum Outline {
         } else if let placeholder = kind.spec.property(key)?.placeholder {
             node.content[key] = placeholder
         }
-        let asked = LookWords.look(from: look)
+        // The outline doesn't pin (plan 3, call 15): the tab bar and the bottom action bar pin themselves.
+        var asked = LookWords.look(from: look)
+        asked.pinned = nil
         (readsLookNumbers ? asked : asked.withoutNumbers).apply(to: &node)
         return node
     }

@@ -587,6 +587,7 @@ final class VoiceToolbox: VoiceActing {
         case .borderColor: "border colour"
         case .borderWidth: "border width"
         case .opacity: "opacity"
+        case .pin: "pin"
         }
     }
 
