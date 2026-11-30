@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Slider", symbol: "slider.horizontal.below.rectangle", promptName: "slider",
         writtenNames: ["slider", "range slider"],
         exposure: [.hostedVoice, .onDeviceVoice, .siri],
+        modelDescription: "A slider: a number set by dragging its knob between a minimum and a maximum.",
         properties: [
             .number(.value, default: 0.5, step: 0.1, label: "Value", spokenName: "value", outline: .named("value"),
                     within: NumberBounds(lower: .minimum, upper: .maximum))

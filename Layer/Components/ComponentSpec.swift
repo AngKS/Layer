@@ -31,6 +31,9 @@ struct ComponentSpec: Sendable {
     /// Written names that say what it is for, not what it is: voice doesn't find a node by them, or any field would
     /// answer to "password field". The words on it are for bearing those out.
     var purposeNames: [String] = []
+    /// What a model is told it is, in a schema made from it (`LayerCatalog.component(for:)`). Plan 4's kinds have
+    /// theirs; plan 6 fills the rest.
+    var modelDescription: String? = nil
 
     // MARK: What it holds
 

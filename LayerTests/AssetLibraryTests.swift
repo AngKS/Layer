@@ -314,6 +314,7 @@ struct ShapeTests {
             "button.plain | Link Button | Buttons | plain, link, text button, tertiary | button",
             "textField | Text Field | Inputs | input, field, form, email, textbox | textField",
             "searchField | Search Field | Inputs | search, find, input, field | textField",
+            "pickerMenu | Picker Menu | Inputs | dropdown, menu, select, sort, popup, choose | pickerMenu",
             "toggle | Toggle | Controls | switch, on, off, setting | toggle",
             "checkbox | Checkbox | Controls | check, tick, box, agree | checkbox",
             "radio | Radio Button | Controls | option, choice, select | radio",
@@ -321,13 +322,14 @@ struct ShapeTests {
             "divider | Divider | Controls | separator, line, rule, hr | divider",
             "segmentedControl | Segmented Control | Controls | segments, switcher, filter, picker | segmentedControl",
             "slider | Slider | Controls | range, volume, brightness, level | slider",
+            "stepper | Stepper | Controls | plus, minus, count, quantity, increment | stepper",
             "image | Image | Media | photo, picture, hero, banner, placeholder | image",
             "avatar | Avatar | Media | profile, user, person, photo | avatar",
             "stickyNote | Sticky Note | Notes | note, comment, annotation, post-it | stickyNote",
         ])
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
-            "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Toggle",
-            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Image", "Avatar", "Sticky Note",
+            "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Picker Menu", "Toggle",
+            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "Image", "Avatar", "Sticky Note",
         ])
     }
 
@@ -343,6 +345,7 @@ struct ShapeTests {
             ("button.plain", .button, "Learn more", .plain, true, nil, CGSize(width: 353, height: 50)),
             ("textField", .textField, "Email", nil, true, nil, CGSize(width: 333, height: 48)),
             ("searchField", .textField, "Search", nil, true, 24, CGSize(width: 333, height: 48)),
+            ("pickerMenu", .pickerMenu, "Sort by", nil, true, nil, CGSize(width: 353, height: 44)),
             ("toggle", .toggle, "", nil, true, nil, CGSize(width: 51, height: 31)),
             ("checkbox", .checkbox, "", nil, true, nil, CGSize(width: 24, height: 24)),
             ("radio", .radio, "", nil, true, nil, CGSize(width: 24, height: 24)),
@@ -350,6 +353,7 @@ struct ShapeTests {
             ("divider", .divider, "", nil, true, nil, CGSize(width: 333, height: 1)),
             ("segmentedControl", .segmentedControl, "", nil, true, nil, CGSize(width: 353, height: 32)),
             ("slider", .slider, "", nil, true, nil, CGSize(width: 353, height: 28)),
+            ("stepper", .stepper, "Guests", nil, true, nil, CGSize(width: 353, height: 32)),
             ("image", .image, "", nil, true, nil, CGSize(width: 333, height: 120)),
             ("avatar", .avatar, "", nil, true, nil, CGSize(width: 40, height: 40)),
             ("stickyNote", .stickyNote, "Note", nil, true, nil, CGSize(width: 150, height: 150)),

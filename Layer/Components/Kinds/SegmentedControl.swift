@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Segmented Control", symbol: "rectangle.split.3x1.fill", promptName: "segmentedControl",
         writtenNames: ["segmented control", "segmented picker", "segments", "segment control"],
         exposure: [.hostedVoice, .onDeviceVoice, .siri],
+        modelDescription: "A segmented control: two to five segments, one chosen.",
         properties: [
             .texts(.segments, default: ["Day", "Week", "Month"], maximum: 5, label: "Segments", spokenName: "segments",
                    outline: .words)

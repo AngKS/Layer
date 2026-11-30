@@ -89,6 +89,31 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                      placeholder: nil, label: "Step", spokenName: "step", outline: .named("step"),
                      modelDescription: "How far it moves at a time; none to move freely."),
     ]),
+    (.stepper, [
+        Row.text("Guests").described("The words before its value, such as Guests."),
+        PropertySpec(key: "value", type: .number(range: -1_000_000...1_000_000, step: 1), defaultValue: .number(2),
+                     placeholder: nil, label: "Value", spokenName: "value", outline: .named("value"),
+                     within: NumberBounds(lower: "minimum", upper: "maximum"),
+                     modelDescription: "Its number, between its minimum and maximum."),
+        PropertySpec(key: "minimum", type: .number(range: -1_000_000...1_000_000, step: 1), defaultValue: .number(0),
+                     placeholder: nil, label: "Minimum", spokenName: "range", outline: .from(to: "maximum"),
+                     modelDescription: "Its least value."),
+        PropertySpec(key: "maximum", type: .number(range: -1_000_000...1_000_000, step: 1), defaultValue: .number(10),
+                     placeholder: nil, label: "Maximum", spokenName: "range", outline: .to,
+                     modelDescription: "Its greatest value."),
+        PropertySpec(key: "step", type: .number(range: 0.001...1_000_000, step: 1), defaultValue: .number(1),
+                     placeholder: nil, label: "Step", spokenName: "step", outline: .named("step"),
+                     modelDescription: "How far it moves at a time; none to move freely."),
+    ]),
+    (.pickerMenu, [
+        Row.text("Sort by").described("The words before its choice, such as Sort by."),
+        PropertySpec(key: "options", type: .texts(maximum: 12), defaultValue: .texts(["Newest", "Oldest", "Price"]),
+                     placeholder: nil, label: "Options", spokenName: "options", outline: .named("options"),
+                     modelDescription: "Its options' words, in the order the menu lists them."),
+        PropertySpec(key: "selection", type: .index(into: "options"), defaultValue: .number(0), placeholder: nil,
+                     label: "Selected", spokenName: "selected option", outline: .selected,
+                     modelDescription: "Which option is chosen, counted from 0."),
+    ]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -97,7 +122,8 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let expected: [[PropertyKey]] = [
             [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
-            [.segments, .selection], [.value, .minimum, .maximum, .step],
+            [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
+            [.text, .options, .selection],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -125,7 +151,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     @Test func aKindsPlaceholderIsItsTextsPlaceholder() {
         let today: [ElementKind: String] = [
             .title: "Title", .button: "Continue", .textField: "Placeholder", .text: "Text", .stickyNote: "Note",
-            .body: bodySentence,
+            .body: bodySentence, .stepper: "Guests", .pickerMenu: "Sort by",
         ]
         for kind in ElementKind.allCases {
             #expect(kind.placeholder == today[kind, default: ""], "\(kind)")
@@ -151,7 +177,8 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                         "\(kind) \(property.key.rawValue)")
             }
         }
-        #expect(Set(Catalogue.propertyTypes.keys) == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step]))
+        #expect(Set(Catalogue.propertyTypes.keys)
+            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options]))
     }
 
     @Test func eachLookWordMeansOneThing() {

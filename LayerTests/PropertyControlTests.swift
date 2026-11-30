@@ -18,6 +18,9 @@ import Testing
             .segmentedControl: [.list(label: "Segments", maximum: 5), .indexMenu(label: "Selected", into: .segments)],
             .slider: [.number(label: "Value", step: 0.1, isOptional: false), .number(label: "Minimum", step: 1, isOptional: false),
                       .number(label: "Maximum", step: 1, isOptional: false), .number(label: "Step", step: 0.1, isOptional: true)],
+            .stepper: [.number(label: "Value", step: 1, isOptional: false), .number(label: "Minimum", step: 1, isOptional: false),
+                       .number(label: "Maximum", step: 1, isOptional: false), .number(label: "Step", step: 1, isOptional: false)],
+            .pickerMenu: [.list(label: "Options", maximum: 12), .indexMenu(label: "Selected", into: .options)],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

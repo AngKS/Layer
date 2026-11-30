@@ -38,7 +38,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { !$0.spec.writtenNames.isEmpty }
             .map { $0.spec.siriDisplayName.lowercased() }
-        #expect(expected.count == 16)
+        #expect(expected.count == 18)
         #expect(Set(named) == Set(expected))
     }
 
@@ -47,7 +47,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { $0.spec.belongsOnScreens }
             .compactMap { $0.spec.writtenNames.first }
-        #expect(expected.count == 15)
+        #expect(expected.count == 17)
         #expect(Set(named) == Set(expected))
     }
 
@@ -112,7 +112,7 @@ import Testing
     /// Call 15: the words are today's, in the catalogue's order.
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
-            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control and slider.")
+            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper and picker menu.")
     }
 
     @MainActor @Test func aFieldIsntCalledByWhatItIsFor() {

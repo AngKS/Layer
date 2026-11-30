@@ -52,6 +52,10 @@ import UIKit
         .segmentedControl: [.name: .code],
         // The stand-in slides freely: a step is written, not drawn.
         .slider: [.property(.step): .code],
+        // The stand-in shows only its value: its range and step are written, not drawn.
+        .stepper: [.property(.minimum): .code, .property(.maximum): .code, .property(.step): .code],
+        // A menu shows only its choice, as SwiftUI's does: an option not chosen is written, not drawn.
+        .pickerMenu: [.property(.options): .code],
     ]
 
     /// Kinds with nothing of their own to draw or write as a leaf.

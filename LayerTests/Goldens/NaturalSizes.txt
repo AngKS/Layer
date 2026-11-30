@@ -18,3 +18,5 @@ group | natural nil 0x0, 120 0x0, 400 0x0 | takesTheWidthOffered false | keepsIt
 card | natural nil 0x0, 120 0x0, 400 0x0 | takesTheWidthOffered false | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
 segmentedControl | natural nil 353x32, 120 120x32, 400 400x32 | takesTheWidthOffered true | keepsItsShape false | font 13 / 13 | measuredDifferently false | textTooWide false
 slider | natural nil 353x28, 120 120x28, 400 400x28 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
+stepper | natural nil 353x32, 120 120x32, 400 400x32 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
+pickerMenu | natural nil 353x44, 120 120x44, 400 400x44 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false

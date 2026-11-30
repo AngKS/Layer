@@ -36,6 +36,12 @@ enum ComponentShowcase {
             leaf(2, .slider, height: 28, name: "Volume", tint: RGBColor(hex: 0x34C759), [
                 .value: .number(30), .minimum: .number(0), .maximum: .number(100), .step: .number(5),
             ]),
+            leaf(3, .stepper, height: 32, [
+                .text: .text("Nights"), .value: .number(4), .minimum: .number(2), .maximum: .number(14), .step: .number(2),
+            ]),
+            leaf(4, .pickerMenu, height: 44, tint: RGBColor(hex: 0x007AFF), [
+                .text: .text("Sort"), .options: .texts(["Price", "Rating", "Distance"]), .selection: .number(1),
+            ]),
         ]
     }
 }

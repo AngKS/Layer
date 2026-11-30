@@ -222,7 +222,7 @@ struct AddElementTool: Tool {
     struct Arguments {
         @Guide(description: "The screen's handle, such as S1. Leave out for the screen being looked at.")
         var screen: String?
-        @Guide(description: "One of: title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider.")
+        @Guide(description: "One of: title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider, stepper, picker menu.")
         var kind: String
         @Guide(description: "The words on it, such as Sign in. For a symbol, the SF Symbol's name.")
         var text: String?

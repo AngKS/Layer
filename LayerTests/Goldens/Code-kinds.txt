@@ -1782,6 +1782,188 @@ Slider(value: .constant(0.5), in: 0...1)
 ## slider-standard | laid out framed
 Slider(value: .constant(0.5), in: 0...1)
     .frame(maxWidth: .infinity, minHeight: 44)
+## stepper | inferred filling
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(maxWidth: .infinity, minHeight: 32)
+## stepper | inferred centred
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## stepper | inferred inset
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## stepper | positioned
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 172)
+## stepper | laid out fitting
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+## stepper | laid out framed
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## stepper-standard | inferred filling
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(maxWidth: .infinity, minHeight: 32)
+## stepper-standard | inferred centred
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## stepper-standard | inferred inset
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## stepper-standard | positioned
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## stepper-standard | laid out fitting
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+## stepper-standard | laid out framed
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu | inferred filling
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu | inferred centred
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## pickerMenu | inferred inset
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## pickerMenu | positioned
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 228)
+## pickerMenu | laid out fitting
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+## pickerMenu | laid out framed
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu-standard | inferred filling
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu-standard | inferred centred
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## pickerMenu-standard | inferred inset
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## pickerMenu-standard | positioned
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 60)
+## pickerMenu-standard | laid out fitting
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+## pickerMenu-standard | laid out framed
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
 ## screen structure
 import SwiftUI
 

@@ -316,7 +316,7 @@ struct ElementEntity: AppEntity {
 
 enum ElementKindChoice: String, AppEnum {
     case title, body, button, textField, image, symbol, divider, text, toggle, avatar, stickyNote, checkbox, radio, progress, shape, drawing
-    case segmentedControl, slider
+    case segmentedControl, slider, stepper, pickerMenu
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Element Kind"
     static let caseDisplayRepresentations: [ElementKindChoice: DisplayRepresentation] = [
@@ -338,6 +338,8 @@ enum ElementKindChoice: String, AppEnum {
         .drawing: "Drawing",
         .segmentedControl: "Segmented Control",
         .slider: "Slider",
+        .stepper: "Stepper",
+        .pickerMenu: "Picker Menu",
     ]
 
     init(_ kind: ElementKind) {

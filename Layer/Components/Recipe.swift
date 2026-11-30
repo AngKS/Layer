@@ -280,6 +280,8 @@ struct Recipe: Equatable, Sendable {
 extension Recipe.Modified {
     /// The node's own text colour, written only when it has one.
     static let ownTextColour = Recipe.Modified(.foregroundStyle(.style(.textColor)), when: .hasOwn(.textColor))
+    /// Body text, written only when the node has its own size or weight: a control's words otherwise take the system's.
+    static let ownTextStyle = Recipe.Modified(.font(.usual(".body")), when: .any([.hasOwn(.fontSize), .hasOwn(.fontWeight)]))
     /// Its tint, written only when it isn't its kind's.
     static let tintIfNotItsKinds = Recipe.Modified(.tint(.style(.tint)), when: .differsFromKind(.tint))
     static let frame = Recipe.Modified(.frame)

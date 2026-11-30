@@ -74,7 +74,7 @@ import Testing
         for kind in ElementKind.allCases {
             let recipe = kind.spec.recipe
             // Plan 4's controls take the width offered too.
-            let across: Set<ElementKind> = [.textField, .segmentedControl, .slider]
+            let across: Set<ElementKind> = [.textField, .segmentedControl, .slider, .stepper, .pickerMenu]
             #expect(RecipePrinter.sizesItself(recipe, across: true) == (bothWays.contains(kind) || across.contains(kind)),
                     Comment(rawValue: kind.rawValue))
             #expect(RecipePrinter.sizesItself(recipe, across: false) == bothWays.contains(kind), Comment(rawValue: kind.rawValue))

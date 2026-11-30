@@ -34,6 +34,13 @@ import Testing
                                         style: .segmented), .init(inferred: .sizeOrFill, positioned: .size)),
             .slider: (.slider(value: .property(.value), minimum: .property(.minimum), maximum: .property(.maximum),
                               step: .property(.step)), .init(inferred: .sizeOrFill, positioned: .size)),
+            .stepper: (.stepper(label: .property(.text), value: .property(.value), minimum: .property(.minimum),
+                                maximum: .property(.maximum), step: .property(.step)),
+                       .init(inferred: .sizeOrFill, positioned: .size)),
+            .pickerMenu: (.labeledContent(label: .property(.text), content: [
+                .init(view: .picker(label: .property(.text), options: .property(.options), selection: .property(.selection),
+                                    style: .menu), modifiers: [.init(.labelsHidden)]),
+            ]), .init(inferred: .sizeOrFill, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {

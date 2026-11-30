@@ -29,6 +29,8 @@ extension ElementKind {
         case .card: Catalogue.card
         case .segmentedControl: Catalogue.segmentedControl
         case .slider: Catalogue.slider
+        case .stepper: Catalogue.stepper
+        case .pickerMenu: Catalogue.pickerMenu
         }
     }
 }

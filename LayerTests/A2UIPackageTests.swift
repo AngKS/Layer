@@ -29,6 +29,7 @@ struct A2UIPackageTests {
         ["id": "progress", "component": "LayerProgress", "value": 0.4],
         ["id": "symbol", "component": "LayerSymbol", "name": "star.fill"],
         ["id": "shape", "component": "LayerShape", "shape": "roundedRectangle", "filled": true],
+        ["id": "stepper", "component": "LayerStepper", "label": "Guests", "value": 2, "min": 0, "max": 10, "step": 1],
     ]
 
     private static func fixture(_ name: String) throws -> Data {
@@ -71,7 +72,7 @@ struct A2UIPackageTests {
         #expect(Set(BasicCatalog.makeCatalog(version: .v10).components.keys) == Self.basicNames)
         #expect(Self.basicNames.isSubset(of: names))
         #expect(Set(LayerCatalog.componentNames).isSubset(of: names))
-        #expect(names.count == 18 + 8)
+        #expect(names.count == 18 + 9)
         // The Basic Catalog's functions stay, so components that call them still validate.
         #expect(catalog.functions["formatString"] != nil)
 
