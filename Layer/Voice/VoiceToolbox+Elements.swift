@@ -105,22 +105,36 @@ extension VoiceToolbox {
 
     /// Sets a block's live properties `asked` for, as one step and one change of each (`setBlockProperty`): a gallery's
     /// columns and images, a stat row's stats. One this command has changed already is left as it is.
-    private func restyle(_ found: Found, as block: BlockSpec, _ asked: [PropertyKey: PropertyValue]) -> String {
+    ///
+    /// The `rest` of the look, the words that ask for none of them, is then made as for any group (`restyleLook`) on the
+    /// block as it now is, in the same step, so the images a count adds take it too: "blue, 8". Words that mean no look
+    /// at all are said to be left out.
+    private func restyle(_ found: Found, as block: BlockSpec, _ asked: [PropertyKey: PropertyValue], then rest: [String],
+                         element: String) -> String {
         guard let model else { return gone }
         let repeats = repeated(Set(asked.keys.map { Property.look(.property($0)) }), on: found.id)
         let left = asked.filter { !repeats.contains(.look(.property($0.key))) }
-        guard !left.isEmpty else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
+        let restLook = rest.joined(separator: ", ")
+        let unknown = rest.isEmpty || Self.look(restLook) != nil ? nil : "“\(restLook)” isn't a look, so it was left out."
+        let makesRest = !rest.isEmpty && unknown == nil
+        guard !left.isEmpty || makesRest else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
         reveal(.element(found.ref), in: model)
         let store = model.store
+        var lines: [String] = []
         store.asOneStep {
-            for property in block.properties {
-                if let value = left[property.spec.key] { store.setBlockProperty(property.spec.key, to: value, of: found.id) }
+            if !left.isEmpty {
+                for property in block.properties {
+                    if let value = left[property.spec.key] { store.setBlockProperty(property.spec.key, to: value, of: found.id) }
+                }
+                recordChange(Set(left.keys.map { Property.look(.property($0)) }), on: found.id)
+                let now = store.node(found.id)?.content ?? found.node.content
+                let words = block.properties.filter { left[$0.spec.key] != nil }.compactMap { block.word(for: $0.spec.key, in: now) }
+                lines.append(done("Made \(Self.describe(found.node)) \(words.joined(separator: " and "))."))
             }
+            if makesRest, case .success(let now) = find(element: element) { lines.append(restyleLook(now, look: restLook)) }
         }
-        recordChange(Set(left.keys.map { Property.look(.property($0)) }), on: found.id)
-        let now = store.node(found.id)?.content ?? found.node.content
-        let words = block.properties.filter { left[$0.spec.key] != nil }.compactMap { block.word(for: $0.spec.key, in: now) }
-        return done("Made \(Self.describe(found.node)) \(words.joined(separator: " and ")).")
+        let said = noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: lines.joined(separator: " "))
+        return noting(unknown, after: said)
     }
 
     func setText(element: String, text: String) -> String {
@@ -178,59 +192,66 @@ extension VoiceToolbox {
             switch find(element: element) {
             case .failure(let refusal): return failed(refusal.line)
             case .success(let found):
-                // A block's live properties come as look words too: "4 columns", "8" (spec §12).
+                // A block's live properties come as look words too: "4 columns", "8" (spec §12), and the rest of the look
+                // as for any group.
                 if let block = found.node.block {
                     let live = Set(found.node.liveBlockProperties(tokens: model.store.canvas.tokens).map(\.spec.key))
-                    let asked = block.values(fromLook: look.components(separatedBy: ",")).filter { live.contains($0.key) }
-                    if !asked.isEmpty { return restyle(found, as: block, asked) }
+                    let (asked, rest) = block.values(fromLook: look.components(separatedBy: ","), among: live)
+                    if !asked.isEmpty { return restyle(found, as: block, asked, then: rest, element: element) }
                 }
-                guard var words = Self.look(look) else {
-                    return failed("I didn't understand the look “\(look)”. Try words such as blue, bold, 18pt, radius 12 or text white.")
-                }
-                let asked = Set(words.parts.map(Property.look))
-                // A text size may be taken back the other way once. A group's own size isn't what its restyle changes.
-                let sizes = found.node.kind == .group ? [:] : words.fontSize.map { [Property.look(.fontSize): $0] } ?? [:]
-                let repeats = repeated(asked, on: found.id, asking: sizes)
-                if !repeats.isEmpty {
-                    guard repeats != asked else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
-                    words = words.without(Set(repeats.compactMap(Self.lookPart)))
-                }
-                var rest = words
-                rest.width = nil
-                rest.pinned = nil
-                let widthNote = words.width.flatMap { widthRefusal($0, for: found) }
-                let width = widthNote == nil ? words.width : nil
-                let pinNote = words.pinned.flatMap { pinRefusal($0, for: found) }
-                let pinned = pinNote == nil ? words.pinned : nil
-                let notes = [widthNote, pinNote].compactMap { $0 }
-                let refused = notes.isEmpty ? nil : notes.joined(separator: " ")
-                let restyled = rest == Look() ? [] : found.node.kind == .group ? found.node.leaves.map(\.id) : [found.id]
-                guard width != nil || pinned != nil || !restyled.isEmpty else {
-                    // Only a width or pin that changes nothing where it is, or a group that holds nothing to restyle.
-                    return failed(refused ?? "\(handle(of: found)) holds nothing, so nothing was restyled.")
-                }
-                reveal(.element(found.ref), in: model)
-                let store = model.store
-                store.asOneStep {
-                    if width != nil || pinned != nil {
-                        var own = Look()
-                        (own.width, own.pinned) = (width, pinned)
-                        store.update(found.id) { own.apply(to: &$0) }
-                    }
-                    for id in restyled { store.update(id) { rest.apply(to: &$0) } }
-                }
-                let made = (width == nil ? [] : [Look.Part.width]) + (pinned == nil ? [] : [Look.Part.pin])
-                    + (restyled.isEmpty ? [] : Array(rest.parts))
-                let sizeBefore = [Property.look(.fontSize): found.node.resolvedFontSize(tokens: store.tree.settings.tokens)]
-                recordChange(Set(made.map(Property.look)), on: found.id, from: sizeBefore, to: sizes)
-                // What a pattern set is told as it now reads: "value 30, from 0 to 100".
-                let told = restyled.contains(found.id)
-                    ? store.node(found.id).map { LookWords.patternWords(for: $0, keys: Set(rest.named.keys)) } ?? [] : []
-                let line = done("Restyled \(Self.describe(found.node))"
-                    + (told.isEmpty ? "." : ": \(told.joined(separator: ", "))."))
-                return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refused, after: line))
+                return restyleLook(found, look: look)
             }
         }
+    }
+
+    /// `look` made on `found`, or each thing it holds for a plain group, as `styleElement` says.
+    private func restyleLook(_ found: Found, look: String) -> String {
+        guard let model else { return gone }
+        guard var words = Self.look(look) else {
+            return failed("I didn't understand the look “\(look)”. Try words such as blue, bold, 18pt, radius 12 or text white.")
+        }
+        let asked = Set(words.parts.map(Property.look))
+        // A text size may be taken back the other way once. A group's own size isn't what its restyle changes.
+        let sizes = found.node.kind == .group ? [:] : words.fontSize.map { [Property.look(.fontSize): $0] } ?? [:]
+        let repeats = repeated(asked, on: found.id, asking: sizes)
+        if !repeats.isEmpty {
+            guard repeats != asked else { return noted(alreadyChangedLine(handle(of: found), repeats)) }
+            words = words.without(Set(repeats.compactMap(Self.lookPart)))
+        }
+        var rest = words
+        rest.width = nil
+        rest.pinned = nil
+        let widthNote = words.width.flatMap { widthRefusal($0, for: found) }
+        let width = widthNote == nil ? words.width : nil
+        let pinNote = words.pinned.flatMap { pinRefusal($0, for: found) }
+        let pinned = pinNote == nil ? words.pinned : nil
+        let notes = [widthNote, pinNote].compactMap { $0 }
+        let refused = notes.isEmpty ? nil : notes.joined(separator: " ")
+        let restyled = rest == Look() ? [] : found.node.kind == .group ? found.node.leaves.map(\.id) : [found.id]
+        guard width != nil || pinned != nil || !restyled.isEmpty else {
+            // Only a width or pin that changes nothing where it is, or a group that holds nothing to restyle.
+            return failed(refused ?? "\(handle(of: found)) holds nothing, so nothing was restyled.")
+        }
+        reveal(.element(found.ref), in: model)
+        let store = model.store
+        store.asOneStep {
+            if width != nil || pinned != nil {
+                var own = Look()
+                (own.width, own.pinned) = (width, pinned)
+                store.update(found.id) { own.apply(to: &$0) }
+            }
+            for id in restyled { store.update(id) { rest.apply(to: &$0) } }
+        }
+        let made = (width == nil ? [] : [Look.Part.width]) + (pinned == nil ? [] : [Look.Part.pin])
+            + (restyled.isEmpty ? [] : Array(rest.parts))
+        let sizeBefore = [Property.look(.fontSize): found.node.resolvedFontSize(tokens: store.tree.settings.tokens)]
+        recordChange(Set(made.map(Property.look)), on: found.id, from: sizeBefore, to: sizes)
+        // What a pattern set is told as it now reads: "value 30, from 0 to 100".
+        let told = restyled.contains(found.id)
+            ? store.node(found.id).map { LookWords.patternWords(for: $0, keys: Set(rest.named.keys)) } ?? [] : []
+        let line = done("Restyled \(Self.describe(found.node))"
+            + (told.isEmpty ? "." : ": \(told.joined(separator: ", "))."))
+        return noting(repeats.isEmpty ? nil : leftAsTheyWereLine(repeats), after: noting(refused, after: line))
     }
 
     /// Why a pin can't hold on `found`, or nil where it can: only a screen root's own child is pinned to the bottom, and

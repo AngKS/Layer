@@ -65,6 +65,49 @@ import Testing
         #expect(!plain.hasPrefix("Made the image gallery"), "\(plain)")
     }
 
+    /// A look with a block's words and others makes both, in one step: "blue, 8" gives the gallery 8 images and makes
+    /// every one blue, the new ones too, and says both. Words that mean nothing are said to be left out.
+    @Test func aBlocksWordsAndOtherLooksAreBothMade() throws {
+        let (model, screen, box, handles) = Self.board()
+        _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "gallery", text: nil, look: nil, relation: nil,
+                           target: nil)
+        let gallery = try Self.gallery(on: screen, in: model)
+        _ = CanvasPicture.capture(from: model, handles: handles)
+        let handle = handles.handle(forNode: gallery.id)
+        let said = box.styleElement(element: handle, look: "blue, 8")
+        #expect(said == "Made the image gallery 8 images. Restyled the image gallery.", "\(said)")
+        let now = try Self.gallery(on: screen, in: model)
+        #expect(now.children.count == 8)
+        #expect(now.leaves.allSatisfy { $0.style.tint == ColourWords.named["blue"] })
+        #expect(box.failures.isEmpty, "\(box.failures)")
+
+        let left = box.styleElement(element: handle, look: "2 columns, sparkly")
+        #expect(left.hasPrefix("Made the image gallery 2 columns."), "\(left)")
+        #expect(left.contains("“sparkly”"), "\(left)")
+        #expect(box.failures.isEmpty, "\(box.failures)")
+    }
+
+    /// A count on its own is a whole number: "0.5" or "50%" isn't a gallery's images, so it neither shrinks the gallery
+    /// to one image nor takes untouched ones away.
+    @Test func onlyAWholeNumberIsABareCount() throws {
+        let block = Catalogue.imageGallery
+        for word in ["0.5", "50%", "100%", "2.5"] {
+            #expect(block.values(fromLook: [word]).isEmpty, "\(word)")
+        }
+        #expect(block.values(fromLook: ["8"]) == [.count: .number(8)])
+        #expect(block.values(fromLook: ["3 columns"]) == [.columns: .number(3)])
+
+        let (model, screen, box, handles) = Self.board()
+        _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "gallery", text: nil, look: nil, relation: nil,
+                           target: nil)
+        let gallery = try Self.gallery(on: screen, in: model)
+        _ = CanvasPicture.capture(from: model, handles: handles)
+        for word in ["0.5", "50%"] {
+            _ = box.styleElement(element: handles.handle(forNode: gallery.id), look: word)
+            #expect(try Self.gallery(on: screen, in: model).children.count == 6, "\(word)")
+        }
+    }
+
     @Test func voiceKnowsABlockByItsName() throws {
         let (model, screen, box, handles) = Self.board()
         _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "stats", text: nil, look: "4", relation: nil,
