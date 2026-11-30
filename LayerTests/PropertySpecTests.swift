@@ -195,10 +195,18 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     }
 
     @Test func aKeyIsStoredOneWayWhereverItIsDeclared() {
-        for kind in ElementKind.allCases {
-            for property in kind.spec.properties {
-                #expect(Catalogue.propertyTypes[property.key]?.storage == property.type.storage,
-                        "\(kind) \(property.key.rawValue)")
+        let declared = ElementKind.allCases.flatMap { kind in kind.spec.properties.map { ("\(kind)", $0) } }
+            + Catalogue.blocks.flatMap { block in block.propertySpecs.map { (block.id, $0) } }
+        for (owner, property) in declared {
+            #expect(Catalogue.propertyTypes[property.key]?.storage == property.type.storage, "\(owner) \(property.key.rawValue)")
+            // A choice is read from the file against the first declaration's words (`Content(properties:)`), so a key
+            // declared again, as an image's and a gallery's aspect, has the same words, or one's file wouldn't read.
+            if case .choice(let words) = property.type {
+                guard case .choice(let first)? = Catalogue.propertyTypes[property.key] else {
+                    Issue.record("\(owner) \(property.key.rawValue) is first declared as no choice")
+                    continue
+                }
+                #expect(Set(words) == Set(first), "\(owner) \(property.key.rawValue)")
             }
         }
         #expect(Set(Catalogue.propertyTypes.keys)
