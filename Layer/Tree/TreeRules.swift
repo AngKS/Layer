@@ -120,9 +120,15 @@ enum TreeRules {
             self.tokens = tokens
         }
 
-        /// Whether `screen`, of `design`, is laid out alike on the same device here.
+        /// Whether `screen`, of `design`, is laid out alike on the same device here. A free root holding two or more
+        /// shown pinned children isn't when the gap the rules stack them by changed with the rhythm
+        /// (`Pinning.spacingOnAFreeRoot`), though the rhythm measures nothing.
         func laysOutAlike(_ screen: TreeScreen, in design: TreeContent) -> Bool {
             guard let own = screens[screen.id], content.device(of: own) == design.device(of: screen) else {
+                return false
+            }
+            if Pinning.spacingOnAFreeRoot(content.settings.tokens) != Pinning.spacingOnAFreeRoot(tokens),
+               screen.root.resolvedLayout == .free, screen.root.children.count(where: { $0.pin != nil && !$0.isHidden }) > 1 {
                 return false
             }
             return LayoutEngine.laysOutAlike(screen.root, own.root) && isMeasuredAlike(screen.root)
@@ -376,7 +382,7 @@ enum TreeRules {
     /// (`LayoutEngine.laysOutAlike`), its look changed and nothing it is laid out by, is laid out already: what the
     /// engine would give it is what it has. So is one that holds no text measured at a size the tokens changed, when
     /// they did (`NaturalSize.isMeasuredDifferently`): a scrub of a token lays out only what is measured by it, and of
-    /// one nothing is measured by (a card's radius, the rhythm), nothing.
+    /// one nothing is measured by (a card's radius, the rhythm), nothing but a free root's pins the rhythm stacks.
     private static func layOut(_ content: inout TreeContent, after previous: TreeContent?, kept: TreeContent?,
                                measure: TextMeasure) -> [LayoutDiagnostic] {
         var diagnostics: [LayoutDiagnostic] = []
