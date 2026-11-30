@@ -30,6 +30,9 @@ extension SwiftUICodeGenerator {
         var bottom: CGFloat
         /// A screen ends with a `Spacer()` before a last row near its bottom, and fills its height.
         var isScreen: Bool
+        /// Whether a screen's last row near its bottom is held there by a `Spacer()`: not above pinned children,
+        /// which take the bottom, while nothing else on a free screen moves.
+        var holdsTheLastRowDown = true
     }
 }
 
@@ -53,16 +56,34 @@ extension SwiftUICodeGenerator.ScreenWriter {
                 }
             }
         }
-        gather(container.children, in: .host)
+        gather(container.children.filter { !isInTheInset($0, of: container) }, in: .host)
         // Top to bottom, as today's elements were sorted.
         return found.sorted { $0.frame.minY < $1.frame.minY }
     }
 
     /// A free screen: today's vertical stack in reading order, on its device, below a navigation bar when there is one.
+    /// Its pinned children follow in a bottom safe area inset (`pinnedInset`).
     mutating func freeScreen(belowNavigationBar: Bool) -> [String] {
-        let box = Generator.InferenceBox(size: device.size, top: device.safeTop + (belowNavigationBar ? Generator.navigationBarHeight : 0),
+        let pinned = pinned(of: screen.root)
+        var box = Generator.InferenceBox(size: device.size, top: device.safeTop + (belowNavigationBar ? Generator.navigationBarHeight : 0),
                                          bottom: device.safeBottom, isScreen: true)
-        return inferred(items(of: screen.root), in: box)
+        box.holdsTheLastRowDown = pinned.isEmpty
+        return inferred(items(of: screen.root), in: box) + pinnedInset(pinned, spacing: 0, inColumn: false)
+    }
+
+    /// A free screen's pinned children, in their order, in a leading `VStack` spaced as the rules space them: each at
+    /// its x from the screen's edge, as the inference writes an item, and the stack above the margin.
+    mutating func pinnedOnAFreeScreen(_ pinned: [LayerNode]) -> [String] {
+        let width = device.size.width
+        var views: [String] = []
+        for child in pinned {
+            if let name = Generator.comment(child.name) { views.append("// \(name)") }
+            let item = Generator.Item(node: child, frame: child.frame, rotation: Rotation.kept(child.rotation ?? 0))
+            views += view(for: item, margin: 0, contentWidth: width, screenWidth: width)
+        }
+        return ["VStack(alignment: .leading, spacing: \(gap(Pinning.spacingOnAFreeRoot(context.tokens)))) {"]
+            + Generator.indented(views)
+            + ["}", ".frame(maxWidth: .infinity, alignment: .leading)", ".padding(.bottom, \(Generator.number(device.margin)))"]
     }
 
     /// A free container below the screen root: inferred inside its content box, with no safe
@@ -124,7 +145,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
                 let gap = bounds.minY - previousBottom
                 let isLast = index == rows.count - 1
                 let hugsBottom = box.size.height - bounds.maxY <= box.bottom + 60
-                if box.isScreen, isLast, hugsBottom, gap > spacing * 2 {
+                if box.isScreen, box.holdsTheLastRowDown, isLast, hugsBottom, gap > spacing * 2 {
                     // A last element near the bottom edge is pinned there rather than spaced down.
                     body.append("Spacer()")
                     usesSpacer = true

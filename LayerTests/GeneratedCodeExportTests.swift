@@ -151,6 +151,20 @@ struct GeneratedCodeExportTests {
             return node
         }
         designs.append(("own-text-sizes", screens([("Column", nil, column, words), ("Free", nil, .free, placed)], tokens: ownSizes)))
+
+        // Pinned children, written in a bottom safe area inset (plan 3, Task 3).
+        let form = FormCodeTests.formDesign()
+        designs.append(("pinned-in-a-column", screens([("Pinned", nil, column, form.screens[0].root.children)])))
+        designs.append(("pinned-on-a-free-root", screens([("Pinned", nil, .free, form.screens[1].root.children)])))
+        func pinnedScreens(layout: LayerNode.Layout, frames: Bool) -> [(name: String, device: String?, layout: LayerNode.Layout, children: [LayerNode])] {
+            families.map { name, device in
+                (name + (frames ? " Free" : " Column"), device, layout,
+                 [Tests.leaf(.title, "Hello", frame: frames ? CGRect(x: 20, y: 80, width: 228, height: 40) : nil),
+                  FormCodeTests.pinned(frames ? Tests.leaf(.button, "Continue", frame: CGRect(x: 20, y: 140, width: 160, height: 50))
+                                              : FormCodeTests.button("Continue"))])
+            }
+        }
+        designs.append(("pinned-on-each-device", screens(pinnedScreens(layout: column, frames: false) + pinnedScreens(layout: .free, frames: true))))
         return designs
     }
 
