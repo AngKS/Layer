@@ -711,6 +711,9 @@ struct DuplicateElementIntent: AppIntent, UndoableIntent {
     @MainActor
     static func duplicate(_ ref: NodeRef, in model: AppModel, undoManager: UndoManager?) throws -> NodeRef {
         guard model.store.placed(ref) != nil else { throw LayerIntentError.elementNotFound }
+        if let screen = model.store.screenWhoseTabBar(is: ref) {
+            throw LayerIntentError.refused(TabBars.refusal(screen: screen.name, bar: nil))
+        }
         let copy = DesignActions.edit(model, undoManager: undoManager, actionName: "Duplicate") {
             model.store.duplicate(node: ref.node)
         }

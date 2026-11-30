@@ -219,6 +219,25 @@ import Testing
         #expect(AddElementIntent.refusal(adding: .button, to: screen.id, in: model) == nil)
     }
 
+    /// Siri's Duplicate refuses a screen's tab bar in the same words, and changes nothing; a loose bar is copied.
+    @Test func siriDuplicateRefusesAScreensTabBar() throws {
+        let model = AppModel(document: LayerDocument())
+        model.canvasSize = CGSize(width: 1210, height: 834)
+        model.viewport = Viewport(offset: .zero, scale: 1)
+        let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: CGPoint(x: 100, y: 0), scale: 1)))
+        model.addAsset(try #require(AssetLibrary.asset(id: "component:tabBar")), at: CGPoint(x: 300, y: 400))
+        let bar = try #require(model.store.tabBar(on: screen.id))
+        let before = model.store.tree
+        let ref = NodeRef(host: .screen(screen.id), node: bar.id)
+        do {
+            _ = try DuplicateElementIntent.duplicate(ref, in: model, undoManager: nil)
+            Issue.record("the screen's tab bar was copied")
+        } catch let error as LayerIntentError {
+            #expect(String(localized: error.localizedStringResource) == "Screen 1 already has a tab bar; change its items instead.")
+        }
+        #expect(model.store.tree == before)
+    }
+
     /// A screen's tab bar isn't copied where it is: the copy would join it at once and be gone. Voice and the app refuse
     /// as they refuse a second one asked for, the bar selected; with other things selected, those are copied and it isn't.
     /// A loose bar on the canvas is a draft, and is copied.
