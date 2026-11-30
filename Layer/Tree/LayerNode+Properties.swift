@@ -95,7 +95,9 @@ extension LayerNode.Content {
 
 extension LayerNode.Content {
     /// Keeps `specs`' values to each other: bounds in order (swapped), each `within` number between them, each index
-    /// within its list (held, else default). A number or index that isn't finite is removed.
+    /// within its list (held, else default). A number or index that isn't finite is removed. A `within` number not held
+    /// whose default falls outside its bounds holds the bound it is kept to, so every surface reads the same number:
+    /// a new stepper "from 5 to 10" has value 5 to the canvas and the code, and to Get Design Layout and A2UI too.
     mutating func keepToEachOther(_ specs: [PropertySpec]) {
         for spec in specs {
             switch spec.type {
@@ -115,6 +117,10 @@ extension LayerNode.Content {
             if case .number(let amount)? = self[spec.key] {
                 let (low, high) = (min(lower ?? amount, upper ?? amount), max(lower ?? amount, upper ?? amount))
                 self[spec.key] = .number(min(max(amount, low), high))
+            } else if case .number(let amount)? = spec.defaultValue, amount.isFinite {
+                let (low, high) = (min(lower ?? amount, upper ?? amount), max(lower ?? amount, upper ?? amount))
+                let kept = min(max(amount, low), high)
+                if kept != amount { self[spec.key] = .number(kept) }
             }
         }
         for spec in specs {
