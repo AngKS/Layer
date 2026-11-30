@@ -15,6 +15,9 @@ extension Catalogue {
         cornerRadius: .ofShorterSide(0.5),
         traits: [.border, .fill, .cornerRadius],
         marks: .shading,
+        library: LibraryEntry(section: .controls, position: 40, variants: [
+            LibraryVariant(id: "progress", name: "Progress Bar", keywords: ["loading", "bar", "percent", "meter"]),
+        ]),
         a2ui: A2UIMapping(component: "LayerProgress", fields: [.init(name: "value", source: .property(.value), form: .fraction)])
     )
 }

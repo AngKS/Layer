@@ -11,6 +11,9 @@ extension Catalogue {
         runsAcross: true,
         fillsWrittenWidth: true,
         traits: [],
+        library: LibraryEntry(section: .controls, position: 50, variants: [
+            LibraryVariant(id: "divider", name: "Divider", keywords: ["separator", "line", "rule", "hr"]),
+        ]),
         a2ui: A2UIMapping(component: "Divider")
     )
 }

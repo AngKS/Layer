@@ -13,6 +13,9 @@ extension Catalogue {
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.5),
         traits: [.border, .cornerRadius],
+        library: LibraryEntry(section: .media, position: 20, variants: [
+            LibraryVariant(id: "avatar", name: "Avatar", keywords: ["profile", "user", "person", "photo"]),
+        ]),
         a2ui: .picture(variant: "avatar")
     )
 }

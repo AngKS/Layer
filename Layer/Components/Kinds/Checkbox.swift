@@ -13,6 +13,9 @@ extension Catalogue {
         cornerRadius: .ofShorterSide(0.25),
         traits: [.fill, .cornerRadius],
         marks: .mark,
+        library: LibraryEntry(section: .controls, position: 20, variants: [
+            LibraryVariant(id: "checkbox", name: "Checkbox", keywords: ["check", "tick", "box", "agree"]),
+        ]),
         a2ui: .onOff("CheckBox")
     )
 }

@@ -15,6 +15,13 @@ extension Catalogue {
         textAlignment: .center,
         traits: [.border, .fill, .cornerRadius],
         minimumHeight: 44,
+        library: LibraryEntry(section: .buttons, position: 10, variants: [
+            LibraryVariant(id: "button", name: "Button", keywords: ["primary", "cta", "action", "filled"]),
+            LibraryVariant(id: "button.bordered", name: "Secondary Button", keywords: ["bordered", "outlined", "outline", "cancel"],
+                           properties: [.text: .text("Cancel"), .buttonLook: .text("bordered")]),
+            LibraryVariant(id: "button.plain", name: "Link Button", keywords: ["plain", "link", "text button", "tertiary"],
+                           properties: [.text: .text("Learn more"), .buttonLook: .text("plain")]),
+        ]),
         a2ui: A2UIMapping(component: "Button", fields: [
             .init(name: "child", source: .property(.text), form: .textChild),
             .init(name: "variant", source: .property(.buttonLook), form: .words(

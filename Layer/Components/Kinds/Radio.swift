@@ -14,6 +14,9 @@ extension Catalogue {
         cornerRadius: .ofShorterSide(0.5),
         traits: [.fill],
         marks: .mark,
+        library: LibraryEntry(section: .controls, position: 30, variants: [
+            LibraryVariant(id: "radio", name: "Radio Button", keywords: ["option", "choice", "select"]),
+        ]),
         a2ui: .onOff("LayerRadio")
     )
 }

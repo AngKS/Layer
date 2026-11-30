@@ -11,6 +11,9 @@ extension Catalogue {
         natural: .measuredText, wordsInset: 0, designTextSize: .text,
         traits: [.border, .textAlignment],
         minimumFontSize: 11,
+        library: LibraryEntry(section: .text, position: 30, variants: [
+            LibraryVariant(id: "label", name: "Label", keywords: ["text", "caption"], properties: [.text: .text("Label")]),
+        ]),
         a2ui: .plainText
     )
 }

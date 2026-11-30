@@ -96,6 +96,12 @@ struct ComponentSpec: Sendable {
     /// The least a fixed height is raised to in a generated tree.
     var minimumHeight: CGFloat? = nil
 
+    // MARK: In the Library
+
+    /// Its place and variants in the Library's Components tab. Nil for kinds the tab doesn't offer: symbols and shapes
+    /// have tabs of their own, and drawings, groups and cards are made, not added.
+    var library: LibraryEntry? = nil
+
     // MARK: In A2UI
 
     /// The A2UI component it is written as, and where each of its properties goes in it. Nil for group, card and

@@ -17,6 +17,9 @@ extension Catalogue {
         textAlignment: .center,
         traits: [.border, .textAlignment],
         minimumFontSize: 11,
+        library: LibraryEntry(section: .text, position: 20, variants: [
+            LibraryVariant(id: "body", name: "Body Text", keywords: ["paragraph", "description", "copy", "subtitle"]),
+        ]),
         a2ui: .plainText
     )
 }

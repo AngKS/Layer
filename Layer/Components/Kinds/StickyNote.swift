@@ -16,6 +16,9 @@ extension Catalogue {
         fontSize: .points(15), cornerRadius: .points(6),
         textAlignment: .center,
         traits: [.border, .fill, .cornerRadius, .textAlignment],
+        library: LibraryEntry(section: .notes, position: 10, variants: [
+            LibraryVariant(id: "stickyNote", name: "Sticky Note", keywords: ["note", "comment", "annotation", "post-it"]),
+        ]),
         a2ui: .plainText
     )
 }

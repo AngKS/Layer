@@ -44,6 +44,19 @@ extension Catalogue {
         return (written.first { $0.variant == variant } ?? written.first { $0.variant == nil })?.kind
     }
 
+    /// Every variant of every kind with an entry in the Library, by section, then position, then the entry's order.
+    /// Built once.
+    static let libraryComponents: [(kind: ElementKind, section: LibrarySection, variant: LibraryVariant)] = {
+        let sections = LibrarySection.allCases
+        let entries = ElementKind.allCases
+            .compactMap { kind in kind.spec.library.map { (kind: kind, entry: $0) } }
+            .sorted { a, b in
+                let first = sections.firstIndex(of: a.entry.section) ?? 0, second = sections.firstIndex(of: b.entry.section) ?? 0
+                return first != second ? first < second : a.entry.position < b.entry.position
+            }
+        return entries.flatMap { kind, entry in entry.variants.map { (kind: kind, section: entry.section, variant: $0) } }
+    }()
+
     /// Each mapped kind's component and variant, in `ElementKind.allCases` order. Built once.
     private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?)] =
         ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant) } }

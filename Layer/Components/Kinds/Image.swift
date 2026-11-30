@@ -13,6 +13,9 @@ extension Catalogue {
         fillsWrittenWidth: true,
         cornerRadius: .points(16),
         traits: [.border, .cornerRadius],
+        library: LibraryEntry(section: .media, position: 10, variants: [
+            LibraryVariant(id: "image", name: "Image", keywords: ["photo", "picture", "hero", "banner", "placeholder"]),
+        ]),
         a2ui: .picture()
     )
 }

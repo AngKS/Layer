@@ -14,6 +14,12 @@ extension Catalogue {
         fontSize: .points(16), textColour: .colour(RGBColor(hex: 0x9A9892)), cornerRadius: .points(12),
         traits: [.border, .cornerRadius, .textAlignment],
         minimumHeight: 44,
+        library: LibraryEntry(section: .inputs, position: 10, variants: [
+            LibraryVariant(id: "textField", name: "Text Field", keywords: ["input", "field", "form", "email", "textbox"],
+                           properties: [.text: .text("Email")]),
+            LibraryVariant(id: "searchField", name: "Search Field", keywords: ["search", "find", "input", "field"],
+                           properties: [.text: .text("Search")], cornerRadius: 24),
+        ]),
         a2ui: A2UIMapping(component: "TextField", fields: [
             .init(name: "label", source: .property(.text), form: .plain(absent: .string(""))),
             .init(name: "value", source: .fixed(.string(""))),

@@ -11,6 +11,9 @@ extension Catalogue {
         keepsSketchedPosition: true,
         traits: [.fill],
         marks: .knob,
+        library: LibraryEntry(section: .controls, position: 10, variants: [
+            LibraryVariant(id: "toggle", name: "Toggle", keywords: ["switch", "on", "off", "setting"]),
+        ]),
         a2ui: .onOff("LayerToggle")
     )
 }

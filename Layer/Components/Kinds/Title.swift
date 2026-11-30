@@ -15,6 +15,9 @@ extension Catalogue {
         textAlignment: .center,
         traits: [.border, .textAlignment],
         minimumFontSize: 11,
+        library: LibraryEntry(section: .text, position: 10, variants: [
+            LibraryVariant(id: "title", name: "Title", keywords: ["heading", "header", "headline"]),
+        ]),
         a2ui: A2UIMapping(component: "Text", fields: [.init(name: "text", source: .property(.text), form: .prefixed("# "))])
     )
 }
