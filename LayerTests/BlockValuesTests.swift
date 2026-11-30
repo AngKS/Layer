@@ -46,6 +46,43 @@ import Testing
         #expect(Self.controls(model.store.node(id)) == ["Columns 3", "Images 6"])
     }
 
+    /// A grid of more columns than a gallery's Columns can say (2 to 4), or fewer, hides the control rather than show a
+    /// number its grid doesn't have; back within them, it shows again.
+    @Test func aGallerysColumnsHideWhileItsGridIsOutsideThem() throws {
+        let (model, _, _, id) = Self.board(Catalogue.imageGallery)
+        func columns(_ count: Int) {
+            model.store.update(id) {
+                if case .grid(var grid) = $0.resolvedLayout { grid.columns = count; $0.layout = .grid(grid) }
+            }
+        }
+        columns(5)
+        #expect(Self.controls(model.store.node(id)) == ["Images 6"])
+        #expect(!model.store.setBlockProperty(.columns, to: .number(3), of: id))
+        columns(1)
+        #expect(Self.controls(model.store.node(id)) == ["Images 6"])
+        columns(2)
+        #expect(Self.controls(model.store.node(id)) == ["Columns 2", "Images 6"])
+    }
+
+    /// A stat row's count is its columns, as its template places them: a stat deleted or duplicated changes both.
+    @Test func aStatRowsColumnsFollowItsCount() throws {
+        let (model, box, handles, id) = Self.board(Catalogue.statRow)
+        func columns() -> Int? {
+            if case .grid(let grid)? = model.store.node(id)?.resolvedLayout { grid.columns } else { nil }
+        }
+        let stat = try #require(model.store.node(id)?.children.first)
+        _ = box.duplicateElement(element: handles.handle(forNode: stat.id))
+        #expect(Self.controls(model.store.node(id)) == ["Stats 4"])
+        #expect(columns() == 4)
+        _ = CanvasPicture.capture(from: model, handles: handles)
+        for _ in 0..<2 {
+            let last = try #require(model.store.node(id)?.children.last)
+            _ = box.deleteElement(element: handles.handle(forNode: last.id), named: nil)
+        }
+        #expect(Self.controls(model.store.node(id)) == ["Stats 2"])
+        #expect(columns() == 2)
+    }
+
     @Test func aGallerysColumnsFollowVoicesSetLayout() throws {
         let (model, box, handles, id) = Self.board(Catalogue.imageGallery)
         _ = box.setLayout(target: handles.handle(forNode: id), layout: "grid of 2", spacing: nil)

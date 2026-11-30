@@ -27,12 +27,18 @@ extension LayerNode {
 
     /// The live properties a person can change here, in order: none when this is no block, or when what holds the block
     /// has been laid out another way than its template lays it (a grid made a column), or no longer holds what its
-    /// repeated things are in (a list section's card), where they no longer make sense.
+    /// repeated things are in (a list section's card), where they no longer make sense. Nor is one that follows its
+    /// grid's columns while they are more or fewer than it can say (a gallery's grid made 5 across), where it would show
+    /// a number its grid doesn't have.
     func liveBlockProperties(tokens: DesignTokens = .standard) -> [BlockProperty] {
         guard let block, Self.laysOutAlike(layout, block.template(content, tokens).layout), blockHolderPlace != nil else {
             return []
         }
-        return block.liveProperties
+        return block.liveProperties.filter { property in
+            guard property.reads == .gridColumns, case .grid(let grid) = resolvedLayout else { return true }
+            let columns = PropertyValue.number(Double(grid.columns))
+            return property.spec.kept(columns) == columns
+        }
     }
 
     /// Where its block's repeated things are (`BlockSpec.repeats`): [] for itself, [i] for its first child of the
@@ -164,8 +170,16 @@ extension LayerNode {
     /// Its block's values that follow what it holds (`BlockProperty.reads`) set to what it holds now, each kept by its
     /// rule: a gallery's columns to its grid's, while it is a grid, and its images, like a stat row's stats, to how many
     /// it holds. So however it changed (the Layout section, voice, a delete or a duplicate), nothing tells an old number.
+    /// A grid whose columns its template makes from its values, none following the grid itself, takes the template's
+    /// columns as they change with them: a stat row's columns are its count.
     mutating func keepBlockValues() {
-        if let kept = keptBlockValues { content = kept }
+        guard let kept = keptBlockValues, let block else { return }
+        let was = content
+        content = kept
+        if !block.properties.contains(where: { $0.reads == .gridColumns }) {
+            // Only the columns are read from either: the tokens don't change them.
+            followColumns(from: block.template(was, .standard).layout, to: block.template(kept, .standard).layout)
+        }
     }
 
     /// Its content with its block's values kept to what it holds (`keepBlockValues`); nil when it is no block, or when
@@ -199,7 +213,7 @@ extension LayerNode {
     /// very list of children, as an unchanged one is known by (`isShared(with:)`).
     mutating func keepBlockValuesInside() {
         guard isContainer else { return }
-        if let kept = keptBlockValues { content = kept }
+        keepBlockValues()
         for index in children.indices where children[index].needsBlockValuesKept {
             children[index].keepBlockValuesInside()
         }
