@@ -139,12 +139,14 @@ struct IndexMenu: View {
     }
 }
 
-/// A number typed over in the panel's field, beside a stepper that moves it by `step`. An optional one with none shows an
-/// empty field; typed empty, or 0, it is none again.
+/// A number typed over in the panel's field, beside a stepper that moves it by `step`, never down past `lowest`
+/// (`PropertyControl.stepped`). An optional one with none shows an empty field; typed empty, or 0, it is none again.
 struct NumberEditor: View {
     let label: String
     let step: Double
     let isOptional: Bool
+    /// The least its property takes.
+    let lowest: Double
     let number: Double?
     /// Sets the number, kept by its property's rule; nil for none.
     let set: (Double?) -> Void
@@ -159,10 +161,15 @@ struct NumberEditor: View {
                     set: { typed in set(Double(typed)) }
                 ), range: CGFloat(-PropertySpec.largestNumber)...CGFloat(PropertySpec.largestNumber))
             }
-            Stepper(label, onIncrement: { set((number ?? 0) + step) }, onDecrement: { set((number ?? 0) - step) })
+            Stepper(label, onIncrement: { move(by: step) }, onDecrement: { move(by: -step) })
                 .labelsHidden()
                 .fixedSize()
         }
+    }
+
+    private func move(by delta: Double) {
+        let moved = PropertyControl.stepped(number, by: delta, isOptional: isOptional, lowest: lowest)
+        if moved != number { set(moved) }
     }
 }
 

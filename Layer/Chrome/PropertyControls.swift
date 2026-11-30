@@ -27,6 +27,17 @@ enum PropertyControl: Equatable {
     static func panelFraction(_ value: Double) -> Double {
         (value * 100).rounded() / 100
     }
+
+    /// What the stepper beside a number (`NumberEditor`) sets it to, moved `delta` from `number` (nil for none), where
+    /// `lowest` is the least its property takes: nil for none. It never goes down past `lowest`, where its rule would
+    /// land it on that least (a step of 1 down to 0.001): an optional number with none stays none going down, and goes
+    /// to none below its least, as typing 0 makes it; another stays where it is. Going up from none starts at one step.
+    static func stepped(_ number: Double?, by delta: Double, isOptional: Bool, lowest: Double) -> Double? {
+        if isOptional, number == nil, delta < 0 { return nil }
+        let moved = (number ?? 0) + delta
+        guard delta < 0, moved < lowest else { return moved }
+        return isOptional ? nil : number
+    }
 }
 
 extension PropertySpec {
@@ -104,7 +115,8 @@ struct PropertyControls: View {
                 change { $0.set(property.key, to: .number(Double(index))) }
             }
         case .number(let label, let step, let isOptional):
-            NumberEditor(label: label, step: step, isOptional: isOptional, number: number(of: property)) { number in
+            NumberEditor(label: label, step: step, isOptional: isOptional, lowest: lowest(of: property),
+                         number: number(of: property)) { number in
                 change { $0.set(property.key, to: number.map(PropertyValue.number)) }
             }
         case .textField(let label):
@@ -132,6 +144,11 @@ struct PropertyControls: View {
     /// The items a property reads as: held, else its default.
     private func items(of property: PropertySpec) -> [PropertyItem] {
         if case .items(let items)? = node.content.value(of: property) { items } else { [] }
+    }
+
+    /// The least a number property takes.
+    private func lowest(of property: PropertySpec) -> Double {
+        if case .number(let range, _) = property.type { range.lowerBound } else { -PropertySpec.largestNumber }
     }
 
     /// The number a property reads as, kept by its rule; nil for none.

@@ -37,6 +37,37 @@ import Testing
         #expect(PropertyControl.panelFraction(0.456) == 0.46)
     }
 
+    /// The stepper beside a number never takes it down past the least its rule keeps it to, where the rule would land it
+    /// on that least (a step of 1 down to 0.001): an optional number left empty stays empty going down, and goes to none
+    /// below its least, as typing 0 does; another stays where it is. Going up from none starts at one step.
+    @Test func theStepperBesideANumberStopsAtItsLeast() throws {
+        func stepper(_ kind: ElementKind, _ key: PropertyKey) throws -> (spec: PropertySpec, lowest: Double, step: Double) {
+            let spec = try #require(kind.spec.property(key))
+            guard case .number(let range, let step) = spec.type else { throw CancellationError() }
+            return (spec, range.lowerBound, step ?? 1)
+        }
+        func stepped(_ number: Double?, _ step: Double, _ control: (spec: PropertySpec, lowest: Double, step: Double)) -> Double? {
+            PropertyControl.stepped(number, by: step, isOptional: control.spec.defaultValue == nil, lowest: control.lowest)
+        }
+        // A slider's step: optional.
+        let sliderStep = try stepper(.slider, .step)
+        #expect(stepped(nil, -sliderStep.step, sliderStep) == nil)
+        #expect(stepped(nil, sliderStep.step, sliderStep) == sliderStep.step)
+        #expect(stepped(sliderStep.step, -sliderStep.step, sliderStep) == nil)
+        #expect(stepped(0.5, -0.25, sliderStep) == 0.25)
+        // A stepper's step: never none.
+        let stepperStep = try stepper(.stepper, .step)
+        #expect(stepped(1, -stepperStep.step, stepperStep) == 1)
+        #expect(stepped(2, -stepperStep.step, stepperStep) == 1)
+        #expect(stepped(1, stepperStep.step, stepperStep) == 2)
+        var node = LayerNode.standard(.stepper)
+        _ = node.set(.step, to: stepped(1, -stepperStep.step, stepperStep).map(PropertyValue.number))
+        #expect(node.content.value(of: stepperStep.spec) == .number(1))
+        // A value with no least worth the name goes down as before.
+        let value = try stepper(.stepper, .value)
+        #expect(stepped(0, -value.step, value) == -1)
+    }
+
     @Test func aSettingIsSetThroughItsProperty() {
         var checkbox = LayerNode.standard(.checkbox)
         let checkboxSet = checkbox.set(.isOn, to: .bool(false))
