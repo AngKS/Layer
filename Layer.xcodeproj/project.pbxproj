@@ -409,6 +409,7 @@
 		A32951A8DC6A42B42F2913FC /* a2ui-modal.json in Resources */ = {isa = PBXBuildFile; fileRef = 2EFAA38A4E078F8A185BF266 /* a2ui-modal.json */; };
 		A34A07961C2FBBEAECD08BFD /* structure-near_a_lone_text.json in Resources */ = {isa = PBXBuildFile; fileRef = D262DA190025D0A7632B8F7B /* structure-near_a_lone_text.json */; };
 		A357FA5531F2A745859912AB /* TargetHosts.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD55C8F80091F3426CAB6784 /* TargetHosts.swift */; };
+		A47FC51077EA7428A45E2442 /* RecipePrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F580D3BFACA2BF6AA52F4B /* RecipePrinter.swift */; };
 		A4C1E3832AECFF667E5B9B5C /* image_jittered_2b.json in Resources */ = {isa = PBXBuildFile; fileRef = FACAA2404D2218B0BB196272 /* image_jittered_2b.json */; };
 		A51B251F1844E696BBB98307 /* A2UIIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = B63FEBB47E594FF4BE1E5D0B /* A2UIIcons.swift */; };
 		A5C7560F3AB465A4B9455EC9 /* textField_clean_1.json in Resources */ = {isa = PBXBuildFile; fileRef = 822515325C156C7B3ED6C2C6 /* textField_clean_1.json */; };
@@ -506,6 +507,7 @@
 		C79F8C13917936AE9384904D /* GroupFinalFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1E197B6F63662AC0C02BD1 /* GroupFinalFixTests.swift */; };
 		C7DE8C98A53944719C9DF138 /* InkOnTheTreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61C1426645AC7DC9D245A2E4 /* InkOnTheTreeTests.swift */; };
 		C84822AEF642AFA60B133D1D /* A2UIMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4546E58022987A3157149CB8 /* A2UIMapping.swift */; };
+		C9BDA8B9C091385B6042A68E /* RecipePrinterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3212A448581E0A92C7DE01A /* RecipePrinterTests.swift */; };
 		C9EA89DD04E6425D00D14ECA /* ScreenPromptWordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F2474EF81C8AF21D8A04E28 /* ScreenPromptWordingTests.swift */; };
 		CA4E304A9F506A55F73D2545 /* DictationRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE54558C303693792ED4E2B5 /* DictationRoute.swift */; };
 		CA50927BD1C83B3DABB19186 /* SketchIntent+Making.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0635EBB9749D38BC2D159B /* SketchIntent+Making.swift */; };
@@ -841,6 +843,7 @@
 		3EBB8406C2392530B865E791 /* text_noisy_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = text_noisy_1.json; sourceTree = "<group>"; };
 		3EE3FB5179B011FDDA61527A /* radio_avatar_avatar_3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = radio_avatar_avatar_3.json; sourceTree = "<group>"; };
 		3F2474EF81C8AF21D8A04E28 /* ScreenPromptWordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenPromptWordingTests.swift; sourceTree = "<group>"; };
+		40F580D3BFACA2BF6AA52F4B /* RecipePrinter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipePrinter.swift; sourceTree = "<group>"; };
 		4161BC1F6B3E3948171FAD12 /* PerformanceFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceFixTests.swift; sourceTree = "<group>"; };
 		4190587B76B855E688739039 /* A2UI-kinds.jsonl */ = {isa = PBXFileReference; path = "A2UI-kinds.jsonl"; sourceTree = "<group>"; };
 		41B2327BDB4449E78261BDA9 /* structure-column_jittered_2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "structure-column_jittered_2.json"; sourceTree = "<group>"; };
@@ -1221,6 +1224,7 @@
 		D262DA190025D0A7632B8F7B /* structure-near_a_lone_text.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "structure-near_a_lone_text.json"; sourceTree = "<group>"; };
 		D2C2E58C78F4FB5E850659AF /* structure-card_clean_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "structure-card_clean_1.json"; sourceTree = "<group>"; };
 		D2D0F87EC6767B4EAD18470F /* ComponentKinds.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ComponentKinds.txt; sourceTree = "<group>"; };
+		D3212A448581E0A92C7DE01A /* RecipePrinterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipePrinterTests.swift; sourceTree = "<group>"; };
 		D3F77B9A0BFE358959503559 /* Body.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Body.swift; sourceTree = "<group>"; };
 		D46DE33B6904F34C9981E0B4 /* UndoNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoNameTests.swift; sourceTree = "<group>"; };
 		D5544D92601B78EFDB543952 /* UnfixedIssue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfixedIssue.swift; sourceTree = "<group>"; };
@@ -1671,6 +1675,7 @@
 			isa = PBXGroup;
 			children = (
 				259CFD576E49663BF3908228 /* CodeTokens.swift */,
+				40F580D3BFACA2BF6AA52F4B /* RecipePrinter.swift */,
 				F0AE2F55F34F86CCA239AC6A /* SwiftHighlighter.swift */,
 				B49037E510BE058584D38049 /* SwiftUICodeGenerator.swift */,
 				69ABBB6B7461755A3BD4B2AA /* SwiftUICodeGenerator+Inference.swift */,
@@ -1808,6 +1813,7 @@
 				B7239B4B84D9D44766FAF566 /* PropertyStoreTests.swift */,
 				9555078D4B1A4C36715CF761 /* RecipeBenchmarkTests.swift */,
 				9620719FC0AF036FB6C10EB1 /* RecipeGoldenTests.swift */,
+				D3212A448581E0A92C7DE01A /* RecipePrinterTests.swift */,
 				16F46B925DA4B0FDA7BC25E0 /* RecipeTests.swift */,
 				CAEF8C4DCEF91DBDCF039C6C /* RotationTests.swift */,
 				800E83124DC63477FF49470B /* ScreenGenerationTests.swift */,
@@ -2770,6 +2776,7 @@
 				8752C585460079152C768EB5 /* RandomChanges.swift in Sources */,
 				66567F47C22DB389DE38FF48 /* RecipeBenchmarkTests.swift in Sources */,
 				7566A99A012BFF902D67EABE /* RecipeGoldenTests.swift in Sources */,
+				C9BDA8B9C091385B6042A68E /* RecipePrinterTests.swift in Sources */,
 				2FE32489A6C07A2F7456A813 /* RecipeShowcase.swift in Sources */,
 				EF2E675AE28A027FDF6CC613 /* RecipeTests.swift in Sources */,
 				868CCDF5AFCC0FE44EC03ADF /* RotationTests.swift in Sources */,
@@ -2969,6 +2976,7 @@
 				5F7F90CB4BD4DC98747E98A0 /* PropertySpec.swift in Sources */,
 				7BE74273950AF3A4D40D980F /* Radio.swift in Sources */,
 				2EB9193BBE83FFE0DC493913 /* Recipe.swift in Sources */,
+				A47FC51077EA7428A45E2442 /* RecipePrinter.swift in Sources */,
 				CDD4723CA84C3FB27D4475DA /* RecipeReading.swift in Sources */,
 				1A2F317AC2C7E0B3AFAC0A5D /* RotateKnob.swift in Sources */,
 				CDEBAB3349C20B804B8285EB /* Rotation.swift in Sources */,

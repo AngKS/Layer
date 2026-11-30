@@ -327,7 +327,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
         func exact(_ sizing: LayerNode.Sizing, _ length: CGFloat, across: Bool) -> CGFloat? {
             switch sizing.mode {
             case .fixed: length
-            case .fit: child.isContainer || Generator.sizesItself(child.kind, across: across) ? nil : length
+            case .fit: child.isContainer || RecipePrinter.sizesItself(child.kind.spec.recipe, across: across) ? nil : length
             case .fill: nil
             }
         }
@@ -340,7 +340,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
         case .stack(let stack) where stack.alignment == .fill && !NaturalSize.keepsItsShape(child.kind):
             // Words, and a button's title, keep their place in the room they're stretched over, as
             // the canvas draws them; anything else sits at the start (F6, and the rulings on it).
-            let keepsItsPlace = Generator.isText(child.kind) || child.kind == .button
+            let keepsItsPlace: Bool = if case .button = child.kind.spec.recipe.root.view { true } else { Generator.isText(child.kind) }
             if stack.axis == .vertical, child.width.mode != .fixed {
                 (width.flexible, width.edge) = (true, keepsItsPlace ? own.horizontal : .start)
                 found.stretchedAcross = true
@@ -455,12 +455,10 @@ extension SwiftUICodeGenerator {
         }
     }
 
-    /// Whether a kind is words, placed by their text alignment: a title, body, text, or a sticky note's words.
+    /// Whether a kind is words, placed by their text alignment: its recipe's view is words (`RecipePrinter.isWords`), as
+    /// a title's, body's, text's and sticky note's are.
     static func isText(_ kind: ElementKind) -> Bool {
-        switch kind {
-        case .title, .body, .text, .stickyNote: true
-        default: false
-        }
+        RecipePrinter.isWords(kind.spec.recipe)
     }
 
     /// A stack's cross alignment as an edge: a stretching one is its start (F6).
