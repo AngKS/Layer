@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Text Field", symbol: "character.cursor.ibeam", promptName: "textField",
         writtenNames: ["text field", "textfield", "field", "input", "search field", "email field", "password field"],
         sketchHint: "a wide box with squarish or slightly rounded corners. Often stacked with other text fields in the upper or middle part of a screen.",
+        exposure: .everywhere, purposeNames: ["search field", "email field", "password field"],
         properties: [.text(placeholder: "Placeholder")],
         size: .fixed(CGSize(width: 333, height: 48)),
         natural: .widthOffered(ideal: 280, height: 48),

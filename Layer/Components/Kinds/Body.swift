@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Body", symbol: "text.alignleft", promptName: "bodyText",
         writtenNames: ["body", "body text", "description", "paragraph", "subtitle", "caption"],
         sketchHint: "a longer squiggle, or a squiggle below a title or an image.",
+        exposure: .everywhere, siriName: "Body Text",
         properties: [.text(placeholder: "A short description goes here, a line or two that says what this is.")],
         size: .fixed(CGSize(width: 297, height: 44)),
         natural: .measuredText, wordsInset: 0, designTextSize: .body,

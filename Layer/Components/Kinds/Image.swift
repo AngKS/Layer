@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Image", symbol: "photo", promptName: "image",
         writtenNames: ["image", "photo", "picture", "hero", "hero image", "banner"],
         sketchHint: "a large box, about as tall as it is wide or taller.",
+        exposure: .everywhere,
         properties: [.picture],
         size: .tallAsDrawn(width: 333, height: 120...520, step: 8),
         natural: .widthOffered(ideal: 333, height: 200),

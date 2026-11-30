@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Progress Bar", symbol: "progress.indicator", promptName: "progressBar",
         writtenNames: ["progress", "progress bar", "progress view", "loading bar"],
         sketchHint: "a long, very thin outline, often partly shaded in.",
+        exposure: .everywhere,
         properties: [.progress],
         size: .fixed(CGSize(width: 333, height: 6)),
         minimumSize: CGSize(width: 32, height: 1),

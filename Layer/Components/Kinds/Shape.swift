@@ -6,6 +6,7 @@ extension Catalogue {
     static let shape = ComponentSpec(
         name: "Shape", symbol: "square.on.circle", promptName: "shape",
         writtenNames: [],
+        exposure: .siri,
         properties: [.shapeKind, .isOn(label: "Filled")],
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 100, height: 100)),

@@ -4,6 +4,7 @@ extension Catalogue {
     static let text = ComponentSpec(
         name: "Text", symbol: "character.textbox", promptName: "text",
         writtenNames: ["text", "label"],
+        exposure: .everywhere,
         properties: [.text(placeholder: "Text")],
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 200, height: 24)),

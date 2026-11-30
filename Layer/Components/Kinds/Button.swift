@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Button", symbol: "capsule.fill", promptName: "button",
         writtenNames: ["button", "primary button", "cta"],
         sketchHint: "a wide pill or rounded box. Usually near the bottom of a screen, and a screen rarely has more than one or two.",
+        exposure: .everywhere,
         properties: [.text(placeholder: "Continue"), .buttonLook],
         size: .fixed(CGSize(width: 353, height: 50)),
         natural: .labelPlus(padding: 40, minimumWidth: 44, height: 50),

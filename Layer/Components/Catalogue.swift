@@ -44,6 +44,16 @@ extension Catalogue {
         return (written.first { $0.variant == variant } ?? written.first { $0.variant == nil })?.kind
     }
 
+    /// The kinds told to `audience`, in `ElementKind.allCases` order.
+    static func kinds(exposedTo audience: Exposure) -> [ElementKind] {
+        ElementKind.allCases.filter { $0.spec.exposure.isSuperset(of: audience) }
+    }
+
+    /// The first written name of each kind exposed to `audience` that has written names, in `allCases` order.
+    static func writtenKindNames(exposedTo audience: Exposure) -> [String] {
+        kinds(exposedTo: audience).compactMap { $0.spec.writtenNames.first }
+    }
+
     /// Every variant of every kind with an entry in the Library, by section, then position, then the entry's order.
     /// Built once.
     static let libraryComponents: [(kind: ElementKind, section: LibrarySection, variant: LibraryVariant)] = {

@@ -5,6 +5,7 @@ extension Catalogue {
         name: "Title", symbol: "textformat", promptName: "title",
         writtenNames: ["title", "heading", "header", "headline", "large title"],
         sketchHint: "a short squiggle near the top. A screen has one title.",
+        exposure: .everywhere,
         properties: [.text(placeholder: "Title")],
         size: .fixed(CGSize(width: 228, height: 40)),
         natural: .measuredText, wordsInset: 0, designTextSize: .title,

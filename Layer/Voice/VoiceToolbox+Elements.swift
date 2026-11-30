@@ -21,9 +21,7 @@ extension VoiceToolbox {
                 case .success(let current): host = current
                 }
             }
-            guard let kind = LookWords.kind(named: kind), kind.belongsOnScreens else {
-                return failed("I can't add “\(kind)”. The kinds are title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar and text.")
-            }
+            guard let kind = LookWords.kind(named: kind), kind.belongsOnScreens else { return failed(Self.cantAdd(kind)) }
             let words = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             var node = LayerNode.standard(kind, symbol: kind == .symbol ? (words.isEmpty ? "star" : words) : nil)
             if kind.hasText, !words.isEmpty { node.content.text = words }
@@ -363,19 +361,29 @@ extension VoiceToolbox {
         return ColourWords.named[words] != nil ? words : nil
     }
 
+    /// "I can't add “<kind>”. The kinds are …": the kinds hosted voice is told about, in the catalogue's order.
+    static func cantAdd(_ kind: String) -> String {
+        "I can't add “\(kind)”. The kinds are \(listed(Catalogue.writtenKindNames(exposedTo: .hostedVoice)))."
+    }
+
+    /// What a person may call `node`: its kind's written names but its purpose names ("email field" says what a field
+    /// is for, which the words on it are to bear out), its kind's name, and a container's name, as the Layers panel
+    /// calls it, such as "row" or "card".
+    static func kindNames(of node: LayerNode) -> [String] {
+        let spec = node.kind.spec
+        var names = spec.writtenNames.filter { !spec.purposeNames.contains($0) } + [spec.name]
+        if node.isContainer { names.append(node.kindName) }
+        return names
+    }
+
     /// Whether what the person called something fits a node: by what its kind is
     /// called, by the words on it, or by its own name. A container goes by what the Layers
     /// panel calls it too, such as "row" or "card", and by its own name, never by the
     /// words of what it holds: "delete the Wi-Fi" isn't the row.
     private static func fits(_ named: String, _ node: LayerNode) -> Bool {
-        var kindNames = (LookWords.kindWords.first { $0.kind == node.kind }?.words ?? []) + [node.kind.layerName]
-        if node.isContainer { kindNames.append(node.kindName) }
-        // "Email field" and the like say what a field is for, not what it is. That is for
-        // the words on the field to bear out, or any field would answer to "password field".
-        if node.kind == .textField { kindNames.removeAll { ["search field", "email field", "password field"].contains($0) } }
         // Anything with words on it can be called "the text".
         let loose = node.kind.hasText ? ["text", "words", "label", "copy"] : []
-        return VoiceNaming.fits(named, names: kindNames + loose,
+        return VoiceNaming.fits(named, names: kindNames(of: node) + loose,
                                 words: "\(node.content.text) \(node.name ?? "") \(node.content.symbol ?? "")")
     }
 

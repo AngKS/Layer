@@ -23,6 +23,16 @@ struct ComponentSpec: Sendable {
     /// rules draw the same lines.
     var sketchHint: String? = nil
 
+    // MARK: Who is told about it
+
+    /// The prompts, voices and Siri that name it as a kind they can add.
+    var exposure: Exposure = []
+    /// What Shortcuts calls it, when not `name`.
+    var siriName: String? = nil
+    /// Written names that say what it is for, not what it is: voice doesn't find a node by them, or any field would
+    /// answer to "password field". The words on it are for bearing those out.
+    var purposeNames: [String] = []
+
     // MARK: What it holds
 
     /// The values a node of this kind holds, in the order they are shown and written.
@@ -110,6 +120,9 @@ struct ComponentSpec: Sendable {
 }
 
 extension ComponentSpec {
+    /// What Shortcuts calls it: its `siriName`, else its `name`.
+    var siriDisplayName: String { siriName ?? name }
+
     /// The copy a new one starts with: its `text` property's placeholder words. Empty for
     /// kinds that show no words.
     var placeholder: String {

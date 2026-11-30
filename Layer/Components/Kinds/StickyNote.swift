@@ -5,6 +5,7 @@ extension Catalogue {
     static let stickyNote = ComponentSpec(
         name: "Sticky Note", symbol: "note.text", promptName: "stickyNote",
         writtenNames: ["sticky note", "note"],
+        exposure: .siri,
         properties: [.text(placeholder: "Note")],
         belongsOnScreens: false,
         isAskedForOnScreens: false,

@@ -4,6 +4,7 @@ extension Catalogue {
     static let divider = ComponentSpec(
         name: "Divider", symbol: "minus", promptName: "divider",
         writtenNames: ["divider", "separator", "line", "rule"],
+        exposure: .everywhere,
         size: .fixed(CGSize(width: 333, height: 1)),
         minimumSize: CGSize(width: 32, height: 1),
         hasFixedHeight: true,

@@ -7,6 +7,8 @@ extension Catalogue {
     static let group = ComponentSpec(
         name: "Group", symbol: "rectangle.3.group", promptName: "group",
         writtenNames: [],
+        // Made, never added: no one is told about it.
+        exposure: [],
         isAskedForOnScreens: false,
         size: .fixed(.zero),
         minimumSize: CGSize(width: 8, height: 8),

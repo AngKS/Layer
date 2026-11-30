@@ -4,6 +4,7 @@ extension Catalogue {
     static let symbol = ComponentSpec(
         name: "Symbol", symbol: "star", promptName: "symbol",
         writtenNames: ["symbol", "icon", "sf symbol"],
+        exposure: .everywhere,
         properties: [.symbolName],
         isAskedForOnScreens: false,
         size: .fixed(CGSize(width: 44, height: 44)),
