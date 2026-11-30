@@ -320,9 +320,10 @@ struct StyleElementIntent: AppIntent, UndoableIntent {
                     if (node.style.borderWidth ?? 0) == 0 { node.style.borderWidth = 1 }
                 }
                 if let shadow { node.style.hasShadow = shadow }
-                if let isOn { node.content.isOn = isOn }
-                if let progress { node.content.value = progress }
-                if let buttonStyle { node.content.buttonLook = buttonStyle.look }
+                // Set only on a kind that has the setting, kept by its rule, as the look words are.
+                if let isOn { node.set(.isOn, to: .bool(isOn)) }
+                if let progress { node.set(.value, to: .number(progress)) }
+                if let buttonStyle { node.set(.buttonLook, to: .text(buttonStyle.look.rawValue)) }
                 if let symbolName, !symbolName.isEmpty, node.kind == .symbol { node.content.symbol = symbolName }
             }
         }

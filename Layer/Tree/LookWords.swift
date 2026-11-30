@@ -13,17 +13,33 @@ struct Look: Equatable, Sendable {
     var fontWeight: FontWeightChoice?
     var cornerRadius: CGFloat?
     var alignment: TextAlignmentChoice?
-    /// For toggles, checkboxes and radio buttons.
-    var isOn: Bool?
-    /// For progress bars, from 0 to 1.
-    var value: Double?
-    var buttonLook: ButtonLook?
     var hasShadow: Bool?
     var borderColor: RGBColor?
     var borderWidth: CGFloat?
     var opacity: Double?
+    /// The property values the words asked for, by key. Applied only to a node whose kind has the property
+    /// (`LayerNode.set(_:to:)`).
+    var properties: [PropertyKey: PropertyValue] = [:]
 
-    /// Gives a node this look, leaving what the look doesn't say alone.
+    /// For toggles, checkboxes, radio buttons and shapes.
+    var isOn: Bool? {
+        get { if case .bool(let on)? = properties[.isOn] { on } else { nil } }
+        set { properties[.isOn] = newValue.map(PropertyValue.bool) }
+    }
+
+    /// For progress bars, from 0 to 1.
+    var value: Double? {
+        get { if case .number(let amount)? = properties[.value] { amount } else { nil } }
+        set { properties[.value] = newValue.map(PropertyValue.number) }
+    }
+
+    var buttonLook: ButtonLook? {
+        get { if case .text(let word)? = properties[.buttonLook] { ButtonLook(rawValue: word) } else { nil } }
+        set { properties[.buttonLook] = newValue.map { .text($0.rawValue) } }
+    }
+
+    /// Gives a node this look, leaving what the look doesn't say alone. A property is set only on a kind that has it,
+    /// kept by its rule.
     func apply(to node: inout LayerNode) {
         switch width {
         case .fill?: node.width = LayerNode.Sizing(.fill(weight: 1))
@@ -36,9 +52,7 @@ struct Look: Equatable, Sendable {
         if let fontWeight { node.style.fontWeight = fontWeight }
         if let cornerRadius { node.style.cornerRadius = cornerRadius }
         if let alignment { node.style.textAlignment = alignment }
-        if let isOn { node.content.isOn = isOn }
-        if let value { node.content.value = min(max(value, 0), 1) }
-        if let buttonLook { node.content.buttonLook = buttonLook }
+        for (key, value) in properties { node.set(key, to: value) }
         if let hasShadow { node.style.hasShadow = hasShadow }
         if let borderColor {
             node.style.borderColor = borderColor
@@ -50,9 +64,23 @@ struct Look: Equatable, Sendable {
 
     /// One field of a look, named apart so that voice can tell which parts of a thing a restyle changes
     /// (`VoiceToolbox.Property`).
-    enum Part: Hashable, Sendable, CaseIterable {
-        case width, tint, textColor, fontSize, fontWeight, cornerRadius, alignment, isOn, value, buttonLook, hasShadow,
-             borderColor, borderWidth, opacity
+    enum Part: Hashable, Sendable {
+        case width, tint, textColor, fontSize, fontWeight, cornerRadius, alignment, hasShadow, borderColor, borderWidth,
+             opacity
+        case property(PropertyKey)
+
+        /// `parts` in the order voice says them: the style fields as ever, with the properties where the on or off
+        /// setting, the value and the button style were, the seven in `PropertyKey.slots` order and then by key.
+        static func ordered(_ parts: Set<Part>) -> [Part] {
+            let before: [Part] = [.width, .tint, .textColor, .fontSize, .fontWeight, .cornerRadius, .alignment]
+            let after: [Part] = [.hasShadow, .borderColor, .borderWidth, .opacity]
+            let keys = Set(parts.compactMap { part -> PropertyKey? in
+                if case .property(let key) = part { key } else { nil }
+            })
+            let slots = PropertyKey.slots.filter(keys.contains)
+            let others = keys.subtracting(PropertyKey.slots).sorted()
+            return before.filter(parts.contains) + (slots + others).map(Part.property) + after.filter(parts.contains)
+        }
     }
 
     /// The fields this look sets.
@@ -60,10 +88,10 @@ struct Look: Equatable, Sendable {
         let fields: [(Part, Bool)] = [
             (.width, width != nil), (.tint, tint != nil), (.textColor, textColor != nil), (.fontSize, fontSize != nil),
             (.fontWeight, fontWeight != nil), (.cornerRadius, cornerRadius != nil), (.alignment, alignment != nil),
-            (.isOn, isOn != nil), (.value, value != nil), (.buttonLook, buttonLook != nil), (.hasShadow, hasShadow != nil),
-            (.borderColor, borderColor != nil), (.borderWidth, borderWidth != nil), (.opacity, opacity != nil),
+            (.hasShadow, hasShadow != nil), (.borderColor, borderColor != nil), (.borderWidth, borderWidth != nil),
+            (.opacity, opacity != nil),
         ]
-        return Set(fields.filter(\.1).map(\.0))
+        return Set(fields.filter(\.1).map(\.0)).union(properties.keys.map(Part.property))
     }
 
     /// This look with `parts` not set, so that applying it leaves them as they are.
@@ -78,9 +106,7 @@ struct Look: Equatable, Sendable {
             case .fontWeight: look.fontWeight = nil
             case .cornerRadius: look.cornerRadius = nil
             case .alignment: look.alignment = nil
-            case .isOn: look.isOn = nil
-            case .value: look.value = nil
-            case .buttonLook: look.buttonLook = nil
+            case .property(let key): look.properties[key] = nil
             case .hasShadow: look.hasShadow = nil
             case .borderColor: look.borderColor = nil
             case .borderWidth: look.borderWidth = nil
@@ -91,8 +117,8 @@ struct Look: Equatable, Sendable {
     }
 
     /// This look without the numbers a person may pick and a model may not (spec §14): a text size, a radius, a
-    /// border width and an opacity, so the kind keeps its own and a border colour its default width. A progress
-    /// bar's value is what the bar shows, not how it looks, and stays.
+    /// border width and an opacity, so the kind keeps its own and a border colour its default width. A property, such
+    /// as a progress bar's value, is what the node shows, not how it looks, and stays.
     var withoutNumbers: Look {
         var look = self
         look.fontSize = nil
@@ -128,16 +154,8 @@ enum LookWords {
                 look.width = .fit
             } else if let weight = FontWeightChoice(rawValue: word) {
                 look.fontWeight = weight
-            } else if ["on", "checked", "ticked", "selected"].contains(word) {
-                look.isOn = true
-            } else if ["off", "unchecked", "unticked", "unselected"].contains(word) {
-                look.isOn = false
-            } else if ["filled", "solid", "primary"].contains(word) {
-                look.buttonLook = .filled
-            } else if ["bordered", "outlined", "secondary"].contains(word) {
-                look.buttonLook = .bordered
-            } else if ["plain", "borderless", "link", "text only"].contains(word) {
-                look.buttonLook = .plain
+            } else if let property = propertyWordTable[word] {
+                look.properties[property.key] = property.value
             } else if ["left", "leading", "align left"].contains(word) {
                 look.alignment = .leading
             } else if ["center", "centre", "centered", "centred", "align center", "align centre"].contains(word) {
@@ -157,7 +175,7 @@ enum LookWords {
                     look.borderColor = colour
                 }
             } else if word.hasSuffix("%"), let amount = fraction(word) {
-                look.value = amount
+                for key in percentKeys { look.properties[key] = .number(amount) }
             } else if word.hasSuffix("pt"), let size = Double(word.dropLast(2).trimmingCharacters(in: .whitespaces)) {
                 if size.isFinite { look.fontSize = CGFloat(min(max(size, 1), largestText)) }
             } else if let radius = stripPrefix(word, ["radius", "corner", "corners"]).flatMap({ Double($0) }) {
@@ -169,6 +187,55 @@ enum LookWords {
             }
         }
         return look
+    }
+
+    // MARK: Properties
+
+    /// Every property look word in the catalogue, and what it sets: `off` sets `isOn` to false. Built once from every
+    /// kind's properties written as look words, the first kind's where two declare the same word.
+    static let propertyWordTable: [String: (key: PropertyKey, value: PropertyValue)] = {
+        var table: [String: (key: PropertyKey, value: PropertyValue)] = [:]
+        for property in ElementKind.allCases.flatMap(\.spec.properties) {
+            guard case .lookWords(let values) = property.outline else { continue }
+            for value in values {
+                for word in value.words where table[word] == nil { table[word] = (property.key, value.value) }
+            }
+        }
+        return table
+    }()
+
+    /// The keys a percentage sets: those written as one.
+    static let percentKeys: [PropertyKey] = {
+        var keys: [PropertyKey] = []
+        for property in ElementKind.allCases.flatMap(\.spec.properties)
+        where property.outline == .percent && !keys.contains(property.key) {
+            keys.append(property.key)
+        }
+        return keys
+    }()
+
+    /// The look words that give a node's properties back, in its kind's order. A bool's word is always written, a
+    /// choice's when it isn't the default, and a percentage always: the value as its rule keeps it, to the nearest
+    /// whole percent, and "0%" for one it can't keep (not a number).
+    static func words(for node: LayerNode) -> [String] {
+        var words: [String] = []
+        for property in node.kind.spec.properties {
+            switch property.outline {
+            case .lookWords(let values):
+                guard let value = node.content.value(of: property) else { continue }
+                if property.type != .bool, value == property.defaultValue { continue }
+                if let word = values.first(where: { $0.value == value })?.words.first { words.append(word) }
+            case .percent:
+                var amount = 0.0
+                if let value = node.content.value(of: property), case .number(let kept)? = property.kept(value) {
+                    amount = kept
+                }
+                words.append("\(Int((amount * 100).rounded()))%")
+            case .words, .notWritten:
+                break
+            }
+        }
+        return words
     }
 
     /// What follows the first of `prefixes` that starts the line, trimmed.

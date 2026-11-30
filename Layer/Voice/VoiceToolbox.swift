@@ -546,7 +546,7 @@ final class VoiceToolbox: VoiceActing {
     }
 
     /// Properties in a model's words, in a fixed order: "position" for x or y, "size" for width and height together.
-    private static func words(for properties: Set<Property>) -> [String] {
+    static func words(for properties: Set<Property>) -> [String] {
         var words: [String] = []
         if !properties.isDisjoint(with: [.x, .y]) { words.append("position") }
         switch (properties.contains(.width), properties.contains(.height)) {
@@ -566,7 +566,10 @@ final class VoiceToolbox: VoiceActing {
         case (false, true): words.append("alignment from top to bottom")
         case (false, false): break
         }
-        words += Look.Part.allCases.filter { properties.contains(.look($0)) }.map(word(for:))
+        let parts = Set(properties.compactMap { property -> Look.Part? in
+            if case .look(let part) = property { part } else { nil }
+        })
+        words += Look.Part.ordered(parts).map(word(for:))
         return words
     }
 
@@ -579,9 +582,7 @@ final class VoiceToolbox: VoiceActing {
         case .fontWeight: "text weight"
         case .cornerRadius: "corner radius"
         case .alignment: "text alignment"
-        case .isOn: "on or off setting"
-        case .value: "value"
-        case .buttonLook: "button style"
+        case .property(let key): Catalogue.anyProperty(key)?.spokenName ?? key.rawValue
         case .hasShadow: "shadow"
         case .borderColor: "border colour"
         case .borderWidth: "border width"

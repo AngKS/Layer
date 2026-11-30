@@ -92,3 +92,19 @@ extension LayerNode.Content {
         }
     }
 }
+
+extension LayerNode {
+    /// Sets a property the node's kind has, kept by its rule (`PropertySpec.kept`); leaves a key the kind doesn't have
+    /// alone, and a value the rule can't keep (not a number, a word that isn't one of its words). Nil clears it.
+    /// Whether it set anything.
+    @discardableResult mutating func set(_ key: PropertyKey, to value: PropertyValue?) -> Bool {
+        guard let property = kind.spec.property(key) else { return false }
+        guard let value else {
+            content[key] = nil
+            return true
+        }
+        guard let kept = property.kept(value) else { return false }
+        content[key] = kept
+        return true
+    }
+}
