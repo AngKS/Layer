@@ -191,6 +191,43 @@ import UIKit
         }
     }
 
+    /// A symbol named loosely ("arrow down") or not at all as SF Symbols names it, and the symbol `SystemSymbol.resolve`
+    /// finds for it, are drawn alike and written alike: the canvas and the code both show the symbol found, wherever a
+    /// kind shows one, while the name is kept as given.
+    @Test func aLooseSymbolNameIsDrawnAndWrittenAsTheSymbolItResolvesTo() throws {
+        var covered = Set<ElementKind>()
+        for base in Self.bases() {
+            let kind = base.node.kind
+            for property in kind.spec.properties {
+                for name in ["arrow down", "nope.nope"] {
+                    let resolved = SystemSymbol.resolve(name)
+                    #expect(resolved != name)
+                    var loose = base, exact = base
+                    switch property.type {
+                    case .symbol:
+                        loose.node.set(property.key, to: .text(name))
+                        exact.node.set(property.key, to: .text(resolved))
+                    case .items:
+                        guard case .items(var items)? = base.node.content.value(of: property), !items.isEmpty else { continue }
+                        items[0].symbol = name
+                        loose.node.set(property.key, to: .items(items))
+                        items[0].symbol = resolved
+                        exact.node.set(property.key, to: .items(items))
+                    default:
+                        continue
+                    }
+                    covered.insert(kind)
+                    let what = "\(kind.rawValue), \(property.key.rawValue) “\(name)”"
+                    #expect(loose.node != exact.node, Comment(rawValue: what + " is kept as given"))
+                    #expect(try Self.pixels(of: RecipeShowcase.picture(of: loose)) == Self.pixels(of: RecipeShowcase.picture(of: exact)),
+                            Comment(rawValue: what + " is drawn as \(resolved)"))
+                    #expect(Self.everyWriter(loose) == Self.everyWriter(exact), Comment(rawValue: what + " is written as \(resolved)"))
+                }
+            }
+        }
+        #expect(covered == [.listRow, .symbol, .tabBar])
+    }
+
     @Test func everyKindIsDrawnAndWritten() throws {
         var seen = Set<ElementKind>()
         let firsts = RecipeShowcase.variants().filter { seen.insert($0.node.kind).inserted }

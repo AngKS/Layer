@@ -78,8 +78,12 @@ import Testing
         #expect(Recipe(root: HandMadeRecipes.bar, frame: .unwritten).boundProperties == ["tabs", "chosen"])
     }
 
-    @Test func anUnknownSymbolIsWrittenAsGiven() {
-        #expect(lines("unknown-row").contains(#"    Label("Notifications", systemImage: "nope.nope")"#))
-        #expect(lines("unknown-bar").contains(#"        Image(systemName: "nope.nope")"#))
+    /// A name SF Symbols doesn't have is written as the canvas draws it (`SystemSymbol.resolve`), and kept as given.
+    @Test func anUnknownSymbolIsWrittenAsDrawn() {
+        let drawn = SystemSymbol.resolve("nope.nope")
+        #expect(drawn != "nope.nope")
+        #expect(lines("unknown-row").contains("    Label(\"Notifications\", systemImage: \"\(drawn)\")"))
+        #expect(lines("unknown-bar").contains("        Image(systemName: \"\(drawn)\")"))
+        #expect(HandMadeRecipes.made("unknown-row").node.content.others["mark"] == .text("nope.nope"))
     }
 }

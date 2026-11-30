@@ -139,7 +139,8 @@ enum RecipePrinter {
         case .label(let title, let symbol):
             let words = Generator.literal(reading.text(title) ?? "")
             guard let symbol = reading.symbol(symbol) else { return ["Text(\(words))"] + modifiers("    ") }
-            return ["Label(\(words), systemImage: \(Generator.literal(symbol)))"] + modifiers("    ")
+            // As the canvas draws it: a loose or unknown name as the symbol `SystemSymbol` finds for it.
+            return ["Label(\(words), systemImage: \(Generator.literal(SystemSymbol.resolve(symbol))))"] + modifiers("    ")
 
         case .hStack(let steps, let spacing):
             return ["HStack(spacing: \(Generator.number(spacing))) {"] + parts(steps) + ["}"] + modifiers("    ")
@@ -148,15 +149,15 @@ enum RecipePrinter {
             return ["Spacer()"] + modifiers("    ")
 
         case .glyph(let name):
-            // As given, a name SF Symbols doesn't have too: it still typechecks.
-            return ["Image(systemName: \(Generator.literal(reading.text(name) ?? "")))"] + modifiers("    ")
+            // As the canvas draws it, a name SF Symbols doesn't have as the symbol `SystemSymbol` finds for it.
+            return ["Image(systemName: \(Generator.literal(SystemSymbol.resolve(reading.text(name) ?? ""))))"] + modifiers("    ")
 
         case .tabBar(let items, let selection):
             // Only when a writer is given one as a leaf; a screen's is its `TabView`.
             let chosen = reading.index(selection, in: items)
             let columns = reading.items(items).enumerated().flatMap { index, item in [
                 "    VStack(spacing: 2) {",
-                "        Image(systemName: \(Generator.literal(item.symbol)))",
+                "        Image(systemName: \(Generator.literal(SystemSymbol.resolve(item.symbol))))",
                 "        Text(\(Generator.literal(item.title)))",
                 "            .font(.caption2)",
                 "    }",

@@ -57,6 +57,18 @@ import Testing
         #expect(!lines.contains { $0.contains("HStack(spacing: 0)") || $0.contains(".safeAreaInset") })
     }
 
+    /// Each tab's symbol is written as the canvas draws it (`SystemSymbol.resolve`): a loose name as the symbol it names,
+    /// one SF Symbols doesn't have as the placeholder.
+    @Test func aTabsSymbolIsWrittenAsDrawn() {
+        var bar = Tests.leaf(.tabBar)
+        bar.set(.items, to: .items([PropertyItem(title: "Down", symbol: "arrow down"), PropertyItem(title: "Odd", symbol: "nope.nope")]))
+        let lines = Self.lines(Self.columnScreen([Tests.leaf(.title, "Feed"), bar]))
+        let down = SystemSymbol.resolve("arrow down"), odd = SystemSymbol.resolve("nope.nope")
+        #expect(down != "arrow down" && odd != "nope.nope")
+        #expect(lines.contains("Tab(\"Down\", systemImage: \"\(down)\", value: 0) {"), "\(lines)")
+        #expect(lines.contains("Tab(\"Odd\", systemImage: \"\(odd)\", value: 1) {"), "\(lines)")
+    }
+
     @Test func theChosenTabHoldsTheContent() {
         let lines = Self.lines(Self.columnScreen([Tests.leaf(.title, "Feed"), Self.bar(selection: 1)]))
         #expect(Self.body(lines).first == "TabView(selection: .constant(1)) {")

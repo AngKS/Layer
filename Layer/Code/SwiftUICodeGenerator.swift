@@ -202,7 +202,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var tabs: [String] = []
         for (index, item) in items.enumerated() {
             let content = index == chosen ? lines : ["Text(\(Generator.literal(item.title)))"]
-            tabs += ["Tab(\(Generator.literal(item.title)), systemImage: \(Generator.literal(item.symbol)), value: \(index)) {"]
+            // Its symbol as the canvas draws it (`SystemSymbol.resolve`).
+            let symbol = Generator.literal(SystemSymbol.resolve(item.symbol))
+            tabs += ["Tab(\(Generator.literal(item.title)), systemImage: \(symbol), value: \(index)) {"]
                 + Generator.indented(content) + ["}"]
         }
         var written = ["TabView(selection: .constant(\(chosen))) {"] + Generator.indented(tabs) + ["}"]

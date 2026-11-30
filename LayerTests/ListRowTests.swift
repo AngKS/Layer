@@ -104,12 +104,15 @@ import Testing
         #expect(symbol == before)
     }
 
+    /// Kept as given, and written as the canvas draws it.
     @Test func anUnknownSymbolIsKeptAndWritten() throws {
         let read = try #require(Self.read("list row [symbol nope.nope]"))
         #expect(read.content.symbol == "nope.nope")
         let lines = SwiftUICodeGenerator.positionedLeaf(SwiftUICodeGenerator.Leaf(
             node: read, frame: CGRect(x: 20, y: 60, width: 353, height: 44), rotation: nil, tokens: .standard))
-        #expect(lines.contains { $0.contains(#"Label("Notifications", systemImage: "nope.nope")"#) }, "\(lines)")
+        let drawn = SystemSymbol.resolve("nope.nope")
+        #expect(lines.contains { $0.contains("Label(\"Notifications\", systemImage: \"\(drawn)\")") }, "\(lines)")
+        #expect(!lines.contains { $0.contains("nope.nope") }, "\(lines)")
     }
 
     @Test func theFormatPanelOffersItsControls() {
