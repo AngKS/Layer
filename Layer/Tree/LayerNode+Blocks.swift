@@ -52,11 +52,12 @@ extension LayerNode {
     /// Sets one of its block's live properties, kept by its rule, and reshapes what it holds to match, as its template
     /// makes it with `tokens`. Its own layout takes the template's where the template's changes with it. What changes
     /// is what holds its repeated things (`BlockSpec.repeats`): itself, or its card. Each repeated thing goes with what
-    /// comes before it since the last (a row with its divider). One is added at the end for each one more, and for each
-    /// one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is never
-    /// taken, nor a list's first row, which has no divider to go with it. When too few are untouched, as many go as can,
-    /// and the property holds the number reached. False, and nothing changes, when it isn't a block, the property isn't
-    /// live here or the value can't be kept.
+    /// comes before it since the last (a row with its divider). One is added after the last for each one more, and for
+    /// each one fewer an untouched one goes, the last first (`isUntouched(asMade:)`); one a person has changed is never
+    /// taken, nor a list's first row, which has no divider to go with it. What is left after the last (a divider whose
+    /// row was deleted) is no repeated thing: it isn't counted, and stays last. When too few are untouched, as many go
+    /// as can, and the property holds the number reached. False, and nothing changes, when it isn't a block, the
+    /// property isn't live here or the value can't be kept.
     @discardableResult
     mutating func setBlockProperty(_ key: PropertyKey, to value: PropertyValue, tokens: DesignTokens = .standard) -> Bool {
         guard let block, liveBlockProperties(tokens: tokens).contains(where: { $0.spec.key == key }),
@@ -68,9 +69,11 @@ extension LayerNode {
         guard values != content else { return true }
 
         let item = block.repeats.item
-        let made = Self.units(before.blockHolder?.children ?? [], item: item)
-        let wanted = Self.units(after.blockHolder?.children ?? [], item: item)
-        var kids = Self.units(blockHolder?.children ?? [], item: item)
+        let made = Self.units(before.blockHolder?.children ?? [], item: item).units
+        let wanted = Self.units(after.blockHolder?.children ?? [], item: item).units
+        let held = Self.units(blockHolder?.children ?? [], item: item)
+        var kids = held.units
+        let rest = held.rest
         if kids.count < wanted.count {
             kids += wanted[kids.count...]
         } else if kids.count > wanted.count {
@@ -88,9 +91,9 @@ extension LayerNode {
             }
         }
         if let first = place.first {
-            children[first].children = kids.flatMap { $0 }
+            children[first].children = kids.flatMap { $0 } + rest
         } else {
-            children = kids.flatMap { $0 }
+            children = kids.flatMap { $0 } + rest
         }
         content = values
         // Its layout is the template's where the change is to it (a gallery's columns, a stat row's count), and
@@ -100,9 +103,10 @@ extension LayerNode {
     }
 
     /// `children` as a block's repeated things (`BlockRepeats.item`): each child by itself when `item` is nil; otherwise
-    /// each `item` with what comes before it since the last, and what is left after the last as one more.
-    private static func units(_ children: [LayerNode], item: ElementKind?) -> [[LayerNode]] {
-        guard let item else { return children.map { [$0] } }
+    /// each `item` with what comes before it since the last, and apart from them, `rest`, what is left after the last,
+    /// which holds no `item` and so is none: as many units as `keepBlockValues` counts.
+    private static func units(_ children: [LayerNode], item: ElementKind?) -> (units: [[LayerNode]], rest: [LayerNode]) {
+        guard let item else { return (children.map { [$0] }, []) }
         var units: [[LayerNode]] = []
         var unit: [LayerNode] = []
         for child in children {
@@ -112,8 +116,7 @@ extension LayerNode {
                 unit = []
             }
         }
-        if !unit.isEmpty { units.append(unit) }
-        return units
+        return (units, unit)
     }
 
     /// Puts `words` on the first leaf that shows words of its own (a title, a body, a text or a button), depth first:

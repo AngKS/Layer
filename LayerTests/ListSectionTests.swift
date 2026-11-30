@@ -141,6 +141,24 @@ import Testing
         #expect(file?["count"] as? Double == 4)
     }
 
+    /// A row deleted leaves the divider before it behind; what is left after the last row isn't a row, so the count and
+    /// the rows agree and the panel's + and − still change them: more rows come after the last row, before what is left.
+    @Test func aDividerLeftBehindDoesntHoldTheRows() throws {
+        let (model, box, handles, id, _) = Self.board()
+        let last = try #require(Self.card(model.store.node(id))?.children.last)
+        _ = box.deleteElement(element: handles.handle(forNode: last.id), named: nil)
+        #expect(Self.kinds(model.store.node(id)) == [.listRow, .divider, .listRow, .divider])
+        #expect(Self.controls(model.store.node(id)) == ["Rows 2"])
+
+        #expect(model.store.setBlockProperty(.count, to: .number(3), of: id))
+        #expect(Self.controls(model.store.node(id)) == ["Rows 3"])
+        #expect(Self.kinds(model.store.node(id)) == [.listRow, .divider, .listRow, .divider, .listRow, .divider])
+
+        #expect(model.store.setBlockProperty(.count, to: .number(1), of: id))
+        #expect(Self.controls(model.store.node(id)) == ["Rows 1"])
+        #expect(Self.kinds(model.store.node(id)) == [.listRow, .divider])
+    }
+
     @Test func theStoreSetsItsRowsAsOneStep() throws {
         let (model, _, _, id, undo) = Self.board()
         #expect(model.store.setBlockProperty(.count, to: .number(6), of: id))
