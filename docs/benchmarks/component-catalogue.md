@@ -12,28 +12,36 @@ which was thrown away), and 43 to 74 as each ended, which includes the run's own
 The three runs' p50 values agree within 4% for most rows; the wider ones are equality (6%), the large design's text
 (8%) and add (9%) and the sketched follow-ups, which are not in the table.
 
-| Row | Baseline (01a3027 and Task 1's tests) | After plan 1 |
-| --- | --- | --- |
-| Node equality (capped design, 4,994 nodes, two copies) | 2.316 / 2.382 (p50 range 2.192 to 2.334, 6%) | |
-| Reading every text (4,994 nodes) | 0.931 / 0.965 | |
-| Opening: `TreeManifest.decode` | 62.936 / 68.202 | |
-| Saving: `TreeManifest.encode` | 31.382 / 31.979 | |
-| 100-node screen: move | 0.407 / 0.472 | |
-| 100-node screen: resize | 0.412 / 0.443 | |
-| 100-node screen: text | 0.409 / 0.478 | |
-| 100-node screen: add and delete | 0.595 / 0.674 | |
-| Large design: move, with the read | 0.576 / 0.647 | |
-| Large design: resize, with the read | 0.785 / 0.984 | |
-| Large design: text, with the read | 1.417 / 1.758 | |
-| Large design: add, with the read | 1.014 / 1.257 | |
-| Large design: look, with the read | 0.335 / 0.360 | |
-| Large design: token, with the read | 0.179 / 0.209 | |
-| Large design: title size, with the read | 4.969 / 5.250 | |
-| Large design: drag frame | 0.625 / 0.679 | |
-| Opening a large design (1,055 nodes): file read | 17.702 / 18.230 | |
-| Opening a large design: the store's check | 4.503 / 4.624 | |
-| Opening a capped design (4,994 nodes): file read | 83.099 / 84.344 | |
-| Opening a capped design: the store's check | 21.110 / 22.386 | |
+| Row | Baseline (01a3027 and Task 1's tests) | After plan 1 | Plan 2 baseline (this lane's head) | After plan 2 |
+| --- | --- | --- | --- | --- |
+| Node equality (capped design, 4,994 nodes, two copies) | 2.316 / 2.382 (p50 range 2.192 to 2.334, 6%) | | | not measured | |
+| Reading every text (4,994 nodes) | 0.931 / 0.965 | | | not measured | |
+| Opening: `TreeManifest.decode` | 62.936 / 68.202 | | | not measured | |
+| Saving: `TreeManifest.encode` | 31.382 / 31.979 | | | not measured | |
+| 100-node screen: move | 0.407 / 0.472 | | | not measured | |
+| 100-node screen: resize | 0.412 / 0.443 | | | not measured | |
+| 100-node screen: text | 0.409 / 0.478 | | | not measured | |
+| 100-node screen: add and delete | 0.595 / 0.674 | | | not measured | |
+| Large design: move, with the read | 0.576 / 0.647 | | | not measured | |
+| Large design: resize, with the read | 0.785 / 0.984 | | | not measured | |
+| Large design: text, with the read | 1.417 / 1.758 | | | not measured | |
+| Large design: add, with the read | 1.014 / 1.257 | | | not measured | |
+| Large design: look, with the read | 0.335 / 0.360 | | | not measured | |
+| Large design: token, with the read | 0.179 / 0.209 | | | not measured | |
+| Large design: title size, with the read | 4.969 / 5.250 | | | not measured | |
+| Large design: drag frame | 0.625 / 0.679 | | | not measured | |
+| Opening a large design (1,055 nodes): file read | 17.702 / 18.230 | | | not measured | |
+| Opening a large design: the store's check | 4.503 / 4.624 | | | not measured | |
+| Opening a capped design (4,994 nodes): file read | 83.099 / 84.344 | | | not measured | |
+| Opening a capped design: the store's check | 21.110 / 22.386 | | | not measured | |
+| Writing a large design's code (49 screens), structure layout (`BENCH recipes code`) | | | not measured | |
+| Writing it, exact positions (`BENCH recipes code-exact`) | | | not measured | |
+| Drawing every kind (90 leaves, `BENCH recipes draw`) | | | not measured | |
+
+Plan 2, Task 1: the timed baseline was not taken, because the Mac was busy (1-minute load 298 to 800, another
+`xcodebuild` running). `RecipeBenchmarkTests` is written and compiles; Task 10 measures both columns, with the
+baseline taken from a detached worktree at Task 1's commit if the machine is quiet then. The baseline is this lane's
+head, not plan 1's end, because plan 1 is not merged into it.
 
 Notes:
 
