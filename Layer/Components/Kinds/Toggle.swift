@@ -1,0 +1,15 @@
+import CoreGraphics
+
+extension Catalogue {
+    static let toggle = ComponentSpec(
+        name: "Toggle", symbol: "switch.2", promptName: "toggle",
+        writtenNames: ["toggle", "switch"],
+        sketchHint: "a small pill with a circle (its knob) nearer one end than the middle.",
+        properties: [.isOn(label: "On")],
+        size: .fixed(CGSize(width: 51, height: 31)),
+        keepsSketchedPosition: true,
+        traits: [.fill],
+        marks: .knob,
+        a2ui: .onOff("LayerToggle")
+    )
+}

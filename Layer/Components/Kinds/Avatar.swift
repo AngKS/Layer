@@ -1,0 +1,17 @@
+import CoreGraphics
+
+extension Catalogue {
+    static let avatar = ComponentSpec(
+        name: "Avatar", symbol: "person.crop.circle", promptName: "avatar",
+        writtenNames: ["avatar", "profile picture", "profile photo"],
+        sketchHint: "a circle about \(SketchConventions.radioPoints + 1) points across or more, usually alone rather than in a column.",
+        properties: [.picture],
+        // As large as it was drawn, within reason.
+        size: .squareAsDrawn(side: 40...160, step: 4),
+        staysSquare: true,
+        keepsSketchedPosition: true,
+        cornerRadius: .ofShorterSide(0.5),
+        traits: [.border, .cornerRadius],
+        a2ui: .picture(variant: "avatar")
+    )
+}

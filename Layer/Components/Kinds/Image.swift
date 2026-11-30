@@ -1,0 +1,17 @@
+import CoreGraphics
+
+extension Catalogue {
+    static let image = ComponentSpec(
+        name: "Image", symbol: "photo", promptName: "image",
+        writtenNames: ["image", "photo", "picture", "hero", "hero image", "banner"],
+        sketchHint: "a large box, about as tall as it is wide or taller.",
+        properties: [.picture],
+        size: .tallAsDrawn(width: 333, height: 120...520, step: 8),
+        runsAcross: true,
+        sketchFit: .box(narrowest: 44),
+        fillsWrittenWidth: true,
+        cornerRadius: .points(16),
+        traits: [.border, .cornerRadius],
+        a2ui: .picture()
+    )
+}
