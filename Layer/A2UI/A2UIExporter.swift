@@ -121,9 +121,10 @@ private struct Writer {
             component["child"] = inner
             extra.append(container(layout, id: inner, children: children))
         }
-        if node.kind == .button {
+        for field in node.kind.spec.a2ui?.fields ?? [] {
             // The words are a Text child's, as the Basic Catalog's Button has it.
-            extra.append(text(node.content.text, id: id + "_label"))
+            guard case .textChild = field.form else { continue }
+            extra.append(text(A2UIMapping.Field.childWords(held(field, of: node)), id: id + "_label"))
         }
         components.append(component)
         components += extra
@@ -147,42 +148,36 @@ private struct Writer {
             }
         case .card:
             component = ["id": id, "component": "Card"]
-        case .title:
-            component = text("# " + node.content.text, id: id)
-        case .body, .text, .stickyNote:
-            component = text(node.content.text, id: id)
-        case .button:
-            let label = id + "_label"
-            component = ["id": id, "component": "Button", "child": label,
-                         "variant": variant(of: node.content.buttonLook),
-                         "action": ["event": ["name": A2UIImporter.layerActionName]]]
-        case .textField:
-            component = ["id": id, "component": "TextField", "label": node.content.text, "value": ""]
-        case .checkbox:
-            component = ["id": id, "component": "CheckBox", "label": node.name ?? "", "value": node.content.isOn]
-        case .toggle, .radio:
-            component = ["id": id, "component": node.kind == .toggle ? "LayerToggle" : "LayerRadio",
-                         "label": node.name ?? "", "value": node.content.isOn]
-        case .progress:
-            component = ["id": id, "component": "LayerProgress", "value": Self.fraction(node.content.value)]
-        case .symbol:
-            component = ["id": id, "component": "LayerSymbol", "name": node.content.symbol ?? SystemSymbol.placeholder]
-        case .shape:
-            component = ["id": id, "component": "LayerShape",
-                         "shape": (node.content.shape ?? .rectangle).rawValue, "filled": node.content.isOn]
-        case .image, .avatar:
-            component = ["id": id, "component": "Image", "url": ""]
-            if node.kind == .avatar { component["variant"] = "avatar" }
-            if let name = node.name, !name.isEmpty { component["description"] = name }
-        case .divider:
-            component = ["id": id, "component": "Divider"]
-        case .drawing:
-            // Never written: drawings are filtered out. A node in its place keeps this total.
-            component = ["id": id, "component": "Divider"]
+        default:
+            if let mapping = node.kind.spec.a2ui {
+                component = self.component(of: node, id: id, as: mapping)
+            } else {
+                // Never written: drawings are filtered out. A node in its place keeps this total.
+                component = ["id": id, "component": "Divider"]
+            }
         }
         if let weight = weight(of: node, in: parent) { component["weight"] = weight }
         component["@metadata"] = ["extensions": ["layer": look(of: node, parent: parent)]]
         return component
+    }
+
+    /// A leaf as its kind's mapping writes it: its component and variant, then each field.
+    private func component(of node: LayerNode, id: String, as mapping: A2UIMapping) -> JSONObject {
+        var component: JSONObject = ["id": id, "component": mapping.component]
+        if let variant = mapping.variant { component["variant"] = variant }
+        for field in mapping.fields {
+            if case .textChild = field.form {
+                component[field.name] = id + "_label"
+            } else if let value = field.written(property: held(field, of: node), name: node.name) {
+                component[field.name] = value.foundation
+            }
+        }
+        return component
+    }
+
+    /// What `node` holds for the property `field` writes, if it writes one.
+    private func held(_ field: A2UIMapping.Field, of node: LayerNode) -> PropertyValue? {
+        if case .property(let key) = field.source { node.content[key] } else { nil }
     }
 
     /// The component a layout is written as, holding `children`.
@@ -207,16 +202,6 @@ private struct Writer {
         ["id": id, "component": "Text", "text": words]
     }
 
-    /// A button's variant. A button with no look is filled, the screen's primary action, so it is
-    /// `primary` too.
-    private func variant(of look: ButtonLook?) -> String {
-        switch look {
-        case .filled, nil: "primary"
-        case .bordered: "default"
-        case .plain: "borderless"
-        }
-    }
-
     /// A child's weight in a row or column: its share along the axis, when it fills.
     private func weight(of node: LayerNode, in parent: Parent?) -> Double? {
         guard let axis = parent?.axis else { return nil }
@@ -230,7 +215,7 @@ private struct Writer {
     /// `@metadata.extensions.layer`, in the shapes `LayerNode` is saved in. A value that can't be
     /// written as JSON (a number that isn't finite) is left out, and the importer's default stands.
     private func look(of node: LayerNode, parent: Parent?) -> JSONObject {
-        var look: JSONObject = ["kind": node.kind.rawValue, "content": content(of: node.content)]
+        var look: JSONObject = ["kind": node.kind.rawValue, "content": node.content.propertiesObject]
         if let name = node.name { look["name"] = name }
         look["style"] = Self.json(node.style)
         look["width"] = Self.json(node.width)
@@ -246,19 +231,6 @@ private struct Writer {
         return look.filter { !($0.value is NSNull) }
     }
 
-    /// A node's content under the keys a design saves it with, leaving out what is the default.
-    private func content(of content: LayerNode.Content) -> JSONObject {
-        var written: JSONObject = [:]
-        if !content.text.isEmpty { written["text"] = content.text }
-        if let symbol = content.symbol { written["symbol"] = symbol }
-        if let shape = content.shape { written["shape"] = shape.rawValue }
-        if let imageID = content.imageID { written["imageID"] = imageID.uuidString }
-        if !content.isOn { written["isOn"] = false }
-        if let value = content.value, value.isFinite { written["value"] = value }
-        if let look = content.buttonLook { written["buttonLook"] = look.rawValue }
-        return written
-    }
-
     private static func json<Value: Encodable>(_ value: Value) -> Any {
         guard let data = try? JSONEncoder().encode(value),
               let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else { return NSNull() }
@@ -270,9 +242,19 @@ private struct Writer {
         value.isFinite ? max(Double(value), 0) : 0
     }
 
-    private static func fraction(_ value: Double?) -> Double {
-        guard let value, value.isFinite else { return 0 }
-        return min(max(value, 0), 1)
+}
+
+private extension JSONValue {
+    /// The value as Foundation's JSON, for `JSONSerialization`.
+    var foundation: Any {
+        switch self {
+        case .null: NSNull()
+        case .bool(let flag): flag
+        case .number(let number): number
+        case .string(let text): text
+        case .array(let values): values.map(\.foundation)
+        case .object(let fields): fields.mapValues(\.foundation)
+        }
     }
 }
 

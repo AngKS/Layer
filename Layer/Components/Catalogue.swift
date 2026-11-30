@@ -44,7 +44,8 @@ enum Catalogue {
         fontSize: .ofHeight(0.7), fontWeight: .bold, textColour: .colour(RGBColor(hex: 0x000000)),
         textAlignment: .center,
         traits: [.border, .textAlignment],
-        minimumFontSize: 11
+        minimumFontSize: 11,
+        a2ui: A2UIMapping(component: "Text", fields: [.init(name: "text", source: .property(.text), form: .prefixed("# "))])
     )
 
     static let body = ComponentSpec(
@@ -61,7 +62,8 @@ enum Catalogue {
         fontSize: .points(15), textColour: .colour(RGBColor(hex: 0x55544F)),
         textAlignment: .center,
         traits: [.border, .textAlignment],
-        minimumFontSize: 11
+        minimumFontSize: 11,
+        a2ui: .plainText
     )
 
     static let image = ComponentSpec(
@@ -74,7 +76,8 @@ enum Catalogue {
         sketchFit: .box(narrowest: 44),
         fillsWrittenWidth: true,
         cornerRadius: .points(16),
-        traits: [.border, .cornerRadius]
+        traits: [.border, .cornerRadius],
+        a2ui: .picture()
     )
 
     static let button = ComponentSpec(
@@ -89,7 +92,14 @@ enum Catalogue {
         fontWeight: .semibold, textColour: .onFill, cornerRadius: .ofHeight(0.5),
         textAlignment: .center,
         traits: [.border, .fill, .cornerRadius],
-        minimumHeight: 44
+        minimumHeight: 44,
+        a2ui: A2UIMapping(component: "Button", fields: [
+            .init(name: "child", source: .property(.text), form: .textChild),
+            .init(name: "variant", source: .property(.buttonLook), form: .words(
+                ["filled": "primary", "bordered": "default", "plain": "borderless"], absent: "primary", otherwise: "bordered")),
+            // An inert event, never run: the importer knows it as its own (`A2UIImporter.layerActionName`).
+            .init(name: "action", source: .fixed(.object(["event": .object(["name": .string("layer.none")])]))),
+        ])
     )
 
     static let textField = ComponentSpec(
@@ -103,7 +113,11 @@ enum Catalogue {
         fillsWrittenWidth: true,
         fontSize: .points(16), textColour: .colour(RGBColor(hex: 0x9A9892)), cornerRadius: .points(12),
         traits: [.border, .cornerRadius, .textAlignment],
-        minimumHeight: 44
+        minimumHeight: 44,
+        a2ui: A2UIMapping(component: "TextField", fields: [
+            .init(name: "label", source: .property(.text), form: .plain(absent: .string(""))),
+            .init(name: "value", source: .fixed(.string(""))),
+        ])
     )
 
     static let divider = ComponentSpec(
@@ -114,7 +128,8 @@ enum Catalogue {
         hasFixedHeight: true,
         runsAcross: true,
         fillsWrittenWidth: true,
-        traits: []
+        traits: [],
+        a2ui: A2UIMapping(component: "Divider")
     )
 
     static let symbol = ComponentSpec(
@@ -126,7 +141,10 @@ enum Catalogue {
         minimumSize: CGSize(width: 12, height: 12),
         keepsSketchedPosition: true,
         tint: Theme.inkTint,
-        traits: [.fill]
+        traits: [.fill],
+        a2ui: A2UIMapping(component: "LayerSymbol", fields: [
+            .init(name: "name", source: .property(.symbol), form: .plain(absent: .string("square.dashed"))),
+        ])
     )
 
     static let text = ComponentSpec(
@@ -137,7 +155,8 @@ enum Catalogue {
         size: .fixed(CGSize(width: 200, height: 24)),
         looseSize: .wideAsDrawn(80...600),
         traits: [.border, .textAlignment],
-        minimumFontSize: 11
+        minimumFontSize: 11,
+        a2ui: .plainText
     )
 
     /// Sticky notes are notes about a design, not part of one, so they never join a screen.
@@ -152,7 +171,8 @@ enum Catalogue {
         tint: Theme.stickyNote,
         fontSize: .points(15), cornerRadius: .points(6),
         textAlignment: .center,
-        traits: [.border, .fill, .cornerRadius, .textAlignment]
+        traits: [.border, .fill, .cornerRadius, .textAlignment],
+        a2ui: .plainText
     )
 
     static let toggle = ComponentSpec(
@@ -163,7 +183,8 @@ enum Catalogue {
         size: .fixed(CGSize(width: 51, height: 31)),
         keepsSketchedPosition: true,
         traits: [.fill],
-        marks: .knob
+        marks: .knob,
+        a2ui: .onOff("LayerToggle")
     )
 
     static let avatar = ComponentSpec(
@@ -176,7 +197,8 @@ enum Catalogue {
         staysSquare: true,
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.5),
-        traits: [.border, .cornerRadius]
+        traits: [.border, .cornerRadius],
+        a2ui: .picture(variant: "avatar")
     )
 
     static let checkbox = ComponentSpec(
@@ -189,7 +211,8 @@ enum Catalogue {
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.25),
         traits: [.fill, .cornerRadius],
-        marks: .mark
+        marks: .mark,
+        a2ui: .onOff("CheckBox")
     )
 
     static let radio = ComponentSpec(
@@ -203,7 +226,8 @@ enum Catalogue {
         keepsSketchedPosition: true,
         cornerRadius: .ofShorterSide(0.5),
         traits: [.fill],
-        marks: .mark
+        marks: .mark,
+        a2ui: .onOff("LayerRadio")
     )
 
     /// Ink kept as it was drawn. It isn't part of a screen's interface, so it stays on the
@@ -231,7 +255,11 @@ enum Catalogue {
         minimumSize: CGSize(width: 8, height: 8),
         keepsSketchedPosition: true,
         cornerRadius: .points(16),
-        traits: [.fill]
+        traits: [.fill],
+        a2ui: A2UIMapping(component: "LayerShape", fields: [
+            .init(name: "shape", source: .property(.shape), form: .plain(absent: .string("rectangle"))),
+            .init(name: "filled", source: .property(.isOn), form: .plain(absent: .bool(true))),
+        ])
     )
 
     /// Several things kept together. Never sketched, written or asked for: it is made by
@@ -271,11 +299,25 @@ enum Catalogue {
         fillsWrittenWidth: true,
         cornerRadius: .ofShorterSide(0.5),
         traits: [.border, .fill, .cornerRadius],
-        marks: .shading
+        marks: .shading,
+        a2ui: A2UIMapping(component: "LayerProgress", fields: [.init(name: "value", source: .property(.value), form: .fraction)])
     )
 }
 
 extension Catalogue {
+    /// The first kind written as `component` with `variant`. A variant no kind names reads as the kind with none.
+    ///
+    /// Sound only for `Image` and Layer's own components, where a component and variant are one kind's. A Basic `Text`
+    /// is written for four kinds and a `CheckBox` is read as a row, so the importer reads those by its own rules.
+    static func kind(forA2UIComponent component: String, variant: String?) -> ElementKind? {
+        let written = a2uiKinds.filter { $0.component == component }
+        return (written.first { $0.variant == variant } ?? written.first { $0.variant == nil })?.kind
+    }
+
+    /// Each mapped kind's component and variant, in `ElementKind.allCases` order. Built once.
+    private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?)] =
+        ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant) } }
+
     /// The type each key has wherever it is declared: what the coding reads it as. Built once.
     static let propertyTypes: [PropertyKey: PropertyType] = firstDeclared.mapValues(\.type)
 
@@ -295,4 +337,27 @@ extension Catalogue {
         }
         return first
     }()
+}
+
+private extension A2UIMapping {
+    /// A Basic `Text` saying the node's text.
+    static let plainText = A2UIMapping(component: "Text", fields: [
+        .init(name: "text", source: .property(.text), form: .plain(absent: .string(""))),
+    ])
+
+    /// Something switched on or off, written as `component`: labelled with the node's name, its value whether it is on.
+    static func onOff(_ component: String) -> A2UIMapping {
+        A2UIMapping(component: component, fields: [
+            .init(name: "label", source: .name, form: .plain(absent: .string(""))),
+            .init(name: "value", source: .property(.isOn), form: .plain(absent: .bool(true))),
+        ])
+    }
+
+    /// A Basic `Image` with no address, described by the node's name when it has one.
+    static func picture(variant: String? = nil) -> A2UIMapping {
+        A2UIMapping(component: "Image", variant: variant, fields: [
+            .init(name: "url", source: .fixed(.string(""))),
+            .init(name: "description", source: .name),
+        ])
+    }
 }

@@ -82,6 +82,12 @@ struct ComponentSpec: Sendable {
     var minimumFontSize: CGFloat? = nil
     /// The least a fixed height is raised to in a generated tree.
     var minimumHeight: CGFloat? = nil
+
+    // MARK: In A2UI
+
+    /// The A2UI component it is written as, and where each of its properties goes in it. Nil for group, card and
+    /// drawing: containers are written by their layout, and drawings aren't written.
+    var a2ui: A2UIMapping? = nil
 }
 
 extension ComponentSpec {

@@ -51,3 +51,21 @@ extension LayerNode.Content {
         }
     }
 }
+
+extension LayerNode.Content {
+    /// What `encodeProperties(to:)` writes, as A2UI's `@metadata.extensions.layer.content`; a number that isn't finite is
+    /// left out. Held values are written as the file writes them: a shape by its name, a picture by its identifier.
+    var propertiesObject: [String: Any] {
+        var object: [String: Any] = [:]
+        forEachHeld { key, value in
+            switch value {
+            case .text(let words): object[key.rawValue] = words
+            case .bool(let on): object[key.rawValue] = on
+            case .number(let amount): if amount.isFinite { object[key.rawValue] = amount }
+            case .shape(let kind): object[key.rawValue] = kind.rawValue
+            case .image(let id): object[key.rawValue] = id.uuidString
+            }
+        }
+        return object
+    }
+}
