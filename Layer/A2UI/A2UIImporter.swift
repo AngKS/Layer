@@ -943,6 +943,13 @@ private struct ScreenBuilder {
                     node.content[key] = value
                     continue
                 }
+                if case .part(_, let name, let words) = field.form {
+                    // A part is read by its id from its own child component; one left out is none.
+                    guard let value = part(of: id, key: key, field: name, words: words, as: property, at: place)
+                        .flatMap(property.kept) else { continue }
+                    node.content[key] = value
+                    continue
+                }
                 if case .steps(let minimum, let maximum) = field.form {
                     // Divisions of the range read so far: its step is the range over them.
                     guard let divisions = number(component[field.name], of: id, field: field.name, at: place),
@@ -962,6 +969,27 @@ private struct ScreenBuilder {
         }
         node.content.keepToEachOther(kind.spec.properties)
         return node
+    }
+
+    /// A `.part`'s value, from the child component `<id>_<key>`: a symbol from its icon name, a choice its words read
+    /// back, words as written. A choice left out is its first word the part never writes (a list row's "none"); any
+    /// other part left out is nil.
+    private mutating func part(of id: String, key: PropertyKey, field: String, words: [String: String],
+                               as property: PropertySpec, at place: Place) -> PropertyValue? {
+        let partID = id + "_" + key.rawValue
+        guard let child = surface.components[partID] else {
+            guard case .choice(let choices) = property.type else { return nil }
+            return choices.first { words[$0] == nil }.map(PropertyValue.text)
+        }
+        switch property.type {
+        case .symbol:
+            return .text(iconSymbol(child, id: partID, at: place))
+        case .choice:
+            let theirs = string(child[field], of: partID, field: field, at: place)
+            return words.first { $0.value == theirs }.map { PropertyValue.text($0.key) }
+        default:
+            return string(child[field], of: partID, field: field, at: place).map(PropertyValue.text)
+        }
     }
 
     /// The position a `ChoicePicker`'s value chooses: the first option whose value it is, else the index it is written

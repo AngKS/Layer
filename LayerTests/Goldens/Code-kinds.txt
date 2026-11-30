@@ -1964,6 +1964,156 @@ LabeledContent("Sort by") {
         .labelsHidden()
 }
     .frame(maxWidth: .infinity, minHeight: 44)
+## listRow | inferred filling
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow | inferred centred
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## listRow | inferred inset
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## listRow | positioned
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 284)
+## listRow | laid out fitting
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+## listRow | laid out framed
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-standard | inferred filling
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-standard | inferred centred
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## listRow-standard | inferred inset
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## listRow-standard | positioned
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 60)
+## listRow-standard | laid out fitting
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+## listRow-standard | laid out framed
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-plain | inferred filling
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-plain | inferred centred
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## listRow-plain | inferred inset
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## listRow-plain | positioned
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 60)
+## listRow-plain | laid out fitting
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+## listRow-plain | laid out framed
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
 ## screen structure
 import SwiftUI
 

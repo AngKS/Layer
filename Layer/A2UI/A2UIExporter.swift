@@ -122,9 +122,18 @@ private struct Writer {
             extra.append(container(layout, id: inner, children: children))
         }
         for field in node.kind.spec.a2ui?.fields ?? [] {
-            // The words are a Text child's, as the Basic Catalog's Button has it.
-            guard case .textChild = field.form else { continue }
-            extra.append(text(A2UIMapping.Field.childWords(held(field, of: node)), id: id + "_label"))
+            switch field.form {
+            case .textChild:
+                // The words are a Text child's, as the Basic Catalog's Button has it.
+                extra.append(text(A2UIMapping.Field.childWords(held(field, of: node)), id: id + "_label"))
+            case .part(let type, let name, _):
+                // A part is a child component of its own: a list row's symbol, words, detail and chevron.
+                if let (partID, value) = part(field, of: node, id: id) {
+                    extra.append(["id": partID, "component": type, name: value.foundation])
+                }
+            default:
+                continue
+            }
         }
         components.append(component)
         components += extra
@@ -161,12 +170,25 @@ private struct Writer {
         return component
     }
 
-    /// A leaf as its kind's mapping writes it: its component and variant, then each field.
+    /// A `.part` field's child of `node`, written as `id`: its id and what its field says; nil when it is left out.
+    private func part(_ field: A2UIMapping.Field, of node: LayerNode, id: String) -> (id: String, value: JSONValue)? {
+        guard case .part = field.form, case .property(let key) = field.source, let property = node.kind.spec.property(key),
+              let value = field.form.partValue(held(field, of: node), of: property.type,
+                                               iconName: A2UIIcons.name(forSymbol:)) else { return nil }
+        return (id + "_" + key.rawValue, value)
+    }
+
+    /// A leaf as its kind's mapping writes it: its component and variant, then each field. Parts are listed in its
+    /// `children`, in field order.
     private func component(of node: LayerNode, id: String, as mapping: A2UIMapping) -> JSONObject {
         var component: JSONObject = ["id": id, "component": mapping.component]
         if let variant = mapping.variant { component["variant"] = variant }
         for field in mapping.fields {
-            if case .textChild = field.form {
+            if case .part = field.form {
+                var children = component[field.name] as? [String] ?? []
+                if let (partID, _) = part(field, of: node, id: id) { children.append(partID) }
+                component[field.name] = children
+            } else if case .textChild = field.form {
                 component[field.name] = id + "_label"
             } else if let value = field.written(property: held(field, of: node), name: node.name,
                                                 reading: { key in node.kind.spec.property(key).flatMap(node.content.value(of:)) }) {

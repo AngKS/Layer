@@ -42,6 +42,9 @@ enum ComponentShowcase {
             leaf(4, .pickerMenu, height: 44, tint: RGBColor(hex: 0x007AFF), [
                 .text: .text("Sort"), .options: .texts(["Price", "Rating", "Distance"]), .selection: .number(1),
             ]),
+            leaf(5, .listRow, height: 44, [
+                .symbol: .text("bell"), .text: .text("Alerts"), .detail: .text("Daily"), .accessory: .text("none"),
+            ]),
         ]
     }
 }

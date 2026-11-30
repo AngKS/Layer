@@ -21,6 +21,10 @@ import Testing
             .stepper: [.number(label: "Value", step: 1, isOptional: false), .number(label: "Minimum", step: 1, isOptional: false),
                        .number(label: "Maximum", step: 1, isOptional: false), .number(label: "Step", step: 1, isOptional: false)],
             .pickerMenu: [.list(label: "Options", maximum: 12), .indexMenu(label: "Selected", into: .options)],
+            .listRow: [.symbolSearch(label: "Symbol", isOptional: true), .textField(label: "Detail"),
+                       .segmented(label: "Accessory", options: ["Chevron", "None"])],
+            // Clause k: the Symbol kind's symbol is chosen with the Library's icon search.
+            .symbol: [.symbolSearch(label: "Symbol", isOptional: false)],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

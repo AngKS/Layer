@@ -38,7 +38,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { !$0.spec.writtenNames.isEmpty }
             .map { $0.spec.siriDisplayName.lowercased() }
-        #expect(expected.count == 18)
+        #expect(expected.count == 19)
         #expect(Set(named) == Set(expected))
     }
 
@@ -47,7 +47,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { $0.spec.belongsOnScreens }
             .compactMap { $0.spec.writtenNames.first }
-        #expect(expected.count == 17)
+        #expect(expected.count == 18)
         #expect(Set(named) == Set(expected))
     }
 
@@ -63,8 +63,10 @@ import Testing
                     switch property.outline {
                     case .lookWords(let values):
                         for value in values {
+                            // A look word of two words, "no chevron", is found as written.
                             let word = value.words.first ?? ""
-                            #expect(words.contains(word), "\(kind.rawValue)'s \(property.key.rawValue): “\(word)” in \(text.prefix(40))…")
+                            let named = word.contains(" ") ? text.lowercased().contains(word) : words.contains(word)
+                            #expect(named, "\(kind.rawValue)'s \(property.key.rawValue): “\(word)” in \(text.prefix(40))…")
                         }
                     case .percent:
                         #expect(words.contains("percentage") || words.contains { $0.hasSuffix("%") },
@@ -112,7 +114,7 @@ import Testing
     /// Call 15: the words are today's, in the catalogue's order.
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
-            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper and picker menu.")
+            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu and list row.")
     }
 
     @MainActor @Test func aFieldIsntCalledByWhatItIsFor() {

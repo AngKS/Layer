@@ -41,6 +41,15 @@ import Testing
                 .init(view: .picker(label: .property(.text), options: .property(.options), selection: .property(.selection),
                                     style: .menu), modifiers: [.init(.labelsHidden)]),
             ]), .init(inferred: .sizeOrFill, positioned: .size)),
+            .listRow: (.hStack([
+                .init(view: .label(title: .property(.text), symbol: .property(.symbol))),
+                .init(view: .spacer),
+                .init(view: .text(.property(.detail), fit: .top),
+                      modifiers: [.init(.foregroundStyle(.role(.secondary))), .init(.lineLimit(1))], when: .has(.detail)),
+                .init(view: .glyph(.literal(.text("chevron.right"))),
+                      modifiers: [.init(.font(.textStyle(".footnote", at: 13))), .init(.foregroundStyle(.role(.tertiary)))],
+                      when: .equals(.accessory, .text("chevron"))),
+            ], spacing: 12), .init(inferred: .sizeOrFill, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {

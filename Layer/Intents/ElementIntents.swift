@@ -18,19 +18,19 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     )
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu or sticky note.")
+    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu, list row or sticky note.")
     var kind: ElementKindChoice
 
     @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given. For a list, the words separated by /, such as Day / Week / Month.")
     var text: String?
 
-    @Parameter(title: "Symbol", description: "For symbols only: the SF Symbol's name, such as heart.fill.")
+    @Parameter(title: "Symbol", description: "For a symbol or a list row: the SF Symbol's name, such as heart.fill.")
     var symbol: String?
 
     @Parameter(title: "Colour", description: "Its fill colour, such as blue. Layer's own colour if not given.")
     var colour: ColourOption?
 
-    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B.")
+    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, chevron/no chevron.")
     var look: String?
 
     @Parameter(title: "X", description: "Distance of its left edge from the screen's left edge, in points; on the open canvas, from the canvas's left edge in canvas points. Centred if not given.")
@@ -92,7 +92,9 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @MainActor
     static func node(_ kind: ElementKindChoice, text: String?, symbol: String?, colour: RGBColor?, look: String?,
                      in parent: LayerNode?) -> LayerNode {
-        var node = LayerNode.standard(kind.element, symbol: kind == .symbol ? (symbol ?? "star") : nil)
+        // A symbol's name, and any other kind's that has one: a list row's.
+        let named = kind == .symbol ? (symbol ?? "star") : kind.element.spec.property(.symbol) != nil ? symbol : nil
+        var node = LayerNode.standard(kind.element, symbol: named)
         if let text {
             if kind.element.hasText {
                 node.content.text = text

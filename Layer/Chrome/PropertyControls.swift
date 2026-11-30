@@ -2,7 +2,7 @@ import SwiftUI
 
 // The Format panel's property section: one control for each of the node's kind's properties that has one, built from
 // the property rather than decided kind by kind: an on/off switch, a progress slider, a button's style, a list of words,
-// a menu of a list's words and a number.
+// a menu of a list's words, a number, words of a property's own and a symbol from the icon search.
 
 /// One property's control in the Format panel.
 enum PropertyControl: Equatable {
@@ -16,6 +16,10 @@ enum PropertyControl: Equatable {
     case indexMenu(label: String, into: PropertyKey)
     /// A number field beside a stepper moving by `step` (`NumberEditor`). Optional: an empty field is none.
     case number(label: String, step: Double, isOptional: Bool)
+    /// Words of their own, beside the node's text: a list row's detail.
+    case textField(label: String)
+    /// The Library's icon search (`SymbolSearchField`); "None" when optional.
+    case symbolSearch(label: String, isOptional: Bool)
 
     /// A fraction from the panel's slider, to the nearest hundredth, as today.
     static func panelFraction(_ value: Double) -> Double {
@@ -24,8 +28,8 @@ enum PropertyControl: Equatable {
 }
 
 extension PropertySpec {
-    /// Its control in the panel's property section; nil for text (its own section), for symbol, shape and image (none
-    /// yet), and for plan 4's numbers and items until the first kind that uses each.
+    /// Its control in the panel's property section; nil for its text (its own section), for shape and image (none yet),
+    /// and for plan 4's items until the tab bar.
     var formatControl: PropertyControl? {
         switch type {
         case .bool: .toggle(label: label)
@@ -34,7 +38,10 @@ extension PropertySpec {
         case .texts(let maximum): .list(label: label, maximum: maximum)
         case .index(let list): .indexMenu(label: label, into: list)
         case .number(_, let step): .number(label: label, step: step ?? 1, isOptional: defaultValue == nil)
-        case .text, .symbol, .shape, .image: nil
+        // A text keyed `text` stays in the panel's text section.
+        case .text: key == .text ? nil : .textField(label: label)
+        case .symbol: .symbolSearch(label: label, isOptional: placeholder == nil)
+        case .shape, .image: nil
         // Plan 4: items get theirs with the tab bar (Task 9).
         case .items: nil
         }
@@ -98,6 +105,21 @@ struct PropertyControls: View {
         case .number(let label, let step, let isOptional):
             NumberEditor(label: label, step: step, isOptional: isOptional, number: number(of: property)) { number in
                 change { $0.set(property.key, to: number.map(PropertyValue.number)) }
+            }
+        case .textField(let label):
+            PanelRow(label) {
+                TextField(label, text: Binding(
+                    get: { if case .text(let words)? = node.content[property.key] { words } else { "" } },
+                    set: { words in change { $0.set(property.key, to: words.isEmpty ? nil : .text(words)) } }
+                ))
+                .padding(.horizontal, 10)
+                .frame(height: 32)
+                .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 10))
+            }
+        case .symbolSearch(let label, let isOptional):
+            SymbolSearchField(label: label, isOptional: isOptional,
+                              chosen: node.content[property.key].flatMap { if case .text(let name) = $0 { name } else { nil } }) { name in
+                change { $0.set(property.key, to: name.map(PropertyValue.text)) }
             }
         }
     }

@@ -23,5 +23,6 @@ struct LibraryVariant: Equatable, Sendable {
 
 /// The Components tab's headings, in the order they are shown.
 enum LibrarySection: String, CaseIterable, Sendable {
-    case text = "Text", buttons = "Buttons", inputs = "Inputs", controls = "Controls", media = "Media", notes = "Notes"
+    case text = "Text", buttons = "Buttons", inputs = "Inputs", controls = "Controls", navigation = "Navigation"
+    case media = "Media", notes = "Notes"
 }

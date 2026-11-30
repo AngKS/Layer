@@ -1129,6 +1129,21 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(chosen.waitForExistence(timeout: 5), "the code should choose the new segment")
     }
 
+    func testAListRowsSymbolIsChosenWithTheIconSearch() {
+        addAButtonAndOpenTheFormatPanel("list row")
+        let search = app.searchFields["Symbol"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the format panel should search for the row's symbol")
+        search.tap()
+        search.typeText("bell")
+        let bell = app.buttons["bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 5), "the search should find the bell")
+        bell.tap()
+
+        showTheCode()
+        let symbol = app.staticTexts.matching(labelContaining(#"systemImage: "bell""#)).firstMatch
+        XCTAssertTrue(symbol.waitForExistence(timeout: 5), "the code should write the row's symbol")
+    }
+
     /// Shows the design's code, in the Layers panel, opening the panel when it isn't open.
     private func showTheCode() {
         let code = app.buttons["Code"]

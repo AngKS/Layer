@@ -31,6 +31,7 @@ import Testing
             .slider: (.widthOffered(ideal: 353, height: 28), false, nil, nil),
             .stepper: (.widthOffered(ideal: 353, height: 32), false, nil, nil),
             .pickerMenu: (.widthOffered(ideal: 353, height: 44), false, nil, nil),
+            .listRow: (.widthOffered(ideal: 353, height: 44), false, nil, nil),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {
@@ -45,7 +46,7 @@ import Testing
 
     @Test func aKindTakesTheWidthOfferedByItsSizing() {
         let taking = ElementKind.allCases.filter { $0.spec.natural.takesTheWidthOffered }
-        #expect(Set(taking) == [.title, .body, .text, .textField, .divider, .progress, .image, .segmentedControl, .slider, .stepper, .pickerMenu])
+        #expect(Set(taking) == [.title, .body, .text, .textField, .divider, .progress, .image, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow])
         for kind in ElementKind.allCases {
             #expect(NaturalSize.takesTheWidthOffered(kind) == kind.spec.natural.takesTheWidthOffered, Comment(rawValue: kind.rawValue))
             #expect(NaturalSize.keepsItsShape(kind) == kind.spec.keepsItsShape, Comment(rawValue: kind.rawValue))

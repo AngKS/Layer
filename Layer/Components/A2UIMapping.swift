@@ -48,12 +48,16 @@ struct A2UIMapping: Sendable {
         /// The Basic Slider's divisions from a step: (maximum − minimum) ÷ step, rounded, at least 1; left out with no
         /// step. Read back as (maximum − minimum) ÷ divisions.
         case steps(minimum: PropertyKey, maximum: PropertyKey)
+        /// A child component `<id>_<property key>` of type `component`, its `field` the value: a symbol as its A2UI icon
+        /// name, a choice as `words[value]`. Listed in the parent's `children` in field order, and left out when the
+        /// value is none or empty, a symbol has no icon name, or `words` has nothing for a choice.
+        case part(component: String, field: String, words: [String: String] = [:])
 
         /// Whether it writes what the property reads as, its default when none is held: a list and its choice, and a
         /// number, are written whole. The rest write only what is held.
         var writesDefault: Bool {
             switch self {
-            case .options, .chosen, .number, .steps: true
+            case .options, .chosen, .number, .steps, .part: true
             case .plain, .prefixed, .fraction, .words, .textChild: false
             }
         }
@@ -109,12 +113,25 @@ extension A2UIMapping.Form {
         case .number:
             guard case .number(let amount)? = value, amount.isFinite else { return nil }
             return .number(amount)
+        case .part:
+            return nil
         case .steps(let minimum, let maximum):
             guard case .number(let step)? = value, step.isFinite, step > 0,
                   case .number(let low)? = reading(minimum), case .number(let high)? = reading(maximum),
                   low.isFinite, high.isFinite else { return nil }
             let divisions = (abs(high - low) / step).rounded()
             return .number(divisions.isFinite ? min(max(divisions, 1), 1_000_000) : 1)
+        }
+    }
+
+    /// What a `.part` field's child says in its field for `value`, of a property of `type`; nil when the child is left
+    /// out. `iconName` gives a symbol's A2UI icon name.
+    func partValue(_ value: PropertyValue?, of type: PropertyType, iconName: (String) -> String?) -> JSONValue? {
+        guard case .part(_, _, let words) = self, case .text(let written)? = value, !written.isEmpty else { return nil }
+        switch type {
+        case .symbol: return iconName(written).map(JSONValue.string)
+        case .choice: return words[written].map(JSONValue.string)
+        default: return .string(written)
         }
     }
 

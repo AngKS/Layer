@@ -106,6 +106,10 @@ enum RecipeShowcase {
             var standard = LayerNode.standard(leaf.kind)
             standard.frame.origin = CGPoint(x: 20, y: 60)
             add("\(leaf.kind.rawValue)-standard", node: standard)
+            // A list row with nothing but its words.
+            if leaf.kind == .listRow {
+                add("listRow-plain", node: standard) { $0.set(.accessory, to: .text("none")) }
+            }
         }
         return all
     }

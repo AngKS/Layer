@@ -22,6 +22,8 @@ enum ElementKind: String, CaseIterable, Codable, Sendable {
     case stepper
     /// Its words, and one of its options chosen from a menu.
     case pickerMenu
+    /// A row of a list: a symbol, its words, a detail and a chevron.
+    case listRow
 
     // What each kind is called and how it behaves is in `Catalogue`; see `spec`.
 

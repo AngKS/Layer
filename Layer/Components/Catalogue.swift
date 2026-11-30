@@ -31,6 +31,7 @@ extension ElementKind {
         case .slider: Catalogue.slider
         case .stepper: Catalogue.stepper
         case .pickerMenu: Catalogue.pickerMenu
+        case .listRow: Catalogue.listRow
         }
     }
 }

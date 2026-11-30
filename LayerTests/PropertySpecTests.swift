@@ -114,6 +114,19 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                      label: "Selected", spokenName: "selected option", outline: .selected,
                      modelDescription: "Which option is chosen, counted from 0."),
     ]),
+    (.listRow, [
+        PropertySpec(key: "symbol", type: .symbol, defaultValue: nil, placeholder: nil, label: "Symbol", spokenName: "symbol",
+                     outline: .named("symbol"), modelDescription: "Its SF Symbol, leading; none for no symbol."),
+        Row.text("Notifications").described("Its words, such as Notifications."),
+        PropertySpec(key: "detail", type: .text, defaultValue: .text(""), placeholder: nil, label: "Detail",
+                     spokenName: "detail", outline: .named("detail"),
+                     modelDescription: "Words on its right, in grey, such as On; none for no detail."),
+        PropertySpec(key: "accessory", type: .choice(["chevron", "none"]), defaultValue: .text("chevron"), placeholder: nil,
+                     label: "Accessory", spokenName: "accessory", outline: .lookWords([
+                         ValueWords(value: .text("chevron"), words: ["chevron", "disclosure"]),
+                         ValueWords(value: .text("none"), words: ["no chevron", "no accessory"]),
+                     ]), modelDescription: "Whether a chevron ends it: chevron or none."),
+    ]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -123,7 +136,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             [.text], [.text], [.imageID], [.text, .buttonLook], [.text], [], [.symbol], [.text], [.text],
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
-            [.text, .options, .selection],
+            [.text, .options, .selection], [.symbol, .text, .detail, .accessory],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -151,7 +164,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     @Test func aKindsPlaceholderIsItsTextsPlaceholder() {
         let today: [ElementKind: String] = [
             .title: "Title", .button: "Continue", .textField: "Placeholder", .text: "Text", .stickyNote: "Note",
-            .body: bodySentence, .stepper: "Guests", .pickerMenu: "Sort by",
+            .body: bodySentence, .stepper: "Guests", .pickerMenu: "Sort by", .listRow: "Notifications",
         ]
         for kind in ElementKind.allCases {
             #expect(kind.placeholder == today[kind, default: ""], "\(kind)")
@@ -178,7 +191,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             }
         }
         #expect(Set(Catalogue.propertyTypes.keys)
-            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options]))
+            == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options, .detail, .accessory]))
     }
 
     @Test func eachLookWordMeansOneThing() {
@@ -207,8 +220,8 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                 }
             }
         }
-        // Today's eighteen: eight for on and off, ten for a button's look.
-        #expect(meanings.count == 18)
+        // Twenty-two: eight for on and off, ten for a button's look, and plan 4's list row's four for its chevron.
+        #expect(meanings.count == 22)
         #expect(choices > 0)
         for (word, named) in meanings {
             #expect(named.count == 1, "\(word) names \(named.map { "\($0.key.rawValue) \($0.value)" })")

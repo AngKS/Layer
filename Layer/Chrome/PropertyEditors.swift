@@ -1,7 +1,8 @@
 import SwiftUI
 
 // The Format panel's editors for plan 4's property types: a list of words edited row by row, a menu of a list's words
-// for the one chosen, and a number. Each writes through `LayerNode.set(_:to:)` inside the panel's `change`.
+// for the one chosen, a number, and a symbol from the Library's icon search. Each writes through `LayerNode.set(_:to:)`
+// inside the panel's `change`.
 
 /// What a list's editor may do: add a word up to its maximum, and remove one while more than one is left, so the list is
 /// never emptied.
@@ -188,5 +189,69 @@ private struct OptionalNumberField: View {
         let now = NumberWords.number(words).flatMap { $0 == 0 ? nil : $0 }
         if now != number { set(now) }
         if now == nil { typed = "" }
+    }
+}
+
+/// The symbols the Library's Icons tab finds.
+enum SymbolSearch {
+    /// The symbols the Library's Icons tab finds for `search`, in its order; the whole catalogue for "".
+    static func symbols(matching search: String) -> [String] {
+        AssetLibrary.matching(search, in: .icons).compactMap { asset in
+            if case .symbol(let name) = asset.content { name } else { nil }
+        }
+    }
+}
+
+/// A symbol chosen with the Library's icon search: a search field, and the symbols it finds as buttons, each named by
+/// its symbol. An optional one offers None.
+struct SymbolSearchField: View {
+    let label: String
+    let isOptional: Bool
+    let chosen: String?
+    /// Sets the symbol; nil for none.
+    let choose: (String?) -> Void
+    @State private var search = ""
+
+    /// As many as the panel shows at once.
+    private static let shown = 30
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(label)
+                Spacer(minLength: 0)
+                if let chosen {
+                    Image(systemName: SystemSymbol.resolve(chosen))
+                        .accessibilityLabel("\(label): \(chosen)")
+                }
+            }
+            TextField(label, text: $search, prompt: Text("Search symbols"))
+                .accessibilityLabel(label)
+                .accessibilityAddTraits(.isSearchField)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .padding(.horizontal, 10)
+                .frame(height: 32)
+                .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 10))
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 4)], spacing: 4) {
+                if isOptional {
+                    Button { choose(nil) } label: {
+                        Image(systemName: "nosign")
+                            .frame(width: 36, height: 36)
+                            .background(chosen == nil ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
+                    }
+                    .accessibilityLabel("None")
+                }
+                ForEach(Array(SymbolSearch.symbols(matching: search).prefix(Self.shown)), id: \.self) { name in
+                    Button { choose(name) } label: {
+                        Image(systemName: name)
+                            .frame(width: 36, height: 36)
+                            .background(chosen == name ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
+                    }
+                    .accessibilityLabel(name)
+                }
+            }
+            .buttonStyle(.borderless)
+        }
     }
 }
