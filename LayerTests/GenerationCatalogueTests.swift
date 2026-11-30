@@ -181,6 +181,51 @@ import Testing
         #expect(profile.lines.contains(ScreenPrompt.sampleLine(Catalogue.imageGallery)))
     }
 
+    // MARK: - The A2UI prompt
+
+    /// The A2UI prompt names the components the catalogue writes the kinds told to the screen prompts as, where a
+    /// model's own is read back as that kind (`A2UIMapping.readsForeign`), each with its fields and what it is in its
+    /// entry's words; and the Basic ChoicePicker, which Layer reads as radio buttons or checkboxes. Blocks aren't A2UI:
+    /// a model writes their parts.
+    @Test func theA2UIPromptNamesTheNewComponents() throws {
+        let prompt = A2UIPrompt.instructions(for: "a booking screen")
+        let named = Catalogue.kinds(exposedTo: .screenPrompt).compactMap { kind -> String? in
+            guard let mapping = kind.spec.a2ui, mapping.readsForeign, kind.spec.modelDescription != nil else { return nil }
+            return mapping.component
+        }
+        #expect(named.contains("Slider") && named.contains("LayerStepper"))
+        for component in named {
+            #expect(prompt.contains("\n- \(component): "), "\(component)")
+        }
+        #expect(prompt.contains(
+            "\n- Slider: label, min, max, value and steps, how many equal steps from min to max: a number set by dragging its knob"
+                + " between a minimum and a maximum.\n"))
+        #expect(prompt.contains(
+            "\n- LayerStepper: label, value, min, max and step: its words and a number raised or lowered by its step, within a range.\n"))
+        #expect(prompt.contains("\n- ChoicePicker: "))
+        for block in Catalogue.blocks { #expect(!prompt.contains(block.writtenNames[0]), "\(block.id)") }
+    }
+
+    /// What the A2UI prompt names reads back as it says, from a model that writes no Layer look: a Slider and a
+    /// LayerStepper as their kinds, a ChoicePicker as radio buttons.
+    @Test func whatTheA2UIPromptNamesReadsBackAsItSays() throws {
+        let lines = [
+            #"{"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["volume","guests","size"]}]}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"volume","component":"Slider","label":"Volume","min":0,"max":100,"value":30,"steps":20}]}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"guests","component":"LayerStepper","label":"Guests","value":2,"min":1,"max":8,"step":1}]}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"size","component":"ChoicePicker","label":"Size","variant":"mutuallyExclusive","options":[{"label":"Small","value":"small"},{"label":"Large","value":"large"}],"value":["large"]}]}}"#,
+        ]
+        let imported = A2UIImporter.importJSON(Data(lines.joined(separator: "\n").utf8), tokens: .standard, trustsLayerLook: false)
+        #expect(imported.diagnostics.isEmpty, "\(imported.diagnostics)")
+        let leaves = try #require(imported.screens.first?.root.leaves)
+        #expect(leaves.map(\.kind) == [.slider, .stepper, .text, .radio, .text, .radio, .text])
+        #expect([.value, .minimum, .maximum, .step].map { Self.value(leaves[0], $0) } == [.number(30), .number(0), .number(100), .number(5)])
+        #expect(leaves[1].writtenWords == "Guests")
+        #expect([.value, .minimum, .maximum].map { Self.value(leaves[1], $0) } == [.number(2), .number(1), .number(8)])
+        #expect(leaves.filter { $0.kind == .radio }.map(\.content.isOn) == [false, true])
+    }
+
     // MARK: - What a model writes
 
     /// An outline written as a model writes one from the full prompt, with each of plan 4's kinds and every block,

@@ -16,7 +16,8 @@ import Testing
 
     /// The A2UI prompt a model is told when it writes A2UI, as measured on 2026-11-26: a component a message, one way to
     /// write an icon, a control's label always, ids in words, only what shows counted, and a line closing only its own
-    /// component. A change to them changes this literal.
+    /// component. A change to them changes this literal. The ChoicePicker and the components the catalogue gives it
+    /// (2026-12-01) await their harness run, which the user deferred.
     @Test func theA2UIPromptIsUnchanged() {
         #expect(A2UIPrompt.instructions(for: Self.brief) == Self.a2ui)
     }
@@ -395,7 +396,10 @@ import Testing
         - Button: child, the id of a Text with its words; variant primary, default or borderless; and action.
         - TextField: label, saying what goes in it, and value "".
         - CheckBox, LayerToggle and LayerRadio: label, always, even beside a Text that says the same, and value true or false.
+        - ChoicePicker: label, options, each {"label":"…","value":"…"}, value, a list of the chosen options' values, and variant mutuallyExclusive for one choice or multipleSelection for several: radio buttons or checkboxes.
         - LayerProgress: value, from 0 to 1.
+        - Slider: label, min, max, value and steps, how many equal steps from min to max: a number set by dragging its knob between a minimum and a maximum.
+        - LayerStepper: label, value, min, max and step: its words and a number raised or lowered by its step, within a range.
         - Divider.
 
         Every value is a literal, written out: no @path, no @call. A button's action is {"event":{"name":"<verb>"}}.
