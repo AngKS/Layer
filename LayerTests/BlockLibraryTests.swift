@@ -54,6 +54,21 @@ import Testing
         if case .element(let ref)? = model.selection { #expect(ref.node == root.children[1].id) } else { Issue.record("selected") }
     }
 
+    /// What is hidden above where it lands doesn't move it: it goes after the last shown child above it.
+    @Test func aBlockDroppedBelowAHiddenChildGoesWhereItLands() throws {
+        let (model, column, _) = Self.board()
+        var hidden = LayerNode.standard(.title)
+        hidden.isHidden = true
+        #expect(model.store.add(hidden, to: .screen(column), at: 0))
+        let sections = try Self.root(column, in: model).children.filter { !$0.isHidden }
+        try #require(sections.count == 2)
+        let between = (sections[0].frame.maxY + sections[1].frame.minY) / 2
+        model.addAsset(try #require(AssetLibrary.asset(id: "block:imageGallery")), at: CGPoint(x: 300, y: between))
+        let root = try Self.root(column, in: model)
+        #expect(root.children.map(\.id) == [hidden.id, sections[0].id, root.children[2].id, sections[1].id])
+        #expect(root.children[2].block?.id == "imageGallery")
+    }
+
     @Test func aBottomActionBarDroppedPinsItself() throws {
         let (model, column, _) = Self.board()
         model.addAsset(try #require(AssetLibrary.asset(id: "block:bottomActionBar")), at: CGPoint(x: 300, y: 40))

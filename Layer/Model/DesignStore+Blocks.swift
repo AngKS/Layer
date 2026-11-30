@@ -50,9 +50,10 @@ extension DesignStore {
         if let screen = treeScreen(at: point) {
             let local = screen.placement.localPoint(for: point)
             guard screen.root.resolvedLayout == .free else {
-                // Where it lands in the column: after each of the root's own children whose middle is above it.
-                let above = screen.root.children.filter { $0.pin == nil && !$0.isHidden && $0.frame.midY < local.y }.count
-                guard add(node, to: .screen(screen.id), at: above) else { return nil }
+                // Where it lands in the column: after the last of the root's own shown, unpinned children whose middle
+                // is above it, whatever is hidden among them.
+                let above = screen.root.children.lastIndex { $0.pin == nil && !$0.isHidden && $0.frame.midY < local.y }
+                guard add(node, to: .screen(screen.id), at: above.map { $0 + 1 } ?? 0) else { return nil }
                 return NodeRef(host: .screen(screen.id), node: node.id)
             }
             var placed = onAFreeRoot(node, of: screen)
