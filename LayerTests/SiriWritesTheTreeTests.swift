@@ -839,4 +839,58 @@ struct SiriWritesTheTreeTests {
         #expect(try subtitle(second) == "Phone · Design")
         #expect(try subtitle(second) != "iPhone · Design")
     }
+
+    // MARK: - Words and values by the catalogue
+
+    /// Change Element Text sets a kind's words property as voice's setText does (spec §12): a segmented control's
+    /// segments and a tab bar's tabs, split at /. A kind with no words of its own (a slider, a symbol, an image) is
+    /// refused, as is a list left with no words, and nothing is written to a text that is never drawn.
+    @Test func changeElementTextSetsTheWordsTheKindShows() throws {
+        let (model, _, screen) = columnScreen([.standard(.segmentedControl), .standard(.tabBar), .standard(.slider),
+                                               .standard(.symbol), .standard(.image), .standard(.button)])
+        let store = model.store
+        func leaf(_ kind: ElementKind) throws -> LayerNode {
+            try #require(store.screenLeaves(screen).first { $0.kind == kind })
+        }
+        func setText(_ text: String, on kind: ElementKind) throws {
+            try EditElementTextIntent.setText(text, of: try #require(store.ref(of: try leaf(kind).id)), in: model, undoManager: nil)
+        }
+
+        try setText("List / Grid", on: .segmentedControl)
+        #expect(try leaf(.segmentedControl).content[.segments] == .texts(["List", "Grid"]))
+        #expect(try leaf(.segmentedControl).content.text == "")
+        try setText("Home / Me", on: .tabBar)
+        #expect(try leaf(.tabBar).content[.items] == .items([PropertyItem(title: "Home", symbol: "house"),
+                                                            PropertyItem(title: "Me", symbol: "person")]))
+        try setText("Sign in", on: .button)
+        #expect(try leaf(.button).content.text == "Sign in")
+
+        for (kind, line) in [(ElementKind.slider, "The slider has no words to change."),
+                             (.symbol, "The symbol has no words to change."),
+                             (.image, "The image has no words to change.")] {
+            let before = try leaf(kind)
+            let refused = #expect(throws: LayerIntentError.self) { try setText("Loud", on: kind) }
+            #expect(said(refused) == line, "\(kind)")
+            #expect(try leaf(kind) == before, "\(kind)")
+        }
+        let before = try leaf(.segmentedControl)
+        let empty = #expect(throws: LayerIntentError.self) { try setText(" / ", on: .segmentedControl) }
+        #expect(said(empty) == "The segmented control needs at least one word. Separate its segments with /.")
+        #expect(try leaf(.segmentedControl) == before)
+    }
+
+    /// Style Element's Progress, for progress bars, sets only a fraction: a stepper's or a slider's value is a number of
+    /// its own range, which Progress leaves alone.
+    @Test func styleElementsProgressSetsOnlyAProgressBar() throws {
+        let (model, _, screen) = columnScreen([.standard(.progress), .standard(.stepper), .standard(.slider)])
+        let store = model.store
+        for kind in [ElementKind.progress, .stepper, .slider] {
+            let node = try #require(store.screenLeaves(screen).first { $0.kind == kind })
+            let style = StyleElementIntent()
+            style.progress = 0.4
+            try style.style(try #require(store.ref(of: node.id)), in: model, undoManager: nil)
+            let value = store.node(node.id)?.content[.value]
+            #expect(value == (kind == .progress ? .number(0.4) : node.content[.value]), "\(kind)")
+        }
+    }
 }

@@ -36,6 +36,9 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
     case alignmentNotTaken(container: String, takes: [ElementLayout.Alignment])
     /// No device of the design's own has the name given.
     case deviceNotFound(String)
+    /// Change Element Text on a kind that shows no words of its own (a slider, a symbol, a card), as its kind's name;
+    /// or, with `list`, on one whose list the words would leave empty, as what its list's entries are called.
+    case noWords(kind: String, list: String?)
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -62,6 +65,8 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .laidOut: "That element's place comes from the row, column or grid it's in. Change its order in the Layers panel, or move it out of the container first."
         case .alignmentNotTaken(let container, let takes): "That element is in \(container), which aligns what it holds only to \(Self.listed(takes)). Nothing was changed."
         case .deviceNotFound(let name): "This design has no device called “\(name)”. Make one with Custom Size… in the device picker."
+        case .noWords(let kind, nil): "The \(kind) has no words to change."
+        case .noWords(let kind, let list?): "The \(kind) needs at least one word. Separate its \(list) with /."
         }
     }
 

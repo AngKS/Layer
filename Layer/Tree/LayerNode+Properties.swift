@@ -95,7 +95,9 @@ extension LayerNode.Content {
 
 extension LayerNode.Content {
     /// Keeps `specs`' values to each other: bounds in order (swapped), each `within` number between them, each index
-    /// within its list (held, else default). A number or index that isn't finite is removed.
+    /// within its list (held, else default). A number or index that isn't finite is removed. A `within` number not held
+    /// whose default falls outside its bounds holds the bound it is kept to, so every surface reads the same number:
+    /// a new stepper "from 5 to 10" has value 5 to the canvas and the code, and to Get Design Layout and A2UI too.
     mutating func keepToEachOther(_ specs: [PropertySpec]) {
         for spec in specs {
             switch spec.type {
@@ -115,6 +117,10 @@ extension LayerNode.Content {
             if case .number(let amount)? = self[spec.key] {
                 let (low, high) = (min(lower ?? amount, upper ?? amount), max(lower ?? amount, upper ?? amount))
                 self[spec.key] = .number(min(max(amount, low), high))
+            } else if case .number(let amount)? = spec.defaultValue, amount.isFinite {
+                let (low, high) = (min(lower ?? amount, upper ?? amount), max(lower ?? amount, upper ?? amount))
+                let kept = min(max(amount, low), high)
+                if kept != amount { self[spec.key] = .number(kept) }
             }
         }
         for spec in specs {
@@ -196,6 +202,14 @@ extension LayerNode {
 }
 
 extension LayerNode {
+    /// The rule `key` is held to here: its block's property when this is a block's container, else its kind's, else the
+    /// first the catalogue declares (`Catalogue.anyProperty`), so a value left where nothing has the property is still
+    /// held to its key's rule. A stat row's count is its 2 to 4 stats, not a gallery's 1 to 24 images. Nil for a key
+    /// nothing declares.
+    func propertySpec(_ key: PropertyKey) -> PropertySpec? {
+        block?.property(key)?.spec ?? kind.spec.property(key) ?? Catalogue.anyProperty(key)
+    }
+
     /// The words its words key holds (`ComponentSpec.wordsKey`), as the outline and the canvas picture write them:
     /// its text, or a symbol's name; a list's words as `PropertySpec.words(for:)` writes them, held else its default;
     /// "" when none.

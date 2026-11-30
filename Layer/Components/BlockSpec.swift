@@ -116,11 +116,19 @@ extension BlockSpec {
     /// The property values look words ask for, each kept by its rule: `3 columns`, `6`, `no actions`, `square`,
     /// `symbol magnifyingglass`. Words this block has no property for are passed over. A later word wins.
     func values(fromLook words: [String]) -> [PropertyKey: PropertyValue] {
+        values(fromLook: words, among: Set(properties.map(\.spec.key))).values
+    }
+
+    /// The values look words ask for of `keys` (`values(fromLook:)`), and the words that ask for none of them, trimmed,
+    /// in order: `blue, 4 columns` with a gallery's live properties is its columns, and `blue` left for the look.
+    func values(fromLook words: [String], among keys: Set<PropertyKey>)
+        -> (values: [PropertyKey: PropertyValue], rest: [String]) {
         var asked: [PropertyKey: PropertyValue] = [:]
+        var rest: [String] = []
         for word in words.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }) where !word.isEmpty {
-            if let (key, value) = self.value(fromWord: word) { asked[key] = value }
+            if let (key, value) = self.value(fromWord: word), keys.contains(key) { asked[key] = value } else { rest.append(word) }
         }
-        return asked
+        return (asked, rest)
     }
 
     /// The look words that give `values` back: each live property always, the others when they aren't the default.
@@ -171,7 +179,10 @@ extension BlockSpec {
                 let parts = word.split(separator: " ", maxSplits: 1).map(String.init)
                 guard let first = parts.first, let amount = NumberWords.number(first) else { continue }
                 let unit = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : ""
-                let fits = unit.isEmpty ? property.takesABareNumber : property.units.contains(unit)
+                // A number on its own is a count only when it is a whole one: "0.5" or "50%" is some other look.
+                let fits = unit.isEmpty
+                    ? property.takesABareNumber && !first.hasSuffix("%") && amount == amount.rounded()
+                    : property.units.contains(unit)
                 if fits, let kept = spec.kept(.number(amount.rounded())) { return (spec.key, kept) }
             case .symbol, .text:
                 let prefix = spec.spokenName + " "

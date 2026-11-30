@@ -257,14 +257,14 @@ import Testing
 
     @Test func lookWordsReadTodaysVocabulary() {
         let look = LookWords.look(from: ["Bordered", "#112233", "20pt", "border 3", "radius 12", "fit", "off", "40%", "shadow", "opacity 50%", "centre"])
-        #expect(look.buttonLook == .bordered)
+        #expect(look.properties[.buttonLook] == .text("bordered"))
         #expect(look.tint == RGBColor(hex: 0x112233))
         #expect(look.fontSize == 20)
         #expect(look.borderWidth == 3)
         #expect(look.cornerRadius == 12)
         #expect(look.width == .fit)
-        #expect(look.isOn == false)
-        #expect(look.value == 0.4)
+        #expect(look.properties[.isOn] == .bool(false))
+        #expect(look.properties[.value] == .number(0.4))
         #expect(look.hasShadow == true)
         #expect(look.opacity == 0.5)
         #expect(look.alignment == .center)
@@ -281,7 +281,7 @@ import Testing
         #expect(wild.cornerRadius == nil)
         #expect(wild.borderWidth == nil)
         #expect(wild.opacity == nil)
-        #expect(wild.value == nil)
+        #expect(wild.properties[.value] == nil)
         // Ones far too large are brought into range.
         let huge = LookWords.look(from: ["1e308pt", "radius 1e308", "border 1e308", "opacity 1e308"])
         #expect(huge.fontSize == 1_000)

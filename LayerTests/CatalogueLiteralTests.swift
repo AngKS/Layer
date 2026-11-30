@@ -57,35 +57,56 @@ import Testing
             try IntentMetadata.intentDescription("BuildScreenIntent"),
         ]
         for text in texts {
-            let words = Set(text.split { !($0.isLetter || $0.isNumber || $0 == "%") }.map { $0.lowercased() })
-            // A look word of more than one token, "any aspect", "16:9" or "no chevron", is looked for as it is written.
-            let phrases = text.lowercased()
-            for kind in Catalogue.kinds(exposedTo: .siri) {
-                for property in kind.spec.properties {
-                    switch property.outline {
-                    case .lookWords(let values):
-                        for value in values {
-                            let word = value.words.first ?? ""
-                            let isOneToken = word.allSatisfy { $0.isLetter || $0.isNumber || $0 == "%" }
-                            #expect(isOneToken ? words.contains(word) : phrases.contains(word),
-                                    "\(kind.rawValue)'s \(property.key.rawValue): “\(word)” in \(text.prefix(40))…")
-                        }
-                    case .percent:
-                        #expect(words.contains("percentage") || words.contains { $0.hasSuffix("%") },
-                                "\(kind.rawValue)'s \(property.key.rawValue) in \(text.prefix(40))…")
-                    case .selected:
-                        #expect(words.contains("selected"), "\(kind.rawValue)'s \(property.key.rawValue) in \(text.prefix(40))…")
-                    case .named(let name):
-                        #expect(words.contains(name), "\(kind.rawValue)'s \(property.key.rawValue) in \(text.prefix(40))…")
-                    case .from:
-                        #expect(words.contains("from") && words.contains("to"),
-                                "\(kind.rawValue)'s \(property.key.rawValue) in \(text.prefix(40))…")
-                    case .to, .words, .notWritten:
-                        break
-                    }
+            #expect(Self.lookWordsMissing(from: text, kinds: Catalogue.kinds(exposedTo: .siri)) == [], "\(text.prefix(40))…")
+        }
+    }
+
+    /// The on-device model's styleElement look guide names every look word of the kinds told to it (Goal 7), as Siri's
+    /// look parameters do, but for those cut on purpose to keep its profile within the 3,400 tokens allowed it (spec §12).
+    @Test func onDeviceVoiceIsToldTheLookWordsOfItsKinds() throws {
+        let schema = try HostedModelExecutor.jsonSchema(of: StyleElementTool.Arguments.generationSchema)
+        let object = try #require(try JSONSerialization.jsonObject(with: schema) as? [String: Any])
+        let properties = try #require(object["properties"] as? [String: Any])
+        let look = try #require(properties["look"] as? [String: Any])
+        let description = try #require(look["description"] as? String)
+        // Cut on purpose for the token budget, each as the test says it: none. Naming every one, the profile with one
+        // screen measured 3,395 tokens on 2026-12-01, 33 more than without plan 4's words: a word added past this
+        // needs a cut here.
+        let cut: [String] = []
+        #expect(Self.lookWordsMissing(from: description, kinds: Catalogue.kinds(exposedTo: .onDeviceVoice)) == cut,
+                "\(description)")
+    }
+
+    /// Each look word form of `kinds`' properties that `text` doesn't name, as "<kind>'s <key>: <form>": each value's
+    /// first look word, a percentage, `selected`, a `.named` name, and `from … to`.
+    private static func lookWordsMissing(from text: String, kinds: [ElementKind]) -> [String] {
+        func isOneToken(_ word: String) -> Bool { word.allSatisfy { $0.isLetter || $0.isNumber || $0 == "%" } }
+        let words = Set(text.split { !isOneToken(String($0)) }.map { $0.lowercased() })
+        // A look word of more than one token, "any aspect", "16:9" or "no chevron", is looked for as it is written.
+        let phrases = text.lowercased()
+        var missing: [String] = []
+        for kind in kinds {
+            for property in kind.spec.properties {
+                let unnamed: [String]
+                switch property.outline {
+                case .lookWords(let values):
+                    unnamed = values.map { $0.words.first ?? "" }
+                        .filter { isOneToken($0) ? !words.contains($0) : !phrases.contains($0) }
+                case .percent:
+                    unnamed = words.contains("percentage") || words.contains { $0.hasSuffix("%") } ? [] : ["a percentage"]
+                case .selected:
+                    unnamed = words.contains("selected") ? [] : ["selected"]
+                case .named(let name):
+                    unnamed = words.contains(name) ? [] : [name]
+                case .from:
+                    unnamed = words.contains("from") && words.contains("to") ? [] : ["from … to"]
+                case .to, .words, .notWritten:
+                    unnamed = []
                 }
+                missing += unnamed.map { "\(kind.rawValue)'s \(property.key.rawValue): \($0)" }
             }
         }
+        return missing
     }
 
     @Test func onDeviceVoiceIsToldTheKindsTheCatalogueGivesIt() throws {

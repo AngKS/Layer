@@ -140,6 +140,32 @@ import Testing
         #expect(LookWords.words(for: read) == ["value 4", "from 2 to 14", "step 2"])
     }
 
+    /// A range that leaves the value's default outside it holds the value it is kept to, so every surface reads the
+    /// same number: a new stepper "from 5 to 10" has value 5 to the canvas, the file, Get Design Layout and A2UI alike.
+    @Test func aRangeKeepsTheDefaultValueWithinIt() throws {
+        var stepper = LayerNode.standard(.stepper)
+        LookWords.look(from: ["from 5 to 10"]).apply(to: &stepper)
+        #expect(stepper.content[.value] == .number(5))
+        #expect(Self.numbers(stepper) == [5, 5, 10, 1])
+
+        var slider = LayerNode.standard(.slider)
+        slider.set(.maximum, to: .number(0.25))
+        #expect(slider.content[.value] == .number(0.25))
+
+        // A range that holds the default leaves the value unheld.
+        var wide = LayerNode.standard(.stepper)
+        LookWords.look(from: ["from 1 to 20"]).apply(to: &wide)
+        #expect(wide.content[.value] == nil)
+
+        var content = TreeContent()
+        content.screens = [TreeScreen(name: "Screen 1", origin: .zero, scale: 1, deviceID: nil,
+                                      root: .container(children: [stepper]))]
+        let json = DesignLayoutWriter.json(for: DesignSnapshot(id: "design", name: "Design", content: content, modified: nil))
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let entry = try #require(((root["screens"] as? [[String: Any]])?.first?["elements"] as? [[String: Any]])?.first)
+        #expect(entry["value"] as? Double == 5)
+    }
+
     @Test func aPickerMenuIsReadFromWords() throws {
         let read = try #require(Self.read("picker menu: Sort [options Price / Rating / Distance, selected rating]"))
         #expect(read.kind == .pickerMenu)

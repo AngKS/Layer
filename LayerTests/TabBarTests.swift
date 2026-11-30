@@ -156,6 +156,22 @@ import Testing
         #expect(box.failures.isEmpty, "\(box.failures)")
     }
 
+    /// Voice names a tab bar's choice as the tab bar's own, not as the first kind's with a selection (a segmented control).
+    @Test func voiceNamesTheChosenTab() throws {
+        let (app, _) = VoiceFixture.undoableLogin()
+        let handles = VoiceHandles()
+        _ = CanvasPicture.capture(from: app, handles: handles)
+        let box = VoiceToolbox(model: app, handles: handles)
+        _ = box.addElement(screen: nil, kind: "tab bar", text: nil, look: nil, relation: nil, target: nil)
+        let bar = try #require(app.store.tree.screens.flatMap(\.root.leaves).first { $0.kind == .tabBar })
+        let handle = handles.handle(forNode: bar.id)
+        box.guardsRepeats = true
+        _ = box.styleElement(element: handle, look: "selected Search")
+        let again = box.styleElement(element: handle, look: "selected Profile")
+        #expect(again.hasPrefix("\(handle)'s selected tab was already changed in this command"), "\(again)")
+        #expect(app.store.node(bar.id)?.content[.selection] == .number(1))
+    }
+
     @Test func siriAddsATabBar() {
         let node = AddElementIntent.node(.tabBar, text: "Feed (newspaper) / Me", symbol: nil, colour: nil, look: nil, in: nil)
         #expect(node.kind == .tabBar)

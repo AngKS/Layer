@@ -195,7 +195,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
 struct EditElementTextIntent: AppIntent, UndoableIntent {
     static let title: LocalizedStringResource = "Change Element Text"
     static let description = IntentDescription(
-        "Changes the words an element shows: a title's text, a button's label, or a text field's placeholder.",
+        "Changes the words an element shows: a title's text, a button's label, a text field's placeholder, or a segmented control's segments or a tab bar's tabs, separated by /.",
         categoryName: "Elements"
     )
     static let supportedModes: IntentModes = .foreground
@@ -217,12 +217,24 @@ struct EditElementTextIntent: AppIntent, UndoableIntent {
         return .result(dialog: "Changed it to “\(text)”.")
     }
 
-    /// Gives the node the words, as one step, "Change Text". Throws `elementNotFound` when it has gone.
+    /// Gives the node the words, as one step, "Change Text": its words property, as voice's setText sets it (spec §12),
+    /// a list's words split at /. Throws `elementNotFound` when it has gone, and `noWords` for a kind with no words of
+    /// its own to change (a slider, a symbol, a card) or words that would leave its list empty.
     @MainActor
     static func setText(_ text: String, of ref: NodeRef, in model: AppModel, undoManager: UndoManager?) throws {
-        guard model.store.placed(ref) != nil else { throw LayerIntentError.elementNotFound }
+        guard let node = model.store.placed(ref)?.node else { throw LayerIntentError.elementNotFound }
+        let spec = node.kind.spec
+        let kind = node.kind.layerName.lowercased()
+        guard spec.hasWords, spec.wordsKey != .symbol, let words = spec.property(spec.wordsKey) else {
+            throw LayerIntentError.noWords(kind: kind, list: nil)
+        }
+        let isList = words.type.storage == .texts || words.type.storage == .items
+        var reworded = node
+        guard !isList || reworded.setWords(text) else { throw LayerIntentError.noWords(kind: kind, list: words.spokenName) }
         DesignActions.edit(model, undoManager: undoManager, actionName: "Change Text") {
-            model.store.update(ref.node) { $0.content.text = text }
+            model.store.update(ref.node) { node in
+                if isList { node.setWords(text) } else { node.content.text = text }
+            }
         }
     }
 }
@@ -358,7 +370,8 @@ struct StyleElementIntent: AppIntent, UndoableIntent {
                 if let shadow { node.style.hasShadow = shadow }
                 // Set only on a kind that has the setting, kept by its rule, as the look words are.
                 if let isOn { node.set(.isOn, to: .bool(isOn)) }
-                if let progress { node.set(.value, to: .number(progress)) }
+                // A progress bar's fraction, never a stepper's or slider's value of its own range.
+                if let progress, node.kind.spec.property(.value)?.type == .fraction { node.set(.value, to: .number(progress)) }
                 if let buttonStyle { node.set(.buttonLook, to: .text(buttonStyle.look.rawValue)) }
                 if let symbolName, !symbolName.isEmpty, node.kind == .symbol { node.content.symbol = symbolName }
             }

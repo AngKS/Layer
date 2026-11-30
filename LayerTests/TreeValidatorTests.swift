@@ -117,6 +117,23 @@ import Testing
         #expect(TreeValidator.check(padded, on: device).contains(.init(node: padded.id, kind: .badGeometry)))
     }
 
+    /// A block's value is held to its own block's rule, not to the first block's that declares the key: a stat row has 2
+    /// to 4 stats and a list section 1 to 8 rows, where a gallery has 1 to 24 images.
+    @Test func aBlocksValuesAreHeldToItsOwnRules() {
+        for (block, count, kept) in [(Catalogue.statRow, 9.0, 4.0), (Catalogue.listSection, 12, 8), (Catalogue.imageGallery, 30, 24)] {
+            var node = LayerNode.block(block)
+            node.content[.count] = .number(count)
+            #expect(TreeValidator.check(node, on: nil).contains(.init(node: node.id, kind: .badGeometry)), "\(block.id)")
+            var fixed = node
+            _ = TreeValidator.fixGenerated(&fixed)
+            #expect(fixed.content[.count] == .number(kept), "\(block.id)")
+        }
+        // Within its own rule, it is sound.
+        var row = LayerNode.block(Catalogue.statRow)
+        row.content[.count] = .number(3)
+        #expect(!TreeValidator.check(row, on: nil).contains(.init(node: row.id, kind: .badGeometry)))
+    }
+
     @Test func aNodeOutsideTheDeviceIsClipped() {
         let outside = leaf(.shape, 380, 100, 50, 50)
         let inside = leaf(.shape, 100, 100, 50, 50)

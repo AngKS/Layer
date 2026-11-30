@@ -281,7 +281,7 @@ struct StyleElementTool: Tool {
         var element: String
         @Guide(description: "The text colour: the colour of its words, such as blue. Leave out to keep it.")
         var textColour: String?
-        @Guide(description: "Other look words, comma separated. A colour name or hex sets the fill; also bold, 18pt, radius 12, border red, shadow, opacity 50%, on, off, bordered, plain, value 3, from 1 to 10, selected Week (a control's value, range and choice), left, centre, right (text alignment), square, 16:9 (an image's shape), pin bottom, unpin.")
+        @Guide(description: "Other look words, comma separated. A colour name or hex sets the fill; also bold, 18pt, radius 12, border red, shadow, opacity 50%, on, off, filled, bordered, plain, value 3, from 1 to 10, step 5, selected Week, options A / B (a control's value, range and choice), symbol bell, detail On, no chevron, left, centre, right (text alignment), square, 4:3, 16:9, 3:4, any aspect (an image's shape), pin bottom, unpin.")
         var look: String?
     }
 

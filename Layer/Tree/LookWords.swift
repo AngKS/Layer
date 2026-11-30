@@ -27,23 +27,6 @@ struct Look: Equatable, Sendable {
     /// form (call 7). A list's choice is held as its word, which the kind finds in its own list.
     var named: [PropertyKey: PropertyValue] = [:]
 
-    /// For toggles, checkboxes, radio buttons and shapes.
-    var isOn: Bool? {
-        get { if case .bool(let on)? = properties[.isOn] { on } else { nil } }
-        set { properties[.isOn] = newValue.map(PropertyValue.bool) }
-    }
-
-    /// For progress bars, from 0 to 1.
-    var value: Double? {
-        get { if case .number(let amount)? = properties[.value] { amount } else { nil } }
-        set { properties[.value] = newValue.map(PropertyValue.number) }
-    }
-
-    var buttonLook: ButtonLook? {
-        get { if case .text(let word)? = properties[.buttonLook] { ButtonLook(rawValue: word) } else { nil } }
-        set { properties[.buttonLook] = newValue.map { .text($0.rawValue) } }
-    }
-
     /// Gives a node this look, leaving what the look doesn't say alone. A property is set only on a kind that has it,
     /// kept by its rule.
     func apply(to node: inout LayerNode) {
@@ -62,17 +45,9 @@ struct Look: Equatable, Sendable {
         for (key, value) in properties where spec.property(key).map({ !$0.outline.isPattern }) == true {
             node.set(key, to: value)
         }
-        // Bounds before what they bound, the lower first (call 7).
-        func rank(_ key: PropertyKey) -> Int {
-            switch spec.property(key)?.outline {
-            case .from?: 0
-            case .to?: 1
-            default: 2
-            }
-        }
-        for (key, value) in named.sorted(by: { (rank($0.key), $0.key) < (rank($1.key), $1.key) })
+        for key in Self.patternOrder(Array(named.keys), among: spec.properties)
         where spec.property(key)?.outline.isPattern == true {
-            node.set(key, to: value)
+            node.set(key, to: named[key])
         }
         if let hasShadow { node.style.hasShadow = hasShadow }
         if let borderColor {
@@ -82,6 +57,25 @@ struct Look: Equatable, Sendable {
         if let borderWidth { node.style.borderWidth = borderWidth > 0 ? borderWidth : nil }
         if let opacity { node.style.opacity = opacity >= 0.995 ? nil : min(max(opacity, 0), 1) }
         if let pinned { node.pin = pinned ? .bottom : nil }
+    }
+
+    /// The order pattern values are set in among `specs` (call 7): bounds before what they bound, the lower first, then
+    /// lists before the rest, so a choice is found in the list the same look gives (`options A / B, selected B`),
+    /// whatever their keys; each rank by key.
+    static func patternOrder(_ keys: [PropertyKey], among specs: [PropertySpec]) -> [PropertyKey] {
+        func rank(_ key: PropertyKey) -> Int {
+            let spec = specs.first { $0.key == key }
+            switch spec?.outline {
+            case .from?: return 0
+            case .to?: return 1
+            default: break
+            }
+            switch spec?.type.storage {
+            case .texts?, .items?: return 2
+            default: return 3
+            }
+        }
+        return keys.sorted { (rank($0), $0) < (rank($1), $1) }
     }
 
     /// One field of a look, named apart so that voice can tell which parts of a thing a restyle changes
@@ -315,28 +309,8 @@ enum LookWords {
                     amount = kept
                 }
                 words.append("\(Int((amount * 100).rounded()))%")
-            case .selected:
-                // The word at its index, when it isn't the first.
-                guard case .index(let list) = property.type, let value = node.content.value(of: property),
-                      value != property.defaultValue, case .number(let index) = value, index.isFinite else { continue }
-                let listed = node.content.words(list, among: node.kind.spec.properties)
-                guard !listed.isEmpty else { continue }
-                let position = Int(min(max(index.rounded(), 0), Double(listed.count - 1)))
-                if position > 0 { words.append("selected \(listed[position])") }
-            case .named(let name):
-                // `value 30`, `step 5`: when it isn't the default.
-                guard let value = node.content.value(of: property), value != property.defaultValue,
-                      let kept = property.kept(value) else { continue }
-                words.append("\(name) \(property.words(for: kept))")
-            case .from(let upper):
-                // `from 0 to 100`: when either end isn't its default, the two read in order.
-                guard let upperSpec = node.kind.spec.property(upper),
-                      case .number(let low)? = node.content.value(of: property).flatMap(property.kept),
-                      case .number(let high)? = node.content.value(of: upperSpec).flatMap(upperSpec.kept),
-                      node.content[property.key] != nil && node.content.value(of: property) != property.defaultValue
-                        || node.content[upper] != nil && node.content.value(of: upperSpec) != upperSpec.defaultValue
-                else { continue }
-                words.append("from \(NumberWords.words(min(low, high))) to \(NumberWords.words(max(low, high)))")
+            case .selected, .named, .from:
+                if let word = patternWord(for: property, of: node, unlessDefault: true) { words.append(word) }
             case .to, .words, .notWritten:
                 break
             }
@@ -348,30 +322,43 @@ enum LookWords {
     /// says a look set (`selected Week`, `value 30`, `from 0 to 100`). A pair is told once, and a number that is none
     /// not at all.
     static func patternWords(for node: LayerNode, keys: Set<PropertyKey>) -> [String] {
-        let specs = node.kind.spec.properties
-        var words: [String] = []
-        for property in specs {
-            switch property.outline {
-            case .selected:
-                guard keys.contains(property.key), case .index(let list) = property.type,
-                      case .number(let index)? = node.content.value(of: property).flatMap(property.kept) else { continue }
-                let listed = node.content.words(list, among: specs)
-                guard !listed.isEmpty else { continue }
-                words.append("selected \(listed[Int(min(index, Double(listed.count - 1)))])")
-            case .named(let name):
-                guard keys.contains(property.key), let value = node.content.value(of: property).flatMap(property.kept)
-                else { continue }
-                words.append("\(name) \(property.words(for: value))")
-            case .from(let upper):
-                guard keys.contains(property.key) || keys.contains(upper), let upperSpec = node.kind.spec.property(upper),
-                      case .number(let low)? = node.content.value(of: property).flatMap(property.kept),
-                      case .number(let high)? = node.content.value(of: upperSpec).flatMap(upperSpec.kept) else { continue }
-                words.append("from \(NumberWords.words(min(low, high))) to \(NumberWords.words(max(low, high)))")
-            case .to, .words, .lookWords, .percent, .notWritten:
-                break
-            }
+        node.kind.spec.properties.compactMap { property in
+            var asked = keys.contains(property.key)
+            if case .from(let upper) = property.outline, keys.contains(upper) { asked = true }
+            return asked ? patternWord(for: property, of: node, unlessDefault: false) : nil
         }
-        return words
+    }
+
+    /// The word that tells a property written by a pattern as `node` reads it now: `selected Week` (the word at its
+    /// index), `value 30`, `from 0 to 100` (the two ends in order). Nil for any other property, a number that is none,
+    /// or, `unlessDefault`, one that reads as when nothing is set: the first entry chosen, a value at its default, a
+    /// range neither end of which is held apart from its default.
+    private static func patternWord(for property: PropertySpec, of node: LayerNode, unlessDefault: Bool) -> String? {
+        let specs = node.kind.spec.properties
+        switch property.outline {
+        case .selected:
+            guard case .index(let list) = property.type, let value = node.content.value(of: property),
+                  case .number(let index)? = property.kept(value) else { return nil }
+            let listed = node.content.words(list, among: specs)
+            guard !listed.isEmpty else { return nil }
+            let position = Int(min(index, Double(listed.count - 1)))
+            if unlessDefault, value == property.defaultValue || position == 0 { return nil }
+            return "selected \(listed[position])"
+        case .named(let name):
+            guard let value = node.content.value(of: property), let kept = property.kept(value) else { return nil }
+            if unlessDefault, value == property.defaultValue { return nil }
+            return "\(name) \(property.words(for: kept))"
+        case .from(let upper):
+            guard let upperSpec = specs.first(where: { $0.key == upper }),
+                  case .number(let low)? = node.content.value(of: property).flatMap(property.kept),
+                  case .number(let high)? = node.content.value(of: upperSpec).flatMap(upperSpec.kept) else { return nil }
+            let isSet = node.content[property.key] != nil && node.content.value(of: property) != property.defaultValue
+                || node.content[upper] != nil && node.content.value(of: upperSpec) != upperSpec.defaultValue
+            if unlessDefault, !isSet { return nil }
+            return "from \(NumberWords.words(min(low, high))) to \(NumberWords.words(max(low, high)))"
+        case .to, .words, .lookWords, .percent, .notWritten:
+            return nil
+        }
     }
 
     /// What follows the first of `prefixes` that starts the line, trimmed.

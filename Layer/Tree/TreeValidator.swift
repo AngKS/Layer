@@ -98,17 +98,11 @@ enum TreeValidator {
         return false
     }
 
-    /// The rule each value the node holds is held to: its kind's property for the key, else the first the
-    /// catalogue declares for it, so a value left on a kind without the property is still held to its key's rule.
-    /// A key no kind declares has none.
-    private static func rule(for key: PropertyKey, _ spec: ComponentSpec) -> PropertySpec? {
-        spec.property(key) ?? Catalogue.anyProperty(key)
-    }
-
-    /// Whether any value the node holds is bad by its rule: in plan 1, a fraction that isn't finite or is outside 0...1.
+    /// Whether any value the node holds is bad by its rule (`LayerNode.propertySpec`): its block's, its kind's, else the
+    /// first declared. In plan 1, a fraction that isn't finite or is outside 0...1.
     private static func hasBadProperty(_ node: LayerNode, _ spec: ComponentSpec) -> Bool {
         let bad = node.content.heldKeys.contains { key in
-            guard let value = node.content[key], let rule = rule(for: key, spec) else { return false }
+            guard let value = node.content[key], let rule = node.propertySpec(key) else { return false }
             return rule.isBad(value)
         }
         return bad || !keptToEachOther(node.content, spec)
@@ -119,7 +113,7 @@ enum TreeValidator {
     private static func fixProperties(_ node: inout LayerNode, _ spec: ComponentSpec) -> Bool {
         var wasBad = false
         for key in node.content.heldKeys {
-            guard let value = node.content[key], let rule = rule(for: key, spec) else { continue }
+            guard let value = node.content[key], let rule = node.propertySpec(key) else { continue }
             if rule.isBad(value) { wasBad = true }
             let kept = rule.kept(value)
             if kept != value { node.content[key] = kept }
