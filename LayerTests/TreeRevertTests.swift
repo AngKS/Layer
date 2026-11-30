@@ -71,6 +71,7 @@ import Testing
         full.frame = CGRect(x: 10, y: 20, width: 100, height: 80)
         full.rotation = 30
         full.scale = 2
+        full.pin = .bottom
         full.content = LayerNode.Content(text: "Text", symbol: "star", shape: .ellipse, imageID: UUID(), isOn: false,
                                          value: 0.25, buttonLook: .bordered, ink: Data([1, 2, 3]))
         full.style = LayerNode.Style(tint: RGBColor(red: 1, green: 0, blue: 0), fontSize: 17, fontWeight: .bold,
@@ -102,6 +103,7 @@ import Testing
         "frame": { $0.frame.origin.x += 7 },
         "rotation": { $0.rotation = 45 },
         "scale": { $0.scale = 0.5 },
+        "pin": { $0.pin = nil },
         "content.text": { $0.content.text = "Other" },
         "content.symbol": { $0.content.symbol = "heart" },
         "content.shape": { $0.content.shape = .star },

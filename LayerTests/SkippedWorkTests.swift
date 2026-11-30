@@ -186,7 +186,7 @@ import Testing
     /// `LayoutEngine.laysOutAlike`; or never read by it.
     static let readByLayout: Set<String> = [
         "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
-        "isHidden", "content.text", "style.fontSize", "style.fontWeight",
+        "pin", "isHidden", "content.text", "style.fontSize", "style.fontWeight",
     ]
     static let layoutFree: Set<String> = [
         "name", "isLocked", "accessibility", "sketch", "source", "interaction", "unknownKeys", "unknownPartKeys",
@@ -227,7 +227,7 @@ import Testing
 
         #expect(Self.fields(of: LayerNode(kind: .text)) == [
             "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
-            "content", "style", "name", "isLocked", "isHidden", "accessibility", "sketch", "source", "interaction",
+            "pin", "content", "style", "name", "isLocked", "isHidden", "accessibility", "sketch", "source", "interaction",
             "unknownKeys", "unknownPartKeys",
         ], "a node's fields changed: class the new one for the index too (readByTheIndex)")
         #expect(Self.fields(of: LayerNode.Stack(axis: .horizontal)) == ["axis", "spacing", "alignment", "justify"])
@@ -254,6 +254,7 @@ import Testing
             "frame": { $0.frame.origin.x += 1 },
             "rotation": { $0.rotation = 10 },
             "scale": { $0.scale = 2 },
+            "pin": { $0.pin = .bottom },
             "isHidden": { $0.isHidden.toggle() },
             "content.text": { $0.content.text += " more" },
             "style.fontSize": { $0.style.fontSize = 30 },

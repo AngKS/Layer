@@ -21,11 +21,11 @@ extension LayerNode.SketchIntent {
 }
 
 extension LayerNode {
-    /// Whether the structure pass may take it: upright, not hidden, not locked, not a drawing, not declined,
+    /// Whether the structure pass may take it: upright, not hidden, not locked, not pinned, not a drawing, not declined,
     /// and, for a container, one with a `sketch` (a sketched card, or one the pass made), never the person's.
     /// It reads the node's own flags; callers check ancestors through the index.
     var isArrangeable: Bool {
-        if isLocked || isHidden || kind == .drawing { return false }
+        if isLocked || isHidden || pin != nil || kind == .drawing { return false }
         if let rotation, rotation.isFinite, rotation != 0 { return false }
         if sketch?.structureDeclined == true { return false }
         if isContainer, sketch == nil { return false }

@@ -15,6 +15,8 @@ import Foundation
 ///    its lock and its hide, at the angle the two make together. Screen roots and cards stay, and
 ///    so do groups that lay their children out, with any number of children, none included: a row
 ///    of one is still a row, and a row whose last child was dragged out is still there.
+/// 6. A pin holds only on a screen root's own child (`Pinning`): the root's own, any below its children and any on the
+///    canvas are taken off, and the root's pinned children come after the others, each group in its order.
 ///
 /// Then each screen that changed is laid out at its device's size, and each container on the
 /// canvas's top level that changed at its own size, which it fits on each axis sized to fit, as
@@ -46,10 +48,12 @@ enum TreeRules {
         moveToCanvas(&content, screensKept: screensKept, canvasKept: canvasKept)
         for index in content.screens.indices where screensKept?[index] != true {
             tidyInside(&content.screens[index].root)
+            Pinning.keepToScreenRoot(&content.screens[index].root)
         }
         let count = content.canvas.count
         let removed = tidy(&content.canvas, besides: canvasKept)
         keepUnreadPlaces(&content.unreadCanvas, among: count, removing: removed)
+        unpinCanvas(&content.canvas, besides: canvasKept)
         return layOut(&content, after: previous, kept: kept, measure: measure)
     }
 
@@ -216,6 +220,19 @@ enum TreeRules {
 
     private static func holds(_ node: LayerNode, where isTaken: (LayerNode) -> Bool) -> Bool {
         node.children.contains { isTaken($0) || holds($0, where: isTaken) }
+    }
+
+    // MARK: - 6. Pins
+
+    /// Takes every pin off the canvas's top-level nodes and what they hold: nothing on the open canvas is pinned. A node
+    /// as it is in `unchanged` (a version that follows the rules) holds none.
+    private static func unpinCanvas(_ nodes: inout [LayerNode], besides unchanged: KeptNodes?) {
+        let list = nodes
+        if let unchanged, list.isShared(with: unchanged.nodes) { return }
+        for index in list.indices where Pinning.isOrHoldsAPin(list[index]) {
+            if let unchanged, unchanged.holds(list, at: index) { continue }
+            Pinning.unpinAll(&nodes[index])
+        }
     }
 
     // MARK: - 4 and 5. Empty groups and free groups of one
