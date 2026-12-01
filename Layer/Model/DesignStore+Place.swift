@@ -10,9 +10,11 @@ extension DesignStore {
     /// appended (as Siri's Add Element, call 5). Otherwise the canvas, at `looseScale`. One step. Nil if refused.
     ///
     /// Only the size of `node.frame` is read. On a free root its corner goes on whole points of the screen's, kept
-    /// inside the screen's edges on each axis it fits across; on the canvas, on whole points of its own.
+    /// inside the screen's edges on each axis it fits across; on the canvas, on whole points of its own. On a root that
+    /// lays things out, a node `sizedAsNew` is settled as a new leaf there first (`settleAsNew(in:)`): a picture with a
+    /// size of its own, a photo, isn't (plan 3, call 12).
     @discardableResult
-    func place(_ node: LayerNode, centredAt point: CGPoint) -> NodeRef? {
+    func place(_ node: LayerNode, centredAt point: CGPoint, sizedAsNew: Bool = true) -> NodeRef? {
         var placed = node
         let size = node.frame.size
         func cornered(on centre: CGPoint) -> CGPoint {
@@ -27,6 +29,8 @@ extension DesignStore {
                 if size.width <= bounds.width { centre.x = min(max(centre.x, half.width), bounds.width - half.width) }
                 if size.height <= bounds.height { centre.y = min(max(centre.y, half.height), bounds.height - half.height) }
                 placed.frame.origin = cornered(on: centre)
+            } else if sizedAsNew {
+                placed.settleAsNew(in: screen.root)
             }
             placed.scale = nil
             guard add(placed, to: .screen(screen.id)) else { return nil }

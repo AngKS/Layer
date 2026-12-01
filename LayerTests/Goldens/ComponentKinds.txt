@@ -19,7 +19,7 @@ font: 28 bold | text colour: #000000, bordered #000000 | radius: 0 | alignment: 
 hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: true
 loose, drawn large: 228x40 | drawn small: 228x40
 in an outline: 58x34 | in a row: 58x34 | at 40pt: 81x48
-laid out: 20,79 58x34 alignment -
+laid out: 20,79 58x34 alignment leading
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 
@@ -44,7 +44,7 @@ font: 15 regular | text colour: #55544F, bordered #55544F | radius: 0 | alignmen
 hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: true
 loose, drawn large: 297x44 | drawn small: 297x44
 in an outline: 325x36 | in a row: 168x54 | at 40pt: 323x191
-laid out: 20,79 353x36 alignment -
+laid out: 20,79 353x36 alignment leading
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 
@@ -194,7 +194,7 @@ font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignmen
 hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: true
 loose, drawn large: 455x24 | drawn small: 80x24
 in an outline: 32x21 | in a row: 32x21 | at 40pt: 71x48
-laid out: 20,79 32x21 alignment -
+laid out: 20,79 32x21 alignment leading
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 
@@ -397,6 +397,156 @@ in an outline: not written
 laid out: not written
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, width, x, y
+
+## segmentedControl
+name: Segmented Control | symbol: rectangle.split.3x1.fill | placeholder: 
+hasText: false | belongsOnScreens: true | prompt: segmentedControl
+written as: segmented control, segmented picker, segments, segment control
+found by each of its written names: true
+size: 353x32 | sketched small: 353x32 | sketched large: 353x32 | sketched 90x300: 353x32
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,708 353x32 - | among others: 20,708 353x32 - | on iPad: 20,708 780x32 -
+sketched half-left: 20,408 353x32 - | among others: 20,408 353x32 - | on iPad: 20,408 780x32 -
+sketched narrow-right: 20,300 353x32 - | among others: 20,300 353x32 - | on iPad: 20,300 780x32 -
+sketched small-centre: 20,212 353x32 - | among others: 20,212 353x32 - | on iPad: 20,212 780x32 -
+sketched leading-text: 20,124 353x32 - | among others: 20,124 353x32 - | on iPad: 20,124 780x32 -
+sketched tall: 20,352 353x32 - | among others: 20,348 353x32 - | on iPad: 20,352 780x32 -
+sketched short-title: 20,108 353x32 - | among others: 20,108 353x32 - | on iPad: 20,108 780x32 -
+sketched big-title: 20,128 353x32 - | among others: 20,124 353x32 - | on iPad: 20,128 780x32 -
+resized to nothing: 40,40 96x60 | resized taller: 30,40 110x60 | keeping shape: 40,40 120x60 | keeping shape from top left: 20,40 120x60
+new: 353x32 tint #CD6C57 text ""
+font: 13 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x32 | drawn small: 353x32
+in an outline: 353x32 | in a row: 170x32 | at 40pt: 353x32
+laid out: 20,79 353x32 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, segments, selection, sizing, width, x, y
+
+## slider
+name: Slider | symbol: slider.horizontal.below.rectangle | placeholder: 
+hasText: false | belongsOnScreens: true | prompt: slider
+written as: slider, range slider
+found by each of its written names: true
+size: 353x28 | sketched small: 353x28 | sketched large: 353x28 | sketched 90x300: 353x28
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,712 353x28 - | among others: 20,712 353x28 - | on iPad: 20,712 780x28 -
+sketched half-left: 20,412 353x28 - | among others: 20,412 353x28 - | on iPad: 20,412 780x28 -
+sketched narrow-right: 20,300 353x28 - | among others: 20,300 353x28 - | on iPad: 20,300 780x28 -
+sketched small-centre: 20,212 353x28 - | among others: 20,212 353x28 - | on iPad: 20,212 780x28 -
+sketched leading-text: 20,124 353x28 - | among others: 20,124 353x28 - | on iPad: 20,124 780x28 -
+sketched tall: 20,356 353x28 - | among others: 20,356 353x28 - | on iPad: 20,356 780x28 -
+sketched short-title: 20,112 353x28 - | among others: 20,112 353x28 - | on iPad: 20,112 780x28 -
+sketched big-title: 20,132 353x28 - | among others: 20,132 353x28 - | on iPad: 20,132 780x28 -
+resized to nothing: 40,40 64x60 | resized taller: 30,40 110x60 | keeping shape: 40,40 120x60 | keeping shape from top left: 20,40 120x60
+new: 353x28 tint #CD6C57 text ""
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: true | hasCornerRadius: false | hasBorder: false | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x28 | drawn small: 353x28
+in an outline: 353x28 | in a row: 170x28 | at 40pt: 353x28
+laid out: 20,79 353x28 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, maximum, minimum, name, sizing, value, width, x, y
+
+## stepper
+name: Stepper | symbol: plusminus | placeholder: Guests
+hasText: true | belongsOnScreens: true | prompt: stepper
+written as: stepper, quantity stepper
+found by each of its written names: true
+size: 353x32 | sketched small: 353x32 | sketched large: 353x32 | sketched 90x300: 353x32
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,708 353x32 - | among others: 20,708 353x32 - | on iPad: 20,708 780x32 -
+sketched half-left: 20,408 353x32 - | among others: 20,408 353x32 - | on iPad: 20,408 780x32 -
+sketched narrow-right: 20,300 353x32 - | among others: 20,300 353x32 - | on iPad: 20,300 780x32 -
+sketched small-centre: 20,212 353x32 - | among others: 20,212 353x32 - | on iPad: 20,212 780x32 -
+sketched leading-text: 20,124 353x32 - | among others: 20,124 353x32 - | on iPad: 20,124 780x32 -
+sketched tall: 20,352 353x32 - | among others: 20,348 353x32 - | on iPad: 20,352 780x32 -
+sketched short-title: 20,108 353x32 - | among others: 20,108 353x32 - | on iPad: 20,108 780x32 -
+sketched big-title: 20,128 353x32 - | among others: 20,124 353x32 - | on iPad: 20,128 780x32 -
+resized to nothing: 40,40 160x60 | resized taller: -20,40 160x60 | keeping shape: 40,40 160x60 | keeping shape from top left: -20,40 160x60
+new: 353x32 tint #CD6C57 text "Guests"
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x32 | drawn small: 353x32
+in an outline: 353x32 | in a row: 170x32 | at 40pt: 353x32
+laid out: 20,79 353x32 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, maximum, minimum, name, sizing, step, text, value, width, x, y
+
+## pickerMenu
+name: Picker Menu | symbol: chevron.up.chevron.down | placeholder: Sort by
+hasText: true | belongsOnScreens: true | prompt: pickerMenu
+written as: picker menu, picker, menu picker, dropdown, pop-up button
+found by each of its written names: true
+size: 353x44 | sketched small: 353x44 | sketched large: 353x44 | sketched 90x300: 353x44
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,704 353x44 - | among others: 20,704 353x44 - | on iPad: 20,704 780x44 -
+sketched half-left: 20,404 353x44 - | among others: 20,404 353x44 - | on iPad: 20,404 780x44 -
+sketched narrow-right: 20,292 353x44 - | among others: 20,292 353x44 - | on iPad: 20,292 780x44 -
+sketched small-centre: 20,204 353x44 - | among others: 20,204 353x44 - | on iPad: 20,204 780x44 -
+sketched leading-text: 20,116 353x44 - | among others: 20,116 353x44 - | on iPad: 20,116 780x44 -
+sketched tall: 20,348 353x44 - | among others: 20,348 353x44 - | on iPad: 20,348 780x44 -
+sketched short-title: 20,104 353x44 - | among others: 20,108 353x44 - | on iPad: 20,104 780x44 -
+sketched big-title: 20,124 353x44 - | among others: 20,124 353x44 - | on iPad: 20,124 780x44 -
+resized to nothing: 40,40 120x32 | resized taller: 20,10 120x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 353x44 tint #CD6C57 text "Sort by"
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: true | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x44 | drawn small: 353x44
+in an outline: 353x44 | in a row: 170x44 | at 40pt: 353x44
+laid out: 20,79 353x44 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, options, selection, sizing, text, width, x, y
+
+## listRow
+name: List Row | symbol: list.bullet.rectangle | placeholder: Notifications
+hasText: true | belongsOnScreens: true | prompt: listRow
+written as: list row, settings row, list item, table row
+found by each of its written names: true
+size: 353x44 | sketched small: 353x44 | sketched large: 353x44 | sketched 90x300: 353x44
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,704 353x44 - | among others: 20,704 353x44 - | on iPad: 20,704 780x44 -
+sketched half-left: 20,404 353x44 - | among others: 20,404 353x44 - | on iPad: 20,404 780x44 -
+sketched narrow-right: 20,292 353x44 - | among others: 20,292 353x44 - | on iPad: 20,292 780x44 -
+sketched small-centre: 20,204 353x44 - | among others: 20,204 353x44 - | on iPad: 20,204 780x44 -
+sketched leading-text: 20,116 353x44 - | among others: 20,116 353x44 - | on iPad: 20,116 780x44 -
+sketched tall: 20,348 353x44 - | among others: 20,348 353x44 - | on iPad: 20,348 780x44 -
+sketched short-title: 20,104 353x44 - | among others: 20,108 353x44 - | on iPad: 20,104 780x44 -
+sketched big-title: 20,124 353x44 - | among others: 20,124 353x44 - | on iPad: 20,124 780x44 -
+resized to nothing: 40,40 120x32 | resized taller: 20,10 120x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 353x44 tint #CD6C57 text "Notifications"
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x44 | drawn small: 353x44
+in an outline: 353x44 | in a row: 170x44 | at 40pt: 353x44
+laid out: 20,79 353x44 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: accessory, colour, detail, height, kind, name, sizing, text, width, x, y
+
+## tabBar
+name: Tab Bar | symbol: rectangle.bottomthird.inset.filled | placeholder: 
+hasText: false | belongsOnScreens: true | prompt: tabBar
+written as: tab bar, tabs, tab view, bottom navigation
+found by each of its written names: true
+size: 353x56 | sketched small: 353x56 | sketched large: 353x56 | sketched 90x300: 353x56
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,696 353x56 - | among others: 20,696 353x56 - | on iPad: 20,696 780x56 -
+sketched half-left: 20,396 353x56 - | among others: 20,396 353x56 - | on iPad: 20,396 780x56 -
+sketched narrow-right: 20,288 353x56 - | among others: 20,288 353x56 - | on iPad: 20,288 780x56 -
+sketched small-centre: 20,200 353x56 - | among others: 20,200 353x56 - | on iPad: 20,200 780x56 -
+sketched leading-text: 20,112 353x56 - | among others: 20,112 353x56 - | on iPad: 20,112 780x56 -
+sketched tall: 20,340 353x56 - | among others: 20,340 353x56 - | on iPad: 20,340 780x56 -
+sketched short-title: 20,96 353x56 - | among others: 20,96 353x56 - | on iPad: 20,96 780x56 -
+sketched big-title: 20,116 353x56 - | among others: 20,116 353x56 - | on iPad: 20,116 780x56 -
+resized to nothing: 40,40 120x60 | resized taller: 20,40 120x60 | keeping shape: 40,40 120x60 | keeping shape from top left: 20,40 120x60
+new: 353x56 tint #CD6C57 text ""
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: true | hasCornerRadius: false | hasBorder: false | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x56 | drawn small: 353x56
+in an outline: 353x56 | in a row: 170x56 | at 40pt: 353x56
+laid out: 20,742 353x56 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, items, kind, name, selection, sizing, width, x, y
 
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

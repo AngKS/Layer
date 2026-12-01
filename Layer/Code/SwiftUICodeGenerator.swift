@@ -136,6 +136,8 @@ extension SwiftUICodeGenerator {
         let device: DeviceFrame
         /// The topmost title, written as the navigation title rather than as a view of its own.
         private(set) var navigationTitle: LayerNode?
+        /// The screen's tab bar, written as the `TabView` round the rest rather than as a view of its own.
+        private(set) var screenTabBar: LayerNode?
         /// Whether the code names one of the design's tokens.
         var usesTokens = false
 
@@ -144,17 +146,20 @@ extension SwiftUICodeGenerator {
             self.context = context
             self.settings = settings
             device = context.device(of: screen)
+            screenTabBar = tabBar(of: screen.root)
             if settings.usesNavigationTitle { navigationTitle = firstTitle(in: screen.root) }
         }
 
-        /// Whether a node is in the code: one that shows, isn't ink and isn't the navigation title.
+        /// Whether a node is in the code: one that shows, isn't ink, and isn't the navigation title or the screen's tab
+        /// bar.
         func isWritten(_ node: LayerNode) -> Bool {
-            !node.isHidden && node.kind != .drawing && node.id != navigationTitle?.id
+            !node.isHidden && node.kind != .drawing && node.id != navigationTitle?.id && node.id != screenTabBar?.id
         }
 
         /// The first title in reading order: a free container's items top to bottom, a laid-out one's children in order.
         private func firstTitle(in container: LayerNode) -> LayerNode? {
-            let children = container.resolvedLayout == .free ? items(of: container).map(\.node) : container.children.filter(isWritten)
+            let children = container.resolvedLayout == .free
+                ? items(of: container).map(\.node) : container.children.filter { isWritten($0) && !isInTheInset($0, of: container) }
             for child in children {
                 if child.kind == .title { return child }
                 if child.isContainer, let found = firstTitle(in: child) { return found }
@@ -170,8 +175,44 @@ extension SwiftUICodeGenerator {
             if let navigationTitle {
                 root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root + [".navigationTitle(\(SwiftUICodeGenerator.literal(navigationTitle.content.text)))"]) + ["}"]
             }
+            if let screenTabBar { root = tabView(screenTabBar, holding: root) }
             return root
         }
+    }
+}
+
+// MARK: - A tab bar's TabView
+
+extension SwiftUICodeGenerator.ScreenWriter {
+    /// The screen's tab bar its code writes as a `TabView`: the root's visible tab bar, which the rules keep its only
+    /// one, pinned and last (`TabBars`). Found by its recipe, as the printer knows one.
+    func tabBar(of root: LayerNode) -> LayerNode? {
+        root.children.first { !$0.isHidden && RecipePrinter.isTabBar($0.kind.spec.recipe) }
+    }
+
+    /// `lines` as the chosen tab of a `TabView` of `bar`'s items, every other tab a `Text` of its title (plan 4, call 9):
+    /// `Tab(_:systemImage:value:)` for each, valued by its place, and the bar's tint after it where its recipe writes one.
+    func tabView(_ bar: LayerNode, holding lines: [String]) -> [String] {
+        let recipe = bar.kind.spec.recipe
+        guard case .tabBar(let itemsValue, let selectionValue) = recipe.root.view else { return lines }
+        let reading = RecipeReading(node: bar, tokens: context.tokens)
+        let items = reading.items(itemsValue)
+        guard !items.isEmpty else { return lines }
+        let chosen = reading.index(selectionValue, in: itemsValue)
+        var tabs: [String] = []
+        for (index, item) in items.enumerated() {
+            let content = index == chosen ? lines : ["Text(\(Generator.literal(item.title)))"]
+            // Its symbol as the canvas draws it (`SystemSymbol.resolve`).
+            let symbol = Generator.literal(SystemSymbol.resolve(item.symbol))
+            tabs += ["Tab(\(Generator.literal(item.title)), systemImage: \(symbol), value: \(index)) {"]
+                + Generator.indented(content) + ["}"]
+        }
+        var written = ["TabView(selection: .constant(\(chosen))) {"] + Generator.indented(tabs) + ["}"]
+        let target: Recipe.Target = settings.layout == .absolute ? .positioned : .inferred
+        for modified in recipe.root.modifiers where reading.holds(modified.when, at: target) {
+            if case .tint(let value) = modified.modifier { written.append(".tint(\(Generator.color(reading.colour(value))))") }
+        }
+        return written
     }
 }
 
@@ -182,22 +223,71 @@ extension SwiftUICodeGenerator.ScreenWriter {
     /// keeps clear, padded by its device's margin, across the column, and from the top. On a
     /// device with a widest column, the column is held to that width before the margin pads it,
     /// as the engine lays it out: that wide and centred, the margins round it.
+    ///
+    /// With pinned children, the block holds the others and leaves the bottom margin to the pins, which follow in a
+    /// bottom safe area inset (`pinnedInset`), one spacing below the content, as the engine lays them out.
     mutating func columnScreen() -> [String] {
         let root = screen.root
+        let pinned = pinned(of: root)
         var lines = block(of: root)
+        lines += columnFrames(padding: pinned.isEmpty ? nil : "[.top, .horizontal]")
+        lines.append(".frame(maxHeight: .infinity, alignment: .top)")
+        if case .stack(let stack) = root.resolvedLayout {
+            lines += pinnedInset(pinned, spacing: stack.spacing, inColumn: true)
+        }
+        return lines
+    }
+
+    /// A column screen's content padded by its device's margin (on `edges` only, when given), across the column, and
+    /// held to its widest column where its device has one, in the order the engine lays it out.
+    private mutating func columnFrames(padding edges: String?) -> [String] {
         let margin = if let name = context.marginNames[screen.id] { token(name) } else { Generator.number(device.margin) }
-        let across = Generator.alignmentName(horizontal: Generator.contentAlignment(of: root).horizontal, vertical: nil)
+        let padding = ".padding(\(edges.map { "\($0), " } ?? "")\(margin))"
+        let across = Generator.alignmentName(horizontal: Generator.contentAlignment(of: screen.root).horizontal, vertical: nil)
             .map { ".frame(maxWidth: .infinity, alignment: .\($0))" }
         if let name = context.maxContentWidthNames[screen.id] {
-            if let across { lines.append(across) }
-            lines.append(".frame(maxWidth: \(token(name)))")
-            lines.append(".padding(\(margin))")
-        } else {
-            lines.append(".padding(\(margin))")
-            if let across { lines.append(across) }
+            return [across, ".frame(maxWidth: \(token(name)))", padding].compactMap { $0 }
         }
-        lines.append(".frame(maxHeight: .infinity, alignment: .top)")
-        return lines
+        return [padding, across].compactMap { $0 }
+    }
+
+    // MARK: Pinned children
+
+    /// The root's pinned children the code writes, in order: a column root's or a free root's, which the engine and
+    /// the rules hold at the bottom. A row, grid or overlay root lays its pinned children out as any child.
+    func pinned(of root: LayerNode) -> [LayerNode] {
+        root.children.filter { isWritten($0) && isInTheInset($0, of: root) }
+    }
+
+    /// Whether `child` is written in its parent's bottom inset rather than among its other children.
+    func isInTheInset(_ child: LayerNode, of parent: LayerNode) -> Bool {
+        guard child.pin != nil, parent.id == screen.root.id else { return false }
+        switch parent.resolvedLayout {
+        case .free: return true
+        case .stack(let stack): return stack.axis == .vertical
+        case .grid, .overlay: return false
+        }
+    }
+
+    /// `.safeAreaInset(edge: .bottom, spacing: <spacing>) { … }` holding `pinned`, as the two screens below write it.
+    /// On a column screen (`inColumn`), a `VStack` with the root's alignment and spacing, each pinned child as the
+    /// column writes a child, padded by the margin across and below and held as the content is. On a free screen, a
+    /// leading `VStack` spaced as the rules space them (`Pinning.spacingOnAFreeRoot`), each at its x from the screen's
+    /// edge, above the margin. Nothing when there are none.
+    mutating func pinnedInset(_ pinned: [LayerNode], spacing: CGFloat, inColumn: Bool) -> [String] {
+        guard !pinned.isEmpty else { return [] }
+        let root = screen.root
+        var stack: [String]
+        if inColumn, case .stack(let column) = root.resolvedLayout {
+            let alignment = Generator.alignmentName(horizontal: Generator.edge(column.alignment), vertical: nil) ?? "center"
+            var views: [String] = []
+            for child in pinned { views += childLines(child, in: root) }
+            stack = ["VStack(alignment: .\(alignment), spacing: \(gap(column.spacing))) {"] + Generator.indented(views) + ["}"]
+            stack += columnFrames(padding: "[.horizontal, .bottom]")
+        } else {
+            stack = pinnedOnAFreeScreen(pinned)
+        }
+        return [".safeAreaInset(edge: .bottom, spacing: \(Generator.number(max(0, spacing)))) {"] + Generator.indented(stack) + ["}"]
     }
 
     /// A container below the screen root as one view, its modifiers indented: a free one inferred
@@ -222,7 +312,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
     /// A row, column, grid or overlay's own block: its stack and what it holds, each child as its
     /// layout places it. A free container is inferred.
     private mutating func block(of node: LayerNode) -> [String] {
-        let children = node.children.filter(isWritten)
+        let children = node.children.filter { isWritten($0) && !isInTheInset($0, of: node) }
         switch node.resolvedLayout {
         case .stack(let stack):
             return stackBlock(node, stack, children)
@@ -251,7 +341,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
 
     /// A stack: its cross alignment (a stretching one, which SwiftUI's stacks don't have, as its
     /// start: F6), its spacing, its children, and `Spacer()`s for how it spreads the room left
-    /// over, only when no child fills it, as the engine spreads it.
+    /// over, only when no child fills it, as the engine spreads it (an image with an aspect never fills down).
     private mutating func stackBlock(_ node: LayerNode, _ stack: LayerNode.Stack, _ children: [LayerNode]) -> [String] {
         let vertical = stack.axis == .vertical
         let cross = Generator.edge(stack.alignment)
@@ -260,7 +350,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
             : "HStack(alignment: .\(Generator.alignmentName(horizontal: nil, vertical: cross) ?? "center"), spacing: \(gap(stack.spacing))) {"
         var views: [[String]] = []
         for child in children { views.append(childLines(child, in: node)) }
+        // An image with an aspect is as tall as its width makes it, as the engine sizes it: it never fills down.
         let fills = children.contains { child in
+            if vertical, child.aspectRatio != nil { return false }
             if case .fill = (vertical ? child.height : child.width).mode { return true }
             return false
         }
@@ -283,14 +375,20 @@ extension SwiftUICodeGenerator.ScreenWriter {
         return [opening] + Generator.indented(views.flatMap { $0 }) + ["}"]
     }
 
-    /// The room a stack's children leave along its axis, as laid out.
+    /// The room a stack's children leave along its axis, as laid out. A column's pinned children (only a screen
+    /// root has them) take their zone at its bottom and one spacing above it, so its others share what is above.
     private static func roomLeft(in node: LayerNode, _ stack: LayerNode.Stack) -> CGFloat {
-        let shown = node.children.filter { !$0.isHidden }
         let vertical = stack.axis == .vertical
+        let shown = node.children.filter { !$0.isHidden && !(vertical && $0.pin != nil) }
+        let pinned = vertical ? node.children.filter { !$0.isHidden && $0.pin != nil } : []
+        let spacing = max(0, stack.spacing)
         let padding = node.padding
-        let room = vertical ? node.frame.height - padding.top - padding.bottom : node.frame.width - padding.leading - padding.trailing
+        var room = vertical ? node.frame.height - padding.top - padding.bottom : node.frame.width - padding.leading - padding.trailing
+        if !pinned.isEmpty {
+            room -= pinned.reduce(0) { $0 + $1.frame.height } + spacing * CGFloat(pinned.count - 1) + (shown.isEmpty ? 0 : spacing)
+        }
         let used = shown.reduce(0) { $0 + (vertical ? $1.frame.height : $1.frame.width) }
-        return room - used - max(0, stack.spacing) * CGFloat(max(0, shown.count - 1))
+        return room - used - spacing * CGFloat(max(0, shown.count - 1))
     }
 
     /// A child of a row, column, grid or overlay: its name, then its view at the size its sizing gives it.
@@ -327,7 +425,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
         func exact(_ sizing: LayerNode.Sizing, _ length: CGFloat, across: Bool) -> CGFloat? {
             switch sizing.mode {
             case .fixed: length
-            case .fit: child.isContainer || Generator.sizesItself(child.kind, across: across) ? nil : length
+            case .fit: child.isContainer || RecipePrinter.sizesItself(child.kind.spec.recipe, across: across) ? nil : length
             case .fill: nil
             }
         }
@@ -335,17 +433,21 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var width = (exact: exact(child.width, child.frame.width, across: true), flexible: fills(child.width), edge: own.horizontal)
         var height = (exact: exact(child.height, child.frame.height, across: false), flexible: fills(child.height), edge: own.vertical)
         var found = ChildFrames()
+        // An image that keeps a shape: its box takes the aspect, the picture fills it, and its height is never its own
+        // (plan 3, calls 1 and 2). Its width frame follows, as today.
+        let aspect = child.isContainer ? nil : child.aspectRatio.flatMap { _ in Self.aspectLiteral(of: child) }
+        if aspect != nil { height = (exact: nil, flexible: false, edge: own.vertical) }
 
         switch parent.resolvedLayout {
         case .stack(let stack) where stack.alignment == .fill && !NaturalSize.keepsItsShape(child.kind):
             // Words, and a button's title, keep their place in the room they're stretched over, as
             // the canvas draws them; anything else sits at the start (F6, and the rulings on it).
-            let keepsItsPlace = Generator.isText(child.kind) || child.kind == .button
+            let keepsItsPlace: Bool = if case .button = child.kind.spec.recipe.root.view { true } else { Generator.isText(child.kind) }
             if stack.axis == .vertical, child.width.mode != .fixed {
                 (width.flexible, width.edge) = (true, keepsItsPlace ? own.horizontal : .start)
                 found.stretchedAcross = true
             }
-            if stack.axis == .horizontal, child.height.mode != .fixed {
+            if stack.axis == .horizontal, child.height.mode != .fixed, aspect == nil {
                 (height.flexible, height.edge) = (true, keepsItsPlace ? own.vertical : .start)
                 found.stretchedDown = true
             }
@@ -359,6 +461,10 @@ extension SwiftUICodeGenerator.ScreenWriter {
         (found.growsAcross, found.growsDown) = (width.flexible, height.flexible)
 
         var frames: [String] = []
+        if let aspect {
+            frames.append(".frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)")
+            frames.append(".aspectRatio(\(aspect), contentMode: .fit)")
+        }
         let exactParts = [width.exact.map { "width: \(Generator.number($0))" }, height.exact.map { "height: \(Generator.number($0))" }]
         if exactParts.contains(where: { $0 != nil }) {
             let alignment = Generator.alignmentName(horizontal: width.exact == nil ? nil : own.horizontal,
@@ -372,6 +478,15 @@ extension SwiftUICodeGenerator.ScreenWriter {
         }
         found.lines = frames
         return found
+    }
+
+    /// An image's aspect as the code writes its ratio: `1`, `4 / 3`, `16 / 9` or `3 / 4`. Nil for none.
+    static func aspectLiteral(of node: LayerNode) -> String? {
+        guard node.aspectRatio != nil, case .text(let word)? = node.content.others[.aspect] else { return nil }
+        if word == "square" { return "1" }
+        let sides = word.split(separator: ":")
+        guard sides.count == 2 else { return nil }
+        return "\(sides[0]) / \(sides[1])"
     }
 
     private static func fills(_ sizing: LayerNode.Sizing) -> Bool {
@@ -455,12 +570,10 @@ extension SwiftUICodeGenerator {
         }
     }
 
-    /// Whether a kind is words, placed by their text alignment: a title, body, text, or a sticky note's words.
+    /// Whether a kind is words, placed by their text alignment: its recipe's view is words (`RecipePrinter.isWords`), as
+    /// a title's, body's, text's and sticky note's are.
     static func isText(_ kind: ElementKind) -> Bool {
-        switch kind {
-        case .title, .body, .text, .stickyNote: true
-        default: false
-        }
+        RecipePrinter.isWords(kind.spec.recipe)
     }
 
     /// A stack's cross alignment as an edge: a stretching one is its start (F6).

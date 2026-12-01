@@ -10,7 +10,8 @@ import Foundation
 extension LayerNode {
     /// Every field but `children`, three-way: a field the step changed goes back, and the rest
     /// stay as they are now, so another edit's changes since stay. `content` and `style` are
-    /// merged per sub-field. A field missing here makes undo restore the whole node.
+    /// merged per sub-field, and `content.others` key by key. A field missing here makes undo
+    /// restore the whole node.
     /// The children are `current`'s.
     static func reverting(_ current: LayerNode, after: LayerNode, to before: LayerNode) -> LayerNode {
         func reverted(_ node: LayerNode) -> LayerNode {
@@ -49,6 +50,7 @@ extension LayerNode {
         visitor.visit("frame", \.frame)
         visitor.visit("rotation", \.rotation)
         visitor.visit("scale", \.scale)
+        visitor.visit("pin", \.pin)
         visitor.visit("content.text", \.content.text)
         visitor.visit("content.symbol", \.content.symbol)
         visitor.visit("content.shape", \.content.shape)
@@ -57,6 +59,7 @@ extension LayerNode {
         visitor.visit("content.value", \.content.value)
         visitor.visit("content.buttonLook", \.content.buttonLook)
         visitor.visit("content.ink", \.content.ink)
+        visitor.visitByKey("content.others", \.content.others)
         visitor.visit("style.tint", \.style.tint)
         visitor.visit("style.fontSize", \.style.fontSize)
         visitor.visit("style.fontWeight", \.style.fontWeight)
@@ -82,6 +85,8 @@ extension LayerNode {
 fileprivate protocol RevertedFieldVisitor<Root> {
     associatedtype Root
     mutating func visit<Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, Value>)
+    /// A field taken back key by key: each key whose value the step changed, and none other.
+    mutating func visitByKey<Key: Hashable, Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, [Key: Value]>)
 }
 
 /// Puts each field that changed from `before` to `after` back as it was before.
@@ -93,12 +98,24 @@ private struct FieldsBack<Root>: RevertedFieldVisitor {
     mutating func visit<Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, Value>) {
         if after[keyPath: field] != before[keyPath: field] { result[keyPath: field] = before[keyPath: field] }
     }
+
+    mutating func visitByKey<Key: Hashable, Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, [Key: Value]>) {
+        let left = after[keyPath: field], was = before[keyPath: field]
+        guard left != was else { return }
+        for key in Set(left.keys).union(was.keys) where left[key] != was[key] {
+            result[keyPath: field][key] = was[key]
+        }
+    }
 }
 
 private struct FieldNames<Root>: RevertedFieldVisitor {
     var names: Set<String> = []
 
     mutating func visit<Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, Value>) {
+        names.insert(name)
+    }
+
+    mutating func visitByKey<Key: Hashable, Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, [Key: Value]>) {
         names.insert(name)
     }
 }

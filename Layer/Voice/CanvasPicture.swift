@@ -24,6 +24,8 @@ struct CanvasPicture: Sendable, Equatable {
         var rotation: Double = 0
         /// Look words that would give this look back, such as `colour blue` or `bold`.
         var look: [String] = []
+        /// Pinned to the bottom of its screen (`LayerNode.pin`), told `[pinned]` after its look.
+        var isPinned = false
         var isSelected = false
         var isLocked = false
         var isHidden = false
@@ -195,6 +197,7 @@ struct CanvasPicture: Sendable, Equatable {
         }
         if element.rotation != 0 { parts.append("turned \(number(CGFloat(Rotation.shown(element.rotation))))°") }
         parts += element.look
+        if element.isPinned { parts.append("[pinned]") }
         if element.isSelected { parts.append("[selected]") }
         if element.isLocked { parts.append("[locked]") }
         if element.isHidden { parts.append("[hidden]") }

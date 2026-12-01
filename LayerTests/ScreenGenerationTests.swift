@@ -81,11 +81,13 @@ struct ScreenStreamParsingTests {
 @Suite("What a model is told to write a screen")
 struct ScreenPromptTests {
     @Test func everyKindThatGoesOnScreensIsNamedAndReadsBack() {
-        let names = ScreenPrompt.kindNames
-        #expect(!names.contains("sticky note"))
-        #expect(names.contains("text field") && names.contains("progress"))
-        for name in names {
-            #expect(LookWords.kind(named: name) != nil, "\(name) should read back as a kind")
+        for room in [ScreenPrompt.Room.compact, .full] {
+            let names = ScreenPrompt.kindNames(room)
+            #expect(!names.contains("sticky note"))
+            #expect(names.contains("text field") && names.contains("progress"))
+            for name in names {
+                #expect(LookWords.kind(named: name) != nil, "\(name) should read back as a kind")
+            }
         }
     }
 

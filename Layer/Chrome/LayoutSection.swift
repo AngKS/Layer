@@ -216,6 +216,8 @@ struct SizingSection: View, Equatable {
         VStack(alignment: .leading, spacing: 10) {
             axisRow("Width", unit: "W", axis: .horizontal)
             axisRow("Height", unit: "H", axis: .vertical)
+                // An image that keeps a shape takes its height from its width (plan 3, call 1).
+                .disabled(placed.node.aspectRatio != nil)
         }
     }
 

@@ -51,8 +51,9 @@ struct OutlinePromptTests {
 
     /// No example carries a colour, so the compact prompt, whose rules forbid colour words, never shows one, and the
     /// full prompt's examples keep to its rule of red only for something destructive (Task 12's fix rounds). "text
-    /// grey" colours the words, not the element, and is allowed.
-    @Test func noExampleCarriesAColour() {
+    /// grey" colours the words, not the element, and is allowed. A block keeps the colours its template gives (an empty
+    /// state's grey symbol), which no example writes.
+    @Test func noExampleCarriesAColour() throws {
         let colours = ColourWords.named.keys
         for example in ScreenPrompt.library {
             let looks = example.lines.split(separator: "[").dropFirst().map { $0.prefix { $0 != "]" } }
@@ -60,7 +61,12 @@ struct OutlinePromptTests {
                 look.split(separator: ",").contains { colours.contains($0.trimmingCharacters(in: .whitespaces).lowercased()) }
             }
             #expect(coloured.isEmpty, "\(example.name): \(coloured)")
-            #expect(!nodes(in: outline(example.lines)).contains { $0.style.tint != nil }, "\(example.name)")
+            let root = outline(example.lines)
+            #expect(!nodes(outsideBlocksIn: root).contains { $0.style.tint != nil }, "\(example.name)")
+            for block in blocks(in: root) {
+                let placed = LayerNode.block(try #require(block.block))
+                #expect(block.leaves.map(\.style.tint) == placed.leaves.map(\.style.tint), "\(example.name)")
+            }
         }
         let settings = ScreenPrompt.instructions(.compact, for: "a settings screen")
         #expect(settings.contains("button: Turn off all notifications [plain]\n"))
@@ -88,26 +94,28 @@ struct OutlinePromptTests {
     }
 
     @Test func theGrammarTeachesTheContainers() {
-        let grammar = ScreenPrompt.grammar
-        for words in ["row:", "card:", "grid 2:", "two spaces"] {
-            #expect(grammar.contains(words), "the grammar should say \(words)")
-        }
-        for name in ScreenPrompt.kindNames {
-            #expect(grammar.contains(name), "the grammar should name \(name)")
+        for room in [ScreenPrompt.Room.compact, .full] {
+            let grammar = ScreenPrompt.grammar(room)
+            for words in ["row:", "card:", "grid 2:", "two spaces"] {
+                #expect(grammar.contains(words), "the grammar should say \(words)")
+            }
+            for name in ScreenPrompt.kindNames(room) {
+                #expect(grammar.contains(name), "the grammar should name \(name)")
+            }
         }
     }
 
     /// The lines the grammar shows its form with are outlines too: each is in the grammar,
     /// reads as what it shows and fits a phone.
     @Test func theGrammarsOwnLinesAreOutlines() throws {
-        let grammar = ScreenPrompt.grammar
+        let grammars = [ScreenPrompt.grammar(.compact), ScreenPrompt.grammar(.full)]
         let shown = [
             "text field: Card number\nbutton: Skip [plain]",
             "card:\n  text: Arrives Thursday [semibold]\n  body: Free delivery to your door.",
             "row: text: Wi-Fi | toggle [on]",
         ]
         for lines in shown {
-            #expect(grammar.contains(lines), "the grammar should show \(lines.debugDescription)")
+            #expect(grammars.allSatisfy { $0.contains(lines) }, "the grammar should show \(lines.debugDescription)")
             let root = outline(lines)
             let laidOut = TreeRules.laidOut(root, deviceID: "iphone", settings: CanvasSettings(), previous: nil)
             #expect(TreeValidator.check(laidOut, on: .iPhone).isEmpty, "\(lines.debugDescription)")
@@ -184,6 +192,16 @@ struct OutlinePromptTests {
         [node] + node.children.flatMap(nodes(in:))
     }
 
+    /// `node` and everything under it but what a block holds.
+    private func nodes(outsideBlocksIn node: LayerNode) -> [LayerNode] {
+        node.block != nil ? [] : [node] + node.children.flatMap(nodes(outsideBlocksIn:))
+    }
+
+    /// Every container marked as a block, depth first.
+    private func blocks(in node: LayerNode) -> [LayerNode] {
+        (node.block != nil ? [node] : []) + node.children.flatMap(blocks(in:))
+    }
+
     /// The look each button is written with, in reading order, read from its line or its part of a one-line row.
     private func writtenButtonLooks(_ lines: String) -> [ButtonLook?] {
         lines.split(separator: "\n").flatMap { line -> [Substring] in
@@ -194,7 +212,8 @@ struct OutlinePromptTests {
             let item = item.trimmingCharacters(in: .whitespaces)
             guard let colon = item.firstIndex(of: ":"), LookWords.kind(named: String(item[..<colon])) == .button else { return [] }
             let words = item.firstIndex(of: "[").map { item[item.index(after: $0)...].dropLast().split(separator: ",").map(String.init) } ?? []
-            return [LookWords.look(from: words).buttonLook]
+            guard case .text(let word)? = LookWords.look(from: words).properties[.buttonLook] else { return [nil] }
+            return [ButtonLook(rawValue: word)]
         }
     }
 }

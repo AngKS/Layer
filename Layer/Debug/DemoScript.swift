@@ -18,13 +18,7 @@ enum DemoScript {
         let steps = requested == "all"
             ? ["screen", "button", "title", "image", "body"]
             : requested.split(separator: ",").map(String.init)
-
-        await wait { model.ink != nil && model.canvasSize != .zero }
-        for step in steps {
-            guard let sketch = sketch(for: step, on: model) else { continue }
-            model.ink?.appendSketch(sketch)
-            await wait { !model.isBusy }
-        }
+        await run(steps, on: model)
 
         guard let ending = defaults.string(forKey: "LayerDemoEnd") else { return }
         try? await Task.sleep(for: .milliseconds(600))
@@ -43,6 +37,19 @@ enum DemoScript {
             model.isAdjusting = parts[0] == "adjust"
         default:
             break
+        }
+    }
+
+    /// Draws each step's sketch with the Magic Pen, once the canvas is up, and reads it. It is read at once rather than
+    /// after the pen's pause, whatever Convert After a Pause says: that setting is remembered between launches, and the
+    /// UI tests that read by hand turn it off, so a demo left to it after one of them read nothing.
+    static func run(_ steps: [String], on model: AppModel) async {
+        await wait { model.ink != nil && model.canvasSize != .zero }
+        for step in steps {
+            guard let sketch = sketch(for: step, on: model) else { continue }
+            model.ink?.appendSketch(sketch)
+            model.convertNow()
+            await wait { !model.isBusy }
         }
     }
 

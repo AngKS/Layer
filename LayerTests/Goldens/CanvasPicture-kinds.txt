@@ -1,0 +1,19 @@
+Screens in order (S1 is the first, the last is the newest):
+S1 "Showcase" 393x852
+  E1 title "Welcome back" x20 y60 w200 h40 30pt bold
+  E2 body "Two lines of words" x20 y108 w200 h40 text gray
+  E3 image x20 y156 w200 h40
+  E4 button "Sign in" x20 y204 w200 h40 colour red bordered
+  E5 text field "Email" x20 y252 w200 h40
+  E6 divider x20 y300 w200 h40
+  E7 symbol "heart.fill" x20 y348 w200 h40 colour blue
+  E8 text "Label" x20 y396 w200 h40
+  E9 toggle "Wi-Fi" x20 y492 w200 h40 colour accent off
+  E10 avatar x20 y540 w200 h40
+  E11 checkbox x20 y588 w200 h40 colour accent off
+  E12 radio button x20 y636 w200 h40 colour accent off
+  E13 progress bar x20 y684 w200 h40 colour accent 25%
+  E14 shape x20 y732 w200 h40 colour green off
+  E15 text "Stray" x20 y780 w200 h40
+Loose on the canvas:
+  E16 sticky note "Note" colour #FCE38A

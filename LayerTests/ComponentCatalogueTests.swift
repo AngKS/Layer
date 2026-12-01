@@ -84,7 +84,7 @@ private func describe(_ kind: ElementKind) throws -> [String] {
         + " | text colour: \(c(element.resolvedTextColor)), bordered \(c(outlined.resolvedTextColor))"
         + " | radius: \(n(element.resolvedCornerRadius(tokens: .standard))) | alignment: \(element.resolvedTextAlignment.rawValue)")
     lines.append("hasFill: \(element.hasFill) | hasCornerRadius: \(element.hasCornerRadius) | hasBorder: \(element.hasBorder)"
-        + " | hasOnState: \(kind.spec.traits.contains(.onState)) | hasTextAlignment: \(kind.spec.traits.contains(.textAlignment))")
+        + " | hasOnState: \(kind.spec.property(.isOn) != nil) | hasTextAlignment: \(kind.spec.traits.contains(.textAlignment))")
 
     // On the open canvas, drawn large and drawn small.
     let store = DesignStore()
@@ -192,8 +192,8 @@ struct ComponentCatalogueTests {
         #expect(LookWords.kindWords.first { $0.kind == .group }?.words == [])
         #expect(LookWords.kind(named: "group") != .group)
         #expect(LookWords.kind(named: "Group") != .group)
-        #expect(!ScreenPrompt.kindNames.contains { LookWords.kind(named: $0) == .group })
-        #expect(!ScreenPrompt.kindNames.contains("group"))
+        #expect(!ScreenPrompt.kindNames(.full).contains { LookWords.kind(named: $0) == .group })
+        #expect(!ScreenPrompt.kindNames(.full).contains("group"))
         let observation = SketchObservation(bounds: CGRect(x: 0, y: 0, width: 10, height: 10), form: .scribble, strokeCount: 1)
         let onScreen = SketchRequest(observation: observation, placement: .onScreen(local: CGRect(x: 0, y: 0, width: 10, height: 10), existing: []), strokes: [], prompt: "")
         #expect(!onScreen.askedCandidates.contains(.element(.group)))

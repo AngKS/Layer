@@ -14,6 +14,18 @@ enum ElementKind: String, CaseIterable, Codable, Sendable {
     case group
     /// A container the design lays out: a rounded, filled box holding other nodes.
     case card
+    /// Two to five segments, one chosen.
+    case segmentedControl
+    /// A number set by dragging a knob between a minimum and a maximum.
+    case slider
+    /// Its words and a number raised or lowered by its step.
+    case stepper
+    /// Its words, and one of its options chosen from a menu.
+    case pickerMenu
+    /// A row of a list: a symbol, its words, a detail and a chevron.
+    case listRow
+    /// Up to five tabs, each a title and a symbol, one chosen; on a screen's root, pinned to the bottom.
+    case tabBar
 
     // What each kind is called and how it behaves is in `Catalogue`; see `spec`.
 

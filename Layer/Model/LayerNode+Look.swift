@@ -61,6 +61,8 @@ extension LayerNode {
     /// What it is: a card's "Card", a `.group`'s layout ("Row", "Column", "Grid", "Overlay", or "Group" when free),
     /// or a leaf's kind name.
     var kindName: String {
+        // A block is called what it is: "Image Gallery".
+        if let block { return block.name }
         guard kind == .group else { return kind.layerName }
         return switch resolvedLayout {
         case .free: kind.layerName

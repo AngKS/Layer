@@ -1,0 +1,153 @@
+// ----- Components
+import SwiftUI
+
+struct Components: View {
+    var body: some View {
+        TabView(selection: .constant(2)) {
+            Tab("Feed", systemImage: "newspaper", value: 0) {
+                Text("Feed")
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: 1) {
+                Text("Search")
+            }
+            Tab("Inbox", systemImage: "tray", value: 2) {
+                VStack(alignment: .leading, spacing: DesignTokens.rhythm[2]) {
+                    // View
+                    Picker("View", selection: .constant(2)) {
+                        Text("List").tag(0)
+                        Text("Grid").tag(1)
+                        Text("Map").tag(2)
+                        Text("Saved").tag(3)
+                    }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(height: 32)
+                        .frame(maxWidth: .infinity)
+                    // Volume
+                    Slider(value: .constant(30.0), in: 0...100, step: 5)
+                        .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+                        .frame(height: 28)
+                        .frame(maxWidth: .infinity)
+                    Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+                        .frame(height: 32)
+                        .frame(maxWidth: .infinity)
+                    LabeledContent("Sort") {
+                        Picker("Sort", selection: .constant(1)) {
+                            Text("Price").tag(0)
+                            Text("Rating").tag(1)
+                            Text("Distance").tag(2)
+                        }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                    }
+                        .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+                        .frame(height: 44)
+                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 12) {
+                        Label("Alerts", systemImage: "bell")
+                        Spacer()
+                        Text("Daily")
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                        .frame(height: 44)
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(DesignTokens.margin)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+            Tab("Me", systemImage: "person.crop.circle", value: 3) {
+                Text("Me")
+            }
+        }
+    }
+}
+
+/// The numbers this design is laid out and styled by.
+enum DesignTokens {
+    /// The steps the space between things is made of, smallest first.
+    static let rhythm: [CGFloat] = [8, 12, 16, 24, 32]
+    static let cornerRadiusSmall: CGFloat = 8
+    static let cornerRadiusMedium: CGFloat = 12
+    static let cornerRadiusLarge: CGFloat = 16
+    static let cardPadding: CGFloat = 16
+    static let cardRadius: CGFloat = 16
+    static let cardFill = Color(red: 0.95, green: 0.95, blue: 0.97)
+    static let titleSize: CGFloat = 28
+    static let bodySize: CGFloat = 15
+    static let textSize: CGFloat = 17
+    /// The space kept round a screen's column, inside its safe area.
+    static let margin: CGFloat = 20
+}
+
+#Preview {
+    Components()
+}
+// ----- Components Free
+import SwiftUI
+
+struct ComponentsFree: View {
+    var body: some View {
+        TabView(selection: .constant(2)) {
+            Tab("Feed", systemImage: "newspaper", value: 0) {
+                Text("Feed")
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: 1) {
+                Text("Search")
+            }
+            Tab("Inbox", systemImage: "tray", value: 2) {
+                VStack(alignment: .leading, spacing: 16) {
+                    // View
+                    Picker("View", selection: .constant(2)) {
+                        Text("List").tag(0)
+                        Text("Grid").tag(1)
+                        Text("Map").tag(2)
+                        Text("Saved").tag(3)
+                    }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                    // Volume
+                    Slider(value: .constant(30.0), in: 0...100, step: 5)
+                        .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                        .padding(.top, 8)
+                    Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .padding(.top, 12)
+                    LabeledContent("Sort") {
+                        Picker("Sort", selection: .constant(1)) {
+                            Text("Price").tag(0)
+                            Text("Rating").tag(1)
+                            Text("Distance").tag(2)
+                        }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                    }
+                        .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.top, 8)
+                    HStack(spacing: 12) {
+                        Label("Alerts", systemImage: "bell")
+                        Spacer()
+                        Text("Daily")
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 1)
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+            Tab("Me", systemImage: "person.crop.circle", value: 3) {
+                Text("Me")
+            }
+        }
+    }
+}
+
+#Preview {
+    ComponentsFree()
+}

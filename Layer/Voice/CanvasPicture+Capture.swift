@@ -36,11 +36,21 @@ extension CanvasPicture {
             let isLocked = inLocked || node.isLocked
             var element = Element(
                 handle: handles.handle(forNode: node.id), kind: node.kind.layerName.lowercased(),
-                text: node.kind == .symbol ? (node.content.symbol ?? "") : node.content.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                text: node.writtenWords.trimmingCharacters(in: .whitespacesAndNewlines),
                 frame: isOnAScreen ? placed.frame : nil, rotation: Rotation.kept(placed.degrees) ?? 0,
                 isSelected: selectedNodes.contains(node.id), isLocked: isLocked, isHidden: node.isHidden
             )
-            if node.isContainer {
+            element.isPinned = node.pin != nil
+            if let block = node.block {
+                // A block is told as its block (spec §7): its name and its properties as look words, then its leaves
+                // beneath it, as an outline writes them, so that what is told reads back as the same block.
+                element.isContainer = true
+                element.kind = block.writtenNames[0]
+                element.look = block.lookWords(for: node.content)
+                element.children = leaves(of: node, in: placed.space).compactMap {
+                    picture(of: $0.placed, $0.node, isOnAScreen: isOnAScreen, inLocked: isLocked)
+                }
+            } else if node.isContainer {
                 element.isContainer = true
                 element.layout = words(for: node.layout)
                 element.children = inReadingOrder(node, in: placed.space).compactMap {
@@ -104,6 +114,15 @@ extension CanvasPicture {
         }
     }
 
+    /// The leaves a block holds, each placed in its own space, in the order they are read, the containers they are in
+    /// passed through.
+    private static func leaves(of container: LayerNode, in space: TreeIndex.OwnSpace)
+        -> [(node: LayerNode, placed: TreeIndex.OwnSpace.Placed)] {
+        inReadingOrder(container, in: space).flatMap { child in
+            child.node.isContainer ? leaves(of: child.node, in: child.placed.space) : [child]
+        }
+    }
+
     /// What a container or a screen's root holds, each placed in its own space, in the order it is read: a row's,
     /// column's, grid's or overlay's own order, which lays them out; otherwise from the top down, then from the left.
     private static func inReadingOrder(_ container: LayerNode, in space: TreeIndex.OwnSpace)
@@ -113,19 +132,16 @@ extension CanvasPicture {
         return placed.sorted { ($0.placed.frame.minY, $0.placed.frame.minX) < ($1.placed.frame.minY, $1.placed.frame.minX) }
     }
 
-    /// The parts of a leaf's look worth telling a model, in the words that would set them.
+    /// The parts of a leaf's look worth telling a model, in the words that would set them: its fill colour where its
+    /// kind shows one (the `.fill` trait), its text colour, size and weight, then its properties as look words
+    /// (`LookWords.words(for:)`).
     private static func look(of node: LayerNode) -> [String] {
         var look: [String] = []
-        // The fill only shows on the kinds that are filled.
-        let isFilled: Set<ElementKind> = [.button, .symbol, .stickyNote, .toggle, .checkbox, .radio, .progress, .avatar]
-        if isFilled.contains(node.kind) { look.append("colour \(name(of: node.resolvedTint))") }
+        if node.hasFill { look.append("colour \(name(of: node.resolvedTint))") }
         if let textColour = node.style.textColor { look.append("text \(name(of: textColour))") }
         if let size = node.style.fontSize { look.append("\(points(size))pt") }
         if let weight = node.style.fontWeight, weight != .regular { look.append(weight.rawValue) }
-        if node.kind == .button, let style = node.content.buttonLook, style != .filled { look.append(style.rawValue) }
-        if [.toggle, .checkbox, .radio].contains(node.kind) { look.append(node.content.isOn ? "on" : "off") }
-        if node.kind == .progress { look.append("\(points(CGFloat((node.content.value ?? 0.5) * 100)))%") }
-        return look
+        return look + LookWords.words(for: node)
     }
 
     /// A colour by the shortest name Layer knows it by, or else as a hex code.

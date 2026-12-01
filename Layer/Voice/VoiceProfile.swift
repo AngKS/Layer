@@ -62,17 +62,17 @@ struct VoiceProfile: LanguageModelSession.DynamicProfile {
             Profile {
                 Instructions(VoiceRules.full)
                 CanvasBrief(detail: .full)
-                offered(VoiceTools.all(actor, canEndCall: canEndCall))
+                offered(VoiceTools.all(actor, canEndCall: canEndCall, blocks: Self.hostedBlocks))
             }
             .model(testModel)
             .historyTransform { Self.trimmed($0, keepingCommands: 6) }
             .reporting(to: hooks, turns: turns)
         } else if let provider = choice.hostedProvider, let model = choice.model, HostedLanguageModel.isSupported {
-            // A hosted model has room for everything: the whole canvas and every tool.
+            // A hosted model has room for everything: the whole canvas, every tool and every block.
             Profile {
                 Instructions(VoiceRules.full)
                 CanvasBrief(detail: .full)
-                offered(VoiceTools.all(actor, canEndCall: canEndCall))
+                offered(VoiceTools.all(actor, canEndCall: canEndCall, blocks: Self.hostedBlocks))
             }
             .model(HostedLanguageModel(provider: provider, model: model))
             .historyTransform { Self.trimmed($0, keepingCommands: 6) }
@@ -95,6 +95,11 @@ struct VoiceProfile: LanguageModelSession.DynamicProfile {
             .samplingMode(.greedy)
             .reporting(to: hooks, turns: turns)
         }
+    }
+
+    /// The blocks a hosted model is told `addElement` places, by their first written names, from the catalogue.
+    static var hostedBlocks: [String] {
+        Catalogue.writtenBlockNames(exposedTo: .hostedVoice)
     }
 
     /// The most a hosted model's reply to a spoken command may run to, in tokens, its reasoning included, before it is

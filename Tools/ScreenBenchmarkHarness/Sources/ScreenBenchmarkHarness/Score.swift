@@ -96,8 +96,8 @@ enum Score {
         }
         let name = text.firstIndex(of: ":").map { String(text[..<$0]) } ?? text
         guard LookWords.kind(named: name) == .button else { return false }
-        let buttonLook = LookWords.look(from: look).buttonLook
-        return buttonLook == nil || buttonLook == .filled
+        let buttonLook = LookWords.look(from: look).properties[.buttonLook]
+        return buttonLook == nil || buttonLook == .text(ButtonLook.filled.rawValue)
     }
 
     /// How many sections the model's blank lines make: runs of lines, each begun by the first line or by a top-level

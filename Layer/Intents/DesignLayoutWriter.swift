@@ -165,6 +165,7 @@ private struct Writer {
         if let turn = DesignLayoutWriter.turn(entry?.hostShape.degrees ?? node.rotation ?? 0) { info["rotation"] = turn }
         if entry?.isLockedWithAncestors ?? node.isLocked { info["locked"] = true }
         if entry?.isHiddenWithAncestors ?? node.isHidden { info["hidden"] = true }
+        if let pin = node.pin { info["pin"] = pin.rawValue }
         return info
     }
 
@@ -181,11 +182,11 @@ private struct Writer {
     private func leaf(_ node: LayerNode, in parent: UUID?, on host: Host) -> [String: Any] {
         var info = placed(node, in: parent, on: host)
         let style = node.style, content = node.content
-        let traits = node.kind.spec.traits
+        let spec = node.kind.spec
         info["colour"] = node.resolvedTint.hex
         if node.kind.hasText { info["text"] = content.text }
         if let symbol = content.symbol { info["symbol"] = symbol }
-        if node.kind == .shape { info["shape"] = (content.shape ?? .rectangle).rawValue }
+        if let shape = spec.property(.shape), case .shape(let kind)? = content.value(of: shape) { info["shape"] = kind.rawValue }
         if content.imageID != nil { info["hasPicture"] = true }
         if let fontSize = style.fontSize { info["fontSize"] = DesignLayoutWriter.tenthWithinReach(fontSize) }
         if let weight = style.fontWeight { info["fontWeight"] = weight.rawValue }
@@ -198,10 +199,36 @@ private struct Writer {
             if let colour = style.borderColor { info["borderColour"] = colour.hex }
         }
         if style.hasShadow { info["shadow"] = true }
-        if traits.contains(.onState) { info["on"] = content.isOn }
-        if traits.contains(.value) { info["progress"] = content.value ?? 0.5 }
-        if traits.contains(.buttonLooks) { info["buttonStyle"] = (content.buttonLook ?? .filled).rawValue }
+        // Its properties under the keys Shortcuts have always read, for a kind that has each, as it reads with nothing held.
+        if let on = spec.property(.isOn), case .bool(let isOn)? = content.value(of: on) { info["on"] = isOn }
+        if let progress = spec.property(.value), progress.type == .fraction, case .number(let amount)? = content.value(of: progress) {
+            info["progress"] = amount
+        }
+        if let look = spec.property(.buttonLook), case .text(let word)? = content.value(of: look) { info["buttonStyle"] = word }
+        // Every other property under its key, held or default (plan 4, call 22): a list's words, a choice's position, a
+        // number, and a number keyed `value` as `value`, `progress` staying a fraction's.
+        for property in spec.properties where property.key != "aspect"
+            && (!PropertyKey.slots.contains(property.key) || property.key == .value && property.isNumber) {
+            if let value = content.value(of: property).flatMap(property.kept), let written = Self.written(value) {
+                info[property.key.rawValue] = written
+            }
+        }
+        // Only when the image holds one, so the published goldens don't change (plan 3, call 17).
+        if node.aspectRatio != nil, case .text(let word)? = content[.aspect] { info["aspect"] = word }
         return info
+    }
+
+    /// A property's value as JSON: words as a string, a list as an array, a number within reach. Nil for a picture or a
+    /// shape, which have keys of their own.
+    private static func written(_ value: PropertyValue) -> Any? {
+        switch value {
+        case .text(let words): words
+        case .bool(let on): on
+        case .number(let amount): amount.isFinite ? amount : 0
+        case .texts(let words): words
+        case .items(let items): items.map { ["title": $0.title, "symbol": $0.symbol] }
+        case .shape, .image: nil
+        }
     }
 
     // MARK: Layout, padding and sizing
@@ -269,5 +296,12 @@ private struct Writer {
     private static func finiteOrNil(_ value: CGFloat) -> Double? {
         guard value.isFinite else { return nil }
         return value == 0 ? 0 : Double(value)
+    }
+}
+
+private extension PropertySpec {
+    /// A number within a range, as a slider's value is; not a fraction.
+    var isNumber: Bool {
+        if case .number = type { true } else { false }
     }
 }

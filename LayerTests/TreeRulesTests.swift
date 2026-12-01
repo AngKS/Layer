@@ -537,6 +537,27 @@ import Testing
         #expect(checked == 12)
     }
 
+    /// A free root's pinned children are stacked a rhythm step apart (`Pinning.spacingOnAFreeRoot`, as the code writes
+    /// them): a change to the rhythm alone, which measures nothing, still moves them, through the store as when the
+    /// rules look at everything.
+    @MainActor
+    @Test func aRhythmChangeRestacksAFreeRootsPins() throws {
+        var first = Self.node(.button, CGRect(x: 20, y: 600, width: 353, height: 50))
+        var second = Self.node(.button, CGRect(x: 20, y: 700, width: 353, height: 50))
+        (first.pin, second.pin) = (.bottom, .bottom)
+        let free = Self.screen(layout: .free, [Self.node(.title, CGRect(x: 20, y: 80, width: 200, height: 40)), first, second])
+        let store = DesignStore(content: Self.applied(Self.design(screens: [free])))
+        func gap() -> CGFloat? {
+            guard let one = store.node(first.id), let two = store.node(second.id) else { return nil }
+            return two.frame.minY - one.frame.maxY
+        }
+        #expect(gap() == 12)
+        store.updateCanvas { $0.tokens.rhythm = [4, 16, 32] }
+        #expect(Pinning.spacingOnAFreeRoot(store.tree.settings.tokens) == 16)
+        #expect(gap() == 16)
+        #expect(Self.applied(store.tree) == store.tree, "laid out as laying it all out again would")
+    }
+
     #if DEBUG
     /// A look changed through the store, a fill, a radius or a shadow, lays nothing out: the screen it is on, laid out
     /// alike, has the frames the engine would give it (sweep item 4). Counted for each container, since suites that

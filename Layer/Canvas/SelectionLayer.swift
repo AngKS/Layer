@@ -361,6 +361,9 @@ final class CanvasDrags {
     /// Whether the finger, as last seen, is in one of those boxes: the thing stays in its free group when let go there,
     /// even over a screen it would otherwise go to (fix round 2, N2).
     @ObservationIgnored private var isInItsGroupsBox = false
+    /// A free root's pinned child, as its drag began: how tall it is, and whether its kind stays pinned. While it stays
+    /// pinned it keeps the y it began at, and no row, column or grid takes it (plan 3, calls 7 and 8).
+    @ObservationIgnored private var pinnedDrag: (height: CGFloat, staysPinned: Bool)?
 
     var isDragging: Bool { session != nil }
 
@@ -527,6 +530,7 @@ final class CanvasDrags {
         oneThing = nil
         startBoxes = [:]
         isInItsGroupsBox = false
+        pinnedDrag = nil
         lifted = nil
         if lift != nil { lift = nil }
         if dropTarget != nil { dropTarget = nil }
@@ -576,6 +580,12 @@ final class CanvasDrags {
     /// store refuses changes nothing (F15).
     private static func land(_ ref: NodeRef, lift: Lift?, at target: TreeDrop.Target?,
                              stayingInItsGroup: Bool = false, in store: DesignStore) {
+        // A pinned child lifted out of a column screen up by more than its height lands unpinned, in the same step
+        // (plan 3, call 7). Lifted less, it stays pinned, and only its order among the pins can change.
+        if let lift, let node = store.node(ref.node), node.pin != nil,
+           Pinning.comesLoose(by: lift.translation, height: lift.start.height, staysPinned: node.kind.spec.staysPinned) {
+            store.update(ref.node) { $0.pin = nil }
+        }
         switch target {
         case .insert(let parent, let index, _)?:
             let isWhereItIs = store.parent(of: ref.node) == parent && store.index[ref.node]?.siblingIndex == index
@@ -723,6 +733,9 @@ final class CanvasDrags {
                 beginLift(of: placed)
             } else {
                 if findsNewHome { startBoxes = Self.freeBoxes(round: ref.node, in: model.store) }
+                // After the rules, a pinned child placed freely is a free root's own.
+                pinnedDrag = findsNewHome && placed.node.pin != nil
+                    ? (placed.frame.height, placed.node.kind.spec.staysPinned) : nil
                 // Laid out, only its size is written, and the engine places it. A container's frame is the box round what
                 // is in it: they are resized, from where they were as the drag began, and the box is fitted round them.
                 laidOutStart = !findsNewHome && placed.isLaidOut ? placed.node : nil
@@ -741,7 +754,13 @@ final class CanvasDrags {
             return
         }
         guard let rule else { return }
-        let (frame, snappedTo) = rule(elementOrigin, translation)
+        var (frame, snappedTo) = rule(elementOrigin, translation)
+        // A free root's pinned child moves only sideways until it goes up by more than its height, and is pinned again
+        // back within it: the pin and the frame are written in the drag's one step.
+        let staysPinned = pinnedDrag.map {
+            !Pinning.comesLoose(by: translation, height: $0.height, staysPinned: $0.staysPinned)
+        }
+        if staysPinned == true { frame.origin.y = elementOrigin.minY }
         // Set only when it differs: each setting tells whatever draws the guides to draw again.
         if guidePlacement != placement { guidePlacement = placement }
         model.store.act(for: edit) {
@@ -750,10 +769,21 @@ final class CanvasDrags {
             } else if let groupPose {
                 model.store.resizeGroup(ref, to: frame, from: groupPose)
             } else if self.findsNewHome {
+                if let staysPinned, (model.store.node(ref.node)?.pin != nil) != staysPinned {
+                    model.store.update(ref.node) { $0.pin = staysPinned ? .bottom : nil }
+                }
                 model.store.place(ref.node, at: frame)
             } else {
                 model.store.resize(ref.node, to: frame)
             }
+        }
+        if staysPinned == true {
+            // Still pinned, it lands on its root: no row, column or grid shows a line for it.
+            let target = TreeDrop.Target.free(on: ref.host)
+            if dropTarget != target { dropTarget = target }
+            isInItsGroupsBox = false
+            if !guides.isEmpty { guides = [] }
+            return
         }
         let showsLine = self.findsNewHome
             && aim(ref, centre: placement.canvasPoint(for: CGPoint(x: frame.midX, y: frame.midY)), finger: finger, model: model)

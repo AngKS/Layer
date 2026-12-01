@@ -119,7 +119,7 @@ struct StoreChangeBenchmarkTests {
     ///
     /// With `screens`, as many screens alike, taking turns free and a column: 49 of them make 4,994 nodes with the loose
     /// things, near the 5,000 cap.
-    private static func largeDesign(screens: Int = 10) -> TreeContent {
+    static func largeDesign(screens: Int = 10) -> TreeContent {
         var tree = TreeContent()
         for number in 0..<screens {
             var screen = TreeScreen(name: "Screen \(number + 1)", origin: CGPoint(x: 100 + 500 * CGFloat(number), y: 50), scale: 1,

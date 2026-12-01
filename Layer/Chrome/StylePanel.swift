@@ -67,13 +67,11 @@ struct StylePanel: View {
 // MARK: What is selected
 
 /// What the panel shows of a node beyond `LayerNode+Look`'s rules, which it reads for the rest: which of its kind's
-/// traits it has, and its radius as an element's was (`ElementStyle`).
+/// traits it has, and its radius as an element's was (`ElementStyle`). Its properties' controls come from the
+/// properties (`PropertyControls`).
 private extension LayerNode {
     var traits: ComponentSpec.Traits { kind.spec.traits }
-    var hasOnState: Bool { traits.contains(.onState) }
     var hasTextAlignment: Bool { traits.contains(.textAlignment) }
-    var hasValue: Bool { traits.contains(.value) }
-    var hasButtonLooks: Bool { traits.contains(.buttonLooks) }
     var hasEffects: Bool { kind.spec.hasEffects }
 
     var shownTint: RGBColor { style.tint ?? kind.spec.tint }
@@ -139,13 +137,17 @@ private struct ElementSettings: View {
             let isPlacedHere = SizingSection.isPositionEditable(for: placed)
             HStack(spacing: 8) {
                 NumberField("X", value: frameBinding(\.origin.x))
+                // Pinned, it sits at the bottom whatever y it is given (spec §8).
                 NumberField("Y", value: frameBinding(\.origin.y))
+                    .disabled(node.pin != nil)
             }
             .disabled(!isPlacedHere)
             if isPlacedHere {
                 HStack(spacing: 8) {
                     NumberField("W", value: frameBinding(\.size.width), range: 1...4000)
+                    // An image that keeps a shape takes its height from its width (plan 3, call 1).
                     NumberField("H", value: frameBinding(\.size.height), range: 1...4000)
+                        .disabled(node.aspectRatio != nil)
                 }
             } else {
                 // What lays it out gives it its place: its size is Fit, Fill or Fixed along each axis.
@@ -188,26 +190,8 @@ private struct ElementSettings: View {
             if node.hasEffects {
                 Toggle("Shadow", isOn: Binding(get: { node.style.hasShadow }, set: { shadow in change { $0.style.hasShadow = shadow } }))
             }
-            if node.hasOnState {
-                Toggle(node.kind.spec.onName ?? "On",
-                       isOn: Binding(get: { node.content.isOn }, set: { isOn in change { $0.content.isOn = isOn } }))
-            }
-            if node.hasValue {
-                PanelRow("Progress") {
-                    Slider(value: Binding(get: { node.resolvedValue }, set: { value in change { $0.content.value = (value * 100).rounded() / 100 } }), in: 0...1)
-                    Text(node.resolvedValue, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit()
-                        .frame(width: 44, alignment: .trailing)
-                }
-            }
-            if node.hasButtonLooks {
-                Picker("Button style", selection: Binding(get: { node.resolvedButtonLook }, set: { look in change { $0.content.buttonLook = look } })) {
-                    ForEach(ButtonLook.allCases, id: \.self) { look in
-                        Text(look.name).tag(look)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
+            PropertyControls(node: node, change: change)
+            PinToBottomToggle(node: node, change: change)
         }
 
         if node.kind.hasText {
@@ -283,11 +267,12 @@ private struct ContainerSettings: View {
         let ref = placed.ref
         let isLocked = model.isSelectionLocked
         PanelHeader(
-            symbol: node.kind.symbol,
+            // A block goes by its own name and symbol.
+            symbol: node.block?.symbol ?? node.kind.symbol,
             name: Binding(get: { node.name ?? "" }, set: { name in
                 model.adjusting { model.store.update(node.id) { $0.name = name.isEmpty ? nil : name } }
             }),
-            placeholder: node.kind.layerName,
+            placeholder: node.block?.name ?? node.kind.layerName,
             onDelete: { withAnimation(.smooth(duration: 0.3)) { model.deleteSelection() } }
         )
 
@@ -301,6 +286,8 @@ private struct ContainerSettings: View {
                 IconButton("Ungroup", symbol: "rectangle.3.group.dashed") { model.ungroupSelection() }
                     .disabled(isLocked || !node.isContainer)
             }
+            PinToBottomToggle(node: node) { body in model.adjusting { model.store.update(node.id, body) } }
+                .disabled(isLocked)
         }
 
         // Its box, in its host's points, as an element's frame is shown.
@@ -309,6 +296,7 @@ private struct ContainerSettings: View {
             HStack(spacing: 8) {
                 NumberField("X", value: Binding(get: { placed.frame.minX }, set: { x in model.setGroupBox(ref, x: x) }))
                 NumberField("Y", value: Binding(get: { placed.frame.minY }, set: { y in model.setGroupBox(ref, y: y) }))
+                    .disabled(node.pin != nil)
             }
             .disabled(!isPlacedHere)
             if isPlacedHere {
@@ -333,6 +321,10 @@ private struct ContainerSettings: View {
             ), range: 0...360, pointsPerStep: 2, degreesPerStep: 1, wraps: true, ticksEvery: 15)
             .disabled(isLocked)
         }
+
+        // A block's live properties, above how it lays out what it holds (spec §11).
+        BlockControls(node: node)
+            .disabled(isLocked)
 
         // After what was always here, so that nothing a person knows moves.
         LayoutSection(id: node.id, layout: node.resolvedLayout, padding: node.padding, isScreenRoot: false, children: node.children)

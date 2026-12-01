@@ -132,9 +132,10 @@ enum VoiceNaming {
 enum VoiceTools {
     /// `canEndCall` is false for the pencil's call, which has no voice mode to end: it
     /// stays up for the next squeeze, and a model handed the tool still said it hung up.
-    static func all(_ actor: any VoiceActing, canEndCall: Bool = true) -> [any Tool] {
+    /// `blocks` are the blocks a hosted model is told `addElement` places whole, by their names (`AddElementTool.blocks`).
+    static func all(_ actor: any VoiceActing, canEndCall: Bool = true, blocks: [String] = []) -> [any Tool] {
         let tools: [any Tool] = [
-            CreateScreenTool(actor: actor), AddElementTool(actor: actor), SetTextTool(actor: actor),
+            CreateScreenTool(actor: actor), AddElementTool(actor: actor, blocks: blocks), SetTextTool(actor: actor),
             StyleElementTool(actor: actor), MoveElementTool(actor: actor), RotateElementTool(actor: actor), AlignElementTool(actor: actor),
             StackElementsTool(actor: actor), PlaceElementTool(actor: actor), DuplicateElementTool(actor: actor), DeleteElementTool(actor: actor),
             GroupElementsTool(actor: actor), SetLayoutTool(actor: actor), UngroupTool(actor: actor), ReorderTool(actor: actor),
@@ -215,14 +216,23 @@ struct CreateScreenTool: Tool {
 
 struct AddElementTool: Tool {
     let actor: any VoiceActing
+    /// The blocks a hosted model is told it can place whole (spec §12), by their names; none for the on-device model,
+    /// whose kind list names its one, the image gallery. `Catalogue.blocks` gives them, which this file can't name: the
+    /// voice harness builds it alone.
+    var blocks: [String] = []
     let name = "addElement"
-    let description = "Adds one element to a screen, below what is already there."
+    var description: String {
+        let one = "Adds one element to a screen, below what is already there."
+        guard !blocks.isEmpty else { return one }
+        return one + " Or one block, placed whole in one call: \(blocks.joined(separator: ", ")). "
+            + "A block's settings go in look, such as 2 columns, 8 for a gallery."
+    }
 
     @Generable
     struct Arguments {
         @Guide(description: "The screen's handle, such as S1. Leave out for the screen being looked at.")
         var screen: String?
-        @Guide(description: "One of: title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text.")
+        @Guide(description: "One of: title, body, button, text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider, stepper, picker menu, list row, tab bar, image gallery.")
         var kind: String
         @Guide(description: "The words on it, such as Sign in. For a symbol, the SF Symbol's name.")
         var text: String?
@@ -251,7 +261,7 @@ struct SetTextTool: Tool {
     struct Arguments {
         @Guide(description: "The element's handle, such as E2.")
         var element: String
-        @Guide(description: "The new words, exactly as they should appear.")
+        @Guide(description: "The new words, exactly as they should appear. For a list, words separated by /.")
         var text: String
     }
 
@@ -271,7 +281,7 @@ struct StyleElementTool: Tool {
         var element: String
         @Guide(description: "The text colour: the colour of its words, such as blue. Leave out to keep it.")
         var textColour: String?
-        @Guide(description: "Other look words, comma separated. A colour name or hex sets the fill; also bold, 18pt, radius 12, border red, shadow, opacity 50%, on, off, bordered, plain, left, centre, right (text alignment).")
+        @Guide(description: "Other look words, comma separated. A colour name or hex sets the fill; also bold, 18pt, radius 12, border red, shadow, opacity 50%, on, off, filled, bordered, plain, value 3, from 1 to 10, step 5, selected Week, options A / B (a control's value, range and choice), symbol bell, detail On, no chevron, left, centre, right (text alignment), square, 4:3, 16:9, 3:4, any aspect (an image's shape), pin bottom, unpin.")
         var look: String?
     }
 

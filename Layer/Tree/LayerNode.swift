@@ -23,6 +23,8 @@ struct LayerNode: Identifiable, Equatable, Sendable, Codable {
     var rotation: Double?
     /// Top-level canvas nodes only.
     var scale: CGFloat?
+    /// A screen root's own children only (`Pinning`): held at the bottom of the screen.
+    var pin: Pin?
     var content = Content()
     var style = Style()
     var name: String?
@@ -50,6 +52,9 @@ struct LayerNode: Identifiable, Equatable, Sendable, Codable {
 }
 
 extension LayerNode {
+    /// Where a screen root's own child is held, whatever else is on the screen (spec §8).
+    enum Pin: String, Sendable, Codable, CaseIterable { case bottom }
+
     enum Layout: Equatable, Sendable, Codable {
         case free
         case stack(Stack)
@@ -127,6 +132,8 @@ extension LayerNode {
         var buttonLook: ButtonLook?
         /// Never coded: ink is saved apart from the design (`DesignFile`).
         var ink: Data?
+        /// Every property beyond the seven above, by key (`LayerNode+Properties.swift`). Empty for today's kinds.
+        var others: [PropertyKey: PropertyValue] = [:]
     }
 
     struct Style: Equatable, Sendable, Codable {

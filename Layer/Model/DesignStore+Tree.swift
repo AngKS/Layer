@@ -30,6 +30,12 @@ extension DesignStore {
         }
     }
 
+    /// Whether the node is a screen root's own child: the only place a pin holds.
+    func isOnScreenItself(_ id: UUID) -> Bool {
+        if case .screen? = parent(of: id) { return true }
+        return false
+    }
+
     /// The device a screen is drawn as: a built-in, then one of the design's own. Nil when the screen is gone.
     func device(of screenID: TreeScreen.ID) -> DeviceFrame? {
         let tree = tree

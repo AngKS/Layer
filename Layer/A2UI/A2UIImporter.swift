@@ -562,6 +562,8 @@ private struct ScreenBuilder {
     private var keysMade: [String: Int] = [:]
     /// Each diagnostic given so far, so a template's items don't repeat them.
     private var given: Set<String> = []
+    /// The tab bars a foreign `Tabs` makes, which join the screen's root once it is made.
+    private var tabBars: [LayerNode] = []
     /// Each component's references, by id, read the first time they're asked for.
     private var referencesOf: [String: [GraphTopologyValidator.Reference]] = [:]
     /// The Text a button's words come from, by the id of the button's child: looked for once for each child, however
@@ -579,12 +581,16 @@ private struct ScreenBuilder {
     private static let secondaryText = RGBColor(hex: 0x8A8A8E)
 
     private let rhythm: Rhythm
+    private let tokens: DesignTokens
     private let trustsLayerLook: Bool
+    /// The nodes whose Layer look carried a `style`: their text keeps its alignment.
+    private var styledByLayerLook: Set<UUID> = []
 
     init(surface: Surface, budget: Budget, tokens: DesignTokens, trustsLayerLook: Bool) {
         self.surface = surface
         self.budget = budget
         self.rhythm = Rhythm(tokens)
+        self.tokens = tokens
         self.trustsLayerLook = trustsLayerLook
     }
 
@@ -598,7 +604,13 @@ private struct ScreenBuilder {
         guard let mapped = tree(from: "root") else { return nil }
         let rootType = rootComponent["component"]?.stringValue
         var root = screenRoot(mapped, isScreen: rootType == "Column" || rootType == "LayerFree")
+        root.children += tabBars
         fix(&root)
+        // Other renderers' text takes its container's alignment; Layer's own keeps the style its look carried, none
+        // included, so a Layer design exported and imported is as it was (plan 3, call 11).
+        root.alignTextWithContainers(leaving: styledByLayerLook)
+        // A block's fixed sizes, which a laid-out child's component doesn't carry (spec §9).
+        root.keepBlockSizes(tokens: tokens)
         budget.nodes -= Self.count(root)
         return root
     }
@@ -823,6 +835,14 @@ private struct ScreenBuilder {
         let id = request.id, place = request.place
         guard let component = admit(id, from: request.parent, field: request.field, at: place) else { return .nothing }
         let type = component["component"]?.stringValue ?? ""
+        // A component whose trusted Layer look names a kind written as this component, by a mapping that doesn't read
+        // foreign ones, is read by that kind's mapping before any other reading: a ChoicePicker Layer wrote for a
+        // segmented control is one again. Every other kind is read as before, and takes its kind from the look.
+        if let kind = trustedKind(of: component), let mapping = kind.spec.a2ui, mapping.component == type, !mapping.readsForeign {
+            var node = mapped(kind, mapping, id, component, at: place)
+            finish(&node, id, component, at: place)
+            return .node(node)
+        }
         switch type {
         case _ where Self.containerTypes.contains(type):
             var node = make(.group, id, at: place)
@@ -833,7 +853,24 @@ private struct ScreenBuilder {
         case "Card":
             return .container(card(id, component, at: place))
         case "Tabs":
-            report(.nearestKind, id, "tabs", "Layer has no tabs, so only the first tab's content is imported.")
+            // The first tab's content, and a tab bar of the tabs' titles at most five, pinned last on the screen's root
+            // (spec §9): kept aside until the root is made.
+            let tabs = component["tabs"]?.arrayValue ?? []
+            let titles = tabs.enumerated().compactMap { index, tab in
+                string(tab.objectValue?["title"], of: id, field: "tabs[\(index)].title", at: place)
+            }.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            var said = "Layer has no tabs, so the first tab's content is imported, with a tab bar of the tabs' titles."
+            if titles.count > TabBars.maximum { said += " A tab bar holds five, so the rest are left out." }
+            report(.nearestKind, id, "tabs", said)
+            if !titles.isEmpty {
+                var bar = make(.tabBar, id, part: "tabBar", at: place)
+                bar.frame.size = ElementKind.tabBar.spec.size.size(sketched: .zero)
+                bar.set(.items, to: .items(titles.prefix(TabBars.maximum).map {
+                    PropertyItem(title: $0, symbol: TabSymbols.guess($0) ?? TabSymbols.fallback)
+                }))
+                bar.pin = .bottom
+                tabBars.append(bar)
+            }
             guard let first = component["tabs"]?.arrayValue?.first?.objectValue?["child"]?.stringValue else { return .nothing }
             return .instead(Request(id: first, parent: id, field: "tabs[0].child", place: place.inside(id, axis: place.axis)))
         case "Modal":
@@ -850,13 +887,20 @@ private struct ScreenBuilder {
     /// The node for a component that holds no others in Layer: everything but containers,
     /// cards, tabs and modals. Nil for a type nothing here maps.
     private mutating func leaf(_ id: String, _ component: Component, type: String, at place: Place) -> LayerNode? {
+        // Layer's own leaves are read by their kind's mapping alone, and so are the Basic components a kind is written
+        // as whole: a Slider.
+        if LayerCatalog.componentNames.contains(type) || Self.basicReadByMapping.contains(type),
+           let kind = Catalogue.kind(forA2UIComponent: type, variant: nil), let mapping = kind.spec.a2ui {
+            return mapped(kind, mapping, id, component, at: place)
+        }
         var node: LayerNode
         switch type {
         case "Text":
             node = text(id, component, at: place)
         case "Image":
+            // An icon is a symbol; any other variant is the kind the catalogue writes with it, or an image.
             let variant = component["variant"]?.stringValue
-            node = make(variant == "avatar" ? .avatar : variant == "icon" ? .symbol : .image, id, at: place)
+            node = make(variant == "icon" ? .symbol : Catalogue.kind(forA2UIComponent: type, variant: variant) ?? .image, id, at: place)
             if node.kind == .symbol { node.content.symbol = "photo" }
             node.name = Self.nonEmpty(string(component["description"], of: id, field: "description", at: place))
         case "Icon":
@@ -883,39 +927,156 @@ private struct ScreenBuilder {
             node = checkBox(id, component, at: place)
         case "ChoicePicker":
             node = choicePicker(id, component, at: place)
-        case "Slider":
-            node = make(.progress, id, at: place)
-            let low = component["min"]?.doubleValue ?? 0, high = component["max"]?.doubleValue ?? 1
-            if let value = number(component["value"], of: id, field: "value", at: place), high > low {
-                let fraction = (value - low) / (high - low)
-                if fraction.isFinite { node.content.value = min(max(fraction, 0), 1) }
-            }
-            report(.nearestKind, id, nil, "Layer has no slider, so it's a progress bar.")
         case "DateTimeInput":
             node = make(.textField, id, at: place)
             node.content.text = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
                 ?? ElementKind.textField.placeholder
             report(.nearestKind, id, nil, "Layer has no date or time picker, so it's a text field.")
-        case "LayerToggle", "LayerRadio":
-            node = make(type == "LayerToggle" ? .toggle : .radio, id, at: place)
-            if let isOn = bool(component["value"], of: id, field: "value", at: place) { node.content.isOn = isOn }
-            node.name = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
-        case "LayerProgress":
-            node = make(.progress, id, at: place)
-            if let value = component["value"]?.doubleValue, value.isFinite { node.content.value = min(max(value, 0), 1) }
-        case "LayerSymbol":
-            node = make(.symbol, id, at: place)
-            node.content.symbol = component["name"]?.stringValue
-        case "LayerShape":
-            node = make(.shape, id, at: place)
-            node.content.shape = component["shape"]?.stringValue.flatMap(ShapeKind.init(rawValue:))
-            if let filled = component["filled"]?.boolValue { node.content.isOn = filled }
         default:
             // Known to its catalogue but to nothing above: no such component today.
             report(.unknownComponent, id, "component", "Layer has no node for the component \(type), so it isn't imported.")
             return nil
         }
         return node
+    }
+
+    /// The Basic components a kind's mapping reads whole, foreign or not.
+    private static let basicReadByMapping: Set<String> = ["Slider"]
+
+    /// The kind Layer's look names for `component`, when Layer's look is trusted; nil otherwise, or when it names none.
+    private func trustedKind(of component: Component) -> ElementKind? {
+        guard trustsLayerLook,
+              let kind = component["@metadata"]?.objectValue?["extensions"]?.objectValue?["layer"]?.objectValue?["kind"]?.stringValue
+        else { return nil }
+        return ElementKind(rawValue: kind)
+    }
+
+    /// A component of Layer's own, read by its kind's mapping alone. Each field goes through the reader for its
+    /// property's type, binding-aware as the Basic components' fields are, and is kept by the property's rule. A field
+    /// that is absent, or can't be read, leaves its property unset; an empty name leaves the node unnamed.
+    private mutating func mapped(_ kind: ElementKind, _ mapping: A2UIMapping, _ id: String, _ component: Component,
+                                 at place: Place) -> LayerNode {
+        var node = make(kind, id, at: place)
+        for field in mapping.fields {
+            switch field.source {
+            case .fixed:
+                continue
+            case .name:
+                node.name = Self.nonEmpty(string(component[field.name], of: id, field: field.name, at: place))
+            case .property(let key):
+                guard let property = kind.spec.property(key) else { continue }
+                if case .chosen = field.form {
+                    // The value is an option's value: its position among the options, else the index it says.
+                    guard let value = chosen(component[field.name], among: component["options"], of: id, field: field.name,
+                                             at: place).flatMap(property.kept) else { continue }
+                    node.content[key] = value
+                    continue
+                }
+                if case .part(_, let name, let words) = field.form {
+                    // A part is read by its id from its own child component; one left out is none.
+                    guard let value = part(of: id, key: key, field: name, words: words, as: property, at: place)
+                        .flatMap(property.kept) else { continue }
+                    node.content[key] = value
+                    continue
+                }
+                if case .steps(let minimum, let maximum) = field.form {
+                    // Divisions of the range read so far: its step is the range over them.
+                    guard let divisions = number(component[field.name], of: id, field: field.name, at: place),
+                          divisions.isFinite, divisions >= 1,
+                          let low = kind.spec.property(minimum).flatMap(node.content.value(of:)),
+                          let high = kind.spec.property(maximum).flatMap(node.content.value(of:)),
+                          case .number(let from) = low, case .number(let to) = high,
+                          let value = property.kept(.number(abs(to - from) / divisions.rounded()))
+                    else { continue }
+                    node.content[key] = value
+                    continue
+                }
+                guard let value = read(component[field.name], as: property, in: field.form, of: id, field: field.name, at: place)
+                else { continue }
+                node.content[key] = value
+            }
+        }
+        node.content.keepToEachOther(kind.spec.properties)
+        return node
+    }
+
+    /// A `.part`'s value, from the child component `<id>_<key>`: a symbol from its icon name, a choice its words read
+    /// back, words as written. A choice left out is its first word the part never writes (a list row's "none"); any
+    /// other part left out is nil.
+    private mutating func part(of id: String, key: PropertyKey, field: String, words: [String: String],
+                               as property: PropertySpec, at place: Place) -> PropertyValue? {
+        let partID = id + "_" + key.rawValue
+        guard let child = surface.components[partID] else {
+            guard case .choice(let choices) = property.type else { return nil }
+            return choices.first { words[$0] == nil }.map(PropertyValue.text)
+        }
+        switch property.type {
+        case .symbol:
+            return .text(iconSymbol(child, id: partID, at: place))
+        case .choice:
+            let theirs = string(child[field], of: partID, field: field, at: place)
+            return words.first { $0.value == theirs }.map { PropertyValue.text($0.key) }
+        default:
+            return string(child[field], of: partID, field: field, at: place).map(PropertyValue.text)
+        }
+    }
+
+    /// The position a `ChoicePicker`'s value chooses: the first option whose value it is, else the index it is written
+    /// as. Nil when it names none.
+    private mutating func chosen(_ written: OrderedJSON.JSONValue?, among options: OrderedJSON.JSONValue?, of id: String,
+                                 field: String, at place: Place) -> PropertyValue? {
+        guard let value = strings(written, of: id, field: field, at: place)?.first else { return nil }
+        let values = (options?.arrayValue ?? []).map { $0.objectValue?["value"]?.stringValue }
+        if let position = values.firstIndex(of: value) { return .number(Double(position)) }
+        return Int(value).map { .number(Double($0)) }
+    }
+
+    /// A field's value for `property`, read in `form` and kept by the property's rule; nil when there is none.
+    private mutating func read(_ written: OrderedJSON.JSONValue?, as property: PropertySpec, in form: A2UIMapping.Form,
+                               of id: String, field: String, at place: Place) -> PropertyValue? {
+        let value: PropertyValue?
+        switch property.type {
+        case .text, .symbol:
+            value = string(written, of: id, field: field, at: place).map(PropertyValue.text)
+        case .bool:
+            value = bool(written, of: id, field: field, at: place).map(PropertyValue.bool)
+        case .fraction:
+            value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
+        case .shape:
+            value = string(written, of: id, field: field, at: place).flatMap(ShapeKind.init(rawValue:)).map(PropertyValue.shape)
+        case .choice:
+            // A word in the component's words is ours by the form; one not among them, or none, is its `otherwise`.
+            let word = string(written, of: id, field: field, at: place)
+            value = (form.ours(forTheirs: word) ?? word).map(PropertyValue.text)
+        case .image:
+            value = nil
+        case .texts:
+            // Options: each one's label, binding-aware.
+            guard case .options = form else { value = nil; break }
+            let options = self.value(written, of: id, field: field, at: place)?.arrayValue ?? []
+            let labels = options.enumerated().compactMap { index, option in
+                string(option.objectValue?["label"], of: id, field: "\(field)[\(index)].label", at: place)
+            }
+            value = .texts(labels)
+        case .index:
+            // A whole number; one chosen among options is read with them in `mapped`.
+            guard case .integer = form else { value = nil; break }
+            value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
+        case .number:
+            value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
+        case .items:
+            // Each item's title and symbol, binding-aware; one without a title is left out.
+            guard case .items = form else { value = nil; break }
+            let items = self.value(written, of: id, field: field, at: place)?.arrayValue ?? []
+            value = .items(items.enumerated().compactMap { index, item in
+                let object = item.objectValue
+                guard let title = string(object?["title"], of: id, field: "\(field)[\(index)].title", at: place) else { return nil }
+                let symbol = string(object?["symbol"], of: id, field: "\(field)[\(index)].symbol", at: place)
+                return PropertyItem(title: title, symbol: symbol.flatMap { $0.isEmpty ? nil : $0 }
+                    ?? TabSymbols.guess(title) ?? TabSymbols.fallback)
+            })
+        }
+        return value.flatMap(property.kept)
     }
 
     /// A new node of `kind` made from component `id`, at its kind's starting size, keyed so that
@@ -960,6 +1121,7 @@ private struct ScreenBuilder {
            let words = Self.nonEmpty(string(label, of: id, field: "@accessibility.label", at: place)) {
             node.accessibility = LayerNode.Accessibility(label: words)
         }
+        if look.style != nil { styledByLayerLook.insert(node.id) }
         look.apply(to: &node)
     }
 
@@ -1106,14 +1268,17 @@ private struct ScreenBuilder {
             return symbol
         }
         var button = make(.button, id, at: place)
-        switch component["variant"]?.stringValue {
-        case "primary": button.content.buttonLook = .filled
-        case "borderless": button.content.buttonLook = .plain
-        default: button.content.buttonLook = .bordered
+        if let look = Self.buttonLook?.ours(forTheirs: component["variant"]?.stringValue) {
+            button.content[.buttonLook] = .text(look)
         }
         button.content.text = words(of: childID, child, in: id, at: inside) ?? ElementKind.button.placeholder
         return button
     }
+
+    /// How a button's variant is read as its look: by its mapping's words, a word not among them `otherwise`.
+    private static let buttonLook: A2UIMapping.Form? = ElementKind.button.spec.a2ui?.fields.first {
+        if case .property(.buttonLook) = $0.source { true } else { false }
+    }?.form
 
     /// What a button says: its child's text, or else the first text inside its child.
     private mutating func words(of childID: String?, _ child: Component?, in id: String, at place: Place) -> String? {
@@ -1307,10 +1472,12 @@ private struct ScreenBuilder {
         look.width = read("width", as: LayerNode.Sizing.self)
         look.height = read("height", as: LayerNode.Sizing.self)
         look.style = read("style", as: LayerNode.Style.self)
-        look.content = read("content", as: LayerLook.ContentFields.self)?.content
+        look.content = read("content", as: LayerLook.Properties.self)?.content
         look.name = read("name", as: String.self)
         look.padding = read("padding", as: LayerNode.Padding.self)
         look.layout = read("layout", as: LayerNode.Layout.self)
+        look.pin = read("pin", as: LayerNode.Pin.self)
+        look.block = read("block", as: String.self).flatMap(Catalogue.block(id:))
         return look
     }
 
@@ -1354,6 +1521,8 @@ private struct ScreenBuilder {
                 report(.nearestKind, id, nil, "It's raised to 44 points high, the least a control can be.")
             case .clipped:
                 report(.nearestKind, id, nil, "It goes past its screen.")
+            case .tabBarsMerged(let dropped):
+                report(.nearestKind, id, nil, TabBars.mergedReport(dropped: dropped))
             }
         }
     }
@@ -1375,6 +1544,11 @@ private struct LayerLook {
     var name: String?
     var padding: LayerNode.Padding?
     var layout: LayerNode.Layout?
+    /// Held at the bottom of its screen; the rules keep it only on a screen root's own child.
+    var pin: LayerNode.Pin?
+    /// The block a container was placed as (spec §9): it is marked as that block again, its key the import's with the
+    /// block's mark as its last step, so that each node's key stays its own. One this build doesn't know is passed over.
+    var block: BlockSpec?
 
     /// Everything but the kind, which is given first, since it decides the starting size.
     func apply(to node: inout LayerNode) {
@@ -1387,6 +1561,11 @@ private struct LayerLook {
         if let name { node.name = name }
         if let padding { node.padding = padding }
         if let layout { node.layout = layout }
+        if let pin { node.pin = pin }
+        if let block, node.isContainer {
+            let key = node.source?.key.map { $0 + "/" } ?? ""
+            node.source = LayerNode.Source(origin: .template, key: key + block.mark)
+        }
     }
 
     static func decode<Value: Decodable>(_ type: Value.Type, from json: OrderedJSON.JSONValue) -> Value? {
@@ -1407,26 +1586,13 @@ private struct LayerLook {
         }
     }
 
-    /// A node's content under the keys, and with the defaults, a design saves it with.
-    struct ContentFields: Decodable {
-        var text: String?
-        var symbol: String?
-        var shape: ShapeKind?
-        var imageID: UUID?
-        var isOn: Bool?
-        var value: Double?
-        var buttonLook: ButtonLook?
+    /// A node's properties under the keys, and with the defaults, a design saves them with
+    /// (`LayerNode.Content(properties:)`). One that can't be read drops them all.
+    struct Properties: Decodable {
+        var content: LayerNode.Content
 
-        var content: LayerNode.Content {
-            var content = LayerNode.Content()
-            content.text = text ?? ""
-            content.symbol = symbol
-            content.shape = shape
-            content.imageID = imageID
-            content.isOn = isOn ?? true
-            content.value = value
-            content.buttonLook = buttonLook
-            return content
+        init(from decoder: any Decoder) throws {
+            content = try LayerNode.Content(properties: decoder)
         }
     }
 }

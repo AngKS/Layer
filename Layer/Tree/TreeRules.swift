@@ -15,6 +15,11 @@ import Foundation
 ///    its lock and its hide, at the angle the two make together. Screen roots and cards stay, and
 ///    so do groups that lay their children out, with any number of children, none included: a row
 ///    of one is still a row, and a row whose last child was dragged out is still there.
+/// 6. A pin holds only on a screen root's own child (`Pinning`): the root's own, any below its children and any on the
+///    canvas are taken off, and the root's pinned children come after the others, each group in its order. A screen
+///    holds one tab bar, its root's last child and pinned (`TabBars`); a group a bar left empty or alone is tidied.
+/// 7. A block's values follow what its container holds (`LayerNode.keepBlockValues`): a gallery's columns its grid's,
+///    its images and a stat row's stats how many it holds.
 ///
 /// Then each screen that changed is laid out at its device's size, and each container on the
 /// canvas's top level that changed at its own size, which it fits on each axis sized to fit, as
@@ -46,10 +51,22 @@ enum TreeRules {
         moveToCanvas(&content, screensKept: screensKept, canvasKept: canvasKept)
         for index in content.screens.indices where screensKept?[index] != true {
             tidyInside(&content.screens[index].root)
+            // A tab bar taken out of a group can leave it empty or alone: tidied again, and kept to the pins again in
+            // case a group of one gave way to its child.
+            if Pinning.keepToScreenRoot(&content.screens[index].root) {
+                tidyInside(&content.screens[index].root)
+                Pinning.keepToScreenRoot(&content.screens[index].root)
+            }
+            if content.screens[index].root.needsBlockValuesKept { content.screens[index].root.keepBlockValuesInside() }
         }
         let count = content.canvas.count
         let removed = tidy(&content.canvas, besides: canvasKept)
         keepUnreadPlaces(&content.unreadCanvas, among: count, removing: removed)
+        unpinCanvas(&content.canvas, besides: canvasKept)
+        for index in content.canvas.indices where content.canvas[index].needsBlockValuesKept
+            && canvasKept?.holds(content.canvas, at: index) != true {
+            content.canvas[index].keepBlockValuesInside()
+        }
         return layOut(&content, after: previous, kept: kept, measure: measure)
     }
 
@@ -103,9 +120,15 @@ enum TreeRules {
             self.tokens = tokens
         }
 
-        /// Whether `screen`, of `design`, is laid out alike on the same device here.
+        /// Whether `screen`, of `design`, is laid out alike on the same device here. A free root holding two or more
+        /// shown pinned children isn't when the gap the rules stack them by changed with the rhythm
+        /// (`Pinning.spacingOnAFreeRoot`), though the rhythm measures nothing.
         func laysOutAlike(_ screen: TreeScreen, in design: TreeContent) -> Bool {
             guard let own = screens[screen.id], content.device(of: own) == design.device(of: screen) else {
+                return false
+            }
+            if Pinning.spacingOnAFreeRoot(content.settings.tokens) != Pinning.spacingOnAFreeRoot(tokens),
+               screen.root.resolvedLayout == .free, screen.root.children.count(where: { $0.pin != nil && !$0.isHidden }) > 1 {
                 return false
             }
             return LayoutEngine.laysOutAlike(screen.root, own.root) && isMeasuredAlike(screen.root)
@@ -216,6 +239,19 @@ enum TreeRules {
 
     private static func holds(_ node: LayerNode, where isTaken: (LayerNode) -> Bool) -> Bool {
         node.children.contains { isTaken($0) || holds($0, where: isTaken) }
+    }
+
+    // MARK: - 6. Pins
+
+    /// Takes every pin off the canvas's top-level nodes and what they hold: nothing on the open canvas is pinned. A node
+    /// as it is in `unchanged` (a version that follows the rules) holds none.
+    private static func unpinCanvas(_ nodes: inout [LayerNode], besides unchanged: KeptNodes?) {
+        let list = nodes
+        if let unchanged, list.isShared(with: unchanged.nodes) { return }
+        for index in list.indices where Pinning.isOrHoldsAPin(list[index]) {
+            if let unchanged, unchanged.holds(list, at: index) { continue }
+            Pinning.unpinAll(&nodes[index])
+        }
     }
 
     // MARK: - 4 and 5. Empty groups and free groups of one
@@ -346,7 +382,7 @@ enum TreeRules {
     /// (`LayoutEngine.laysOutAlike`), its look changed and nothing it is laid out by, is laid out already: what the
     /// engine would give it is what it has. So is one that holds no text measured at a size the tokens changed, when
     /// they did (`NaturalSize.isMeasuredDifferently`): a scrub of a token lays out only what is measured by it, and of
-    /// one nothing is measured by (a card's radius, the rhythm), nothing.
+    /// one nothing is measured by (a card's radius, the rhythm), nothing but a free root's pins the rhythm stacks.
     private static func layOut(_ content: inout TreeContent, after previous: TreeContent?, kept: TreeContent?,
                                measure: TextMeasure) -> [LayoutDiagnostic] {
         var diagnostics: [LayoutDiagnostic] = []
@@ -361,6 +397,15 @@ enum TreeRules {
             if let laidOut, laidOut.laysOutAlike(screen, in: content) { continue }
             LayoutEngine.layOut(&content.screens[index].root, previous: before?.root, measure: measure, tokens: tokens,
                                 diagnostics: &diagnostics)
+            if content.screens[index].root.resolvedLayout == .free {
+                Pinning.placeOnFreeRoot(&content.screens[index].root, bottom: Pinning.bottom(on: content.device(of: screen)),
+                                        spacing: Pinning.spacingOnAFreeRoot(tokens))
+            }
+        }
+        // A loose image keeps its shape (plan 3, call 1): its height is its width ÷ its aspect.
+        for index in content.canvas.indices where !content.canvas[index].content.others.isEmpty
+            && !content.canvas[index].isContainer {
+            if let frame = content.canvas[index].frameKeptToItsAspect { content.canvas[index].frame = frame }
         }
         let canvas = Dictionary((earlier?.canvas ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for index in content.canvas.indices where content.canvas[index].isContainer {

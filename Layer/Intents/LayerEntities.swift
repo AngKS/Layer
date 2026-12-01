@@ -36,6 +36,11 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
     case alignmentNotTaken(container: String, takes: [ElementLayout.Alignment])
     /// No device of the design's own has the name given.
     case deviceNotFound(String)
+    /// Change Element Text on a kind that shows no words of its own (a slider, a symbol, a card), as its kind's name;
+    /// or, with `list`, on one whose list the words would leave empty, as what its list's entries are called.
+    case noWords(kind: String, list: String?)
+    /// A screen's tab bar isn't copied: its copy would join it at once and be gone. What `TabBars.refusal` says.
+    case refused(String)
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -62,6 +67,9 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
         case .laidOut: "That element's place comes from the row, column or grid it's in. Change its order in the Layers panel, or move it out of the container first."
         case .alignmentNotTaken(let container, let takes): "That element is in \(container), which aligns what it holds only to \(Self.listed(takes)). Nothing was changed."
         case .deviceNotFound(let name): "This design has no device called “\(name)”. Make one with Custom Size… in the device picker."
+        case .refused(let words): "\(words)"
+        case .noWords(let kind, nil): "The \(kind) has no words to change."
+        case .noWords(let kind, let list?): "The \(kind) needs at least one word. Separate its \(list) with /."
         }
     }
 
@@ -294,7 +302,7 @@ struct ElementEntity: AppEntity {
     init(design: String, host: TreeIndex.Host, hostName: String, node: LayerNode, isLocked: Bool, isHidden: Bool) {
         id = EntityKey.element(design: design, host: host, element: node.id)
         kind = ElementKindChoice(node.kind)
-        text = node.content.text
+        text = node.writtenWords
         name = node.name ?? node.kind.layerName
         screenName = hostName
         colourHex = node.resolvedTint.hex
@@ -316,6 +324,7 @@ struct ElementEntity: AppEntity {
 
 enum ElementKindChoice: String, AppEnum {
     case title, body, button, textField, image, symbol, divider, text, toggle, avatar, stickyNote, checkbox, radio, progress, shape, drawing
+    case segmentedControl, slider, stepper, pickerMenu, listRow, tabBar
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Element Kind"
     static let caseDisplayRepresentations: [ElementKindChoice: DisplayRepresentation] = [
@@ -335,6 +344,12 @@ enum ElementKindChoice: String, AppEnum {
         .progress: "Progress Bar",
         .shape: "Shape",
         .drawing: "Drawing",
+        .segmentedControl: "Segmented Control",
+        .slider: "Slider",
+        .stepper: "Stepper",
+        .pickerMenu: "Picker Menu",
+        .listRow: "List Row",
+        .tabBar: "Tab Bar",
     ]
 
     init(_ kind: ElementKind) {

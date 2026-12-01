@@ -5,6 +5,18 @@
 /// every one exists. Any other name, such as one read from a data model, goes through Layer's
 /// own reading of loosely written symbol names.
 enum A2UIIcons {
+    /// The first icon name, alphabetically, drawn as `symbol`; nil for a symbol no icon is drawn as.
+    static func name(forSymbol symbol: String) -> String? {
+        names[symbol]
+    }
+
+    /// Each symbol an icon is drawn as, and the first icon name drawn as it. Built once.
+    private static let names: [String: String] = {
+        var names: [String: String] = [:]
+        for (name, symbol) in symbols.sorted(by: { $0.key < $1.key }) where names[symbol] == nil { names[symbol] = name }
+        return names
+    }()
+
     static let symbols: [String: String] = [
         "accountCircle": "person.crop.circle",
         "add": "plus",

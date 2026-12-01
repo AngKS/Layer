@@ -18,19 +18,19 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     )
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar or sticky note.")
+    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu, list row, tab bar or sticky note.")
     var kind: ElementKindChoice
 
-    @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given.")
+    @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given. For a list, the words separated by /, such as Day / Week / Month. A tab's symbol goes in brackets: Home (house).")
     var text: String?
 
-    @Parameter(title: "Symbol", description: "For symbols only: the SF Symbol's name, such as heart.fill.")
+    @Parameter(title: "Symbol", description: "For a symbol or a list row: the SF Symbol's name, such as heart.fill.")
     var symbol: String?
 
     @Parameter(title: "Colour", description: "Its fill colour, such as blue. Layer's own colour if not given.")
     var colour: ColourOption?
 
-    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, left/centre/right, shadow, border red, opacity 50%.")
+    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, square, 4:3, 16:9, 3:4 or any aspect for an image, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, chevron/no chevron.")
     var look: String?
 
     @Parameter(title: "X", description: "Distance of its left edge from the screen's left edge, in points; on the open canvas, from the canvas's left edge in canvas points. Centred if not given.")
@@ -68,15 +68,10 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<ElementEntity> & ProvidesDialog {
         guard kind != .drawing else { throw LayerIntentError.drawingsAreDrawn }
-        var node = LayerNode.standard(kind.element, symbol: kind == .symbol ? (symbol ?? "star") : nil)
-        if let text, kind.element.hasText { node.content.text = text }
-        if let colour { node.style.tint = colour.colour }
-        if let look {
-            LookWords.look(from: look.components(separatedBy: ",")).apply(to: &node)
-        }
-
+        // Its host found first, so that the node is made for the root it joins (spec §8).
         let model: AppModel
         let host: TreeIndex.Host
+        var parent: LayerNode?
         if kind == .stickyNote || onCanvas {
             model = try await DesignActions.model(for: screen?.designID)
             host = .canvas
@@ -84,14 +79,55 @@ struct AddElementIntent: AppIntent, UndoableIntent {
             let (found, target) = try await DesignActions.screenOrCurrent(screen)
             model = found
             host = .screen(target.id)
+            parent = target.root
+            // A screen has one tab bar: asked for another, its own is shown and returned (plan 4, call 18).
+            if let refused = Self.refusal(adding: kind, to: target.id, in: model) {
+                DesignActions.reveal(.element(refused.ref), in: model)
+                guard let entity = DesignActions.entity(for: refused.ref, in: model) else { throw LayerIntentError.elementNotFound }
+                return .result(value: entity, dialog: "\(refused.words)")
+            }
         }
+        let node = Self.node(kind, text: text, symbol: symbol, colour: colour?.colour, look: look, in: parent)
         let ref = try Self.add(node, to: host, in: model, x: x, y: y, width: width, height: height, undoManager: undoManager)
         DesignActions.reveal(.element(ref), in: model)
         guard let entity = DesignActions.entity(for: ref, in: model) else { throw LayerIntentError.elementNotFound }
         return .result(value: entity, dialog: "Added a \(kind.name.lowercased()) to \(entity.screenName).")
     }
 
-    /// Adds `node` (`LayerNode.standard`, with what the action asked of it) as one step, "Add <kind>" (call 5):
+    /// Where Add Element adds nothing: a tab bar asked for on a screen that has one. Its bar, and what is said:
+    /// `TabBars.refusal(screen:bar:)` with the screen's name. Nil for anything else.
+    @MainActor
+    static func refusal(adding kind: ElementKindChoice, to screenID: TreeScreen.ID, in model: AppModel) -> (ref: NodeRef, words: String)? {
+        guard kind.element == .tabBar, let screen = model.store.treeScreen(screenID), let bar = model.store.tabBar(on: screenID) else {
+            return nil
+        }
+        return (NodeRef(host: .screen(screenID), node: bar.id), TabBars.refusal(screen: screen.name, bar: nil))
+    }
+
+    /// The node Add Element adds, before it is placed: `standard(_:in:symbol:)` for `parent` (its screen's root; nil
+    /// on the open canvas), then the words, the colour and the look given, in that order. A list's words are set by its
+    /// rule (`setWords`): "Day / Week".
+    @MainActor
+    static func node(_ kind: ElementKindChoice, text: String?, symbol: String?, colour: RGBColor?, look: String?,
+                     in parent: LayerNode?) -> LayerNode {
+        // A symbol's name, and any other kind's that has one: a list row's.
+        let named = kind == .symbol ? (symbol ?? "star") : kind.element.spec.property(.symbol) != nil ? symbol : nil
+        var node = LayerNode.standard(kind.element, in: parent, symbol: named)
+        if let text {
+            if kind.element.hasText {
+                node.content.text = text
+            } else if kind != .symbol {
+                node.setWords(text)
+            }
+        }
+        if let colour { node.style.tint = colour }
+        if let look {
+            LookWords.look(from: look.components(separatedBy: ",")).apply(to: &node)
+        }
+        return node
+    }
+
+    /// Adds `node` (`node(_:text:symbol:colour:look:in:)`) as one step, "Add <kind>" (call 5):
     /// - on a screen whose root is free, at the frame given in screen points, what isn't given coming from
     ///   `DesignStore.newElementFrame`, below what is there; a width alone keeps its middle where that puts it;
     /// - on a screen whose root lays things out, appended, last in its order, each size given fixing its axis; an x or y
@@ -159,7 +195,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
 struct EditElementTextIntent: AppIntent, UndoableIntent {
     static let title: LocalizedStringResource = "Change Element Text"
     static let description = IntentDescription(
-        "Changes the words an element shows: a title's text, a button's label, or a text field's placeholder.",
+        "Changes the words an element shows: a title's text, a button's label, a text field's placeholder, or a segmented control's segments or a tab bar's tabs, separated by /.",
         categoryName: "Elements"
     )
     static let supportedModes: IntentModes = .foreground
@@ -181,12 +217,24 @@ struct EditElementTextIntent: AppIntent, UndoableIntent {
         return .result(dialog: "Changed it to “\(text)”.")
     }
 
-    /// Gives the node the words, as one step, "Change Text". Throws `elementNotFound` when it has gone.
+    /// Gives the node the words, as one step, "Change Text": its words property, as voice's setText sets it (spec §12),
+    /// a list's words split at /. Throws `elementNotFound` when it has gone, and `noWords` for a kind with no words of
+    /// its own to change (a slider, a symbol, a card) or words that would leave its list empty.
     @MainActor
     static func setText(_ text: String, of ref: NodeRef, in model: AppModel, undoManager: UndoManager?) throws {
-        guard model.store.placed(ref) != nil else { throw LayerIntentError.elementNotFound }
+        guard let node = model.store.placed(ref)?.node else { throw LayerIntentError.elementNotFound }
+        let spec = node.kind.spec
+        let kind = node.kind.layerName.lowercased()
+        guard spec.hasWords, spec.wordsKey != .symbol, let words = spec.property(spec.wordsKey) else {
+            throw LayerIntentError.noWords(kind: kind, list: nil)
+        }
+        let isList = words.type.storage == .texts || words.type.storage == .items
+        var reworded = node
+        guard !isList || reworded.setWords(text) else { throw LayerIntentError.noWords(kind: kind, list: words.spokenName) }
         DesignActions.edit(model, undoManager: undoManager, actionName: "Change Text") {
-            model.store.update(ref.node) { $0.content.text = text }
+            model.store.update(ref.node) { node in
+                if isList { node.setWords(text) } else { node.content.text = text }
+            }
         }
     }
 }
@@ -320,9 +368,11 @@ struct StyleElementIntent: AppIntent, UndoableIntent {
                     if (node.style.borderWidth ?? 0) == 0 { node.style.borderWidth = 1 }
                 }
                 if let shadow { node.style.hasShadow = shadow }
-                if let isOn { node.content.isOn = isOn }
-                if let progress { node.content.value = progress }
-                if let buttonStyle { node.content.buttonLook = buttonStyle.look }
+                // Set only on a kind that has the setting, kept by its rule, as the look words are.
+                if let isOn { node.set(.isOn, to: .bool(isOn)) }
+                // A progress bar's fraction, never a stepper's or slider's value of its own range.
+                if let progress, node.kind.spec.property(.value)?.type == .fraction { node.set(.value, to: .number(progress)) }
+                if let buttonStyle { node.set(.buttonLook, to: .text(buttonStyle.look.rawValue)) }
                 if let symbolName, !symbolName.isEmpty, node.kind == .symbol { node.content.symbol = symbolName }
             }
         }
@@ -661,6 +711,9 @@ struct DuplicateElementIntent: AppIntent, UndoableIntent {
     @MainActor
     static func duplicate(_ ref: NodeRef, in model: AppModel, undoManager: UndoManager?) throws -> NodeRef {
         guard model.store.placed(ref) != nil else { throw LayerIntentError.elementNotFound }
+        if let screen = model.store.screenWhoseTabBar(is: ref) {
+            throw LayerIntentError.refused(TabBars.refusal(screen: screen.name, bar: nil))
+        }
         let copy = DesignActions.edit(model, undoManager: undoManager, actionName: "Duplicate") {
             model.store.duplicate(node: ref.node)
         }

@@ -465,7 +465,7 @@ enum DesignDescriber {
 
     /// A leaf in a few words: its kind and its words, or a symbol's name.
     static func describe(_ node: LayerNode) -> String {
-        describe(kind: node.kind, text: node.content.text, symbol: node.content.symbol)
+        describe(kind: node.kind, text: node.writtenWords, symbol: node.content.symbol)
     }
 
     private static func describe(kind: ElementKind, text: String, symbol: String?) -> String {

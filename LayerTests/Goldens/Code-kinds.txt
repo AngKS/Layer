@@ -1,0 +1,2890 @@
+## title | inferred filling
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## title | inferred centred
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## title | inferred inset
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(width: 200, alignment: .leading)
+    .padding(.leading, 20)
+## title | positioned
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 60)
+## title | laid out fitting
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+## title | laid out framed
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## body | inferred filling
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## body | inferred centred
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## body | inferred inset
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## body | positioned
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 108)
+## body | laid out fitting
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+## body | laid out framed
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## image | inferred filling
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 353, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+## image | inferred centred
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+    .frame(maxWidth: .infinity)
+## image | inferred inset
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+    .padding(.leading, 20)
+## image | positioned
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+    .offset(x: 20, y: 156)
+## image | laid out fitting
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .clipShape(.rect(cornerRadius: 16))
+## image | laid out framed
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .clipShape(.rect(cornerRadius: 16))
+## button-bordered | inferred filling
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+## button-bordered | inferred centred
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(width: 200, height: 40)
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+    .frame(maxWidth: .infinity)
+## button-bordered | inferred inset
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(width: 200, height: 40)
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+    .padding(.leading, 20)
+## button-bordered | positioned
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(width: 200, height: 40)
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+    .offset(x: 20, y: 204)
+## button-bordered | laid out fitting
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+## button-bordered | laid out framed
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .overlay {
+            Capsule()
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+## textField | inferred filling
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textField | inferred centred
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .frame(maxWidth: .infinity)
+## textField | inferred inset
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .padding(.leading, 20)
+## textField | positioned
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .offset(x: 20, y: 252)
+## textField | laid out fitting
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textField | laid out framed
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## divider | inferred filling
+Divider()
+## divider | inferred centred
+Divider()
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## divider | inferred inset
+Divider()
+    .frame(width: 200)
+    .padding(.leading, 20)
+## divider | positioned
+Divider()
+    .frame(width: 200)
+    .offset(x: 20, y: 300)
+## divider | laid out fitting
+Divider()
+## divider | laid out framed
+Divider()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## symbol | inferred filling
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+## symbol | inferred centred
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(maxWidth: .infinity)
+## symbol | inferred inset
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .padding(.leading, 20)
+## symbol | positioned
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .offset(x: 20, y: 348)
+## symbol | laid out fitting
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+## symbol | laid out framed
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+## text-trailing | inferred filling
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 353, alignment: .trailing)
+## text-trailing | inferred centred
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, alignment: .trailing)
+    .frame(maxWidth: .infinity)
+## text-trailing | inferred inset
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, alignment: .trailing)
+    .padding(.leading, 20)
+## text-trailing | positioned
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, height: 40, alignment: .trailing)
+    .offset(x: 20, y: 396)
+## text-trailing | laid out fitting
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+## text-trailing | laid out framed
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## stickyNote | inferred filling
+Text("Note")
+## stickyNote | inferred centred
+Text("Note")
+    .frame(maxWidth: .infinity)
+## stickyNote | inferred inset
+Text("Note")
+    .padding(.leading, 20)
+## stickyNote | positioned
+Text("Note")
+    .font(.body)
+    .multilineTextAlignment(.center)
+    .padding(12)
+    .frame(width: 150, height: 150, alignment: .center)
+    .background(Color(red: 0.99, green: 0.89, blue: 0.54), in: .rect(cornerRadius: 6))
+    .offset(x: 500, y: 0)
+## stickyNote | laid out fitting
+Text("Note")
+## stickyNote | laid out framed
+Text("Note")
+    .frame(maxWidth: .infinity, minHeight: 44)
+## toggle-off | inferred filling
+Toggle("Wi-Fi", isOn: .constant(false))
+    .labelsHidden()
+## toggle-off | inferred centred
+Toggle("Wi-Fi", isOn: .constant(false))
+    .labelsHidden()
+    .frame(maxWidth: .infinity)
+## toggle-off | inferred inset
+Toggle("Wi-Fi", isOn: .constant(false))
+    .labelsHidden()
+    .padding(.leading, 20)
+## toggle-off | positioned
+Toggle("Wi-Fi", isOn: .constant(false))
+    .labelsHidden()
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 492)
+## toggle-off | laid out fitting
+Toggle("Wi-Fi", isOn: .constant(false))
+    .labelsHidden()
+## toggle-off | laid out framed
+Toggle("Wi-Fi", isOn: .constant(false))
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## avatar | inferred filling
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 353, height: 40)
+    .clipShape(.rect(cornerRadius: 20))
+## avatar | inferred centred
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 20))
+    .frame(maxWidth: .infinity)
+## avatar | inferred inset
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 20))
+    .padding(.leading, 20)
+## avatar | positioned
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 20))
+    .offset(x: 20, y: 540)
+## avatar | laid out fitting
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .clipShape(.rect(cornerRadius: 20))
+## avatar | laid out framed
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .clipShape(.rect(cornerRadius: 20))
+## checkbox-off | inferred filling
+Image(systemName: "square")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+    .foregroundStyle(.secondary)
+## checkbox-off | inferred centred
+Image(systemName: "square")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity)
+## checkbox-off | inferred inset
+Image(systemName: "square")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(.secondary)
+    .padding(.leading, 20)
+## checkbox-off | positioned
+Image(systemName: "square")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(.secondary)
+    .offset(x: 20, y: 588)
+## checkbox-off | laid out fitting
+Image(systemName: "square")
+    .resizable()
+    .scaledToFit()
+    .foregroundStyle(.secondary)
+## checkbox-off | laid out framed
+Image(systemName: "square")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .foregroundStyle(.secondary)
+## radio-off | inferred filling
+Image(systemName: "circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+    .foregroundStyle(.secondary)
+## radio-off | inferred centred
+Image(systemName: "circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity)
+## radio-off | inferred inset
+Image(systemName: "circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(.secondary)
+    .padding(.leading, 20)
+## radio-off | positioned
+Image(systemName: "circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(.secondary)
+    .offset(x: 20, y: 636)
+## radio-off | laid out fitting
+Image(systemName: "circle")
+    .resizable()
+    .scaledToFit()
+    .foregroundStyle(.secondary)
+## radio-off | laid out framed
+Image(systemName: "circle")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .foregroundStyle(.secondary)
+## progress | inferred filling
+ProgressView(value: 0.25)
+## progress | inferred centred
+ProgressView(value: 0.25)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## progress | inferred inset
+ProgressView(value: 0.25)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## progress | positioned
+ProgressView(value: 0.25)
+    .frame(width: 200)
+    .offset(x: 20, y: 684)
+## progress | laid out fitting
+ProgressView(value: 0.25)
+## progress | laid out framed
+ProgressView(value: 0.25)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## shape-star | inferred filling
+Path { path in
+    path.addLines([CGPoint(x: 176.5, y: 3.4), CGPoint(x: 217.6, y: 15.9), CGPoint(x: 342.9, y: 16.1), CGPoint(x: 243.1, y: 24.1), CGPoint(x: 279.4, y: 36.8), CGPoint(x: 176.5, y: 29.3), CGPoint(x: 73.6, y: 36.8), CGPoint(x: 109.9, y: 24.1), CGPoint(x: 10.1, y: 16.1), CGPoint(x: 135.4, y: 15.9)])
+    path.closeSubpath()
+}
+    .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+    .frame(width: 353, height: 40)
+## shape-star | inferred centred
+Path { path in
+    path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+    path.closeSubpath()
+}
+    .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+    .frame(width: 200, height: 40)
+    .frame(maxWidth: .infinity)
+## shape-star | inferred inset
+Path { path in
+    path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+    path.closeSubpath()
+}
+    .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+    .frame(width: 200, height: 40)
+    .padding(.leading, 20)
+## shape-star | positioned
+Path { path in
+    path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+    path.closeSubpath()
+}
+    .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 732)
+## shape-star | laid out fitting
+Path { path in
+    path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+    path.closeSubpath()
+}
+    .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+## shape-star | laid out framed
+Path { path in
+    path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+    path.closeSubpath()
+}
+    .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## text-stray | inferred filling
+Text("Stray")
+    .font(.body)
+    .frame(width: 353, alignment: .leading)
+## text-stray | inferred centred
+Text("Stray")
+    .font(.body)
+    .frame(width: 200, alignment: .leading)
+    .frame(maxWidth: .infinity)
+## text-stray | inferred inset
+Text("Stray")
+    .font(.body)
+    .frame(width: 200, alignment: .leading)
+    .padding(.leading, 20)
+## text-stray | positioned
+Text("Stray")
+    .font(.body)
+    .frame(width: 200, height: 40, alignment: .leading)
+    .offset(x: 20, y: 780)
+## text-stray | laid out fitting
+Text("Stray")
+    .font(.body)
+## text-stray | laid out framed
+Text("Stray")
+    .font(.body)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## title-leading | inferred filling
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(width: 353, alignment: .leading)
+## title-leading | inferred centred
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(width: 200, alignment: .leading)
+    .frame(maxWidth: .infinity)
+## title-leading | inferred inset
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(width: 200, alignment: .leading)
+    .padding(.leading, 20)
+## title-leading | positioned
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(width: 200, height: 40, alignment: .leading)
+    .offset(x: 20, y: 60)
+## title-leading | laid out fitting
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+## title-leading | laid out framed
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## title-laid-out | inferred filling
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## title-laid-out | inferred centred
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## title-laid-out | inferred inset
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .frame(width: 200, alignment: .leading)
+    .padding(.leading, 20)
+## title-laid-out | positioned
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 60)
+## title-laid-out | laid out fitting
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+## title-laid-out | laid out framed
+Text("Welcome back")
+    .font(.system(size: 30, weight: .bold))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## title-large | inferred filling
+Text("Hello")
+    .font(.largeTitle.bold())
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## title-large | inferred centred
+Text("Hello")
+    .font(.largeTitle.bold())
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## title-large | inferred inset
+Text("Hello")
+    .font(.largeTitle.bold())
+    .frame(width: 200, alignment: .leading)
+    .padding(.leading, 20)
+## title-large | positioned
+Text("Hello")
+    .font(.largeTitle.bold())
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 60)
+## title-large | laid out fitting
+Text("Hello")
+    .font(.largeTitle.bold())
+    .multilineTextAlignment(.center)
+## title-large | laid out framed
+Text("Hello")
+    .font(.largeTitle.bold())
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## body-trailing | inferred filling
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.trailing)
+    .frame(maxWidth: .infinity)
+## body-trailing | inferred centred
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## body-trailing | inferred inset
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## body-trailing | positioned
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, height: 40, alignment: .trailing)
+    .offset(x: 20, y: 108)
+## body-trailing | laid out fitting
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.trailing)
+## body-trailing | laid out framed
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.trailing)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## body-laid-out | inferred filling
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## body-laid-out | inferred centred
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## body-laid-out | inferred inset
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## body-laid-out | positioned
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 108)
+## body-laid-out | laid out fitting
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+## body-laid-out | laid out framed
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## body-own-15 | inferred filling
+Text("Two lines\nof words")
+    .font(.system(size: 15))
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## body-own-15 | inferred centred
+Text("Two lines\nof words")
+    .font(.system(size: 15))
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## body-own-15 | inferred inset
+Text("Two lines\nof words")
+    .font(.system(size: 15))
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## body-own-15 | positioned
+Text("Two lines\nof words")
+    .font(.system(size: 15))
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 108)
+## body-own-15 | laid out fitting
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+## body-own-15 | laid out framed
+Text("Two lines\nof words")
+    .font(.subheadline)
+    .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## body-small-tokens | inferred filling
+Text("Hello")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+## body-small-tokens | inferred centred
+Text("Hello")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## body-small-tokens | inferred inset
+Text("Hello")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## body-small-tokens | positioned
+Text("Hello")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .frame(width: 200, height: 40, alignment: .center)
+    .offset(x: 20, y: 60)
+## body-small-tokens | laid out fitting
+Text("Hello")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+## body-small-tokens | laid out framed
+Text("Hello")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## button-filled | inferred filling
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+## button-filled | inferred centred
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 200, height: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .frame(maxWidth: .infinity)
+## button-filled | inferred inset
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 200, height: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .padding(.leading, 20)
+## button-filled | positioned
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 200, height: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .offset(x: 20, y: 204)
+## button-filled | laid out fitting
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+## button-filled | laid out framed
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+## button-plain | inferred filling
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(maxWidth: .infinity, minHeight: 40)
+}
+## button-plain | inferred centred
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(width: 200, height: 40)
+}
+    .frame(maxWidth: .infinity)
+## button-plain | inferred inset
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(width: 200, height: 40)
+}
+    .padding(.leading, 20)
+## button-plain | positioned
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(width: 200, height: 40)
+}
+    .offset(x: 20, y: 204)
+## button-plain | laid out fitting
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+}
+## button-plain | laid out framed
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+        .frame(maxWidth: .infinity, minHeight: 44)
+}
+## button-radius | inferred filling
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 0.07, green: 0.13, blue: 0.20))
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+## button-radius | inferred centred
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 0.07, green: 0.13, blue: 0.20))
+        .frame(width: 200, height: 40)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+    .frame(maxWidth: .infinity)
+## button-radius | inferred inset
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 0.07, green: 0.13, blue: 0.20))
+        .frame(width: 200, height: 40)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+    .padding(.leading, 20)
+## button-radius | positioned
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 0.07, green: 0.13, blue: 0.20))
+        .frame(width: 200, height: 40)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+    .offset(x: 20, y: 204)
+## button-radius | laid out fitting
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 0.07, green: 0.13, blue: 0.20))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+## button-radius | laid out framed
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(Color(red: 0.07, green: 0.13, blue: 0.20))
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+        }
+}
+## button-finished | inferred filling
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .overlay {
+        Capsule()
+            .strokeBorder(Color(red: 1.00, green: 0.00, blue: 0.00), lineWidth: 2)
+    }
+    .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    .opacity(0.5)
+## button-finished | inferred centred
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 200, height: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .overlay {
+        Capsule()
+            .strokeBorder(Color(red: 1.00, green: 0.00, blue: 0.00), lineWidth: 2)
+    }
+    .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    .opacity(0.5)
+    .frame(maxWidth: .infinity)
+## button-finished | inferred inset
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 200, height: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .overlay {
+        Capsule()
+            .strokeBorder(Color(red: 1.00, green: 0.00, blue: 0.00), lineWidth: 2)
+    }
+    .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    .opacity(0.5)
+    .padding(.leading, 20)
+## button-finished | positioned
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(width: 200, height: 40)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .overlay {
+        Capsule()
+            .strokeBorder(Color(red: 1.00, green: 0.00, blue: 0.00), lineWidth: 2)
+    }
+    .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    .opacity(0.5)
+    .offset(x: 20, y: 204)
+## button-finished | laid out fitting
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .overlay {
+        Capsule()
+            .strokeBorder(Color(red: 1.00, green: 0.00, blue: 0.00), lineWidth: 2)
+    }
+    .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    .opacity(0.5)
+## button-finished | laid out framed
+Button {
+} label: {
+    Text("Sign in")
+        .font(.headline)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(Color(red: 0.80, green: 0.42, blue: 0.34), in: .capsule)
+}
+    .overlay {
+        Capsule()
+            .strokeBorder(Color(red: 1.00, green: 0.00, blue: 0.00), lineWidth: 2)
+    }
+    .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+    .opacity(0.5)
+## textField-centre | inferred filling
+TextField("Email", text: .constant(""))
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textField-centre | inferred centred
+TextField("Email", text: .constant(""))
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .frame(maxWidth: .infinity)
+## textField-centre | inferred inset
+TextField("Email", text: .constant(""))
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .padding(.leading, 20)
+## textField-centre | positioned
+TextField("Email", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 40)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .offset(x: 20, y: 252)
+## textField-centre | laid out fitting
+TextField("Email", text: .constant(""))
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 16)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textField-centre | laid out framed
+TextField("Email", text: .constant(""))
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## symbol-ink | inferred filling
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+## symbol-ink | inferred centred
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .frame(maxWidth: .infinity)
+## symbol-ink | inferred inset
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .padding(.leading, 20)
+## symbol-ink | positioned
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 348)
+## symbol-ink | laid out fitting
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+## symbol-ink | laid out framed
+Image(systemName: "heart.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## symbol-unknown | inferred filling
+Image(systemName: "a")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+## symbol-unknown | inferred centred
+Image(systemName: "a")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(maxWidth: .infinity)
+## symbol-unknown | inferred inset
+Image(systemName: "a")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .padding(.leading, 20)
+## symbol-unknown | positioned
+Image(systemName: "a")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .offset(x: 20, y: 348)
+## symbol-unknown | laid out fitting
+Image(systemName: "a")
+    .resizable()
+    .scaledToFit()
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+## symbol-unknown | laid out framed
+Image(systemName: "a")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+## text-empty | inferred filling
+Text("")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 353, alignment: .trailing)
+## text-empty | inferred centred
+Text("")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, alignment: .trailing)
+    .frame(maxWidth: .infinity)
+## text-empty | inferred inset
+Text("")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, alignment: .trailing)
+    .padding(.leading, 20)
+## text-empty | positioned
+Text("")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, height: 40, alignment: .trailing)
+    .offset(x: 20, y: 396)
+## text-empty | laid out fitting
+Text("")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+## text-empty | laid out framed
+Text("")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## text-laid-out | inferred filling
+Text("Label")
+    .font(.body)
+    .frame(width: 353, alignment: .leading)
+## text-laid-out | inferred centred
+Text("Label")
+    .font(.body)
+    .frame(width: 200, alignment: .leading)
+    .frame(maxWidth: .infinity)
+## text-laid-out | inferred inset
+Text("Label")
+    .font(.body)
+    .frame(width: 200, alignment: .leading)
+    .padding(.leading, 20)
+## text-laid-out | positioned
+Text("Label")
+    .font(.body)
+    .frame(width: 200, height: 40, alignment: .leading)
+    .offset(x: 20, y: 396)
+## text-laid-out | laid out fitting
+Text("Label")
+    .font(.body)
+## text-laid-out | laid out framed
+Text("Label")
+    .font(.body)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## text-turned | inferred filling
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 353, alignment: .trailing)
+    .rotationEffect(.degrees(15))
+## text-turned | inferred centred
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, alignment: .trailing)
+    .rotationEffect(.degrees(15))
+    .frame(maxWidth: .infinity)
+## text-turned | inferred inset
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, alignment: .trailing)
+    .rotationEffect(.degrees(15))
+    .padding(.leading, 20)
+## text-turned | positioned
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(width: 200, height: 40, alignment: .trailing)
+    .rotationEffect(.degrees(15))
+    .offset(x: 20, y: 396)
+## text-turned | laid out fitting
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .rotationEffect(.degrees(15))
+## text-turned | laid out framed
+Text("Label")
+    .font(.body)
+    .multilineTextAlignment(.trailing)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .rotationEffect(.degrees(15))
+## toggle-on | inferred filling
+Toggle("Wi-Fi", isOn: .constant(true))
+    .labelsHidden()
+## toggle-on | inferred centred
+Toggle("Wi-Fi", isOn: .constant(true))
+    .labelsHidden()
+    .frame(maxWidth: .infinity)
+## toggle-on | inferred inset
+Toggle("Wi-Fi", isOn: .constant(true))
+    .labelsHidden()
+    .padding(.leading, 20)
+## toggle-on | positioned
+Toggle("Wi-Fi", isOn: .constant(true))
+    .labelsHidden()
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 492)
+## toggle-on | laid out fitting
+Toggle("Wi-Fi", isOn: .constant(true))
+    .labelsHidden()
+## toggle-on | laid out framed
+Toggle("Wi-Fi", isOn: .constant(true))
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## checkbox-on | inferred filling
+Image(systemName: "checkmark.square.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+## checkbox-on | inferred centred
+Image(systemName: "checkmark.square.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+    .frame(maxWidth: .infinity)
+## checkbox-on | inferred inset
+Image(systemName: "checkmark.square.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+    .padding(.leading, 20)
+## checkbox-on | positioned
+Image(systemName: "checkmark.square.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+    .offset(x: 20, y: 588)
+## checkbox-on | laid out fitting
+Image(systemName: "checkmark.square.fill")
+    .resizable()
+    .scaledToFit()
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+## checkbox-on | laid out framed
+Image(systemName: "checkmark.square.fill")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+## radio-on | inferred filling
+Image(systemName: "largecircle.fill.circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 353, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+## radio-on | inferred centred
+Image(systemName: "largecircle.fill.circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+    .frame(maxWidth: .infinity)
+## radio-on | inferred inset
+Image(systemName: "largecircle.fill.circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+    .padding(.leading, 20)
+## radio-on | positioned
+Image(systemName: "largecircle.fill.circle")
+    .resizable()
+    .scaledToFit()
+    .frame(width: 200, height: 40)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+    .offset(x: 20, y: 636)
+## radio-on | laid out fitting
+Image(systemName: "largecircle.fill.circle")
+    .resizable()
+    .scaledToFit()
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+## radio-on | laid out framed
+Image(systemName: "largecircle.fill.circle")
+    .resizable()
+    .scaledToFit()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .foregroundStyle(Color(red: 0.80, green: 0.42, blue: 0.34))
+## progress-none | inferred filling
+ProgressView(value: 0.5)
+## progress-none | inferred centred
+ProgressView(value: 0.5)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## progress-none | inferred inset
+ProgressView(value: 0.5)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## progress-none | positioned
+ProgressView(value: 0.5)
+    .frame(width: 200)
+    .offset(x: 20, y: 684)
+## progress-none | laid out fitting
+ProgressView(value: 0.5)
+## progress-none | laid out framed
+ProgressView(value: 0.5)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## progress-nan | inferred filling
+ProgressView(value: nan)
+## progress-nan | inferred centred
+ProgressView(value: nan)
+    .frame(width: 200)
+    .frame(maxWidth: .infinity)
+## progress-nan | inferred inset
+ProgressView(value: nan)
+    .frame(width: 200)
+    .padding(.leading, 20)
+## progress-nan | positioned
+ProgressView(value: nan)
+    .frame(width: 200)
+    .offset(x: 20, y: 684)
+## progress-nan | laid out fitting
+ProgressView(value: nan)
+## progress-nan | laid out framed
+ProgressView(value: nan)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## shape-rectangle | inferred filling
+Rectangle()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 353, height: 40)
+## shape-rectangle | inferred centred
+Rectangle()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 40)
+    .frame(maxWidth: .infinity)
+## shape-rectangle | inferred inset
+Rectangle()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 40)
+    .padding(.leading, 20)
+## shape-rectangle | positioned
+Rectangle()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 732)
+## shape-rectangle | laid out fitting
+Rectangle()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+## shape-rectangle | laid out framed
+Rectangle()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## shape-rounded | inferred filling
+RoundedRectangle(cornerRadius: 16, style: .continuous)
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 353, height: 40)
+## shape-rounded | inferred centred
+RoundedRectangle(cornerRadius: 16, style: .continuous)
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 200, height: 40)
+    .frame(maxWidth: .infinity)
+## shape-rounded | inferred inset
+RoundedRectangle(cornerRadius: 16, style: .continuous)
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 200, height: 40)
+    .padding(.leading, 20)
+## shape-rounded | positioned
+RoundedRectangle(cornerRadius: 16, style: .continuous)
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 732)
+## shape-rounded | laid out fitting
+RoundedRectangle(cornerRadius: 16, style: .continuous)
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+## shape-rounded | laid out framed
+RoundedRectangle(cornerRadius: 16, style: .continuous)
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## shape-ellipse | inferred filling
+Ellipse()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 353, height: 40)
+## shape-ellipse | inferred centred
+Ellipse()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 40)
+    .frame(maxWidth: .infinity)
+## shape-ellipse | inferred inset
+Ellipse()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 40)
+    .padding(.leading, 20)
+## shape-ellipse | positioned
+Ellipse()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 732)
+## shape-ellipse | laid out fitting
+Ellipse()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+## shape-ellipse | laid out framed
+Ellipse()
+    .fill(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## shape-capsule | inferred filling
+Capsule()
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 353, height: 40)
+## shape-capsule | inferred centred
+Capsule()
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 200, height: 40)
+    .frame(maxWidth: .infinity)
+## shape-capsule | inferred inset
+Capsule()
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 200, height: 40)
+    .padding(.leading, 20)
+## shape-capsule | positioned
+Capsule()
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(width: 200, height: 40)
+    .offset(x: 20, y: 732)
+## shape-capsule | laid out fitting
+Capsule()
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+## shape-capsule | laid out framed
+Capsule()
+    .strokeBorder(Color(red: 0.20, green: 0.78, blue: 0.35), lineWidth: 3)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## image-picture | inferred filling
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 353, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+## image-picture | inferred centred
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+    .frame(maxWidth: .infinity)
+## image-picture | inferred inset
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+    .padding(.leading, 20)
+## image-picture | positioned
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 40)
+    .clipShape(.rect(cornerRadius: 16))
+    .offset(x: 20, y: 156)
+## image-picture | laid out fitting
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .clipShape(.rect(cornerRadius: 16))
+## image-picture | laid out framed
+Image("cover")
+    .resizable()
+    .scaledToFill()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .clipShape(.rect(cornerRadius: 16))
+## avatar-circle | inferred filling
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 353, height: 48)
+    .clipShape(.rect(cornerRadius: 24))
+    .overlay {
+        RoundedRectangle(cornerRadius: 24)
+            .strokeBorder(Color(red: 0.17, green: 0.16, blue: 0.15), lineWidth: 1)
+    }
+## avatar-circle | inferred centred
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 48)
+    .clipShape(.rect(cornerRadius: 24))
+    .overlay {
+        RoundedRectangle(cornerRadius: 24)
+            .strokeBorder(Color(red: 0.17, green: 0.16, blue: 0.15), lineWidth: 1)
+    }
+    .frame(maxWidth: .infinity)
+## avatar-circle | inferred inset
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 200, height: 48)
+    .clipShape(.rect(cornerRadius: 24))
+    .overlay {
+        RoundedRectangle(cornerRadius: 24)
+            .strokeBorder(Color(red: 0.17, green: 0.16, blue: 0.15), lineWidth: 1)
+    }
+    .padding(.leading, 20)
+## avatar-circle | positioned
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(width: 48, height: 48)
+    .clipShape(.circle)
+    .overlay {
+        Circle()
+            .strokeBorder(Color(red: 0.17, green: 0.16, blue: 0.15), lineWidth: 1)
+    }
+    .offset(x: 20, y: 540)
+## avatar-circle | laid out fitting
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .clipShape(.circle)
+    .overlay {
+        Circle()
+            .strokeBorder(Color(red: 0.17, green: 0.16, blue: 0.15), lineWidth: 1)
+    }
+## avatar-circle | laid out framed
+Image("alex")
+    .resizable()
+    .scaledToFill()
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .clipShape(.circle)
+    .overlay {
+        Circle()
+            .strokeBorder(Color(red: 0.17, green: 0.16, blue: 0.15), lineWidth: 1)
+    }
+## card | inferred filling
+## card | inferred centred
+## card | inferred inset
+## card | positioned
+## card | laid out fitting
+## card | laid out framed
+## card-tokens | inferred filling
+## card-tokens | inferred centred
+## card-tokens | inferred inset
+## card-tokens | positioned
+## card-tokens | laid out fitting
+## card-tokens | laid out framed
+## group | inferred filling
+## group | inferred centred
+## group | inferred inset
+## group | positioned
+## group | laid out fitting
+## group | laid out framed
+## drawing | inferred filling
+## drawing | inferred centred
+## drawing | inferred inset
+## drawing | positioned
+## drawing | laid out fitting
+## drawing | laid out framed
+## segmentedControl | inferred filling
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 32)
+## segmentedControl | inferred centred
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## segmentedControl | inferred inset
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## segmentedControl | positioned
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## segmentedControl | laid out fitting
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+## segmentedControl | laid out framed
+Picker("View", selection: .constant(2)) {
+    Text("List").tag(0)
+    Text("Grid").tag(1)
+    Text("Map").tag(2)
+    Text("Saved").tag(3)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## segmentedControl-standard | inferred filling
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 32)
+## segmentedControl-standard | inferred centred
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## segmentedControl-standard | inferred inset
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## segmentedControl-standard | positioned
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## segmentedControl-standard | laid out fitting
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+## segmentedControl-standard | laid out framed
+Picker("Segmented Control", selection: .constant(0)) {
+    Text("Day").tag(0)
+    Text("Week").tag(1)
+    Text("Month").tag(2)
+}
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .frame(maxWidth: .infinity, minHeight: 44)
+## slider | inferred filling
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(maxWidth: .infinity, minHeight: 28)
+## slider | inferred centred
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 28)
+    .frame(maxWidth: .infinity)
+## slider | inferred inset
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 200, height: 28)
+    .padding(.leading, 20)
+## slider | positioned
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(width: 353, height: 28)
+    .offset(x: 20, y: 116)
+## slider | laid out fitting
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+## slider | laid out framed
+Slider(value: .constant(30.0), in: 0...100, step: 5)
+    .tint(Color(red: 0.20, green: 0.78, blue: 0.35))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## slider-standard | inferred filling
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(maxWidth: .infinity, minHeight: 28)
+## slider-standard | inferred centred
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(width: 200, height: 28)
+    .frame(maxWidth: .infinity)
+## slider-standard | inferred inset
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(width: 200, height: 28)
+    .padding(.leading, 20)
+## slider-standard | positioned
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(width: 353, height: 28)
+    .offset(x: 20, y: 60)
+## slider-standard | laid out fitting
+Slider(value: .constant(0.5), in: 0...1)
+## slider-standard | laid out framed
+Slider(value: .constant(0.5), in: 0...1)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## stepper | inferred filling
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(maxWidth: .infinity, minHeight: 32)
+## stepper | inferred centred
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## stepper | inferred inset
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## stepper | positioned
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 172)
+## stepper | laid out fitting
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+## stepper | laid out framed
+Stepper("Nights: 4", value: .constant(4), in: 2...14, step: 2)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## stepper-standard | inferred filling
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(maxWidth: .infinity, minHeight: 32)
+## stepper-standard | inferred centred
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## stepper-standard | inferred inset
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## stepper-standard | positioned
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## stepper-standard | laid out fitting
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+## stepper-standard | laid out framed
+Stepper("Guests: 2", value: .constant(2), in: 0...10)
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu | inferred filling
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu | inferred centred
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## pickerMenu | inferred inset
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## pickerMenu | positioned
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 228)
+## pickerMenu | laid out fitting
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+## pickerMenu | laid out framed
+LabeledContent("Sort") {
+    Picker("Sort", selection: .constant(1)) {
+        Text("Price").tag(0)
+        Text("Rating").tag(1)
+        Text("Distance").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .tint(Color(red: 0.00, green: 0.48, blue: 1.00))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu-standard | inferred filling
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## pickerMenu-standard | inferred centred
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## pickerMenu-standard | inferred inset
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## pickerMenu-standard | positioned
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 60)
+## pickerMenu-standard | laid out fitting
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+## pickerMenu-standard | laid out framed
+LabeledContent("Sort by") {
+    Picker("Sort by", selection: .constant(0)) {
+        Text("Newest").tag(0)
+        Text("Oldest").tag(1)
+        Text("Price").tag(2)
+    }
+        .pickerStyle(.menu)
+        .labelsHidden()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow | inferred filling
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow | inferred centred
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## listRow | inferred inset
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## listRow | positioned
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 284)
+## listRow | laid out fitting
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+## listRow | laid out framed
+HStack(spacing: 12) {
+    Label("Alerts", systemImage: "bell")
+    Spacer()
+    Text("Daily")
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-standard | inferred filling
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-standard | inferred centred
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## listRow-standard | inferred inset
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## listRow-standard | positioned
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 60)
+## listRow-standard | laid out fitting
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+## listRow-standard | laid out framed
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+    Image(systemName: "chevron.right")
+        .font(.footnote)
+        .foregroundStyle(.tertiary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-plain | inferred filling
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## listRow-plain | inferred centred
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(width: 200, height: 44)
+    .frame(maxWidth: .infinity)
+## listRow-plain | inferred inset
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(width: 200, height: 44)
+    .padding(.leading, 20)
+## listRow-plain | positioned
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(width: 353, height: 44)
+    .offset(x: 20, y: 60)
+## listRow-plain | laid out fitting
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+## listRow-plain | laid out framed
+HStack(spacing: 12) {
+    Text("Notifications")
+    Spacer()
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## tabBar | inferred filling
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 56)
+## tabBar | inferred centred
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .frame(maxWidth: .infinity)
+## tabBar | inferred inset
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .padding(.leading, 20)
+## tabBar | positioned
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 353, height: 56)
+    .offset(x: 20, y: 340)
+## tabBar | laid out fitting
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+## tabBar | laid out framed
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "newspaper")
+        Text("Feed")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "person.crop.circle")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## tabBar-standard | inferred filling
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 56)
+## tabBar-standard | inferred centred
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .frame(maxWidth: .infinity)
+## tabBar-standard | inferred inset
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 200, height: 56)
+    .padding(.leading, 20)
+## tabBar-standard | positioned
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(width: 353, height: 56)
+    .offset(x: 20, y: 60)
+## tabBar-standard | laid out fitting
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+## tabBar-standard | laid out framed
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Profile")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## tabBar-five | inferred filling
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(maxWidth: .infinity, minHeight: 56)
+## tabBar-five | inferred centred
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(width: 200, height: 56)
+    .frame(maxWidth: .infinity)
+## tabBar-five | inferred inset
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(width: 200, height: 56)
+    .padding(.leading, 20)
+## tabBar-five | positioned
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(width: 353, height: 56)
+    .offset(x: 20, y: 60)
+## tabBar-five | laid out fitting
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+## tabBar-five | laid out framed
+HStack(spacing: 0) {
+    VStack(spacing: 2) {
+        Image(systemName: "house")
+        Text("Home")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "tray")
+        Text("Inbox")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "bookmark")
+        Text("Saved")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.secondary)
+    VStack(spacing: 2) {
+        Image(systemName: "person")
+        Text("Me")
+            .font(.caption2)
+    }
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(.tint)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
+## screen structure
+import SwiftUI
+
+struct Showcase: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Welcome back")
+                .font(.system(size: 30, weight: .bold))
+                .frame(width: 200, alignment: .leading)
+            Text("Two lines\nof words")
+                .font(.subheadline)
+                .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+                .multilineTextAlignment(.center)
+                .frame(width: 200)
+            // Cover
+            Image("cover")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 200, height: 40)
+                .clipShape(.rect(cornerRadius: 16))
+            Button {
+            } label: {
+                Text("Sign in")
+                    .font(.headline)
+                    .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+                    .frame(width: 200, height: 40)
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+                    }
+            }
+            TextField("Email", text: .constant(""))
+                .padding(.horizontal, 16)
+                .frame(width: 200, height: 40)
+                .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+            Divider()
+                .frame(width: 200)
+            Image(systemName: "heart.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 200, height: 40)
+                .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+            Text("Label")
+                .font(.body)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 200, alignment: .trailing)
+            // Wi-Fi
+            Toggle("Wi-Fi", isOn: .constant(false))
+                .labelsHidden()
+                .padding(.top, 40)
+            // Alex
+            Image("alex")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 200, height: 40)
+                .clipShape(.rect(cornerRadius: 20))
+            // Agree
+            Image(systemName: "square")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 200, height: 40)
+                .foregroundStyle(.secondary)
+            Image(systemName: "circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 200, height: 40)
+                .foregroundStyle(.secondary)
+            ProgressView(value: 0.25)
+                .frame(width: 200)
+            Path { path in
+                path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+                path.closeSubpath()
+            }
+                .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+                .frame(width: 200, height: 40)
+            Text("Stray")
+                .font(.body)
+                .frame(width: 200, alignment: .leading)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 1)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+#Preview {
+    Showcase()
+}
+## screen exact
+import SwiftUI
+
+struct Showcase: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            Text("Welcome back")
+                .font(.system(size: 30, weight: .bold))
+                .multilineTextAlignment(.center)
+                .frame(width: 200, height: 40, alignment: .center)
+                .offset(x: 20, y: 60)
+            Text("Two lines\nof words")
+                .font(.subheadline)
+                .foregroundStyle(Color(red: 0.56, green: 0.56, blue: 0.58))
+                .multilineTextAlignment(.center)
+                .frame(width: 200, height: 40, alignment: .center)
+                .offset(x: 20, y: 108)
+            // Cover
+            Image("cover")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 200, height: 40)
+                .clipShape(.rect(cornerRadius: 16))
+                .offset(x: 20, y: 156)
+            Button {
+            } label: {
+                Text("Sign in")
+                    .font(.headline)
+                    .foregroundStyle(Color(red: 1.00, green: 0.23, blue: 0.19))
+                    .frame(width: 200, height: 40)
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(Color(red: 1.00, green: 0.23, blue: 0.19), lineWidth: 1.5)
+                    }
+            }
+                .offset(x: 20, y: 204)
+            TextField("Email", text: .constant(""))
+                .padding(.horizontal, 16)
+                .frame(width: 200, height: 40)
+                .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                .offset(x: 20, y: 252)
+            Divider()
+                .frame(width: 200)
+                .offset(x: 20, y: 300)
+            Image(systemName: "heart.fill")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 200, height: 40)
+                .foregroundStyle(Color(red: 0.00, green: 0.48, blue: 1.00))
+                .offset(x: 20, y: 348)
+            Text("Label")
+                .font(.body)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 200, height: 40, alignment: .trailing)
+                .offset(x: 20, y: 396)
+            // Wi-Fi
+            Toggle("Wi-Fi", isOn: .constant(false))
+                .labelsHidden()
+                .frame(width: 200, height: 40)
+                .offset(x: 20, y: 492)
+            // Alex
+            Image("alex")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 200, height: 40)
+                .clipShape(.rect(cornerRadius: 20))
+                .offset(x: 20, y: 540)
+            // Agree
+            Image(systemName: "square")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 200, height: 40)
+                .foregroundStyle(.secondary)
+                .offset(x: 20, y: 588)
+            Image(systemName: "circle")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 200, height: 40)
+                .foregroundStyle(.secondary)
+                .offset(x: 20, y: 636)
+            ProgressView(value: 0.25)
+                .frame(width: 200)
+                .offset(x: 20, y: 684)
+            Path { path in
+                path.addLines([CGPoint(x: 100, y: 3.4), CGPoint(x: 123.2, y: 15.9), CGPoint(x: 193.7, y: 16.1), CGPoint(x: 137.5, y: 24.1), CGPoint(x: 157.9, y: 36.8), CGPoint(x: 100, y: 29.3), CGPoint(x: 42.1, y: 36.8), CGPoint(x: 62.5, y: 24.1), CGPoint(x: 6.3, y: 16.1), CGPoint(x: 76.8, y: 15.9)])
+                path.closeSubpath()
+            }
+                .stroke(Color(red: 0.20, green: 0.78, blue: 0.35), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+                .frame(width: 200, height: 40)
+                .offset(x: 20, y: 732)
+            Text("Stray")
+                .font(.body)
+                .frame(width: 200, height: 40, alignment: .leading)
+                .offset(x: 20, y: 780)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .ignoresSafeArea()
+    }
+}
+
+#Preview {
+    Showcase()
+}
