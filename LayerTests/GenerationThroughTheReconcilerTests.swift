@@ -3,13 +3,9 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A generated screen written through the reconciler: each streamed outline merged by key over the screen as it is,
-/// laid out off the main actor and committed once, its ids kept and the person's edits left as they made them
-/// (plan 3, Task 4).
 @Suite("Generation through the reconciler", .serialized)
 @MainActor
 struct GenerationThroughTheReconcilerTests {
-    /// A design whose generations are written by the test, a line at a time (the lifecycle suite's feed).
     private func bench() -> (app: AppModel, feed: AsyncThrowingStream<ScreenGenerator.Update, any Error>.Continuation) {
         let app = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -26,12 +22,10 @@ struct GenerationThroughTheReconcilerTests {
 
     private func all(_ node: LayerNode) -> [LayerNode] { [node] + node.children.flatMap(all) }
 
-    /// The leaves under `node`, in reading order.
     private func leaves(_ node: LayerNode) -> [LayerNode] {
         node.children.flatMap { $0.isContainer ? leaves($0) : [$0] }
     }
 
-    /// Feeds `text` and waits until the screen holds `count` leaves.
     private func feed(_ text: String, until count: Int, on screen: TreeScreen.ID, of app: AppModel,
                       _ feed: AsyncThrowingStream<ScreenGenerator.Update, any Error>.Continuation) async -> Bool {
         feed.yield(Self.written(text))
@@ -55,7 +49,6 @@ struct GenerationThroughTheReconcilerTests {
         let ahead = GenerationWork.layoutsAhead(of: rootID)
         #expect(ahead.total == 3)
         #expect(ahead.onMainThread == 0)
-        // The layouts ahead, and none in the commits.
         #expect(LayoutEngine.timesLaidOut(rootID) == laidOut + 3)
         feed.finish()
         await app.waitForGeneration()
@@ -96,7 +89,6 @@ struct GenerationThroughTheReconcilerTests {
         let root = try #require(app.store.root(of: screen))
         let title = try #require(leaves(root).first)
 
-        // The person retypes the title while the next update is laid out.
         app.beforeGenerationCommit = { app.store.update(title.id) { $0.content.text = "Mine" } }
         let laidOut = LayoutEngine.timesLaidOut(root.id)
         #expect(await self.feed("title: Settings\nbutton: Save\n", until: 2, on: screen, of: app, feed))
@@ -107,8 +99,6 @@ struct GenerationThroughTheReconcilerTests {
         #expect(leaves(after).first?.id == title.id)
         #expect(leaves(after).first?.content.text == "Mine")
         #expect(leaves(after).last?.content.text == "Save")
-        // Once ahead, once for the edit's own change, and once in the commit, which merged again over the edited
-        // screen.
         #expect(LayoutEngine.timesLaidOut(root.id) == laidOut + 3)
         feed.finish()
         await app.waitForGeneration()
@@ -138,7 +128,6 @@ struct GenerationThroughTheReconcilerTests {
     @Test func aDesignsTokensReachTheGeneratedScreen() async throws {
         let app = AppModel(document: LayerDocument())
         app.store.updateCanvas { $0.tokens.rhythm = [4, 10, 20, 40] }
-        // The model's answer is read with the tokens it was asked with.
         app.screenStream = { request in
             AsyncThrowingStream { feed in
                 var outline = OutlineStream(tokens: request.tokens)
@@ -159,8 +148,6 @@ struct GenerationThroughTheReconcilerTests {
         #expect(stack.spacing == 20)
     }
 
-    /// Outside a generation's edit, a write is one change of its own, so one undo step; and a screen that is gone
-    /// takes none.
     @Test func aWriteWithoutAnEditIsAStepOfItsOwn() async throws {
         let app = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -181,10 +168,6 @@ struct GenerationThroughTheReconcilerTests {
         #expect(await writer.write(Outline.parse("title: Settings", isComplete: true), to: app.store, in: nil) == false)
     }
 
-    /// A thing dragged to another place in its column while the screen is written is where the person put it, with
-    /// its own words, in the updates after it: the drag writes nothing until its drop, and the reconciler keeps the
-    /// reorder the drop made, even once the person deletes the thing it followed when it was written (plan 4 Task 4,
-    /// with plan 3's final re-review, A-I1 and S4).
     @Test func aReorderByADragWhileTheScreenIsWrittenIsKept() async throws {
         let (app, feed) = bench()
         let drags = CanvasDrags()
@@ -197,7 +180,6 @@ struct GenerationThroughTheReconcilerTests {
         let (one, two, three) = (written[0], written[1], written[2])
         let section = try #require(app.store.parent(of: three))
 
-        // Three, lifted out of its place in the column and let go above One.
         let ref = try #require(app.store.ref(of: three))
         let start = try #require(app.store.placed(three)).canvasShape.centre
         let top = try #require(app.store.placed(one)).canvasShape.rect
@@ -213,7 +195,6 @@ struct GenerationThroughTheReconcilerTests {
         #expect(await self.feed("text: One\ntext: Two\ntext: Three\ntext: Four\n", until: 4, on: screen, of: app, feed))
         #expect(Array(try #require(app.store.root(of: screen)).leafIDs.prefix(3)) == [three, one, two])
 
-        // The person deletes Two, which Three followed when it was written; the generator goes on rewriting Three.
         app.store.asOwnStep { app.store.delete(nodes: [two]) }
         let lines = "text: One\ntext: Two\ntext: THREE\ntext: Four\n"
         #expect(await self.feed(lines + "text: Five\n", until: 4, on: screen, of: app, feed))
@@ -238,7 +219,6 @@ struct GenerationThroughTheReconcilerTests {
 }
 
 private extension LayerNode {
-    /// The ids of the nodes below this that aren't containers, in reading order.
     var leafIDs: [UUID] {
         children.flatMap { $0.isContainer ? $0.leafIDs : [$0.id] }
     }

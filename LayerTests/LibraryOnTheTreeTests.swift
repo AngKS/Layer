@@ -25,7 +25,6 @@ struct LibraryOnTheTreeTests {
         #expect(asset.name == "Watch")
         #expect(asset.id == "frame:\(watch.id)")
         #expect(AssetLibrary.customFrames([]).isEmpty)
-        // After everything the tab already lists, so no tile people know moves.
         let tab = AssetLibrary.matching("", in: .wireframes, including: assets)
         #expect(Array(tab.dropLast()) == AssetLibrary.matching("", in: .wireframes))
         #expect(tab.last == asset)
@@ -52,13 +51,11 @@ struct LibraryOnTheTreeTests {
     @Test func aCustomFrameDroppedOntoTheCanvasMakesAScreenOfIt() throws {
         try withOwnSettings { settings in
             let model = makeModel(settings)
-            // What a drop reads back from the drag.
             let dropped = try #require(AssetLibrary.asset(id: "frame:\(watch.id)"))
             #expect(dropped.content == .frame(watch.id))
             model.addAsset(dropped, at: CGPoint(x: 300, y: 300))
             #expect(try #require(model.store.tree.screens.last).deviceID == watch.id)
 
-            // A frame of another design adds nothing, and is not listed among this design's recents.
             let other = DeviceFrame.custom(name: "Other", size: CGSize(width: 100, height: 100), family: .phone)
             let count = model.store.tree.screens.count
             model.addAsset(try #require(AssetLibrary.asset(id: "frame:\(other.id)")))
@@ -76,7 +73,6 @@ struct LibraryOnTheTreeTests {
         let before = AssetLibrary.templatePreviewsMade(named: "Product")
         let first = try #require(AssetLibrary.templateRoot(named: "Product"))
         let afterFirst = AssetLibrary.templatePreviewsMade(named: "Product")
-        // Another test, or the library's view, may have made it already.
         #expect(afterFirst - before <= 1)
         let second = try #require(AssetLibrary.templateRoot(named: "Product"))
         #expect(AssetLibrary.templatePreviewsMade(named: "Product") == afterFirst)

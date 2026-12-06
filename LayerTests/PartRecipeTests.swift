@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Parts as recipe view types (plan 4, Task 3): a label, a row of parts each written only when its condition holds, a
-/// spacer, a glyph and a tab bar, with secondary and tertiary colours and a line limit, from hand-made recipes.
 @Suite struct PartRecipeTests {
     private func lines(_ name: String) -> [String] {
         HandMadeRecipes.lines(HandMadeRecipes.made(name))
@@ -73,12 +71,10 @@ import Testing
     }
 
     @Test func aRowBindsWhatItsPartsBind() {
-        // Its parts' values, and the keys their conditions read.
         #expect(Recipe(root: HandMadeRecipes.row, frame: .unwritten).boundProperties == ["words", "mark", "note", "end"])
         #expect(Recipe(root: HandMadeRecipes.bar, frame: .unwritten).boundProperties == ["tabs", "chosen"])
     }
 
-    /// A name SF Symbols doesn't have is written as the canvas draws it (`SystemSymbol.resolve`), and kept as given.
     @Test func anUnknownSymbolIsWrittenAsDrawn() {
         let drawn = SystemSymbol.resolve("nope.nope")
         #expect(drawn != "nope.nope")

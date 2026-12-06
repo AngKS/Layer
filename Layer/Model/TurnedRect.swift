@@ -1,12 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// A turned box, apart from `Rotation.swift` so that it builds on macOS: the tree's records, index, edits and layout
-// use it, and the benchmark harnesses compile this file as it is. `corner(_:)` is beside `ElementLayout.Corner`, and
-// the view's shape of one (`Viewport.viewShape(for:)`) is in `Rotation.swift`.
-
 extension Rotation {
-    /// The point turned clockwise on screen about `centre`.
     static func rotate(_ point: CGPoint, about centre: CGPoint, by degrees: Double) -> CGPoint {
         let radians = degrees * .pi / 180
         let cosine = cos(radians), sine = sin(radians)
@@ -15,43 +10,34 @@ extension Rotation {
     }
 }
 
-/// A rectangle turned about its own centre: the shape a rotated element really takes up.
 struct TurnedRect: Equatable, Sendable {
-    /// The box before it is turned.
     var rect: CGRect
     var degrees: Double
 
     var centre: CGPoint { CGPoint(x: rect.midX, y: rect.midY) }
 
-    /// Top-left, top-right, bottom-right and bottom-left, each turned.
     var corners: [CGPoint] {
         [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
          CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
             .map { Rotation.rotate($0, about: centre, by: degrees) }
     }
 
-    /// The upright box round the turned one.
     var bounds: CGRect {
         let points = corners
         let xs = points.map(\.x), ys = points.map(\.y)
         return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
     }
 
-    /// Whether the point is inside the turned box: turned back about the centre, then
-    /// tested against the unturned one, with a hair of slack at the edges.
     func contains(_ point: CGPoint) -> Bool {
         let back = Rotation.rotate(point, about: centre, by: -degrees)
         return rect.insetBy(dx: -0.001, dy: -0.001).contains(back)
     }
 
-    /// The direction the box's own downward axis points once turned, as a unit vector.
     var down: CGVector {
         let radians = degrees * .pi / 180
         return CGVector(dx: -sin(radians), dy: cos(radians))
     }
 
-    /// The smallest box turned to `degrees` that holds every corner of every shape, or nil
-    /// when there are none.
     static func enclosing(_ shapes: [TurnedRect], at degrees: Double) -> TurnedRect? {
         let points = shapes.flatMap(\.corners)
         guard !points.isEmpty else { return nil }

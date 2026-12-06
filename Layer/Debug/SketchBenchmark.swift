@@ -2,43 +2,24 @@
 import CoreGraphics
 import Foundation
 
-// MARK: Fixture format
-//
-// A labelled sketch benchmark: strokes plus where they were drawn and what they are
-// supposed to mean. Fixtures are generated from the same stroke generators the hand-written
-// tests use (`SketchSamples`), and stored as JSON under `LayerTests/Fixtures`, so this is
-// also the start of the recorded stroke corpus `magic-pen-expansion.md` §3G asks for.
-// Used by `SketchBenchmarkTests` in the simulator (rules only; the model fails there) and
-// by the macOS harness in `Tools/SketchBenchmarkHarness` (rules and the model).
-
-/// One labelled sketch in the benchmark corpus.
 struct SketchFixture: Codable, Sendable, Identifiable {
-    /// `clean`: an unambiguous, canonical sketch. `jittered`: a clean sketch with a small
-    /// seeded wobble added, as a hand would draw it. `noisy`: a larger seeded wobble.
-    /// `confusable`: drawn deliberately near one of `SketchConventions`' dividing lines.
     enum Variant: String, Codable, Sendable { case clean, jittered, noisy, confusable }
 
     struct ExistingFixture: Codable, Sendable, Equatable {
         var kind: ElementKind
-        var frame: [Double] // x, y, width, height
-        /// Set only by the structure fixtures, for a thing the pass never touches; absent from the sketch corpus's files.
+        var frame: [Double]
         var locked: Bool?
     }
 
     enum PlacementKind: String, Codable, Sendable { case openCanvas, onScreen }
 
     var id: String
-    /// "screen", "scratchOut", "unknown", or an `ElementKind` raw value.
     var label: String
     var variant: Variant
-    /// The name of the confusable pair this belongs to, such as "button-textField", shared
-    /// by every fixture drawn for that pair regardless of which side it's meant to land on.
     var pair: String?
     var placementKind: PlacementKind
     var existing: [ExistingFixture]
-    /// The device's width and height; `onScreen` fixtures only.
     var screenSize: [Double]?
-    /// One array of `[x, y]` points per stroke.
     var strokes: [[[Double]]]
 }
 
@@ -56,8 +37,6 @@ extension SketchFixture {
         strokes.map { $0.map { CGPoint(x: $0[0], y: $0[1]) } }
     }
 
-    /// Rebuilds the `SketchRequest` this fixture describes, or nil when its strokes don't
-    /// observe as a sketch at all (too small), which is itself a result worth counting.
     func makeRequest() -> SketchRequest? {
         guard let observation = SketchAnalyzer.observe(SketchSamples.strokes(strokePaths)) else { return nil }
         let placement: SketchPlacement
@@ -78,9 +57,6 @@ extension SketchFixture {
 enum SketchFixtureCorpus {
     static func load(from directory: URL) throws -> [SketchFixture] {
         let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            // Other tests' files are bundled beside these: whole designs (`design-`), A2UI
-            // examples (`a2ui-`), the structure fixtures (`structure-`), the designs written back as
-            // recorded (`encoded-`) and Get Design Layout's goldens (`DesignLayout-`).
             .filter { url in
                 url.pathExtension == "json" && !["design-", "a2ui-", "structure-", "encoded-", "DesignLayout-"].contains { url.lastPathComponent.hasPrefix($0) }
             }
@@ -90,10 +66,6 @@ enum SketchFixtureCorpus {
     }
 }
 
-// MARK: Seeded noise, for generating fixtures reproducibly
-
-/// A tiny seeded generator (SplitMix64) so jittered and noisy fixtures are random but the
-/// same corpus comes out every time it's generated.
 struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
     init(seed: UInt64) { state = seed }
@@ -107,8 +79,6 @@ struct SeededGenerator: RandomNumberGenerator {
 }
 
 extension Array where Element == [CGPoint] {
-    /// Adds independent random jitter to every point, using a seed so the result is
-    /// reproducible. `amount` is the maximum offset in points along each axis.
     func seededJitter(amount: CGFloat, seed: UInt64) -> [[CGPoint]] {
         var generator = SeededGenerator(seed: seed)
         return map { stroke in
@@ -122,38 +92,22 @@ extension Array where Element == [CGPoint] {
     }
 }
 
-// MARK: Running fixtures through the engine
-
-/// What happened when one fixture went through the rules, and (if asked) a provider.
 struct SketchBenchmarkCase: Sendable {
     var fixture: SketchFixture
     var expected: SketchReading
-    /// The request's candidates. Before Stage 1 this was an unscored, 1–3 item list;
-    /// since Stage 1 it's `scoredReadings` ranked highest first, which can run longer
-    /// (`smallControlScoredReadings` keeps everything scoring above 0.02) — `top3` is the
-    /// metric that actually means "top 3" either way.
     var candidates: [SketchReading]
-    /// The top 3 of `candidates`, ranked — meaningless as a ranking before Stage 1 (every
-    /// candidate was equally "possible," none scored), genuinely top-3-by-score after it.
     var top3: [SketchReading]
     var rulesReading: SketchReading
     var escalated: Bool
-    /// The rules' reading, overridden by the provider's when one ran and gave a reading
-    /// that was one of the request's candidates — exactly what `SketchEngine.read` does.
     var finalReading: SketchReading
     var providerReading: SketchReading?
-    var rulesLatency: Double // seconds
-    var providerLatency: Double? // seconds
-    /// Set only for the fixtures `SketchEngine.mightBeHandwriting` would have tried:
-    /// PencilKit's `PKStrokeRecognizer` latency (Stage 2), independent of the rules'.
+    var rulesLatency: Double
+    var providerLatency: Double?
     var handwritingLatency: Double?
-    /// False when the strokes were too small to observe as a sketch at all.
     var observed: Bool
 }
 
 enum SketchBenchmarkRunner {
-    /// Runs every fixture through the rules alone, plus PencilKit's handwriting recognizer
-    /// wherever `SketchEngine.read` would try it. No model involved either way.
     static func runRulesOnly(_ fixtures: [SketchFixture]) async -> [SketchBenchmarkCase] {
         let rules = RuleInterpreter()
         var cases: [SketchBenchmarkCase] = []
@@ -187,8 +141,6 @@ enum SketchBenchmarkRunner {
         return cases
     }
 
-    /// Runs every escalated fixture through `provider` too, replacing the rules' answer
-    /// with the provider's exactly when `SketchEngine.read` would: a possible answer wins.
     static func runWithProvider(_ fixtures: [SketchFixture], provider: any SketchInterpreter) async -> [SketchBenchmarkCase] {
         var cases = await runRulesOnly(fixtures)
         for index in cases.indices where cases[index].escalated && cases[index].observed {
@@ -213,8 +165,6 @@ extension Duration {
     var secondsValue: Double { Double(components.seconds) + Double(components.attoseconds) / 1e18 }
 }
 
-// MARK: Metrics
-
 struct SketchBenchmarkReport: Codable, Sendable {
     struct KindAccuracy: Codable, Sendable { var label: String; var total: Int; var correct: Int; var accuracy: Double }
     struct ConfusionEntry: Codable, Sendable { var expected: String; var got: String; var count: Int }
@@ -223,25 +173,15 @@ struct SketchBenchmarkReport: Codable, Sendable {
     var totalCases: Int
     var overallAccuracy: Double
     var perKind: [KindAccuracy]
-    /// Misreadings only (`got != expected`), most common first.
     var confusions: [ConfusionEntry]
-    /// Accuracy per confusable pair name, from fixtures tagged with `pair`.
     var pairAccuracy: [String: Double]
-    /// How often the true kind is somewhere in `candidates` (a stand-in for top-3 recall
-    /// until candidates carry real scores).
     var candidateRecall: Double
-    /// How often the true kind is in the top 3 scored candidates. Before Stage 1 this is
-    /// the same set `candidateRecall` measures, just truncated — there was no ranking to
-    /// make "top 3" mean anything yet. After it, this is the metric the report's targets
-    /// table actually means by "top-3 recall".
     var top3Recall: Double
     var escalationRate: Double
-    /// nil when no provider ran against this corpus (the simulator can't call the model).
     var system2Accuracy: Double?
     var system2Count: Int
     var rulesLatency: Latency
     var system2Latency: Latency?
-    /// nil when no fixture tried PencilKit's handwriting recognizer at all.
     var handwritingLatency: Latency?
 }
 

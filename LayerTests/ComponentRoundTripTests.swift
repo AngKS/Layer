@@ -3,9 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Plan 4's kinds go out and come back: what the canvas picture tells of each, the outline reads back as the same leaf.
 @Suite @MainActor struct ComponentRoundTripTests {
-    /// The first leaf in `node`, depth first.
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
         for child in node.children {
@@ -35,15 +33,12 @@ import Testing
         }
     }
 
-    /// The picture tells a fill as `colour <name>`, or as a hex code for a colour without a name, and the outline reads
-    /// it back as the same fill, for every kind that shows one and reads back by the name the picture gives it.
     @Test func aFillReadsBackFromItsPicture() throws {
         let kinds = ElementKind.allCases.filter {
             $0.spec.traits.contains(.fill) && $0.spec.belongsOnScreens && LookWords.kind(named: $0.layerName.lowercased()) == $0
         }
         #expect(kinds.contains(.button) && kinds.contains(.slider))
         for kind in kinds {
-            // Its kind's own colour too, told as every fill is, which reads back as no colour of its own.
             for tint in [RGBColor(hex: 0x34C759), RGBColor(hex: 0x123456), nil] {
                 var leaf = LayerNode(kind: kind)
                 leaf.frame = CGRect(x: 20, y: 60, width: 200, height: 44)
@@ -64,7 +59,6 @@ import Testing
         }
     }
 
-    /// `colour` and `color` before a colour's name or hex code set the fill wherever look words are read.
     @Test func colourBeforeAColourSetsTheFill() {
         #expect(LookWords.look(from: ["colour green"]).tint == ColourWords.named["green"])
         #expect(LookWords.look(from: ["Color #123456"]).tint == RGBColor(hex: 0x123456))
@@ -72,7 +66,6 @@ import Testing
         #expect(LookWords.look(from: ["colour nonsense"]).tint == nil)
     }
 
-    /// `json` with `content` removed from each component's Layer look, its `kind` kept.
     private static func withoutContent(_ lines: String) throws -> Data {
         func strip(_ value: Any) -> Any {
             if var object = value as? [String: Any] {

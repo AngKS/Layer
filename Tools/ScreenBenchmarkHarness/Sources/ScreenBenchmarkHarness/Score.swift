@@ -1,38 +1,22 @@
 import Foundation
 
-/// What a model is told to write a screen in, and read back with: the app's own (`ScreenFormat`).
 typealias Format = ScreenFormat
 
-/// One screen's scores, from the model's whole answer.
 struct ScreenScore {
-    /// A tree with something in it that `TreeValidator.fixGenerated` had nothing to fix in; for
-    /// A2UI also with no diagnostic but `actionNotRun`.
     var valid = false
-    /// Why it isn't valid.
     var problems: [String] = []
-    /// Buttons that would be filled as the model wrote them, and after `Outline.withOnePrimaryAction`. For A2UI the
-    /// first is read by importing the whole answer, broken lines and all, so an answer that import can't read reads 0.
     var filledBeforePolish = 0
     var filledAfterPolish = 0
-    /// Nodes given a colour (a tint; "text grey" isn't one).
     var coloured = 0
-    /// Different kinds among the leaves.
     var kinds = 0
     var leaves = 0
     var rows = 0
     var cards = 0
     var grids = 0
-    /// Outline only: sections the parser made beyond the ones the model's blank lines started, such as a
-    /// container 24 points from the lines written right above it.
     var splitSections = 0
-    /// Lines of the prompt's examples found in the answer word for word: for the outline, an example line of
-    /// more than 12 characters; for A2UI, a text of more than 12 characters that an example's component holds.
     var copiedLines = 0
-    /// A2UI only: the lines the reader mended (`A2UIStream.mends`). The mends say nothing, so a mended screen can be
-    /// valid; this counts them.
     var mendedLines: [A2UIStream.Mend] = []
 
-    /// The lines read only once a closing pair too many was taken out.
     var closingPairsMended: Int {
         mendedLines.filter { $0.kind == .closingPairTooMany }.count
     }
@@ -46,10 +30,7 @@ struct ScreenScore {
 }
 
 enum Score {
-    // MARK: The outline
-
     static func outline(_ text: String) -> ScreenScore {
-        // Read as generation reads it: the numbers in a model's looks are passed over.
         var root = Outline.parse(text, isComplete: true, tokens: .standard, readsLookNumbers: false)
         var score = tree(root)
         score.filledBeforePolish = filledAsWritten(text)
@@ -66,9 +47,6 @@ enum Score {
         return score
     }
 
-    /// The buttons an outline asks to be filled as it is written, before `withOnePrimaryAction` keeps one. Its lines
-    /// are read as `Outline` reads them: semicolons are line breaks, indents and list marks are passed over, an opener
-    /// holds no element itself, and a one-line row holds its `|`-separated elements.
     static func filledAsWritten(_ text: String) -> Int {
         var count = 0
         for raw in lines(of: text) {
@@ -86,7 +64,6 @@ enum Score {
         return count
     }
 
-    /// Whether `item`, written `kind: words [look]`, is a button with no look or a filled one.
     private static func isFilledButton(_ item: String) -> Bool {
         var text = item.trimmingCharacters(in: .whitespaces)
         var look: [String] = []
@@ -100,8 +77,6 @@ enum Score {
         return buttonLook == nil || buttonLook == .text(ButtonLook.filled.rawValue)
     }
 
-    /// How many sections the model's blank lines make: runs of lines, each begun by the first line or by a top-level
-    /// line after a blank one. A blank line before an indented line doesn't end its container, as in `Outline`.
     static func sectionsAsWritten(_ text: String) -> Int {
         var sections = 0
         var inSection = false
@@ -125,8 +100,6 @@ enum Score {
         text.replacingOccurrences(of: ";", with: "\n").components(separatedBy: .newlines)
     }
 
-    // MARK: A2UI
-
     static func a2ui(_ text: String) -> ScreenScore {
         var stream = A2UIStream(tokens: .standard)
         let root = stream.take(text, isComplete: true) ?? LayerNode(kind: .group)
@@ -148,7 +121,6 @@ enum Score {
         return score
     }
 
-    /// The texts of more than 12 characters that the A2UI examples' components hold.
     private static let exampleTexts: Set<String> = Set(A2UIPrompt.library.flatMap { example in
         A2UIImporter.importJSON(Data(example.lines.utf8), tokens: .standard, trustsLayerLook: false).screens
             .flatMap { leaves(of: $0.root) }
@@ -156,9 +128,6 @@ enum Score {
             .filter { $0.count > 12 }
     })
 
-    // MARK: Trees
-
-    /// The scores a tree gives whatever it was written in.
     private static func tree(_ root: LayerNode) -> ScreenScore {
         var score = ScreenScore()
         let leaves = leaves(of: root)
@@ -180,7 +149,6 @@ enum Score {
         return score
     }
 
-    /// The buttons that are filled: with no look, or a filled one.
     private static func filled(_ root: LayerNode) -> Int {
         all(root).filter { $0.kind == .button && ($0.content.buttonLook == nil || $0.content.buttonLook == .filled) }.count
     }
@@ -194,23 +162,18 @@ enum Score {
     }
 }
 
-/// What a run of screens adds up to.
 struct Summary {
     var label: String
     var scores: [ScreenScore] = []
-    /// Screens the model gave no answer for, with why.
     var errors: [String] = []
     var firstContent: [Duration] = []
-    /// When the answer itself began, after any reasoning: what first content is made of, beside the lines it waits for.
     var answerStart: [Duration] = []
     var completion: [Duration] = []
     var outputTokens: [Int] = []
 
-    /// The screens the model answered or failed to, and those among them that are valid.
     var screens: Int { scores.count + errors.count }
     var valid: Int { scores.filter(\.valid).count }
 
-    /// The median first-content time in milliseconds (0 when no screen had content), as `HostedFormatRule` reads it.
     var firstContentP50: Double {
         guard !firstContent.isEmpty else { return 0 }
         return Double(Self.percentile(firstContent.map { Int(($0 / .milliseconds(1)).rounded()) }, 0.5))
@@ -245,7 +208,6 @@ struct Summary {
         return "SUMMARY \(label): " + parts.joined(separator: " ")
     }
 
-    /// The nearest-rank percentile, in whole milliseconds.
     private static func milliseconds(_ durations: [Duration], _ fraction: Double) -> String {
         guard !durations.isEmpty else { return "-" }
         let values = durations.map { Int(($0 / .milliseconds(1)).rounded()) }
@@ -259,23 +221,19 @@ struct Summary {
     }
 }
 
-/// My call 8, in one place: which format the hosted models write by default, from a run of both over the same briefs.
 enum HostedFormatRule {
     struct Result: Sendable {
         var valid: Int
         var screens: Int
-        /// The median time to the first screen handed on, in milliseconds.
         var firstContentP50: Double
     }
 
-    /// "a2ui" unless A2UI has fewer valid screens, or its first-content median is more than 25% above the outline's.
     static func decide(outline: Result, a2ui: Result) -> String {
         if a2ui.valid < outline.valid { return "outline" }
         if a2ui.firstContentP50 > outline.firstContentP50 * 1.25 { return "outline" }
         return "a2ui"
     }
 
-    /// The line `run.sh hosted <model> both` ends with.
     static func line(outline: Result, a2ui: Result) -> String {
         let change: String
         if outline.firstContentP50 > 0 {
@@ -289,8 +247,6 @@ enum HostedFormatRule {
             + "\(Int(outline.firstContentP50.rounded())) ms (\(change))"
     }
 
-    /// The four cases `run.sh check` holds the rule to: (outline valid, A2UI valid, outline p50, A2UI p50, the expected
-    /// answer), each over 24 screens.
     static let cases: [(Int, Int, Double, Double, String)] = [
         (24, 23, 1000, 1000, "outline"),
         (24, 24, 1000, 1300, "outline"),
@@ -298,7 +254,6 @@ enum HostedFormatRule {
         (22, 24, 1000, 1200, "a2ui"),
     ]
 
-    /// Prints `rule ok: 4/4` when every case gives its answer; true then.
     static func check() -> Bool {
         var held = 0
         for (outlineValid, a2uiValid, outlineP50, a2uiP50, expected) in cases {

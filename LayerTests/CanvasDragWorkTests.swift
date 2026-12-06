@@ -14,8 +14,6 @@ private func stroke(from start: CGPoint, length: CGFloat) -> PKStroke {
     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: InkGeometry.newStrokeDate()))
 }
 
-/// A busy board: a phone screen with 40 lines of text, drawn at half size at (100, 50), and
-/// 20 drawings of 10 strokes each on the open canvas beside it, 200 strokes in all.
 @MainActor
 private struct BusyBoard {
     let model = AppModel(document: LayerDocument())
@@ -40,22 +38,17 @@ private struct BusyBoard {
         model.tool = .select
     }
 
-    /// Lines 5, 6 and 7 put in a group, as Group does.
     func groupThreeLines() -> NodeRef? {
         store.group(CanvasSelection(lines[5...7].map { CanvasSelection.element($0) })!)
     }
 
-    /// One frame of a finger dragging a group's target `dx` across the glass since it landed.
     func drag(_ drags: CanvasDrags, group: NodeRef, by dx: CGFloat, owner: CanvasDrags.Owner) {
         guard store.placed(group) != nil else { return }
         drags.moveOnTarget(group, by: CGSize(width: dx, height: 0), startingAt: CGPoint(x: 150, y: 150), owner: owner, model: model)
     }
 
-    /// Out 30 points across the glass and back again, a point a frame: 60 frames, each of
-    /// which moves what is dragged.
     static let outAndBack = Array(1...30) + Array((0...29).reversed())
 
-    /// One frame of a finger dragging `ref` `dx` across the glass since it landed.
     func drag(_ drags: CanvasDrags, _ ref: NodeRef, by dx: CGFloat, owner: CanvasDrags.Owner) {
         guard store.placed(ref) != nil else { return }
         drags.moveNode(ref, by: CGSize(width: dx, height: 0), startingAt: CGPoint(x: 150, y: 150), owner: owner, model: model) { placed in
@@ -64,9 +57,6 @@ private struct BusyBoard {
     }
 }
 
-/// A design change made during a drag does what that change needs, not whole-board work on
-/// every frame (audit C6): the ink isn't read out of PencilKit unless a drawing changed, and
-/// no task is put off for every frame to see whether what is dragged is still there.
 @MainActor
 @Suite("What a drag's frames cost")
 struct CanvasDragWorkTests {
@@ -84,8 +74,6 @@ struct CanvasDragWorkTests {
         drags.dropElement(board.lines[5], findsNewHome: true, owner: owner, model: board.model)
         let read = CanvasWork.strokesRead - read0, checks = CanvasWork.dragChecks - checks0
 
-        // 60 × 200 then (12,000): the whole canvas's strokes on every frame. And a task for
-        // every frame (60).
         #expect(read == 0, "strokes read out of PencilKit during a 60-frame drag: \(read)")
         #expect(checks == 0, "checks put off during a 60-frame drag: \(checks)")
         #expect(coordinator.documentCanvas.drawing.strokes.count == BusyBoard.strokes, "the ink is still all there")
@@ -93,11 +81,6 @@ struct CanvasDragWorkTests {
     }
 
     #if DEBUG
-    /// Where each node is in the tree (the store's index) is worked out again with every version of
-    /// the design, so a gesture's frames read it only when a container moves. A drag of several
-    /// lines, a twist of them, and a group's handle build it at most once, for the version the
-    /// gesture began on; a group dragged, which moves a container on every frame, builds it at most
-    /// once for each version. The count is this store's own, in this one synchronous test (F8).
     @Test func aGesturesFramesBuildTheIndexOnlyWhenAContainerMoves() throws {
         let board = BusyBoard()
         let g = try #require(board.groupThreeLines())
@@ -105,7 +88,6 @@ struct CanvasDragWorkTests {
         board.model.drags = drags
         let lines = try #require(CanvasSelection(board.lines[10...12].map { CanvasSelection.element($0) }))
 
-        // Several lines dragged together, out and back.
         board.model.selection = lines
         let owner = CanvasDrags.Owner()
         let dragStart = board.store.contentVersion
@@ -115,11 +97,9 @@ struct CanvasDragWorkTests {
         }
         let dragVersions = board.store.contentVersion - dragStart + 1, dragged = board.store.timesIndexed - built
         drags.dropGroup(owner: owner, model: board.model)
-        // Clause (m), plan 4: the canvas reads the index, so at most one build per version of the design.
         #expect(dragVersions > 1)
         #expect(dragged <= dragVersions, "index built \(dragged) times over \(dragVersions) versions of a 60-frame drag of three lines")
 
-        // The same lines twisted with two fingers, a degree a frame.
         board.model.selection = lines
         let twistStart = board.store.contentVersion
         built = board.store.timesIndexed
@@ -127,11 +107,9 @@ struct CanvasDragWorkTests {
         for degrees in 1...60 { board.model.twist(by: Double(degrees)) }
         let twistVersions = board.store.contentVersion - twistStart + 1, twisted = board.store.timesIndexed - built
         board.model.endTwist()
-        // Clause (m), plan 4: the canvas reads the index, so at most one build per version of the design.
         #expect(twistVersions > 1)
         #expect(twisted <= twistVersions, "index built \(twisted) times over \(twistVersions) versions of a 60-frame twist of three lines")
 
-        // The group's corner handle, from the pose taken as it began, a point a frame.
         let resizeStart = board.store.contentVersion
         built = board.store.timesIndexed
         let pose = try #require(board.store.groupPose(of: g))
@@ -140,11 +118,9 @@ struct CanvasDragWorkTests {
             board.store.resizeGroup(g, to: CGRect(origin: pose.box.origin, size: size), from: pose)
         }
         let resizeVersions = board.store.contentVersion - resizeStart + 1, resized = board.store.timesIndexed - built
-        // Clause (m), plan 4: the canvas reads the index, so at most one build per version of the design.
         #expect(resizeVersions > 1)
         #expect(resized <= resizeVersions, "index built \(resized) times over \(resizeVersions) versions of a 60-frame resize of a group")
 
-        // The group dragged: a container moves on every frame, and the store's memo is read for it.
         let groupOwner = CanvasDrags.Owner()
         let version = board.store.contentVersion
         built = board.store.timesIndexed
@@ -155,9 +131,6 @@ struct CanvasDragWorkTests {
         #expect(groupDragged <= versions, "index built \(groupDragged) times over \(versions) versions of a group's drag")
     }
 
-    /// A drag of several things and a group's corner handle read the tree on every frame, and each frame is a new
-    /// version of the design (plan 4 Task 1). Their checks that no frame lowered the design to the flat list went with
-    /// the list (plan 6, Task 11, clause (s)).
     @Test func aDragOfSeveralThingsAndAGroupsHandleWriteEveryFrame() throws {
         let board = BusyBoard()
         let g = try #require(board.groupThreeLines())
@@ -167,7 +140,6 @@ struct CanvasDragWorkTests {
         let lines = try #require(CanvasSelection(board.lines[10...12].map { CanvasSelection.element($0) }))
         board.model.selection = lines
 
-        // Several lines dragged together, out and back.
         let owner = CanvasDrags.Owner()
         let dragStart = board.store.contentVersion
         for dx in BusyBoard.outAndBack {
@@ -177,7 +149,6 @@ struct CanvasDragWorkTests {
         drags.dropGroup(owner: owner, model: board.model)
         #expect(dragVersions > 1)
 
-        // The group's corner handle, from the pose taken as it began, a point a frame.
         let resizeStart = board.store.contentVersion
         for width in 1...60 {
             let size = CGSize(width: pose.box.width + CGFloat(width), height: pose.box.height * (pose.box.width + CGFloat(width)) / pose.box.width)
@@ -187,10 +158,6 @@ struct CanvasDragWorkTests {
         #expect(resizeVersions > 1)
     }
 
-    /// Final review A2-I2: a drag of several things with a screen among them writes each of them on the tree, on every
-    /// frame: the screen's origin, a text on another screen through its parent, and a text in a row there, taken out of
-    /// the row on the first frame (My call 20) and moved freely after. Its checks that nothing lowered the design to the
-    /// flat list went with the list (plan 6, Task 11, clause (s)).
     @Test func aDragOfSeveralThingsWithAScreenAmongThemWritesEachOnTheTree() throws {
         func text(_ words: String, _ frame: CGRect) -> LayerNode {
             var node = LayerNode(kind: .text)
@@ -231,12 +198,10 @@ struct CanvasDragWorkTests {
         #expect(store.parent(of: inRow.id) == .node(row.id))
         let (startScreen, startLoose) = (first.origin, try #require(store.placed(loose.id)).frame.origin)
 
-        // Out 30 points across the glass, a point a frame.
         let owner = CanvasDrags.Owner()
         for dx in 1...30 {
             drags.moveGroup(by: CGSize(width: dx, height: 0), startingAt: CGPoint(x: 150, y: 150), owner: owner, model: model)
         }
-        // Each went 30 canvas points across: the screen by its origin, the texts by 60 of their screen's half-size points.
         #expect(store.treeScreen(first.id)?.origin == CGPoint(x: startScreen.x + 30, y: startScreen.y))
         #expect(store.placed(loose.id)?.frame.origin == CGPoint(x: startLoose.x + 60, y: startLoose.y))
         #expect(store.parent(of: inRow.id) == .screen(second.id), "taken out of its row")
@@ -244,7 +209,6 @@ struct CanvasDragWorkTests {
     }
     #endif
 
-    /// A drawing dragged is shown where it goes on every frame, as before.
     @Test func aDragOfADrawingStillMovesItsInk() throws {
         let board = BusyBoard()
         let coordinator = InkCanvas.Coordinator(model: board.model)
@@ -252,7 +216,6 @@ struct CanvasDragWorkTests {
         let drawing = try #require(board.store.tree.canvas.first { $0.kind == .drawing })
         let ref = NodeRef(host: .canvas, node: drawing.id)
         let area = try #require(board.store.canvasRect(of: drawing.id))
-        /// Its strokes, wherever they are now: those in its row that start past `x`.
         func strokes(startingPast x: CGFloat) -> Int {
             coordinator.documentCanvas.drawing.strokes.filter { stroke in
                 let bounds = stroke.renderBounds
@@ -270,9 +233,6 @@ struct CanvasDragWorkTests {
         drags.dropElement(ref, findsNewHome: true, owner: owner, model: board.model)
     }
 
-    /// With groups on the board every change puts them right as well, and a frame of a drag
-    /// writes only what it moves: a group, or one element. Nothing that stays as it was is
-    /// written, so nothing is copied for it (C6, M6).
     @Test func aDragFrameWritesOnlyWhatItMoves() throws {
         let board = BusyBoard()
         let g = try #require(board.groupThreeLines())
@@ -284,13 +244,10 @@ struct CanvasDragWorkTests {
         for dx in BusyBoard.outAndBack { board.drag(drags, group: g, by: CGFloat(dx), owner: owner) }
         let groupWrites = ListWork.elementsWritten - start
         drags.dropOnTarget(g, startingAt: CGPoint(x: 150, y: 150), owner: owner, model: board.model)
-        // The group is written alone on each of 60 frames, and its three lines ride along in it
-        // (plan 2, call 13).
         print("BENCH drag group frames=60 writes=\(groupWrites)")
         #expect(groupWrites == 60, "elements written during a 60-frame drag of a group of three: \(groupWrites)")
         #expect(!board.store.isEditing)
 
-        // A line outside the group, dragged beside it: only the line is written.
         let other = CanvasDrags.Owner()
         let before = ListWork.elementsWritten
         for dx in BusyBoard.outAndBack { board.drag(drags, board.lines[20], by: CGFloat(dx), owner: other) }
@@ -300,8 +257,6 @@ struct CanvasDragWorkTests {
         #expect(lineWrites == 60, "elements written during a 60-frame drag of one line: \(lineWrites)")
     }
 
-    /// Changes made by something else while a drag is under way, a spoken command say, are
-    /// checked once after they are made, however many there were.
     @Test func changesMadeBesideADragAreCheckedOnceAfterThem() async throws {
         let board = BusyBoard()
         let drags = CanvasDrags()
@@ -322,27 +277,20 @@ struct CanvasDragWorkTests {
 }
 
 extension HostedWindowSuites {
-    /// The canvas's element targets, each with its tap and drag, while an element is dragged.
     @MainActor
     @Suite("The canvas's targets during a drag", .serialized)
     struct CanvasTargetsWorkTests {
-        /// Lets SwiftUI catch up with what has changed.
         private func settle(_ view: UIView, for duration: Duration = .milliseconds(100)) async throws {
             try await Task.sleep(for: duration)
             view.layoutIfNeeded()
         }
 
-        /// The targets built for the things in `store`'s design: another suite's canvas, built meanwhile, isn't
-        /// counted (F9, clause (k)).
         private func targetsBuilt(in store: DesignStore) -> Int {
             let tree = store.tree
             let ids = tree.screens.flatMap { TreeEdit.ids(in: $0.root) } + tree.canvas.flatMap(TreeEdit.ids(in:))
             return ids.reduce(0) { $0 + CanvasWork.targetsBuilt(of: $1) }
         }
 
-        /// Nudges a line, now and then, until a change to the design builds at most its own
-        /// target. For a while after a window first shows, SwiftUI builds every view on every
-        /// update whatever it is given (see `LayersPanelWorkTests`).
         private func waitForTargetsToSettle(nudging ref: NodeRef, in model: AppModel, view: UIView) async throws {
             for step in 0..<40 {
                 let before = targetsBuilt(in: model.store)
@@ -356,8 +304,6 @@ extension HostedWindowSuites {
             let window = try await testWindow(frame: CGRect(x: 0, y: 0, width: 1210, height: 834))
             let host = UIHostingController(rootView: SelectionLayer().environment(board.model))
             window.rootViewController = host
-            // Shown without being made key: taking the key window from another hosted suite's
-            // has SwiftUI building every view in that one, and in this, on its next updates.
             window.isHidden = false
             let built = targetsBuilt(in: board.store)
             for _ in 0..<20 where targetsBuilt(in: board.store) == built || board.model.drags == nil { try await settle(host.view) }
@@ -372,9 +318,6 @@ extension HostedWindowSuites {
             #expect(targetsBuilt(in: board.store) - shown >= 40, "a target for each line (a drawing has none: its ink is picked)")
             let drags = try #require(board.model.drags)
 
-            // Measured again, up to three times, while something outside has SwiftUI building
-            // every view whatever it is given. The targets as they were were all built on every
-            // frame each time, so they can't pass by a retry.
             var built = Int.max
             for _ in 0..<3 where built > 70 {
                 try await waitForTargetsToSettle(nudging: board.lines[30], in: board.model, view: view)
@@ -389,13 +332,9 @@ extension HostedWindowSuites {
                 try await settle(view)
                 built = targetsBuilt(in: board.store) - start
             }
-            // Every target on every frame then: 40 lines, 60 times (2,441 measured); now only the
-            // line dragged, once a frame (60).
             #expect(built <= 70, "targets built during a 60-frame drag: \(built)")
         }
 
-        /// Review Focus 6: a group dragged builds its own target, once a frame, and no other.
-        /// Its members have none of their own until it is gone into, and nothing else moves.
         @Test func aGroupDragBuildsOnlyItsOwnTarget() async throws {
             let board = BusyBoard()
             let g = try #require(board.groupThreeLines())
@@ -403,8 +342,6 @@ extension HostedWindowSuites {
             defer { window.isHidden = true }
             let drags = try #require(board.model.drags)
 
-            // Measured again, up to three times, while something outside has SwiftUI building
-            // every view, or SwiftUI folds two frames into one update.
             var built = Int.max
             for _ in 0..<3 where built > 70 {
                 try await waitForTargetsToSettle(nudging: board.lines[30], in: board.model, view: view)
@@ -419,12 +356,9 @@ extension HostedWindowSuites {
                 try await settle(view)
                 built = targetsBuilt(in: board.store) - start
             }
-            // The group's own target, once for each of 60 frames.
             #expect((1...70).contains(built), "targets built during a 60-frame drag of a group: \(built)")
         }
 
-        /// A pinch changes the zoom on every frame. The targets' smallest size follows the zoom
-        /// the canvas comes to rest at, so a pinch builds none of them until it ends (audit C8).
         @Test func aPinchBuildsTheTargetsOnlyAsItEnds() async throws {
             let board = BusyBoard()
             let (window, view) = try await show(board)
@@ -443,11 +377,9 @@ extension HostedWindowSuites {
                 board.model.zoomScale = 1
                 try await settle(view)
             }
-            // Every target on every frame then: 40 lines, 30 times.
             #expect(built == 0, "targets built during a 30-frame pinch: \(built)")
         }
 
-        /// With the palette up the targets take no touches, and none are built (audit C8).
         @Test func inDrawNoTargetsAreBuilt() async throws {
             let board = BusyBoard()
             let (window, view) = try await show(board)

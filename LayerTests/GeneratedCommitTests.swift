@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A store holding one iPhone screen whose root is an empty column, laid out as a file read lays it out, with an
-/// undo history of its own.
 @MainActor
 private func makeStore() -> (store: DesignStore, undo: UndoManager, screen: TreeScreen.ID) {
     var tree = TreeContent()
@@ -25,8 +23,6 @@ private func containers(in node: LayerNode) -> [UUID] {
     (node.isContainer ? [node.id] : []) + node.children.flatMap(containers)
 }
 
-/// The store's commit of a root laid out off the main actor: one change, laying nothing out when the screen is still
-/// the root it was laid out over (plan 3, call 6).
 @Suite("Generated commits")
 @MainActor
 struct GeneratedCommitTests {

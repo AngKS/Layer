@@ -6,16 +6,12 @@ import Testing
 @Suite struct LayoutEngineTests {
     private let measure = TextMeasure.shared
 
-    // MARK: - Building trees
-
-    /// A shape with fixed sizing, at the origin.
     private func shape(_ width: CGFloat, _ height: CGFloat) -> LayerNode {
         var node = LayerNode(kind: .shape)
         node.frame = CGRect(x: 0, y: 0, width: width, height: height)
         return node
     }
 
-    /// A shape that fills its row's width by `weight`.
     private func filling(_ weight: CGFloat, minimum: CGFloat? = nil, maximum: CGFloat? = nil) -> LayerNode {
         var node = shape(0, 40)
         node.width = LayerNode.Sizing(.fill(weight: weight), minimum: minimum, maximum: maximum)
@@ -71,8 +67,6 @@ import Testing
         node.children.flatMap { [$0.frame] + frames(in: $0) }
     }
 
-    // MARK: - Stacks
-
     @Test func aColumnStacksChildrenWithSpacingAndPadding() {
         var column = stack(.vertical, spacing: 12, alignment: .start, size: CGSize(width: 393, height: 400),
                            children: [shape(100, 40), shape(200, 20)])
@@ -115,8 +109,6 @@ import Testing
         #expect(placed(.center, shape(50, 40)) == CGRect(x: 0, y: 30, width: 50, height: 40))
         #expect(placed(.end, shape(50, 40)) == CGRect(x: 0, y: 60, width: 50, height: 40))
 
-        // A symbol is 44 high by nature (a shape's 100 would match the row). A stretch leaves it
-        // so, as it does every kind with a shape of its own (Ruling M3); a text it stretches.
         var fit = LayerNode(kind: .symbol)
         fit.frame = CGRect(x: 0, y: 0, width: 50, height: 40)
         fit.height = LayerNode.Sizing(.fit)
@@ -152,7 +144,6 @@ import Testing
 
     @Test func justifyIsIgnoredWhenAChildFills() {
         for justify in [LayerNode.Justify.spaceBetween, .center, .end] {
-            // Even when the filling child is capped and leaves room over.
             let row = stack(.horizontal, justify: justify, size: CGSize(width: 300, height: 40),
                             children: [shape(50, 40), filling(1, maximum: 100), shape(50, 40)])
             let laid = laidOut(row).node
@@ -160,7 +151,6 @@ import Testing
             #expect(laid.children.map(\.frame.minX) == [0, 50, 150])
         }
 
-        // A hidden filling child doesn't count.
         var hidden = filling(1)
         hidden.isHidden = true
         let row = stack(.horizontal, justify: .spaceBetween, size: CGSize(width: 300, height: 40),
@@ -168,8 +158,6 @@ import Testing
         let laid = laidOut(row).node
         #expect([laid.children[0].frame.minX, laid.children[2].frame.minX] == [0, 250])
     }
-
-    // MARK: - Grids and overlays
 
     @Test func aGridFillsRowByRowWithEqualColumns() {
         let cells = grid(columns: 2, columnSpacing: 10, rowSpacing: 8, size: CGSize(width: 210, height: 68),
@@ -222,8 +210,6 @@ import Testing
         #expect(LayoutEngine.size(of: fitted, proposal: ProposedSize(width: 393, height: 852), measure: measure)
             == CGSize(width: 80, height: 60))
     }
-
-    // MARK: - Nesting
 
     @Test func cardsAndColumnsNest() {
         var card = LayerNode(kind: .card)
@@ -290,8 +276,6 @@ import Testing
         #expect(frame.height > 2 * oneLine.height)
     }
 
-    // MARK: - Reports and awkward input
-
     @Test func overflowIsReportedNotCorrected() {
         let row = stack(.horizontal, size: CGSize(width: 100, height: 40), children: [shape(80, 40), shape(80, 40)])
         let (laid, diagnostics) = laidOut(row)
@@ -315,7 +299,6 @@ import Testing
         #expect(laid.children[0].frame.width == 120)
         #expect(laid.children[1].frame.width == 120)
 
-        // A sticky note's words wrap inside its 12-point inset.
         var note = LayerNode(kind: .stickyNote)
         note.frame = CGRect(x: 0, y: 0, width: 150, height: 150)
         note.content.text = String(repeating: "x", count: 40)
@@ -377,21 +360,17 @@ import Testing
         let size = LayoutEngine.size(of: picky, proposal: ProposedSize(width: .nan, height: .infinity), measure: measure)
         #expect(size.width.isFinite && size.height.isFinite)
 
-        // Spacing and padding act as 0; bad minimums and maximums as none (a shape is 100 x 100 by nature).
         #expect(laid.children[0].frame == CGRect(x: 0, y: 0, width: 100, height: 40))
         #expect(laid.children[1].frame == CGRect(x: 0, y: 40, width: 100, height: 100))
         #expect(laid.children[2].frame == CGRect(x: 0, y: 140, width: 0, height: 0))
         #expect(laid.children[3].frame.minY == 140)
 
-        // Columns act as 1 and 12.
         #expect(laid.children[3].children.map(\.frame.origin) == [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 10), CGPoint(x: 0, y: 20)])
         let dozen = laid.children[4].children
         #expect(dozen[..<12].allSatisfy { $0.frame.minY == 0 })
         #expect(Set(dozen[..<12].map(\.frame.minX)).count == 12)
         #expect(dozen[12].frame.origin == CGPoint(x: 0, y: 10))
     }
-
-    // MARK: - Final review fixes
 
     private func words(_ text: String, kind: ElementKind = .text) -> LayerNode {
         var node = LayerNode(kind: kind)
@@ -419,7 +398,6 @@ import Testing
         #expect(toggle.minX == text.maxX + 8)
         #expect(diagnostics.isEmpty)
 
-        // A label that fits stays on one line, at its own width.
         let short = words("Wi-Fi")
         let fits = laidOut(stack(.horizontal, spacing: 8, size: CGSize(width: 300, height: 100),
                                  children: [short, fitting(LayerNode(kind: .toggle))])).node
@@ -501,7 +479,6 @@ import Testing
         #expect(throws: Never.self) { _ = try JSONEncoder().encode(laid) }
     }
 
-    /// Short phrases, the same every run.
     private func phrases(_ count: Int) -> [String] {
         let vocabulary = ["privacy", "playlist", "account", "summary", "status", "photo", "library", "settings",
                           "message", "profile", "download", "network", "battery", "storage", "calendar", "reminder"]
@@ -514,7 +491,6 @@ import Testing
     }
 
     @Test func textIsMeasuredAtTheWholeWidthItIsFramedAt() {
-        // A fractional width wraps as the whole points under it, which is all a frame is ever given.
         for phrase in phrases(400) {
             #expect(measure.size(of: phrase, fontSize: 15, weight: .regular, width: 109.67)
                 == measure.size(of: phrase, fontSize: 15, weight: .regular, width: 109), "\(phrase)")
@@ -522,7 +498,6 @@ import Testing
     }
 
     @Test func textInAFractionalCellIsNeverFramedTooShort() {
-        // Three columns in 353 with 12 between are 109.67 wide; the middle one is framed 109 wide.
         let bodies = phrases(900).map { phrase -> LayerNode in
             var body = LayerNode(kind: .body)
             body.content.text = phrase
@@ -551,7 +526,6 @@ import Testing
             } while number > 0
             return letters
         }
-        // 60 paragraphs of 40 words, 2,400 different words in all: more than the cache holds.
         let paragraphs = (0..<60).map { paragraph -> LayerNode in
             var body = LayerNode(kind: .body)
             body.content.text = (0..<40).map { word(paragraph * 40 + $0) }.joined(separator: " ")

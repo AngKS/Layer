@@ -1,17 +1,8 @@
 import SwiftUI
 
-/// One node of the tree, drawn to fill whatever frame it is given, with everything it holds.
-///
-/// A container draws a card's look filling its frame, then each visible child in order, framed to its size, turned
-/// about its centre and moved to its origin in this node's space. Nothing clips. A leaf is an `ElementView`.
-///
-/// Compared by value, and each child is drawn `.equatable()`: one edit draws again only the views on its path, the
-/// node changed and the containers above it (`CanvasWork.nodeViewsBuilt`). It reads nothing from the model.
 struct NodeView: View, Equatable {
     let node: LayerNode
-    /// Its parent lays it out: text is drawn whole and top-aligned, never shrunk (My call 18).
     let isLaidOut: Bool
-    /// For a card with no fill or radius of its own, and text with no size of its own.
     let tokens: DesignTokens
 
     init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard) {
@@ -48,12 +39,9 @@ struct NodeView: View, Equatable {
     }
 }
 
-/// A device screen and what is on it, drawn in the screen's own points and then scaled to its size on the canvas:
-/// the device's chrome round its root's node view.
 struct ScreenView: View, Equatable {
     @Environment(\.isCanvasZooming) private var isZooming
     let screen: TreeScreen
-    /// The screen's device, which may be one of the design's own (`TreeContent.device(of:)`).
     let device: DeviceFrame
     let tokens: DesignTokens
     var showsName = true
@@ -72,11 +60,8 @@ struct ScreenView: View, Equatable {
     var body: some View {
         let size = device.size
         ZStack(alignment: .topLeading) {
-            // One soft shadow and a hairline edge. Shadows are redrawn on every frame of a
-            // zoom, and a wide one is the costliest thing on the canvas.
             RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
                 .fill(.white)
-                // Left out mid-zoom: a shadow is redrawn for every frame the scale changes.
                 .shadow(color: .black.opacity(isZooming ? 0 : 0.08), radius: isZooming ? 0 : 16, y: isZooming ? 0 : 8)
                 .overlay {
                     RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
@@ -114,7 +99,6 @@ struct ScreenView: View, Equatable {
         .frame(width: size.width * screen.scale, height: size.height * screen.scale, alignment: .topLeading)
     }
 
-    /// A Mac's menu bar: the Apple menu and an app's menus on the left, status on the right.
     private var menuBar: some View {
         HStack(spacing: 20) {
             Image(systemName: "apple.logo")
@@ -137,7 +121,6 @@ struct ScreenView: View, Equatable {
         .background(.black.opacity(0.03))
     }
 
-    /// The time and status icons, around a Dynamic Island on devices that have one.
     private var statusBar: some View {
         ZStack {
             if device.hasIsland {
@@ -164,8 +147,6 @@ struct ScreenView: View, Equatable {
     }
 }
 
-/// A node on the open canvas, with everything it holds: framed to its own size, scaled by its scale, turned about its
-/// scaled centre, at its origin on the canvas. Nothing for a hidden one.
 struct CanvasNodeView: View, Equatable {
     let node: LayerNode
     let tokens: DesignTokens
@@ -177,7 +158,6 @@ struct CanvasNodeView: View, Equatable {
     var body: some View {
         if !node.isHidden {
             let frame = node.frame
-            // As the index draws it: a scale that isn't a size is 1.
             let scale = node.scale.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
             NodeView(node: node, isLaidOut: false, tokens: tokens)
                 .equatable()
@@ -191,13 +171,10 @@ struct CanvasNodeView: View, Equatable {
 }
 
 private extension LayerNode {
-    /// Its own angle, as its transform turns it: one that isn't a number is upright.
     var drawnDegrees: Double { rotation.flatMap { $0.isFinite ? $0 : nil } ?? 0 }
 }
 
 private extension View {
-    /// Drawn as `node` is in its parent's space: framed to its size, turned about its centre, then moved to its origin,
-    /// as `LayerNode.transformToParent` places it.
     func placed(as node: LayerNode) -> some View {
         frame(width: node.frame.width, height: node.frame.height)
             .rotationEffect(.degrees(node.drawnDegrees))
@@ -207,14 +184,10 @@ private extension View {
 
 #if DEBUG
 extension CanvasWork {
-    /// `NodeView` bodies evaluated, by node: what a test reads for its own board's nodes, so that other suites' views
-    /// drawn meanwhile don't add to it (F9). It only grows.
     private static var nodeViews: [UUID: Int] = [:]
 
-    /// How many times a `NodeView` of the node with `id` has had its body evaluated.
     static func nodeViewsBuilt(of id: UUID) -> Int { nodeViews[id] ?? 0 }
 
-    /// Counts one evaluation of a `NodeView`'s body.
     static func builtNodeView(_ id: UUID) {
         nodeViews[id, default: 0] += 1
     }

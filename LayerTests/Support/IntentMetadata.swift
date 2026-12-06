@@ -1,7 +1,5 @@
 import Foundation
 
-/// The app's App Intents metadata, as Siri and Shortcuts read it: `Metadata.appintents/extract.actionsdata` in
-/// `Bundle.main` (the app hosting the tests). Read once.
 enum IntentMetadata {
     enum Missing: Error, CustomStringConvertible {
         case file, intent(String), parameter(String, String), enumeration(String)
@@ -16,7 +14,6 @@ enum IntentMetadata {
         }
     }
 
-    /// `actions[intent].descriptionMetadata.descriptionText.key`
     static func intentDescription(_ intent: String) throws -> String {
         let action = try self.action(intent)
         guard let metadata = action["descriptionMetadata"] as? [String: Any],
@@ -25,7 +22,6 @@ enum IntentMetadata {
         return key
     }
 
-    /// `actions[intent].parameters`, the one whose `name` is `parameter`: its `parameterDescription.key`
     static func parameterDescription(_ intent: String, _ parameter: String) throws -> String {
         let parameters = try action(intent)["parameters"] as? [[String: Any]] ?? []
         guard let found = parameters.first(where: { $0["name"] as? String == parameter }),
@@ -34,7 +30,6 @@ enum IntentMetadata {
         return key
     }
 
-    /// `enums`, the one whose `identifier` is `identifier`: each case's `identifier` and `displayRepresentation.title.key`
     static func enumCases(_ identifier: String) throws -> [(identifier: String, title: String)] {
         let enums = try metadata()["enums"] as? [[String: Any]] ?? []
         guard let found = enums.first(where: { $0["identifier"] as? String == identifier }),
@@ -48,7 +43,6 @@ enum IntentMetadata {
         }
     }
 
-    /// The names in a written list: the text after `opening` up to the next full stop, split at ", ", " or " and " and ".
     static func listedNames(in text: String, after opening: String) -> [String] {
         guard let start = text.range(of: opening) else { return [] }
         var names = [String(text[start.upperBound...].prefix { $0 != "." })]

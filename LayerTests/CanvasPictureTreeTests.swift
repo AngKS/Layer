@@ -3,25 +3,18 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Voice sees the tree (plan 6, Task 6): the canvas picture tells each container with its layout in words and what it
-/// holds indented under it, in reading order, every node has a handle in one E sequence (call 7), and the pencil names
-/// a container it points at.
 @MainActor
 @Suite("The canvas picture on the tree")
 struct CanvasPictureTreeTests {
-    /// The picture's lines in full, with the handles of a call.
     private func told(_ login: TreeFixture.Login, handles: VoiceHandles = VoiceHandles(), _ detail: CanvasPicture.Detail = .full)
         -> [String] {
         CanvasPicture.capture(from: login.model, handles: handles).text(detail).split(separator: "\n").map(String.init)
     }
 
-    /// One thing on the fixture's screen selected.
     private func select(_ id: UUID, in login: TreeFixture.Login) {
         login.model.selection = .element(.init(host: .screen(login.screen), node: id))
     }
 
-    /// A column screen "Feed", 24 apart, to the right of Login, out of view: a title "Today", then a card padded 16
-    /// holding a text "First post" above a body "Hello world".
     private func addFeed(to login: TreeFixture.Login) {
         let post = LayerNode.container(.card, padding: 16, children: [
             .leaf(.text, frame: CGRect(x: 0, y: 0, width: 200, height: 24), text: "First post"),
@@ -46,7 +39,6 @@ struct CanvasPictureTreeTests {
         }
         let toggle = lines.firstIndex { $0.hasPrefix("    E7 toggle x112 y320 w51 h31") }
         #expect(toggle != nil)
-        // One after another, each container's under it.
         let places = expected.compactMap(lines.firstIndex(of:)) + [toggle].compactMap { $0 }
         #expect(places == Array((places.first ?? 0)..<(places.first ?? 0) + 7))
     }
@@ -76,7 +68,6 @@ struct CanvasPictureTreeTests {
         let login = TreeFixture.loginWithACardAndARow()
         addFeed(to: login)
         #expect(told(login).contains(#"S2 "Feed" 393x852 column, spacing 24"#))
-        // A free root has no layout to tell.
         #expect(told(login).contains(#"S1 "Login" 393x852 [in view]"#))
     }
 
@@ -124,13 +115,10 @@ struct CanvasPictureTreeTests {
         let picture = CanvasPicture.capture(from: login.model, handles: handles)
         #expect(picture.loose.map(\.kind) == ["sticky note"])
         #expect(!picture.text(.full).contains("drawing"))
-        // The seven on the screen and the note: nothing was given the next handle on the quiet.
         #expect(handles.node("E8") == login.note)
         #expect(handles.node("E9") == nil)
     }
 
-    /// Everything in a locked container is told as locked, at any depth, as voice refuses to move it: the model is told
-    /// what will be refused. What is beside the container isn't (plan 6 final review A, minor 4).
     @Test func whatALockedContainerHoldsIsToldLocked() {
         let login = TreeFixture.loginWithACardAndARow()
         let inner = LayerNode.container(layout: .stack(LayerNode.Stack(axis: .vertical, spacing: 8)),
@@ -160,18 +148,13 @@ struct CanvasPictureTreeTests {
         let devices = #"This design's own devices: "Kiosk" 1080x1920."#
         #expect(picture.text(.full).split(separator: "\n").last.map(String.init) == devices)
         #expect(picture.text(.compact).hasSuffix("\n" + devices))
-        // Last, but for a change for one screen's last line.
         picture.scope = "S1"
         #expect(picture.text(.full).hasSuffix("\n" + devices + "\n" + CanvasPicture.alone("S1")))
     }
 
-    /// A design's own device read from a file as 1e300 by 1e19 points, which no whole number holds, is told as the
-    /// largest length a design has, as the device picker says it (`wholePoints`), and so is a thing that far along.
     @Test func aDeviceTooLargeForAWholeNumberIsToldWithoutTrapping() {
         let login = TreeFixture.loginWithACardAndARow()
         let huge = DeviceFrame.custom(name: "Huge", size: CGSize(width: 1e300, height: 1e19), family: .other)
-        // As a file holds them: a device that can't be used (`DeviceFrame.problems`), and a screen on it. The store
-        // refuses either, given by hand.
         login.model.store.changeTree(writing: 0) { $0.settings.customDevices.append(huge) }
         let far = LayerNode.leaf(.title, frame: CGRect(x: 1e300, y: 20, width: 100, height: 40), text: "Far")
         var root = LayerNode(kind: .group)
@@ -189,7 +172,6 @@ struct CanvasPictureTreeTests {
         let login = TreeFixture.loginWithACardAndARow()
         let handles = VoiceHandles()
         _ = told(login, handles: handles)
-        // Ungrouped by hand, as the Format panel's Ungroup does.
         _ = try #require(login.model.store.ungroup(.init(host: .screen(login.screen), node: login.row)))
         #expect(login.model.store.node(login.row) == nil)
 
@@ -205,7 +187,6 @@ struct CanvasPictureTreeTests {
         let login = TreeFixture.loginWithACardAndARow()
         let model = login.model
         model.tool = .select
-        // A line of its own: on the app's, a call started by a test running alongside would end this design's.
         model.phoneLine = PhoneLine()
         let pencil = PencilVoice(model: model, makeRoute: { FakeRoute() }, makeRunner: { _ in FakeRunner() })
         pencil.squeezeIsOff = { false }
@@ -214,7 +195,6 @@ struct CanvasPictureTreeTests {
         pencil.readiness = { .ready }
         model.pencilVoice = pencil
 
-        // The card's empty area, below what it holds: the view shows the canvas unscrolled and unzoomed.
         pencil.squeezeBegan(at: CGPoint(x: 300, y: 280), azimuth: nil)
         #expect(model.selection == .element(.init(host: .screen(login.screen), node: login.card)))
         let pointed = try #require(CanvasPicture.capture(from: model, handles: VoiceHandles()).selectionInWords)
@@ -244,7 +224,6 @@ struct CanvasPictureTreeTests {
         #expect(CanvasPicture.words(for: .grid(LayerNode.Grid(columns: 3, columnSpacing: 12, rowSpacing: 16)))
             == "grid of 3, spacing 12 across, 16 down")
         #expect(CanvasPicture.words(for: .overlay(LayerNode.Alignment())) == "overlay")
-        // A spacing a file held as no whole number is told without trapping.
         #expect(CanvasPicture.words(for: .stack(Stack(axis: .vertical, spacing: .nan))) == "column, spacing 0")
     }
 }

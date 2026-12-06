@@ -3,18 +3,11 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The spec's budgets for a change on the tree (§13), held on every run: one change through the
-/// store on a screen of 100 nodes, and the next read of the design after it, take under 16 ms at
-/// the 95th percentile, and a frame of a drag lays out only the containers on the path from what
-/// it moves to its screen's root.
 @MainActor
 @Suite("A store change's budget")
 struct StoreChangeBudgetTests {
     private static let runs = 50
 
-    // MARK: Building screens
-
-    /// A node as generation makes one: its words, and its kind's starting sizing.
     private static func generated(_ kind: ElementKind, _ words: String = "") -> LayerNode {
         var node = LayerNode(kind: kind)
         node.content.text = words
@@ -22,14 +15,12 @@ struct StoreChangeBudgetTests {
         return node
     }
 
-    /// A node of a fixed size.
     private static func fixed(_ kind: ElementKind, _ frame: CGRect) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.frame = frame
         return node
     }
 
-    /// A container that lays its children out, sized to fit.
     private static func laidOut(_ layout: LayerNode.Layout, at origin: CGPoint = .zero, _ children: [LayerNode]) -> LayerNode {
         var node = LayerNode(kind: .group)
         node.layout = layout
@@ -52,16 +43,11 @@ struct StoreChangeBudgetTests {
         Double(duration.components.seconds) * 1e3 + Double(duration.components.attoseconds) / 1e15
     }
 
-    /// The p50 and p95 of a list of times.
     private static func percentiles(_ times: [Double]) -> (p50: Double, p95: Double) {
         let sorted = times.sorted()
         return (sorted[sorted.count / 2], sorted[Int((Double(sorted.count) * 0.95).rounded(.up)) - 1])
     }
 
-    /// The p50 and p95 of `runs` timed runs of `operation` followed by the next read of `store`'s
-    /// index, which the canvas draws from and is worked out again, in milliseconds: printed as two
-    /// BENCH lines, the change alone and the change with the read, and returned for the change with
-    /// the read. `tidy` runs after each, untimed.
     private func measure(_ name: String, reading store: DesignStore, _ operation: (Int) -> Void,
                          tidy: (Int) -> Void = { _ in }) -> (p50: Double, p95: Double) {
         var changes: [Double] = [], withReads: [Double] = []
@@ -81,8 +67,6 @@ struct StoreChangeBudgetTests {
         return withRead
     }
 
-    /// 25 rows, each a row of a text, a body, a toggle and a divider: 100 things in all. In a column
-    /// each fills its width; on a free root each is put down the screen, as wide as it fits.
     private static func settingsRows(placedFreely: Bool) -> [LayerNode] {
         (0..<25).map { index in
             var item = Self.laidOut(Self.row, [Self.generated(.text, "Label \(index)"), Self.generated(.body, "What setting \(index) does"),
@@ -96,13 +80,6 @@ struct StoreChangeBudgetTests {
         }
     }
 
-    // MARK: Budgets
-
-    /// An iPhone screen whose root is a column of 25 rows, each a row of a text, a body, a toggle
-    /// and a divider: 100 things in all. A body is resized, a text edited and a text added to a
-    /// row there. A leaf moved in a row under a column root would be laid back by it, its origin
-    /// dropped before anything is written (My call 20, a column root's exception), so the move is
-    /// timed on the same rows on a free root, where row 12 moves whole and what it holds rides in it.
     @Test func aStoreChangeOnAHundredNodeScreenIsWithinBudget() throws {
         let model = AppModel(document: LayerDocument())
         let store = model.store
@@ -114,7 +91,6 @@ struct StoreChangeBudgetTests {
         try #require(root.children.count == 25)
         #expect(root.children.reduce(0) { $0 + $1.children.count } == 100)
 
-        // The move: row 12 of the same rows on a free root, a point to the right each run.
         let freeModel = AppModel(document: LayerDocument())
         var freeScreen = TreeScreen(name: "Settings, free", origin: CGPoint(x: 100, y: 50), scale: 1, deviceID: nil)
         freeScreen.root.children = Self.settingsRows(placedFreely: true)
@@ -129,13 +105,10 @@ struct StoreChangeBudgetTests {
         #expect(moved.frame.origin.x == freeRow.frame.origin.x + CGFloat(Self.runs), "the row moved a point each run")
         #expect(moved.children.map(\.frame) == freeRow.children.map(\.frame), "what it holds rode in it")
 
-        // What the other runs change: row 12's text (edited) and its body (resized), and what is
-        // added to row 12 and taken away again after each run.
         let row = root.children[12]
         let text = NodeRef(host: .screen(screenID), node: row.children[0].id)
         let body = NodeRef(host: .screen(screenID), node: row.children[1].id)
 
-        // A laid-out child resized as a handle resizes it: the axis it changed is fixed at its new size.
         let resize = measure("resize", reading: store) { _ in
             guard let now = store.node(body.node) else { return }
             store.resizeLaidOut(body.node, to: CGSize(width: now.frame.width + 1, height: now.frame.height), from: now)
@@ -159,9 +132,6 @@ struct StoreChangeBudgetTests {
         }
     }
 
-    /// A leaf dragged on a screen whose root is free, among a row, a free group and a card that lays
-    /// out a row of its own: each of the 60 frames lays out at most the screen's root, which holds the
-    /// leaf, and none of the other containers (F8: each container's own count).
     @Test func aLeafDragLaysOutOnlyItsDirtyPath() throws {
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
@@ -199,7 +169,6 @@ struct StoreChangeBudgetTests {
                            model: model) { placed in
                 drags.moveRule(for: placed, model: model)
             }
-            // Read back after each frame, as drawing the screen does.
             _ = model.store.index
         }
         let rootLaid = LayoutEngine.timesLaidOut(root.id) - rootBefore
@@ -207,7 +176,6 @@ struct StoreChangeBudgetTests {
         let moved = try #require(model.store.node(dragged.id)).frame
         drags.dropElement(ref, findsNewHome: false, owner: owner, model: model)
 
-        // 60 points across the glass, on a screen drawn at half size.
         let across: CGFloat = 20 + 120
         #expect(moved.minX == across, "the leaf went across with the finger: \(moved.minX)")
         #expect(rootLaid <= 60, "the root was laid out \(rootLaid) times in 60 frames")

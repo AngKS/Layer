@@ -1,43 +1,24 @@
 import CoreGraphics
 import Foundation
 
-/// The checks every tree can be held to, and the fixes for trees that weren't made by hand:
-/// generated and imported ones. Depth counts from the root at 0, so the root's 32nd level
-/// of descendants is the deepest allowed. Nothing here recurses deeper than 33 levels, so any
-/// input is safe, however deep or large.
-///
-/// A number is bad when it isn't one a design can hold: not finite, negative where a length
-/// is meant, or past what the layout engine reads (`LayoutEngine.maximumLength` for positions
-/// and sizes, `maximumGap` for padding, spacing, corner radii and borders, 1,000 points for text,
-/// 0 to 1 for opacity and progress).
 enum TreeValidator {
     struct Issue: Equatable, Sendable {
         enum Kind: Equatable, Sendable {
             case notAllowedHere, tooDeep, tooMany, badGeometry, clipped, smallText, smallControl
-            /// A second tab bar on the screen merged into the first (`TabBars`), with the titles that didn't fit. Said of
-            /// the bar merged away.
             case tabBarsMerged(dropped: [String])
         }
         var node: UUID?
         var kind: Kind
     }
 
-    /// The least a button or text field is tall, and the largest text, in points. How small each kind's text and how
-    /// short each control may be is in its catalogue entry (`minimumFontSize`, `minimumHeight`).
     static let smallestControlHeight: CGFloat = 44
     private static let largestText: CGFloat = 1_000
     private static let columnRange = 1...12
 
-    // MARK: - Check
-
-    /// Reports; never changes anything. `device` nil = not on a screen. A drawing is allowed only
-    /// as a top-level canvas node, so one anywhere inside `root` is not allowed here; `root` itself may be one.
-    /// Stops looking past the 5,000th node, and reports a node beyond depth 32 once, not its descendants.
     static func check(_ root: LayerNode, on device: DeviceFrame?) -> [Issue] {
         var issues: [Issue] = []
         let bounds = device.map { CGRect(origin: .zero, size: $0.size).insetBy(dx: -0.01, dy: -0.01) }
         var seen = 0
-        // Each node waits with its depth and the screen position of its parent's origin.
         var pending: [(node: LayerNode, depth: Int, origin: CGPoint)] = [(root, 0, .zero)]
         while let (node, depth, parentOrigin) = pending.popLast() {
             seen += 1
@@ -64,19 +45,15 @@ enum TreeValidator {
 
             guard !node.children.isEmpty else { continue }
             if !node.isContainer {
-                // A child under a leaf: each is reported, and none is looked into.
                 for child in node.children { issues.append(Issue(node: child.id, kind: .notAllowedHere)) }
                 continue
             }
-            // Not pushed past the first level too deep: its own children aren't looked at.
             if depth > TreeRules.maximumDepth { continue }
             for child in node.children.reversed() { pending.append((child, depth + 1, origin)) }
         }
         return issues
     }
 
-    /// Whether any of a node's own numbers is bad: its frame, padding, spacing, columns, sizing, angle,
-    /// scale, text size, corner radius, border or opacity. Its properties' are `hasBadProperty`'s.
     private static func hasBadNumbers(_ node: LayerNode) -> Bool {
         let frame = node.frame
         if isBadPosition(frame.origin.x) || isBadPosition(frame.origin.y) { return true }
@@ -98,8 +75,6 @@ enum TreeValidator {
         return false
     }
 
-    /// Whether any value the node holds is bad by its rule (`LayerNode.propertySpec`): its block's, its kind's, else the
-    /// first declared. In plan 1, a fraction that isn't finite or is outside 0...1.
     private static func hasBadProperty(_ node: LayerNode, _ spec: ComponentSpec) -> Bool {
         let bad = node.content.heldKeys.contains { key in
             guard let value = node.content[key], let rule = node.propertySpec(key) else { return false }
@@ -108,8 +83,6 @@ enum TreeValidator {
         return bad || !keptToEachOther(node.content, spec)
     }
 
-    /// Sets each value the node holds to what its rule keeps it as; one it can't keep goes. Then keeps its values to
-    /// each other: bounds in order, a number between its bounds, an index within its list. True if any was bad.
     private static func fixProperties(_ node: inout LayerNode, _ spec: ComponentSpec) -> Bool {
         var wasBad = false
         for key in node.content.heldKeys {
@@ -125,8 +98,6 @@ enum TreeValidator {
         return wasBad
     }
 
-    /// Whether a node's values already keep to each other (`keepToEachOther`). Only a kind with a bounded number or an
-    /// index has anything to keep.
     private static func keptToEachOther(_ content: LayerNode.Content, _ spec: ComponentSpec) -> Bool {
         let relates = spec.properties.contains { property in
             if property.within != nil { return true }
@@ -151,18 +122,6 @@ enum TreeValidator {
 
     private static func finite(_ number: CGFloat) -> CGFloat { number.isFinite ? number : 0 }
 
-    // MARK: - Fix
-
-    /// For generated and imported trees only: fixes what can be fixed and reports it. Nodes deeper
-    /// than 32 move up beside their depth-32 ancestor, in reading order; nodes past the `limit`th
-    /// (5,000th) in reading order, children of leaves and drawings inside the root are dropped.
-    /// Bad numbers are brought into range: one that isn't finite or is negative reads as 0 (as
-    /// none, for a limit, an angle, a scale or a style), and one too large as the largest there can
-    /// be; columns are clamped to 1-12. Each value a node holds is kept by its property's rule
-    /// (`PropertySpec.kept`): a progress is clamped to 0-1, none when it isn't finite. Text is raised
-    /// to its kind's least size (11 pt), and buttons and text fields whose height is fixed to 44 high. A control the layout sizes is left to it,
-    /// as it gets its natural height there, unless its maximum keeps it under 44, which is raised. The root is kept to the
-    /// tab bar rules (`TabBars.keep`): one bar, pinned and last, a second merged into it and reported.
     static func fixGenerated(_ root: inout LayerNode, keepingAtMost limit: Int = TreeRules.maximumNodes) -> [Issue] {
         var issues: [Issue] = []
         flatten(&root, depth: 0, issues: &issues)
@@ -177,11 +136,8 @@ enum TreeValidator {
         return issues
     }
 
-    /// Takes a node at depth 32's descendants out, in reading order, and puts them after it in its
-    /// parent's children, each without children of its own. Recursion stops at depth 32.
     private static func flatten(_ node: inout LayerNode, depth: Int, issues: inout [Issue]) {
         if depth == TreeRules.maximumDepth - 1 {
-            // Its children are at depth 32, the deepest allowed: they stay, and take what is below them out.
             var index = 0
             while index < node.children.count {
                 let lifted = takeDescendants(of: &node.children[index])
@@ -196,7 +152,6 @@ enum TreeValidator {
         }
     }
 
-    /// Every descendant of `node` in reading order, each stripped of its children; `node` ends with none.
     private static func takeDescendants(of node: inout LayerNode) -> [LayerNode] {
         var taken: [LayerNode] = []
         var stack = Array(node.children.reversed())
@@ -209,7 +164,6 @@ enum TreeValidator {
         return taken
     }
 
-    /// Keeps the first `remaining` nodes in reading order. Depth is at most 33 levels here.
     private static func cut(_ node: inout LayerNode, remaining: inout Int, firstDropped: inout UUID?) {
         remaining -= 1
         var kept = 0
@@ -235,7 +189,6 @@ enum TreeValidator {
             node.children.removeAll { $0.kind == .drawing }
         }
         let spec = node.kind.spec
-        // Both always run; a node with bad numbers of either sort is one issue.
         let badNumbers = fixNumbers(&node)
         let badProperties = fixProperties(&node, spec)
         if badNumbers || badProperties { issues.append(Issue(node: node.id, kind: .badGeometry)) }
@@ -244,7 +197,6 @@ enum TreeValidator {
             issues.append(Issue(node: node.id, kind: .smallText))
         }
         if let least = spec.minimumHeight {
-            // Before layout a fit or fill height reads as 0, so only a fixed one can be told short.
             if node.height.mode == .fixed, !(node.frame.size.height >= least) {
                 node.frame.size.height = least
                 issues.append(Issue(node: node.id, kind: .smallControl))
@@ -258,7 +210,6 @@ enum TreeValidator {
         }
     }
 
-    /// Brings bad numbers into range and clamps the columns. True if anything changed.
     private static func fixNumbers(_ node: inout LayerNode) -> Bool {
         guard hasBadNumbers(node) else { return false }
         let maximum = LayoutEngine.maximumLength, widest = LayoutEngine.maximumGap

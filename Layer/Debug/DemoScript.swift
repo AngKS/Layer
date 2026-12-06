@@ -3,13 +3,6 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// Draws the reference demo's five sketches with the Magic Pen's own canvas, so the whole path
-/// from ink to elements can be watched and screenshotted in the simulator.
-///
-/// Launch with `-LayerDemo all` (or a comma-separated subset of
-/// `screen,button,title,image,body`; `closeCall`, `toggle`, `avatar`, `scratch` and `note`
-/// can be asked for by name too). `-LayerDemoEnd` picks the closing state:
-/// `select:<kind>`, `adjust:<kind>`, `layers` or `code`.
 @MainActor
 enum DemoScript {
     static func runIfRequested(on model: AppModel) async {
@@ -40,9 +33,6 @@ enum DemoScript {
         }
     }
 
-    /// Draws each step's sketch with the Magic Pen, once the canvas is up, and reads it. It is read at once rather than
-    /// after the pen's pause, whatever Convert After a Pause says: that setting is remembered between launches, and the
-    /// UI tests that read by hand turn it off, so a demo left to it after one of them read nothing.
     static func run(_ steps: [String], on model: AppModel) async {
         await wait { model.ink != nil && model.canvasSize != .zero }
         for step in steps {
@@ -55,8 +45,6 @@ enum DemoScript {
 
     private static func sketch(for step: String, on model: AppModel) -> [[CGPoint]]? {
         if step == "screen" {
-            // In the middle of what the canvas is showing, between the top bar and the
-            // controls and palette along the bottom.
             let visible = model.viewport.visibleRect(in: model.canvasSize)
             let rect = CGRect(x: visible.midX - 130, y: visible.minY + 124 / model.viewport.scale, width: 260, height: 560)
             return [SketchSamples.box(rect, radius: 26)]
@@ -78,8 +66,6 @@ enum DemoScript {
         case "body":
             return [SketchSamples.wave(onScreen(52, 588, 290, 28), humps: 8)]
         case "closeCall":
-            // A wide box whose corners are rounder than a text field's and squarer than a
-            // button's: it is read as one, and the other is offered.
             let rect = onScreen(30, 640, 330, 56)
             return [SketchSamples.box(rect, radius: rect.height * 0.22)]
         case "toggle":
@@ -89,7 +75,6 @@ enum DemoScript {
             let rect = onScreen(30, 60, 64, 64)
             return [SketchSamples.box(rect, radius: rect.width / 2)]
         case "scratch":
-            // Scrubbed back and forth over the body text.
             let rect = onScreen(120, 586, 150, 40)
             var points: [CGPoint] = []
             for pass in 0...6 {
@@ -110,7 +95,6 @@ enum DemoScript {
 
     private static func wait(for limit: Duration = .seconds(30), until condition: () -> Bool) async {
         let deadline = ContinuousClock.now + limit
-        // Give a change time to register before checking that it has settled.
         try? await Task.sleep(for: .milliseconds(300))
         while !condition(), ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(100))

@@ -3,13 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// A drawn outline round things already on the screen can be a card. These tests name the
-// card's constants and never their values, so that tuning them (plan 5 Task 8) changes only
-// `SketchConventions`. `theCorpusReadsAsBefore` pins every fixture's reading to
-// `Goldens/SketchReadings.txt`, recorded before the card rule existed. To record it again, run
-// this suite with the environment variable TEST_RUNNER_LAYER_RECORD_READINGS set to a folder on
-// this Mac, then copy `SketchReadings.txt` from there into `Goldens/`.
-
 private final class BundleMarker {}
 
 private struct CardStub: SketchInterpreter {
@@ -102,7 +95,6 @@ struct CardReadingTests {
     }
 
     @Test func aThingHalfInsideIsNotInside() throws {
-        // 50% of the body's area is within the outline (y from 100 to 230).
         let straddling = existing(.body, 20, 210, 353, 40)
         let sketch = try request(Self.outline, existing: [straddling])
         #expect(score(of: .element(.card), in: sketch) == nil)
@@ -128,21 +120,18 @@ struct OutcomeCarriesTests {
     }
 
     @Test func anOutcomeSaysHowSureAndWhoDecided() async throws {
-        // A clean pill: read by the rules.
         let pill = try request("pill 28 738 337 60")
         let byRules = await engine(answering: .element(.textField)).outcome(for: pill)
         #expect(byRules.reading == .element(.button))
         #expect(byRules.confidence == pill.scoredReadings[0].score)
         #expect(byRules.decidedBy == .rules)
 
-        // A wave, with a word read out of it.
         let wave = try request("wave 60 112 200 40 4")
         let written = await engine(answering: .element(.body), handwriting: "Sign in").outcome(for: wave)
         #expect(written.recognizedText == "Sign in")
         #expect([.element(.title), .element(.body), .element(.text)].contains(written.reading))
         #expect(written.decidedBy == .handwriting)
 
-        // A close call, answered by the provider.
         let close = try request("box 30 740 330 56 12")
         #expect(RuleInterpreter().isCloseCall(close))
         let answered = await engine(answering: .element(.button)).outcome(for: close)
@@ -150,7 +139,6 @@ struct OutcomeCarriesTests {
         #expect(answered.decidedBy == .model)
         #expect(answered.confidence == score(of: .element(.button), in: close))
 
-        // A drawing asked for by name.
         var asked = try request("box 30 300 100 40 8")
         asked.prompt = "a toggle"
         let named = await engine(answering: .element(.button)).outcome(for: asked)

@@ -1,5 +1,3 @@
-/// What the harness asks for: the 8 briefs every screen benchmark has used since 2026-11-18,
-/// and one canned answer in each format for `check`, which runs no model.
 enum Briefs {
     static let all = [
         "a settings screen for a podcast app",
@@ -12,7 +10,6 @@ enum Briefs {
         "a habit tracker home screen",
     ]
 
-    /// An outline as the on-device model writes one, for the first brief.
     static let cannedOutline = """
         title: Playback
 
@@ -28,7 +25,6 @@ enum Briefs {
         button: Sign out [plain]
         """
 
-    /// The same screen as a hosted model writes it in A2UI, a message per line.
     static let cannedA2UI = #"""
         {"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["heading","options","storage","actions"]},{"id":"heading","component":"Text","text":"## Playback"}]}}

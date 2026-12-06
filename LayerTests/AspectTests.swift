@@ -3,10 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The image's aspect (plan 3, Task 7): none, square, 4:3, 16:9 or 3:4, a property set by look words, and wherever the
-// image is its height follows its width, across devices too. A column root (spacing 24, start) on an iPhone screen has
-// a content width of 353.
-
 @MainActor
 @Suite struct AspectTests {
     private static func json(_ value: some Encodable) throws -> String {
@@ -15,7 +11,6 @@ import Testing
         return String(decoding: try encoder.encode(value), as: UTF8.self)
     }
 
-    /// An image as generation makes one: filling across, fitting down.
     private static func image(_ aspect: String? = nil) -> LayerNode {
         var node = LayerNode(kind: .image)
         (node.width, node.height) = NaturalSize.defaultSizing(for: .image)
@@ -53,8 +48,6 @@ import Testing
     private static func isFinite(_ rect: CGRect) -> Bool {
         [rect.minX, rect.minY, rect.width, rect.height].allSatisfy(\.isFinite)
     }
-
-    // MARK: - The property
 
     @Test func theImageDeclaresItsAspect() throws {
         let aspect = try #require(ElementKind.image.spec.property(.aspect))
@@ -124,8 +117,6 @@ import Testing
         #expect(group.unreadChildren.map(\.index) == [1])
         #expect(try Self.json(group).contains(#""aspect":"21:9""#))
     }
-
-    // MARK: - Layout
 
     @Test func anImageInAColumnIsAsTallAsItsShape() throws {
         let plain = Self.image()

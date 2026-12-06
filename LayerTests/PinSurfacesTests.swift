@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Pinning in A2UI and Get Design Layout (plan 3, Task 5): Layer's look carries a pin, Get Design Layout tells it, and
-// only a screen's own child can be pinned.
-
 @MainActor
 @Suite struct PinSurfacesTests {
     private static func generated(_ kind: ElementKind, _ words: String) -> LayerNode {
@@ -17,7 +14,6 @@ import Testing
 
     private static let column = LayerNode.Layout.stack(LayerNode.Stack(axis: .vertical, spacing: 24, alignment: .start))
 
-    /// A column screen of a title, a "Back" button and a pinned "Pay" button, laid out by the rules.
     private static func checkout() -> (content: TreeContent, back: UUID, pay: UUID) {
         let back = generated(.button, "Back")
         var pay = generated(.button, "Pay")

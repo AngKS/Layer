@@ -1,47 +1,16 @@
 import CoreGraphics
 import Foundation
 
-/// Pen strokes written as text, so that Siri, Shortcuts and language models can draw on
-/// the canvas without a pencil. One stroke per line (or split by `;`), either as freehand
-/// points or as a named shape:
-///
-///     120,80 300,80 300,140 120,140 120,80   freehand: x,y pairs, joined in order
-///     box 30 200 330 56 12                   x y width height [corner radius]
-///     pill 30 700 330 56                     x y width height, fully rounded ends
-///     circle 200 300 40                      centre x, centre y, radius
-///     oval 30 60 64 64                       x y width height
-///     line 20 400 370 400                    x1 y1 x2 y2 [x3 y3 …]: a polyline
-///     wave 150 112 96 40 3                   x y width height [humps]: a squiggle
-///     cross 34 186 326 364                   x y width height: two diagonals, as two strokes
-///     tick 300 640 24 24                     x y width height: a check mark
-///     dot 310 650 3                          centre x, centre y [radius]
-///     scribble 120 586 150 40 6              x y width height [passes]: a scratch-out
-///
-/// Words after the shape's name, such as `radius` or `humps`, are ignored, so
-/// `box 30 200 330 56 radius 12` reads the same as `box 30 200 330 56 12`. Lines starting
-/// with `#` or `//` are comments. A JSON array of strokes, each an array of `[x, y]` pairs
-/// or `{"x": …, "y": …}` objects, is read too, optionally wrapped as `{"strokes": […]}`.
-///
-/// Shapes are drawn with a slight, repeatable wobble, as a hand draws them, since that is
-/// what the Magic Pen's reading is tuned on. Freehand points are filled in every few points
-/// so that PencilKit draws straight segments between them rather than smoothing them away.
 enum StrokeScript {
     struct ParseError: Error, Equatable, Sendable {
-        /// The line it couldn't read, numbered from 1, or 0 for JSON.
         var line: Int
         var text: String
         var reason: String
     }
 
-    /// The shape names, for describing the format.
     static let shapeNames = ["box", "pill", "circle", "oval", "line", "wave", "cross", "tick", "dot", "scribble"]
 
-    /// The largest number a script may use for a place or a size, in canvas points: far
-    /// past any board. Larger ones trapped working out a stroke's points.
     static let largestNumber: CGFloat = 100_000
-    /// The most points one stroke may have once drawn, about 15,000 points long, and the
-    /// most humps or passes a shape may have. Past them a script built strokes of hundreds
-    /// of millions of points and the app was killed for the memory.
     static let mostPointsPerStroke = 5_000
     static let mostRepeats = 50
 
@@ -63,8 +32,6 @@ enum StrokeScript {
         return parsed.filter { !$0.isEmpty }
     }
 
-    // MARK: Lines
-
     private struct Reason: Error {
         var text: String
     }
@@ -76,23 +43,18 @@ enum StrokeScript {
         return numbers
     }
 
-    /// Refuses a stroke that would have more points than one may, before it is built: a
-    /// line of a thousand long segments was built, tens of millions of points, and only
-    /// then refused (review M-6).
     private static func fits(_ points: CGFloat) throws {
         guard points <= CGFloat(mostPointsPerStroke) else {
             throw Reason(text: "That stroke is too long to draw: keep each under about \(mostPointsPerStroke * 3) points long.")
         }
     }
 
-    /// How many points a stroke through `points` has once filled in by `densified`.
     private static func pointsAlong(_ points: [CGPoint], spacing: CGFloat = 3) -> CGFloat {
         zip(points, points.dropFirst()).reduce(1) { total, segment in
             total + max(1, (hypot(segment.1.x - segment.0.x, segment.1.y - segment.0.y) / spacing).rounded(.up))
         }
     }
 
-    /// Roughly how many points a shape drawn round `rect` has.
     private static func pointsRound(_ rect: CGRect) -> CGFloat {
         2 * (rect.width + rect.height) / 3 + 64
     }
@@ -104,7 +66,6 @@ enum StrokeScript {
         return strokes
     }
 
-    /// The number of humps or passes written at `index`, if one is, within the limit.
     private static func repeats(_ numbers: [CGFloat], at index: Int, least: Int, otherwise usual: Int) throws -> Int {
         guard numbers.count > index else { return usual }
         guard numbers[index] <= CGFloat(mostRepeats) else { throw Reason(text: "Up to \(mostRepeats) humps or passes.") }
@@ -128,7 +89,6 @@ enum StrokeScript {
         func rect() -> CGRect {
             CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]).standardized
         }
-        // Weighed before anything is built: every shape but a line stays within its box.
         if name != "line", name != "polyline", name != "path", numbers.count >= 4 { try fits(pointsRound(rect())) }
         if name == "circle", numbers.count >= 3 { try fits(pointsRound(CGRect(x: 0, y: 0, width: abs(numbers[2]) * 2, height: abs(numbers[2]) * 2))) }
 
@@ -188,7 +148,6 @@ enum StrokeScript {
         }
     }
 
-    /// Every number on a line, in order, including negatives and decimals.
     static func numbers(in line: String) -> [CGFloat] {
         var numbers: [CGFloat] = []
         var current = ""
@@ -206,8 +165,6 @@ enum StrokeScript {
         flush()
         return numbers
     }
-
-    // MARK: JSON
 
     private static func parseJSON(_ text: String) throws -> [[CGPoint]] {
         func fail(_ reason: String) -> ParseError {
@@ -253,9 +210,6 @@ enum StrokeScript {
         return nil
     }
 
-    // MARK: Shapes
-
-    /// Fills in points no more than `spacing` apart along each segment.
     static func densified(_ points: [CGPoint], spacing: CGFloat = 3) -> [CGPoint] {
         guard let first = points.first else { return [] }
         var result = [first]
@@ -269,8 +223,6 @@ enum StrokeScript {
         return result
     }
 
-    /// A rounded box in one stroke, clockwise from the top-left. A radius of half the
-    /// shorter side gives a pill or a circle.
     static func box(_ rect: CGRect, radius: CGFloat, wobble: CGFloat = 1.2) -> [CGPoint] {
         let r = max(0, min(radius, min(rect.width, rect.height) / 2))
         var points: [CGPoint] = []
@@ -313,8 +265,6 @@ enum StrokeScript {
         return wobbled(points, by: 1)
     }
 
-    /// A squiggle left to right with the given number of humps: a title when short and
-    /// tall, body text when long and low.
     static func wave(_ rect: CGRect, humps: Int) -> [CGPoint] {
         let steps = max(16, Int(rect.width / 1.5))
         return (0...steps).map { step in
@@ -323,7 +273,6 @@ enum StrokeScript {
         }
     }
 
-    /// Back and forth across an area, top to bottom: scratching something out.
     static func scribble(_ rect: CGRect, passes: Int) -> [CGPoint] {
         var points: [CGPoint] = []
         for pass in 0...passes {

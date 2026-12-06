@@ -19,8 +19,6 @@ private let noteSketch = CGRect(x: 1200, y: 100, width: 150, height: 150)
 @Suite("One list of elements")
 @MainActor
 struct FlatStoreTests {
-    /// Two screens side by side with a title on the first, a note on the open canvas, and
-    /// a button on the second, added in that order.
     private func board() throws -> (store: DesignStore, undo: UndoManager, first: TreeScreen.ID, second: TreeScreen.ID,
                                     title: (id: UUID, frame: CGRect), note: NodeRef, button: (id: UUID, frame: CGRect)) {
         let (store, undo) = makeStore()
@@ -32,8 +30,6 @@ struct FlatStoreTests {
         return (store, undo, first, second, title, note, button)
     }
 
-    /// What is on each host, back to front, as the design keeps it. The tree holds no order
-    /// between hosts, so the one list is read host by host (F4).
     private func lists(on hosts: [TreeScreen.ID?], in store: DesignStore) -> [[UUID]] {
         hosts.map { store.tree.listed(on: $0).map(\.id) }
     }
@@ -45,7 +41,6 @@ struct FlatStoreTests {
         let lists = [first, nil, second].map(store.tree.listed(on:))
         #expect(lists.map { $0.map(\.id) } == [[title.id], [note.node], [button.id]])
         #expect(lists.map { $0.map { store.hostScreen(of: $0.id) } } == [[first], [nil], [second]])
-        // On the open canvas an element says how large it is drawn; on a screen the screen does.
         #expect(lists.map { $0.map(\.scale) } == [[nil], [store.looseScale], [nil]])
     }
 
@@ -96,7 +91,6 @@ struct FlatStoreTests {
 
         store.arrange(NodeRef(host: .screen(first), node: body.id), .back)
 
-        // The body and the title swap places; the note and the button stay where they are.
         #expect(lists(on: [first, nil, second], in: store) == [[body.id, title.id], [note.node], [button.id]])
         #expect(store.screenLeaves(first).map(\.id) == [body.id, title.id])
     }
@@ -125,17 +119,13 @@ struct FlatStoreTests {
     }
 }
 
-/// Counts notices, which are posted on the thread that changes the history: here, the main one.
 private final class Tally: @unchecked Sendable {
     var count = 0
 }
 
-/// A gradual edit's step and the saving it asks for (final fix wave, items 11 and 12).
 @Suite("A gradual edit's step")
 @MainActor
 struct GradualEditStepTests {
-    /// Typed and deleted again, or a screen written and taken away: the edit ends where it
-    /// began, and leaves no step that undoes nothing. The step before is still on top.
     @Test func anEditThatEndsWhereItBeganLeavesNoStep() throws {
         let (store, undo) = makeStore()
         let screen = try #require(store.addScreen(from: CGRect(x: 0, y: 0, width: 200, height: 400)))
@@ -156,14 +146,11 @@ struct GradualEditStepTests {
         store.deleteScreen(screen.id)
         store.endEdit()
         #expect(!undo.canUndo && !undo.canRedo)
-        // The next change is a step as ever, and undoes.
         store.addScreen(from: CGRect(x: 0, y: 0, width: 200, height: 400))
         undo.undo()
         #expect(store.tree.screens.isEmpty)
     }
 
-    /// The app's history groups by event, as a document's does: the step taken out leaves
-    /// no empty group behind for Undo to light up for.
     @Test func anEditThatEndsWhereItBeganLeavesNoEmptyGroupWhenGroupedByEvent() async throws {
         let undo = UndoManager()
         let store = DesignStore()
@@ -172,13 +159,10 @@ struct GradualEditStepTests {
         let screen = try #require(store.addScreen(from: CGRect(x: 0, y: 0, width: 200, height: 400)))
         store.deleteScreen(screen.id)
         store.endEdit()
-        // The event's group closes when the run loop turns.
         try? await Task.sleep(for: .milliseconds(50))
         #expect(!undo.canUndo)
     }
 
-    /// The same when the edit ends in a later event than its first change, as a failed
-    /// generation's does.
     @Test func anEditEndedInALaterEventWhereItBeganLeavesNoStepWhenGroupedByEvent() async throws {
         let undo = UndoManager()
         let store = DesignStore()
@@ -193,7 +177,6 @@ struct GradualEditStepTests {
         #expect(!undo.canUndo)
     }
 
-    /// An edit that changed something still undoes as one step.
     @Test func anEditThatChangedSomethingKeepsItsStep() throws {
         let (store, undo) = makeStore()
         store.beginEdit()
@@ -205,9 +188,6 @@ struct GradualEditStepTests {
         #expect(store.tree.screens.isEmpty && !undo.canUndo)
     }
 
-    /// An edit's step goes in at its first change, which is when the system hears there is
-    /// something to save. When the edit ends it is told again, so that the rest of a long
-    /// edit isn't lost to an autosave made part way through it.
     @Test func theEndOfAnEditInTheHistoryAsksForASave() throws {
         let (store, undo) = makeStore()
         let asked = Tally()
@@ -232,14 +212,12 @@ struct FlatFormatTests {
         .leaf(kind, frame: CGRect(x: 20, y: y, width: 200, height: 40), text: kind.placeholder, tint: Theme.accent)
     }
 
-    /// A screen whose free root holds `nodes`, each where its frame puts it.
     private func screen(_ nodes: [LayerNode], origin: CGPoint = .zero, scale: CGFloat = 1) -> TreeScreen {
         var root = LayerNode(kind: .group)
         root.children = nodes
         return TreeScreen(name: "Screen 1", origin: origin, scale: scale, deviceID: nil, root: root)
     }
 
-    /// `node` on the open canvas, drawn `scale` canvas points to each of its own.
     private func loose(_ node: LayerNode, scale: CGFloat) -> LayerNode {
         var drawn = node
         drawn.scale = scale
@@ -260,7 +238,6 @@ struct FlatFormatTests {
         let screens = try #require(saved["screens"] as? [[String: Any]])
         #expect(screens.count == 1)
         #expect(screens[0]["elements"] == nil, "a screen holds its tree, not a list")
-        // What is on the screen is in its root; what is on the open canvas is among the canvas's nodes.
         let children = try #require((screens[0]["root"] as? [String: Any])?["children"] as? [[String: Any]])
         #expect(children.map { $0["kind"] as? String } == ["title", "button"])
         #expect(children.map { $0["scale"] as? Double } == [nil, nil])
@@ -291,7 +268,6 @@ struct FlatFormatTests {
         var screens = try #require(saved["screens"] as? [[String: Any]])
         var root = try #require(screens[0]["root"] as? [String: Any])
         var children = try #require(root["children"] as? [[String: Any]])
-        // A later version of Layer put a carousel between the two, and the three in a group.
         let carousel: [String: Any] = ["id": UUID().uuidString, "kind": "carousel", "pages": 3, "frame": [[0, 50], [353, 180]]]
         children.insert(carousel, at: 1)
         let group: [String: Any] = ["id": UUID().uuidString, "kind": "group", "frame": [[20, 100], [353, 230]], "children": children]
@@ -301,9 +277,7 @@ struct FlatFormatTests {
 
         let read = try JSONDecoder().decode(TreeContent.self, from: JSONSerialization.data(withJSONObject: saved))
 
-        // The design opens with what this version understands.
         #expect(read.screens.first.map { read.leaves(on: $0.id).map(\.kind) } == [.title, .button])
-        // And saving it loses nothing.
         let writtenScreen = try #require((try json(read)["screens"] as? [[String: Any]])?.first)
         let writtenGroup = try #require(((writtenScreen["root"] as? [String: Any])?["children"] as? [[String: Any]])?.first)
         let written = try #require(writtenGroup["children"] as? [[String: Any]])

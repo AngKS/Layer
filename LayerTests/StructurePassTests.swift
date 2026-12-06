@@ -3,16 +3,12 @@ import Foundation
 import Testing
 @testable import Layer
 
-// MARK: - Building
-
-/// An `AppModel` with an iPhone screen at (0, 0), scale 1, at zoom 1, and an undo manager.
 @MainActor
 private func makeModel() -> (model: AppModel, screen: TreeScreen.ID, undo: UndoManager) {
     let model = AppModel(document: LayerDocument())
     let undo = UndoManager()
     undo.groupsByEvent = false
     model.store.undoManager = undo
-    // No word is read out of the strokes: what they are is the shape's alone.
     model.engine.readHandwriting = { _ in nil }
     return (model, model.store.addEmptyScreen(.iPhone, at: Placement(origin: .zero, scale: 1)), undo)
 }
@@ -30,7 +26,6 @@ private func text(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat = 100, _ height: 
 
 private func image(_ x: CGFloat, _ y: CGFloat) -> LayerNode { leaf(.image, x, y, 160, 120) }
 
-/// A card drawn with the Magic Pen at `frame`, free, holding `children`.
 private func sketchedCard(_ frame: CGRect, holding children: [LayerNode]) -> LayerNode {
     var card = LayerNode(kind: .card)
     card.frame = frame
@@ -46,7 +41,6 @@ private func rootChildren(_ model: AppModel, _ screen: TreeScreen.ID) -> [LayerN
     model.store.treeScreen(screen)?.root.children ?? []
 }
 
-/// Each on the screen's root, in front, one step each.
 @MainActor
 private func add(_ nodes: [LayerNode], to screen: TreeScreen.ID, in model: AppModel) {
     for node in nodes { #expect(model.store.add(node, to: .screen(screen))) }
@@ -57,22 +51,18 @@ private func isDeclined(_ id: UUID, in model: AppModel) -> Bool {
     model.store.node(id)?.sketch?.structureDeclined == true
 }
 
-/// Strokes as the Magic Pen hands them over, keyed `first`, `first` + 1, … .
 private func strokes(_ script: String, from first: Double) throws -> [SketchStroke] {
     try StrokeScript.parse(script).enumerated().map { SketchStroke(key: first + Double($0.offset), points: $0.element) }
 }
 
-/// One batch: every sketch in `script` read at once, as when the pen rests once, and waited for.
 @MainActor
 private func draw(_ script: String, on model: AppModel, keys first: Double = 1) async throws {
     model.sketchChanged(try strokes(script, from: first))
     model.convertNow()
-    // With no ink canvas here, the sketch is taken away by hand, as the canvas does once it is read.
     model.sketchChanged([])
     await model.waitForConversions()
 }
 
-/// "Make a row?" offered over three 100 × 24 texts at x 20, 124 and 254 (gaps 4 and 30): `aRaggedRowIsOffered`'s.
 @MainActor
 private func raggedRow(in model: AppModel, on screen: TreeScreen.ID) -> [LayerNode] {
     let texts = [text(20, 100), text(124, 100), text(254, 100)]
@@ -85,11 +75,7 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
     try #require(SketchAnalyzer.observe(SketchSamples.strokes([SketchSamples.box(sketch, radius: 10)])))
 }
 
-/// The structure pass after a batch of readings settles (spec §5, plan 5's calls 1, 2, 11 and 12): what it is sure of is
-/// built with the last reading, what it isn't is offered, and what the person declined is never offered again.
 @Suite @MainActor struct StructurePassTests {
-    // MARK: - Built with the conversion
-
     @Test func aRowDrawnInOneBatchUndoesWithItsLastReading() async throws {
         let (model, screen, undo) = makeModel()
         try await draw("box 40 300 140 120 8; cross 40 300 140 120; box 213 300 140 120 8; cross 213 300 140 120", on: model)
@@ -102,7 +88,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(row.sketch?.decidedBy == .structure)
         #expect(row.children.map(\.kind) == [.image, .image])
 
-        // The last reading and the row are one step: what was read first stays where it was drawn.
         undo.undo()
         let left = rootChildren(model, screen)
         #expect(left.map(\.kind) == [.image])
@@ -112,9 +97,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(rootChildren(model, screen).isEmpty)
     }
 
-    /// The container carries the intent `build` writes for it, not the one it was proposed with (plan 5, Task 3's
-    /// review): its frame on the screen, through any card round it, its placement read from that, and the structure's
-    /// confidence.
     @Test func aBuiltStructureRemembersWhereItIsOnTheScreen() throws {
         let (model, screen, _) = makeModel()
         let device = DeviceFrame.iPhone
@@ -134,7 +116,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(intent.confidence == 1)
         #expect(!intent.structureDeclined)
 
-        // In a card at (40, 400), holding a text from before besides the two new ones.
         let c = text(16, 16), d = text(128, 16)
         let card = sketchedCard(CGRect(x: 40, y: 400, width: 300, height: 200), holding: [text(16, 150), c, d])
         add([card], to: screen, in: model)
@@ -177,8 +158,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(rootChildren(model, screen) == before)
     }
 
-    /// A reading the model settled on that the rules didn't list has confidence 0 (plan 5, Task 2): that says nothing of
-    /// how sure the pass is of a structure, which is how they lie.
     @Test func aModelNamedReadingIsTakenWhateverItsScore() throws {
         func readByTheModel(_ node: LayerNode) -> LayerNode {
             var node = node
@@ -193,11 +172,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(rootChildren(model, screen).first?.children.map(\.id) == [a.id, b.id])
     }
 
-    // MARK: - Nothing moved more than 8 pt, nothing hidden (plan 5's final review)
-
-    /// A new card's column and the row it then makes with a card beside it are one step: the texts the card holds move
-    /// (−5, −5) in its column, and the row would move the card (−1, −2) more, 9.2 pt in all. The 8 pt limit is on the
-    /// furthest any leaf moves in the step (A1), so the row is offered, not built. The card's column stays built.
     @Test func aCardsColumnAndTheRowItWouldJoinMoveNothingMoreThan8Points() throws {
         let (model, screen, _) = makeModel()
         let beside = sketchedCard(CGRect(x: 20, y: 300, width: 170, height: 140), holding: [])
@@ -221,8 +195,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         }
     }
 
-    /// A badge drawn on an image's corner, after it, stays in front of the row the image goes into with an image drawn
-    /// beside it (A2): the row takes the frontmost member's slot only where that hides nothing seen.
     @Test func aBadgeOnAnEarlierMemberStaysInSight() throws {
         let (model, screen, _) = makeModel()
         let first = image(30, 300), badge = leaf(.symbol, 150, 306, 32, 20), second = image(203, 300)
@@ -238,9 +210,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.store.node(badge.id)?.frame == badge.frame, "where it was drawn")
     }
 
-    /// A full-screen background, locked or not, is no obstacle to the pass (plan 5's final review, follow-up to A5): it
-    /// holds both neighbours of each gap, so it lies under them. A field drawn under two makes a column, and an image
-    /// drawn as a grid's fourth cell makes the grid.
     @Test(arguments: [false, true])
     func aBackgroundIsNoObstacle(locked: Bool) throws {
         var background = leaf(.shape, 0, 0, 393, 852)
@@ -261,9 +230,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(grid?.children.map(\.id) == cells.map(\.id))
     }
 
-    /// A background reached from what a batch drew doesn't bring in all it lies under: the pass still looks only near
-    /// the new node. Fields 200 pt apart up the screen, regular as they are, aren't taken into a column with one drawn
-    /// 200 pt under the last.
     @Test func aBackgroundBringsNothingFarIntoTheNeighbourhood() throws {
         let (model, screen, _) = makeModel()
         let background = leaf(.shape, 0, 0, 393, 852)
@@ -276,8 +242,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(rootChildren(model, screen) == before)
         #expect(model.structureOffer == nil)
     }
-
-    // MARK: - Declines
 
     @Test func decliningMarksThemAndTheyAreNeverOfferedAgain() throws {
         let (model, screen, undo) = makeModel()
@@ -322,8 +286,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.structureOffer == nil)
     }
 
-    /// Taking a member out of a row the pass made declines it, whichever verb takes it (call 11, F4): the canvas's drop
-    /// (`move`), the Layers panel (`moveLayer`), and a lift let go where nothing takes it (`takeOut`). What stays isn't.
     @Test func takingOneOutOfARowDeclinesIt() throws {
         let (model, screen, undo) = makeModel()
         let a = text(20, 100), b = text(132, 100), c = text(244, 100)
@@ -345,15 +307,11 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.store.parent(of: c.id) == .screen(screen))
         #expect(isDeclined(c.id, in: model))
 
-        // The mark is part of the lift's step (plan 5's final review, A9): undoing it puts it back in the row, undeclined.
         undo.undo()
         #expect(model.store.parent(of: c.id) == .node(row.id))
         #expect(!isDeclined(c.id, in: model))
     }
 
-    /// A decline a change makes is part of that change's step (plan 5's final review, A9): undoing the move that took a
-    /// member out of a column the pass built takes the mark away with it, and redo puts it back. Ungrouping the column
-    /// is the same.
     @Test func undoingWhatDeclinedTakesTheMarksAway() throws {
         let (model, screen, undo) = makeModel()
         let fields = [text(20, 100, 353, 48), text(20, 172, 353, 48), text(20, 244, 353, 48)]
@@ -381,9 +339,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(fields.allSatisfy { isDeclined($0.id, in: model) })
     }
 
-    /// The decline check told which hosts hold a structure the pass made, as the store tells it from its index (sweep
-    /// item 6), finds what it finds when it looks everywhere: a member taken out of the row to its screen, to another
-    /// screen or to the canvas, and nothing for a change on a screen or the canvas that holds no such row.
     @Test func theDeclineCheckToldWhereStructuresAreFindsWhatItFindsLookingEverywhere() throws {
         var row = LayerNode(kind: .group)
         row.layout = .stack(LayerNode.Stack(axis: .horizontal, spacing: 8))
@@ -459,14 +414,11 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         for box in boxes { #expect(!isDeclined(box.id, in: model)) }
     }
 
-    // MARK: - The offer
-
     @Test(arguments: ["deleted", "moved", "resized", "turned", "reparented", "screen moved"])
     func theOfferGoesWhenAMemberIsDeletedOrMoved(change: String) throws {
         let (model, screen, _) = makeModel()
         let texts = raggedRow(in: model, on: screen)
         #expect(model.structureOffer != nil)
-        // A change to something else on the screen leaves it.
         let elsewhere = text(20, 700)
         add([elsewhere], to: screen, in: model)
         model.store.update(elsewhere.id) { $0.frame.origin.y += 20 }
@@ -501,8 +453,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.shownStructureOffer == offer)
     }
 
-    /// An offer already showing that a later "Did you mean" hides waits for it (call 12, Task 9 m2): its time stops while
-    /// it is hidden, and goes on once it shows again.
     @Test func anOfferHiddenByADidYouMeanWaitsForIt() throws {
         let (model, screen, _) = makeModel()
         let fieldSketch = CGRect(x: 30, y: 600, width: 330, height: 44)
@@ -524,8 +474,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.structureOfferExpiry != nil, "shown again, it goes on")
     }
 
-    /// A grid offered in place of a row the pass built is refused once the row is no longer as it was built (Task 6 m1):
-    /// a thing put into the row, or a new name for it. Built, the grid would have let what the row gained go loose.
     @Test(arguments: ["grown", "renamed"])
     func aStaleGrowthOfferIsRefused(change: String) throws {
         let (model, screen, _) = makeModel()
@@ -534,7 +482,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         model.structurePass(over: [a.id, b.id])
         let row = try #require(rootChildren(model, screen).first)
         #expect(row.children.map(\.id) == [a.id, b.id])
-        // Rows 16 and 18 apart, and one 2 pt lower: sure enough to offer, not to build.
         let c = image(30, 436), d = image(202, 438)
         add([c, d], to: screen, in: model)
         model.structurePass(over: [c.id, d.id])
@@ -556,11 +503,8 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.store.tree == before, "nothing is built, and nothing goes loose")
     }
 
-    /// The pass lining up the thing a "Did you mean" is about is the app's own doing, not the person's: the suggestion
-    /// stays, as it would have had the pass moved nothing.
     @Test func aKindSuggestionStaysWhenThePassLinesItsNodeUp() throws {
         let (model, screen, _) = makeModel()
-        // 13 apart: on the rhythm's 12 the second moves a point.
         let a = text(20, 100), b = text(133, 100)
         add([a, b], to: screen, in: model)
         let sketch = CGRect(x: 133, y: 100, width: 100, height: 24)
@@ -573,15 +517,10 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(row.children.map(\.id) == [a.id, b.id])
         #expect(model.store.placed(b.id)?.frame.minX == 132)
         #expect(model.suggestion != nil)
-        // Moved by the person, it goes, as before.
         model.store.update(row.id) { $0.frame.origin.y += 50 }
         #expect(model.suggestion == nil)
     }
 
-    // MARK: - What it never touches
-
-    /// Locked, hidden, turned and declined texts and a free group of two the person made, each where it would line up
-    /// with a new text, are never taken (F11). The same things, plain, would be: a row and a column round the new one.
     @Test func lockedHiddenTurnedDrawnAndThePersonsAreNeverTouched() throws {
         func arrangement(plain: Bool) -> (around: [LayerNode], new: LayerNode) {
             var hidden = text(38, 300), locked = text(262, 300), turned = text(150, 264), declined = text(150, 336)
@@ -609,7 +548,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(rootChildren(model, screen) == before)
         #expect(model.structureOffer == nil)
 
-        // The control: plain, each is taken by what is built or offered.
         let (plainModel, plainScreen, _) = makeModel()
         let plain = arrangement(plain: true)
         add(plain.around + [plain.new], to: plainScreen, in: plainModel)
@@ -622,8 +560,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         for thing in plain.around { #expect(taken.contains(thing.id)) }
     }
 
-    /// Nothing is built past depth 32 (F9, plan 5's Task 3 m1): the pass is told how deep its container is, and `build`
-    /// itself refuses a structure that would go past it.
     @Test func aPassStopsAtDepth32() throws {
         func nested(_ levels: Int, holding inner: [LayerNode]) -> (outer: LayerNode, innermost: UUID) {
             var node = sketchedCard(CGRect(x: 0, y: 0, width: 393, height: 400), holding: inner)
@@ -632,7 +568,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
             return (node, innermost)
         }
 
-        // Innermost card at depth 30: its texts at 31, a row's members at 32.
         let (model, screen, _) = makeModel()
         let a = text(16, 16), b = text(128, 16)
         let thirty = nested(30, holding: [text(16, 300), a, b])
@@ -641,7 +576,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         model.structurePass(over: [a.id, b.id])
         #expect(model.store.node(thirty.innermost)?.children.contains { $0.kind == .group } == true)
 
-        // At depth 31 a row would put its members at 33.
         let (deep, deepScreen, _) = makeModel()
         let c = text(16, 16), d = text(128, 16)
         let thirtyOne = nested(31, holding: [text(16, 300), c, d])
@@ -652,7 +586,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(deep.store.tree == before)
         #expect(deep.structureOffer == nil)
 
-        // A row proposed as if the card were on the screen's root is refused by `build`.
         let card = try #require(deep.store.node(thirtyOne.innermost))
         let row = try #require(StructureInference.infer(in: card, new: [c.id, d.id], tokens: .standard).first.map { decision in
             switch decision { case .apply(let structure), .offer(let structure): structure }
@@ -661,8 +594,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(deep.store.build(row) == nil)
         #expect(deep.store.tree == before)
     }
-
-    // MARK: - Growing
 
     @Test func aGridDrawnCellByCellIsOneGrid() async throws {
         let (model, screen, _) = makeModel()
@@ -701,10 +632,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(model.store.node(row.id) == nil, "no row is left")
     }
 
-    // MARK: - Cost
-
-    /// F7: one pass that builds a row on a screen of 100 things lays out the row and the root at most once each, and
-    /// nothing else.
     @Test func aPassLaysOutOnlyWhatItBuilt() throws {
         let (model, screen, _) = makeModel()
         var things: [LayerNode] = []
@@ -736,8 +663,6 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
         #expect(cards.map(LayoutEngine.timesLaidOut) == cardsBefore)
     }
 
-    /// F15: with a "Did you mean" up, a change elsewhere on its screen is checked against it from the tree. The check that
-    /// it never lowered the design went with the flat list (plan 6, Task 11, clause (s)).
     @Test func theSuggestionsPlaceIsReadFromTheTree() throws {
         let (model, screen, _) = makeModel()
         let fieldSketch = CGRect(x: 30, y: 300, width: 330, height: 44)

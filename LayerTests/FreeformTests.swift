@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A leaf of a kind with its kind's words, in the app's accent, where its frame puts it.
 private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> LayerNode {
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: kind.placeholder, tint: Theme.accent)
 }
@@ -17,7 +16,6 @@ private func makeStore() -> (store: DesignStore, undo: UndoManager) {
     return (store, undo)
 }
 
-/// A screen at the canvas origin, drawn at full size, so canvas and screen points agree, its free root holding `nodes`.
 private func screenWith(_ nodes: [LayerNode]) -> TreeScreen {
     var root = LayerNode(kind: .group)
     root.layout = .free
@@ -25,14 +23,12 @@ private func screenWith(_ nodes: [LayerNode]) -> TreeScreen {
     return TreeScreen(name: "Screen 1", origin: .zero, scale: 1, deviceID: nil, root: root)
 }
 
-/// Screens named `names`, at the canvas's origin, each with nothing on it, alone in a design.
 private func design(ofEmptyScreensNamed names: [String]) -> TreeContent {
     var content = TreeContent()
     content.screens = names.map { TreeScreen(name: $0, origin: .zero, scale: 1, deviceID: nil) }
     return content
 }
 
-/// A zigzag scrubbed back and forth across `rect`, as drawn to cross something out.
 private func scratch(_ rect: CGRect, passes: Int = 6) -> [CGPoint] {
     var points: [CGPoint] = []
     for pass in 0...passes {
@@ -90,7 +86,6 @@ struct SettingsTests {
     @Test func anAvatarIsRoundAndAToggleHasNoText() {
         let avatar = element(.avatar, 0, 0, 64, 64)
         #expect(avatar.resolvedCornerRadius(tokens: .standard) == 32)
-        // Round as its code and its view draw it.
         #expect(SwiftUICodeGenerator.Leaf(node: avatar, frame: avatar.frame, rotation: nil, tokens: .standard).isCircular)
         #expect(!ElementKind.toggle.hasText)
         #expect(element(.toggle, 0, 0, 51, 31).hasFill)
@@ -111,7 +106,6 @@ struct FreeformBehaviourTests {
         #expect(elements.count == 2)
         #expect(elements.last?.id == copy.node)
         #expect(elements.last.flatMap { store.ownFrame($0.id) } == original.frame.offsetBy(dx: 16, dy: 16))
-        // A copy of a locked element can be moved.
         #expect(elements.last?.isLocked == false)
 
         undo.undo()
@@ -293,7 +287,6 @@ struct MoreMagicPenTests {
 
 @Suite("More SwiftUI")
 struct MoreCodeTests {
-    /// The code of a free screen of `nodes`, a line at a time, without its indent.
     private func lines(_ nodes: [LayerNode], _ settings: CodeSettings = CodeSettings()) -> [String] {
         SwiftUICodeGenerator.code(forFreeScreenHolding: nodes, settings: settings).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
     }
@@ -357,16 +350,11 @@ struct MoreCodeTests {
         #expect(files.map(\.name) == ["Home.swift", "Home2.swift"])
     }
 
-    /// The view a file declares, from its `struct X: View` line.
     private func structName(in source: String) -> String? {
         source.split(separator: "\n").first { $0.hasPrefix("struct ") }
             .map { String($0.dropFirst("struct ".count).prefix { $0 != ":" }) }
     }
 
-    /// Two screens whose names clean to the same type used to be written as two files that
-    /// both declared it, which won't compile in one target (G2): "Screen 2" again after a
-    /// screen was deleted, or "Sign In" beside "Sign-In". Names that differ only in case
-    /// are told apart too, as a Mac's disk doesn't tell their files apart.
     @Test func screensWhoseNamesCleanToTheSameTypeDeclareDifferentViews() throws {
         let content = design(ofEmptyScreensNamed: ["Sign In", "Sign-In", "Sign in"])
         let screens = content.screens
@@ -374,17 +362,12 @@ struct MoreCodeTests {
         let names = files.map { structName(in: $0.source) }
         #expect(names == ["SignIn", "SignIn2", "Signin3"])
         #expect(files.map(\.name) == ["SignIn.swift", "SignIn2.swift", "Signin3.swift"])
-        // Each file's preview shows its own view.
         #expect(files[1].source.hasSuffix("#Preview {\n    SignIn2()\n}"))
-        // The code panel names each one as its file is named.
         let typeNames = SwiftUICodeGenerator.typeNames(for: screens)
         #expect(screens.map { typeNames[$0.id] } == ["SignIn", "SignIn2", "Signin3"])
         #expect(structName(in: SwiftUICodeGenerator.code(for: screens[1], in: .init(content), settings: CodeSettings())) == "SignIn2")
     }
 
-    /// A carriage return or other control character in an element's words, pasted from
-    /// Windows or set by a Siri intent, broke the string literal it was written into, and
-    /// in a layer's name ended the comment, leaving the rest as code (G16).
     @Test func controlCharactersAreEscapedInStringsAndDroppedFromComments() {
         var body = element(.body, 48, 580, 297, 44)
         body.content.text = "a\r\nb\tc\u{7}d"
@@ -395,8 +378,6 @@ struct MoreCodeTests {
         #expect(code.contains("// Hero  Text"))
     }
 
-    /// A size past Int's range trapped writing it out, and the code panel works its code
-    /// out as it draws (G18).
     @Test func aHugeNumberIsWrittenRatherThanATrap() {
         var wide = element(.button, 20, 744, 353, 50)
         wide.frame.size.width = 1e19
@@ -404,8 +385,6 @@ struct MoreCodeTests {
         #expect(code.contains("Button"))
     }
 
-    /// Siri's code for a screen names its view as the shared files and the code panel do:
-    /// a second "Home" is `Home2` there too (review M-8).
     @MainActor @Test func siriNamesAScreensViewAsItsFileDoes() throws {
         var content = TreeContent()
         let first = TreeScreen(name: "Home", origin: .zero, scale: 1, deviceID: nil)
@@ -415,7 +394,6 @@ struct MoreCodeTests {
         #expect(structName(in: GenerateSwiftUICodeIntent.code(for: first.id, in: content) ?? "") == "Home")
     }
 
-    /// A non-finite size is written as Swift reads it, not as `nan` or `inf`.
     @Test func aSizeThatIsNotANumberStillCompiles() {
         var wide = element(.button, 20, 744, 353, 50)
         wide.frame.size.width = .infinity
@@ -424,8 +402,6 @@ struct MoreCodeTests {
         #expect(!code.contains("inf,") && !code.contains("nan"))
     }
 
-    /// A screen named after a type its own code uses ("Image", "Text") shadowed it, and
-    /// one named for a keyword wasn't a type name at all (G17).
     @Test func aScreenNamedAfterATypeItsCodeUsesGetsAnotherName() {
         for name in ["Image", "Text", "Button", "Color", "View", "Any", "Self", "default", "Menu", "List", "Form", "Label", "Group", "Section", "App"] {
             let typeName = SwiftUICodeGenerator.typeName(of: TreeScreen(name: name, origin: .zero, scale: 1, deviceID: nil))
@@ -486,11 +462,10 @@ struct ScrubbingTests {
         let box = Box(10)
         scrubber.begin(target(box))
         scrubber.rolled(to: .degrees(170))
-        scrubber.rolled(to: .degrees(-170))   // 20° on, across the wrap
-        scrubber.rolled(to: .degrees(-160))   // 30° in all
+        scrubber.rolled(to: .degrees(-170))
+        scrubber.rolled(to: .degrees(-160))
         #expect(box.value == 13)
         scrubber.end()
-        // With no field being scrubbed, rolling does nothing.
         scrubber.rolled(to: .degrees(0))
         #expect(box.value == 13)
     }
@@ -514,8 +489,6 @@ struct ScrubbingTests {
         #expect(model.store.ownFrame(title.id)?.width == start)
     }
 
-    /// The window's one scrubber: the zoom's ruler is no edit, and a Format field's undoes
-    /// as one step, as the model wires it.
     @Test func scrubbingTheZoomLeavesNoUndoStep() throws {
         let model = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -535,7 +508,6 @@ struct ScrubbingTests {
             get: { model.store.ownFrame(title.id)?.width ?? 0 },
             set: { width in model.adjusting { model.store.update(title.id) { $0.frame.size.width = width } } }
         ))
-        // The model wired its scrubber: a field's scrub is the model's, from begin to end.
         #expect(model.isScrubbing)
         model.scrubber.scrub(to: 3)
         model.scrubber.end()

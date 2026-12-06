@@ -3,27 +3,19 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The sketch path's budgets (spec §13 and §5, plan 5's Task 12), held on every run: a reading after the pen rests, with
-/// the structure pass after it, lands within 100 ms at the 95th percentile on a busy screen, and the pass looks only at
-/// the container that received the reading.
 @MainActor
 @Suite struct SketchConversionBudgetTests {
-    // MARK: Building screens
-
-    /// The sketch corpus's fixtures placed on a screen: all of them iPhone sketches in the screen's own points.
     private static let fixtures: [SketchFixture] = {
         guard let resources = Bundle(for: BundleMarker.self).resourceURL,
               let loaded = try? SketchFixtureCorpus.load(from: resources) else { return [] }
         return loaded
     }()
 
-    /// What a reading remembers of a sketch drawn at `frame` on an iPhone.
     private static func intent(_ frame: CGRect) -> LayerNode.SketchIntent {
         LayerNode.SketchIntent(sketched: frame, on: DeviceFrame.iPhone.size, margin: DeviceFrame.iPhone.margin,
                                confidence: 1, decidedBy: .rules)
     }
 
-    /// A node as a reading makes one: its words and its kind's starting sizing.
     private static func sketched(_ kind: ElementKind, _ words: String = "") -> LayerNode {
         var node = LayerNode(kind: kind)
         node.content.text = words
@@ -31,9 +23,6 @@ import Testing
         return node
     }
 
-    /// A free iPhone screen of 100 sketched things: 25 rows down it, each holding a text, a body, a toggle and a divider,
-    /// each of the 100 remembering its sketch where it is drawn. The rows are the person's (they have no sketch), so the
-    /// pass never takes them; what is drawn on one of them lands in it.
     private static func sketchedScreen(_ name: String, at origin: CGPoint) -> TreeScreen {
         var screen = TreeScreen(name: name, origin: origin, scale: 1, deviceID: nil)
         screen.root.children = (0..<25).map { index in
@@ -49,12 +38,6 @@ import Testing
         return screen
     }
 
-    /// A design of `count` such screens side by side, laid out, each thing then remembering its sketch where it was laid
-    /// out; opened as a document, so that making them is no step. An undo manager takes each reading's step.
-    ///
-    /// `loose`: the 100 things straight on the free root instead, each where its row put it and fixed at that size, as
-    /// readings on a free screen land. Every one is then the pass's to take, and each is within its reach of the next, so
-    /// the pass's neighbourhood grows from what is drawn over the whole root.
     private static func makeModel(screens count: Int, loose: Bool = false) -> (model: AppModel, screens: [TreeScreen], undo: UndoManager) {
         var tree = TreeContent()
         tree.screens = (0..<count).map { sketchedScreen("Settings \($0 + 1)", at: CGPoint(x: 500 * CGFloat($0), y: 0)) }
@@ -89,19 +72,12 @@ import Testing
         return (model, model.store.tree.screens, undo)
     }
 
-    // MARK: Reading
-
-    /// A reading that became a node, and how long it took.
     private struct Timed {
         var id: UUID?
         var total: Duration
         var pass: Duration
     }
 
-    /// A sketch read and put on `screenID` as the rules path converts one once the pen has rested (plan 5, calls 1 and
-    /// 7): the sketch observed from its strokes, read by the rules with what the tree says is on the screen, and then,
-    /// as one step, its node added where it lands and the structure pass over it. Nil, and nothing done, when the rules
-    /// don't read it as a thing on a screen. The deliberate pauses, the 900 ms rest and the 750 ms re-trace, aren't in it.
     private static func convert(_ strokes: [[CGPoint]], on screenID: TreeScreen.ID, in model: AppModel) -> Timed? {
         let store = model.store
         let rules = RuleInterpreter()
@@ -134,13 +110,11 @@ import Testing
         Double(duration.components.seconds) * 1e3 + Double(duration.components.attoseconds) / 1e15
     }
 
-    /// The p50 and p95 of a list of times.
     private static func percentiles(_ times: [Double]) -> (p50: Double, p95: Double) {
         let sorted = times.sorted()
         return (sorted[sorted.count / 2], sorted[Int((Double(sorted.count) * 0.95).rounded(.up)) - 1])
     }
 
-    /// Whether two boxes touch or overlap, as the pass's neighbourhood reads them.
     private static func meets(_ a: CGRect, _ b: CGRect) -> Bool {
         a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
     }
@@ -150,19 +124,12 @@ import Testing
         return [node.id] + node.children.flatMap(containers)
     }
 
-    /// What one measuring of the corpus's readings found.
     private struct Measured {
-        /// Each attempt's p95, in milliseconds.
         var p95s: [Double]
-        /// How many readings became a thing on the screen, in the last attempt.
         var landed: Int
-        /// In the last attempt, how many things the pass looked at in the screen's root, for each reading it ran there.
         var neighbourhoods: [Int]
     }
 
-    /// Every corpus sketch placed on a screen that the rules read as a thing there, read on `screen` and converted with
-    /// its pass, then undone (untimed), so each lands on the same screen. Measured again while the p95 is over 100 ms, up to
-    /// three times (F19). Prints `BENCH sketch reading` and `BENCH structure pass` lines, each named `name` when it has one.
     private static func measureReadings(_ name: String = "", on screen: TreeScreen, in model: AppModel,
                                         undo: UndoManager) throws -> Measured {
         let onScreen = fixtures.filter { $0.placementKind == .onScreen }
@@ -181,7 +148,6 @@ import Testing
                 if sizes.count > looked, let size = sizes.last { measured.neighbourhoods.append(size) }
                 guard timed.id != nil else { continue }
                 measured.landed += 1
-                // Untimed: the reading and its pass are one step, taken back, and nothing stays on offer or may grow.
                 undo.undo()
                 model.dismissStructureOffer()
                 model.builtStructures = [:]
@@ -198,11 +164,6 @@ import Testing
         return measured
     }
 
-    // MARK: Budgets
-
-    /// The corpus's readings on the 100-thing screen, whose rows are the person's: a sketch on a row lands in it, and one
-    /// off them lands on the root beside nothing the pass may take. The p95 is under 100 ms (§13), failing only if three
-    /// measurings in a row are over (F19).
     @Test func aReadingLandsWithinBudget() throws {
         try #require(Self.fixtures.count == 156, "the sketch corpus")
         let (model, screens, undo) = Self.makeModel(screens: 1)
@@ -216,9 +177,6 @@ import Testing
         #expect(model.store.tree == before, "each reading was one step, and undone")
     }
 
-    /// The same readings with the 100 sketched things straight on the free root, where the pass may take every one and
-    /// its neighbourhood grows over the whole root: the pass's worst case on a busy screen. The p95 is under 100 ms all
-    /// the same (§13), failing only if three measurings in a row are over (F19).
     @Test func aReadingWhosePassTakesInTheWholeScreenLandsWithinBudget() throws {
         try #require(Self.fixtures.count == 156, "the sketch corpus")
         let (model, screens, undo) = Self.makeModel(screens: 1, loose: true)
@@ -236,9 +194,6 @@ import Testing
         #expect(model.store.tree == before, "each reading was one step, and undone")
     }
 
-    /// Two such screens, and one reading drawn on A below its last row, by two of them. The pass's look at A's root takes
-    /// in no more than what is within its reach of the new thing, and itself; the layout it causes is A's root and any
-    /// container it builds, and nothing else on A or anything on B (F7: each container's own counts).
     @Test func thePassLooksOnlyAtTheReceivingContainer() throws {
         let (model, screens, _) = Self.makeModel(screens: 2)
         let store = model.store
@@ -273,5 +228,4 @@ import Testing
     }
 }
 
-/// Something in the test bundle, to find its resources.
 private final class BundleMarker {}

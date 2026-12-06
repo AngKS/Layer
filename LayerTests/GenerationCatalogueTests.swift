@@ -3,17 +3,10 @@ import Foundation
 import Testing
 @testable import Layer
 
-// What a model is told to write a screen comes from the catalogue (spec §10, Goal 7): each screen prompt names the
-// kinds and blocks told to it and no others, describes each one its entry describes with a line that reads back, gives
-// the rule each one has for when it fits, and an outline a model writes with every new kind and block reads into
-// their nodes.
-
 @Suite struct GenerationCatalogueTests {
-    /// Descriptions that between them show every example, and one that suits none.
     private static let briefs = ["a profile", "notification settings", "a product page", "a checkout form",
                                  "an empty inbox", "log in", "a weather dashboard"]
 
-    /// The kinds a prompt lists on its `Kinds:` line.
     private static func listedKinds(in prompt: String) -> [String] {
         guard let line = prompt.split(separator: "\n").first(where: { $0.hasPrefix("Kinds: ") }),
               let end = line.range(of: ". Use only") else { return [] }
@@ -24,12 +17,10 @@ import Testing
         Catalogue.kinds(exposedTo: audience).filter { $0.spec.belongsOnScreens }
     }
 
-    /// Every container marked as a block, depth first.
     private static func blocks(in node: LayerNode) -> [LayerNode] {
         (node.block != nil ? [node] : []) + node.children.flatMap(blocks)
     }
 
-    /// `text` read as a generated screen is read (`OutlineStream`): its look numbers passed over, then fixed.
     private static func generated(_ text: String) throws -> LayerNode {
         var stream = OutlineStream(tokens: .standard)
         let taken = stream.take(text, isComplete: true)
@@ -40,10 +31,7 @@ import Testing
         node.kind.spec.property(key).flatMap(node.content.value(of:))
     }
 
-    // MARK: - What each prompt names
-
     @Test func theFullPromptNamesEveryKindAndBlockToldToIt() {
-        // Plan 4's kinds and every block are told to it (spec §10).
         let told = Self.onScreens(.screenPrompt)
         for kind in [ElementKind.segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar] {
             #expect(told.contains(kind), "\(kind)")
@@ -64,7 +52,6 @@ import Testing
 
     @Test func theCompactPromptNamesOnlyWhatIsToldToIt() {
         let told = Self.onScreens(.compactScreenPrompt)
-        // The user's case needs the gallery and the profile header (spec §10); the empty example writes an empty state.
         #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader", "emptyState"])
         for brief in Self.briefs {
             let prompt = ScreenPrompt.instructions(.compact, for: brief)
@@ -81,8 +68,6 @@ import Testing
         }
     }
 
-    /// About a quarter of the on-device model's 4,096-token context, at about four characters a token, whichever
-    /// example it is shown.
     @Test func theCompactPromptStaysUnderItsBar() {
         for brief in Self.briefs {
             let count = ScreenPrompt.instructions(.compact, for: brief).count
@@ -90,10 +75,6 @@ import Testing
         }
     }
 
-    // MARK: - What each one is told
-
-    /// The looks a prompt names are the words its kinds' properties are written with: a kind's own when only it has
-    /// them, and none of a kind the prompt doesn't tell.
     @Test func theLooksComeFromTheKindsTold() {
         let full = ScreenPrompt.looks(.full)
         for words in ["filled, bordered or plain for a button", "on or off", "40% for a progress bar",
@@ -105,8 +86,6 @@ import Testing
         #expect(!compact.contains("chevron"))
     }
 
-    /// Each kind its entry describes, and each block, is told with a line made from its entry, which reads back as
-    /// that kind holding the values the line shows, or as that block with its values.
     @Test func everyHintsLineReadsBackAsWhatItDescribes() throws {
         let described = Self.onScreens(.screenPrompt).filter { $0.spec.modelDescription != nil }
         #expect(described.count >= 5)
@@ -140,12 +119,9 @@ import Testing
         #expect(ScreenPrompt.hint(.title) == nil)
         #expect(ScreenPrompt.hint(Catalogue.imageGallery)
             == "- image gallery: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24), such as image gallery [3 columns, 6 images]")
-        // A block's parts that hold words are told as the lines under it, in order.
         #expect(ScreenPrompt.hint(Catalogue.profileHeader).hasSuffix("; under it: title, body, button, button"))
     }
 
-    /// The rules move to the blocks and kinds where they fit (spec §10): each told one's rule is in its prompt, and
-    /// none that isn't told.
     @Test func eachToldKindAndBlockGivesItsRule() {
         for room in [ScreenPrompt.Room.compact, .full] {
             let rules = ScreenPrompt.rules(room)
@@ -170,8 +146,6 @@ import Testing
         #expect(!compact.contains("tab bar") && !compact.contains("list section"))
     }
 
-    /// One example now writes blocks (spec §10): the profile opens with a profile header and shows its work in an image
-    /// gallery, each written as the prompts teach.
     @Test func theProfileExampleWritesItsBlocks() throws {
         let profile = try #require(ScreenPrompt.library.first { $0.name == "profile" })
         let root = try Self.generated(profile.lines)
@@ -182,8 +156,6 @@ import Testing
         #expect(profile.lines.contains(ScreenPrompt.sampleLine(Catalogue.imageGallery)))
     }
 
-    /// The empty example writes an empty state, as the rule says an empty screen is, and the compact prompt that may
-    /// show it names the block and its rule.
     @Test func theEmptyExampleWritesAnEmptyState() throws {
         let empty = try #require(ScreenPrompt.library.first { $0.name == "empty" })
         let root = try Self.generated(empty.lines)
@@ -197,12 +169,6 @@ import Testing
         #expect(compact.contains("\n- empty state: ") && compact.contains("an empty screen is an empty state"))
     }
 
-    // MARK: - The A2UI prompt
-
-    /// The A2UI prompt names the components the catalogue writes the kinds told to the screen prompts as, where a
-    /// model's own is read back as that kind (`A2UIMapping.readsForeign`), each with its fields and what it is in its
-    /// entry's words; and the Basic ChoicePicker, which Layer reads as radio buttons or checkboxes. Blocks aren't A2UI:
-    /// a model writes their parts.
     @Test func theA2UIPromptNamesTheNewComponents() throws {
         let prompt = A2UIPrompt.instructions(for: "a booking screen")
         let named = Catalogue.kinds(exposedTo: .screenPrompt).compactMap { kind -> String? in
@@ -224,8 +190,6 @@ import Testing
         for block in Catalogue.blocks { #expect(!prompt.contains(block.writtenNames[0]), "\(block.id)") }
     }
 
-    /// What the A2UI prompt names reads back as it says, from a model that writes no Layer look: a Slider, a
-    /// LayerStepper and a LayerTabBar as their kinds, a ChoicePicker as radio buttons.
     @Test func whatTheA2UIPromptNamesReadsBackAsItSays() throws {
         let lines = [
             #"{"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}"#,
@@ -249,10 +213,6 @@ import Testing
         #expect(leaves[7].pin == .bottom)
     }
 
-    // MARK: - What a model writes
-
-    /// An outline written as a model writes one from the full prompt, with each of plan 4's kinds and every block,
-    /// reads into those kinds and blocks holding what it says.
     @Test func aModelsOutlineWithEveryNewKindAndBlockReadsIntoTheirNodes() throws {
         let root = try Self.generated("""
             title: Trip settings
@@ -334,10 +294,8 @@ import Testing
         #expect(blocks[4].leaves.map(\.writtenWords) == ["suitcase", "No trips yet", "Plan one to see it here."])
         #expect(blocks[5].pin == .bottom)
         #expect(blocks[5].leaves.map(\.writtenWords) == ["Book now", "Not now"])
-        // The bar's button is the screen's one primary action (spec §10).
         let filled = leaves.filter { $0.kind == .button && ($0.content.buttonLook ?? .filled) == .filled }
         #expect(filled.map(\.writtenWords) == ["Book now"])
-        // The blocks that stand on the screen are its own children.
         #expect(root.children.contains { $0.block?.id == "emptyState" } && root.children.contains { $0.block?.id == "bottomActionBar" })
     }
 }

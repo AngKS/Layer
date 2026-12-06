@@ -1,17 +1,9 @@
 import SwiftUI
 
-/// A leaf's recipe drawn on the canvas, filling the frame it is given: each view type as Layer's stand-in, in the
-/// node's resolved look (call 5). Read when the node's view is built, never per frame. It switches over
-/// `Recipe.ViewType` with no `default`, so a new view type doesn't compile until it is drawn.
-///
-/// The modifiers are what the code writes around a view; the canvas draws each view type from its arguments and the
-/// node's look, read through `reading` as the printer reads it. Border, shadow and opacity are `ElementView`'s.
 struct RecipeView: View {
     let step: Recipe.Step
     let reading: RecipeReading
-    /// Its parent lays it out: text is drawn whole and top-aligned, never shrunk (My call 18).
     let isLaidOut: Bool
-    /// A step inside another (plan 4): drawn at its own size, not filling the node's frame.
     let isPart: Bool
     @Environment(ImageLibrary.self) private var images
 
@@ -26,8 +18,6 @@ struct RecipeView: View {
         if isPart { part } else { whole }
     }
 
-    /// A part, at its own size, in the font, colour and line limit its modifiers give (plan 4, call 11). A control as a
-    /// part is drawn as a whole one is, at its own size.
     @ViewBuilder private var part: some View {
         switch step.view {
         case .text(let words, _):
@@ -43,7 +33,6 @@ struct RecipeView: View {
         }
     }
 
-    /// The step filling the frame it is given, from the node's resolved look.
     @ViewBuilder private var whole: some View {
         let radius = reading.points(.style(.cornerRadius))
         let tint = reading.colour(.style(.tint)).color
@@ -161,8 +150,6 @@ struct RecipeView: View {
                 .clipShape(.capsule)
 
         case .ink:
-            // A drawing that can be drawn on is on the ink canvas, where PencilKit draws
-            // it. Locked, it is off that canvas, out of the eraser's reach, and drawn here.
             if reading.node.isLocked { InkPicture(ink: reading.node.content.ink) }
 
         case .panel(let fill):
@@ -170,11 +157,9 @@ struct RecipeView: View {
                 .fill(reading.colour(fill).color)
 
         case .empty:
-            // A group draws nothing of its own: `NodeView` draws what it holds.
             EmptyView()
 
         case .toggle(let isOn, _):
-            // Drawn rather than a live `Toggle`, so that it scales with its frame. Its label is written, not drawn.
             let on = reading.bool(isOn)
             Capsule()
                 .fill(on ? tint : Theme.dividerLine)
@@ -189,7 +174,6 @@ struct RecipeView: View {
             SegmentedStandIn(words: reading.texts(options), chosen: reading.index(selection, in: options))
 
         case .picker(_, let options, let selection, .menu):
-            // The chosen option and the menu's chevrons, in its tint, trailing.
             let words = reading.texts(options)
             let size = reading.points(.style(.fontSize))
             HStack(spacing: 4) {
@@ -245,7 +229,6 @@ struct RecipeView: View {
         }
     }
 
-    /// The steps whose `when` holds on the canvas, each as a part.
     private func parts(_ steps: [Recipe.Step]) -> some View {
         let shown = steps.filter { reading.holds($0.when, at: .canvas) }
         return ForEach(shown.indices, id: \.self) { index in
@@ -253,7 +236,6 @@ struct RecipeView: View {
         }
     }
 
-    /// A symbol, as `SystemSymbol.resolve` draws it, then its title, 8 apart.
     private func labelPart(title: Recipe.Value, symbol: Recipe.Value) -> some View {
         HStack(spacing: 8) {
             if let symbol = reading.symbol(symbol) {
@@ -267,13 +249,10 @@ struct RecipeView: View {
         Image(systemName: SystemSymbol.resolve(reading.text(name) ?? ""))
     }
 
-    /// The modifiers of this step whose condition holds on the canvas.
     private var shownModifiers: [Recipe.Modifier] {
         step.modifiers.filter { reading.holds($0.when, at: .canvas) }.map(\.modifier)
     }
 
-    /// In a part's font, colour and line limit: its own where its modifiers give one, else the node's font and text
-    /// colour, on one line.
     private func styled(_ view: some View) -> some View {
         var font = Font.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight)
         var colour = reading.colour(.style(.textColor)).color
@@ -305,7 +284,6 @@ struct RecipeView: View {
         }
     }
 
-    /// Words leading a control: in the node's font and text colour, on one line that shrinks to 0.6.
     private func text(_ words: String) -> some View {
         Text(words)
             .font(.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight))
@@ -314,7 +292,6 @@ struct RecipeView: View {
             .minimumScaleFactor(0.6)
     }
 
-    /// Its words in its font and text colour.
     private func label(_ words: Recipe.Value) -> some View {
         Text(reading.text(words) ?? "")
             .font(.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight))
@@ -322,10 +299,6 @@ struct RecipeView: View {
     }
 }
 
-// MARK: - Plan 4's stand-ins
-
-/// A segmented picker: a rounded track in `Theme.segmentTrack`, equal segments, the chosen one a white pill inset 2 with a
-/// shadow, each word 13 pt in `Theme.inkTint`, the chosen one semibold, on one line that shrinks to 0.6.
 private struct SegmentedStandIn: View {
     let words: [String]
     let chosen: Int
@@ -361,8 +334,6 @@ private struct SegmentedStandIn: View {
     }
 }
 
-/// A slider: a track 4 tall in `Theme.dividerLine`, tinted from its start to the knob's middle, and a white knob as
-/// tall as it is, up to 28, with the toggle knob's shadow. The knob's middle is `share` of the way between its two ends.
 private struct SliderStandIn: View {
     let share: Double
     let tint: Color
@@ -390,8 +361,6 @@ private struct SliderStandIn: View {
     }
 }
 
-/// A stepper's buttons: a capsule 94 wide in `Theme.segmentTrack`, a line in `Theme.controlOutline` at its middle half
-/// as tall, and a minus and a plus, 15 pt medium in `Theme.inkTint`, in the middle of each half.
 private struct StepperStandIn: View {
     let height: CGFloat
 
@@ -400,7 +369,6 @@ private struct StepperStandIn: View {
         Capsule()
             .fill(Theme.segmentTrack)
             .overlay(alignment: .leading) {
-                // From the middle, so a whole point of it falls on the middle's pixel.
                 Rectangle()
                     .fill(Theme.controlOutline)
                     .frame(width: 1, height: height / 2)
@@ -418,9 +386,6 @@ private struct StepperStandIn: View {
     }
 }
 
-/// A tab bar: a rounded rectangle of radius half its height in `Theme.panel`, outlined in `Theme.dividerLine`, with a
-/// shadow; equal columns, each its symbol at 0.36 of the height over its title at 10 pt, both medium, 2 apart; the chosen
-/// one in the tint and the others in `Theme.label`, each title on one line that shrinks to 0.6.
 private struct TabBarStandIn: View {
     let items: [PropertyItem]
     let chosen: Int

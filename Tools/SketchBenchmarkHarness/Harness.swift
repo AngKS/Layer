@@ -1,22 +1,9 @@
-// A macOS command-line harness for Layer's sketch benchmark. Exists because Apple
-// Intelligence calls fail in the iPadOS Simulator (ModelManagerError 1026; see the
-// `layer-apple-intelligence-findings` memory note) but work when the same `Layer/Sketch`
-// files are compiled for macOS. Build and run with `Tools/SketchBenchmarkHarness/run.sh`.
-//
-// Usage:
-//   SketchBenchmarkHarness generate <fixtures-dir>        write the fixture corpus as JSON
-//   SketchBenchmarkHarness run <fixtures-dir> [--model] [--out <report.json>]
-//   SketchBenchmarkHarness check [<fixtures-dir>]         builds, reads every fixture with the rules (no model)
-//   SketchBenchmarkHarness healthcheck                    one small Apple Intelligence call
 import CoreGraphics
 import Foundation
 
 @main
 struct SketchBenchmarkHarness {
     static func main() async {
-        // No app bundle here, so GlyphMatcher can't find GlyphTemplates.json via
-        // Bundle.main the way the real app does; point it at the file directly, assuming
-        // run.sh's convention of running from the repo root.
         let defaultTemplates = URL(fileURLWithPath: "Layer/Resources/GlyphTemplates.json")
         if FileManager.default.fileExists(atPath: defaultTemplates.path) {
             GlyphMatcher.templatesFileOverride = defaultTemplates
@@ -76,12 +63,9 @@ struct SketchBenchmarkHarness {
         return arguments[index + 1]
     }
 
-    // MARK: generate
-
     static func generate(to directoryPath: String) async {
         let directory = URL(fileURLWithPath: directoryPath)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // Clear old fixtures first so a renamed or removed fixture doesn't linger.
         if let existing = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
             for file in existing where file.pathExtension == "json" { try? FileManager.default.removeItem(at: file) }
         }
@@ -109,10 +93,6 @@ struct SketchBenchmarkHarness {
         print("Wrote \(fixtures.count) fixtures and \(structure.count) structure fixtures to \(directory.path)")
     }
 
-    // MARK: check
-
-    /// Reads every fixture with the rules alone, and the one outline round two things that
-    /// makes a card, so that a build that compiles but can't read fails here. Needs no model.
     static func check(fixturesDir: String) async {
         guard let fixtures = try? SketchFixtureCorpus.load(from: URL(fileURLWithPath: fixturesDir)), !fixtures.isEmpty else {
             print("harness FAILED: couldn't load fixtures from \(fixturesDir)")
@@ -139,10 +119,6 @@ struct SketchBenchmarkHarness {
         print("harness ok: \(fixtures.count) fixtures read")
     }
 
-    // MARK: structure
-
-    /// Runs every `structure-` fixture through the rules, `SketchedNode` and the structure pass, and prints how many came
-    /// out as expected, how many near misses grouped, and the pass's p50 and p95.
     static func structure(fixturesDir: String, verbose: Bool) {
         guard let fixtures = try? StructureBenchmark.load(from: URL(fileURLWithPath: fixturesDir)), !fixtures.isEmpty else {
             print("structure FAILED: couldn't load structure fixtures from \(fixturesDir)")
@@ -167,8 +143,6 @@ struct SketchBenchmarkHarness {
         }
         print(String(format: "pass p50/p95: %.4fms / %.4fms", percentile(0.5) * 1000, percentile(0.95) * 1000))
     }
-
-    // MARK: run
 
     static func run(fixturesDir: String, withModel: Bool, outPath: String?) async {
         guard let fixtures = try? SketchFixtureCorpus.load(from: URL(fileURLWithPath: fixturesDir)) else {
@@ -239,8 +213,6 @@ struct SketchBenchmarkHarness {
         }
     }
 
-    // MARK: glyphs
-
     static func writeGlyphTemplates(to path: String) {
         let examples = GlyphTemplateGenerator.all()
         let encoder = JSONEncoder()
@@ -253,13 +225,6 @@ struct SketchBenchmarkHarness {
         print("Wrote \(examples.count) glyph examples to \(path)")
     }
 
-    // MARK: handwritingtest (debug)
-
-    /// A crude smoke test with letter-shaped (not geometric) strokes, to check
-    /// `PKStrokeRecognizer` can recognise *something* via this harness's synthetic
-    /// `PKStroke` construction, not just reliably return nil. Printed capital "HI": two
-    /// verticals and a crossbar, then one vertical — not realistic handwriting dynamics
-    /// (constant speed and pressure), so this is a mechanism check, not an accuracy one.
     static func handwritingTest() async {
         let h: [[CGPoint]] = [
             [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 40)],
@@ -278,8 +243,6 @@ struct SketchBenchmarkHarness {
             print("circle-shaped stroke: no text recognised")
         }
     }
-
-    // MARK: glyphtest (debug)
 
     static func glyphTest(templatesPath: String) {
         GlyphMatcher.templatesFileOverride = URL(fileURLWithPath: templatesPath)
@@ -303,8 +266,6 @@ struct SketchBenchmarkHarness {
             }
         }
     }
-
-    // MARK: explain (debug)
 
     static func explain(fixturesDir: String, idSubstring: String) {
         guard let fixtures = try? SketchFixtureCorpus.load(from: URL(fileURLWithPath: fixturesDir)) else {
@@ -336,8 +297,6 @@ struct SketchBenchmarkHarness {
             print("  scored: \(request.scoredReadings)")
         }
     }
-
-    // MARK: healthcheck
 
     static func healthcheck() async {
         let interpreter = AppleIntelligenceInterpreter()

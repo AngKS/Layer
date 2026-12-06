@@ -3,13 +3,8 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Placing a block (spec §7, §12; the user's acceptance test): voice and typed edits place one in one call, as one
-// change, where it was asked for, and what it places is laid out like any generated container; its live properties
-// reshape what it holds without taking what a person changed; ungrouping it leaves ordinary nodes.
-
 @MainActor
 @Suite struct BlockPlacementTests {
-    /// A generated profile screen on the standard phone, as `Outline` writes one.
     private static let profile = """
         avatar
         title: Emma Carter
@@ -47,7 +42,6 @@ import Testing
         try #require(model.store.tree.screens.first { $0.id == id }?.root)
     }
 
-    /// Every container marked as a block on the screen, depth first.
     private static func blocks(in node: LayerNode) -> [LayerNode] {
         (node.block != nil ? [node] : []) + node.children.flatMap(blocks)
     }
@@ -55,8 +49,6 @@ import Testing
     private static func grid(_ node: LayerNode) -> LayerNode.Grid? {
         if case .grid(let grid) = node.resolvedLayout { grid } else { nil }
     }
-
-    // MARK: - The user's acceptance test
 
     @Test func anImageGalleryBelowTheProfileIsAFullWidthGridOfSquaresInOneCall() throws {
         let (model, screen) = Self.board()
@@ -80,19 +72,16 @@ import Testing
         #expect(gallery.frame.width == 353)
         let side = gallery.children[0].frame.width
         #expect(abs(side - (353 - 16) / 3) < 1)
-        // Square to the point the layout snaps frames to.
         for image in gallery.children {
             #expect(abs(image.frame.width - side) <= 1 && abs(image.frame.height - image.frame.width) <= 1, "\(image.frame)")
         }
         #expect(abs(gallery.children.map(\.frame.maxX).max()! - gallery.frame.width) <= 0.5)
         #expect(Set(gallery.children.map(\.frame.minY)).count == 2)
         #expect(Set(gallery.children.map(\.frame.minX)).count == 3)
-        // Below the profile: after the bio, in the profile's column.
         let section = try #require(root.children.first)
         let bioIndex = try #require(section.children.firstIndex { $0.id == bio.id })
         #expect(section.children.firstIndex { $0.id == gallery.id }.map { $0 > bioIndex } == true)
 
-        // One step: undone at once.
         undo.undo()
         #expect(Self.blocks(in: try Self.root(screen, in: model)).isEmpty)
         #expect(try Self.root(screen, in: model).leaves.count == before)
@@ -121,8 +110,6 @@ import Testing
         #expect(section.children.last?.frame.width == 353)
     }
 
-    /// A block beside something inside another block goes beside that block, never inside it: a list section's card and
-    /// a stat's column are unmarked columns, but they are the block's.
     @Test func aBlockBesideSomethingInABlockGoesBesideTheBlock() throws {
         let (model, screen) = Self.board()
         let (box, handles) = Self.voice(model)
@@ -144,7 +131,6 @@ import Testing
         #expect(root.children.compactMap { $0.block?.id } == ["listSection", "imageGallery", "statRow", "imageGallery"])
         let galleries = root.children.filter { $0.block?.id == "imageGallery" }
         #expect(galleries.map(\.children.count) == [2, 4])
-        // Neither block holds a gallery.
         let section = try #require(root.children.first { $0.block?.id == "listSection" })
         #expect(Self.blocks(in: section).count == 1)
         #expect(section.children.last?.children.map(\.kind) == [.listRow, .divider, .listRow, .divider, .listRow])
@@ -168,7 +154,6 @@ import Testing
         #expect(bar.leaves.first?.content.text == "Save")
         let empty = try #require(root.children.first { $0.block?.id == "emptyState" })
         #expect(empty.pin == nil && empty.children.count == 3)
-        // The empty state takes the room between the profile and the bar.
         let section = try #require(root.children.first)
         #expect(empty.frame.minY > section.frame.maxY)
         #expect(empty.frame.maxY + 24 >= bar.frame.minY - 1)
@@ -197,9 +182,6 @@ import Testing
         #expect(said.contains("image gallery"))
     }
 
-    // MARK: - Live properties
-
-    /// `setBlockProperty` on `node`, out of `#expect`, which can't call a mutating method.
     private static func set(_ node: inout LayerNode, _ key: PropertyKey, to value: PropertyValue) -> Bool {
         node.setBlockProperty(key, to: value)
     }
@@ -218,7 +200,6 @@ import Testing
         #expect(Self.set(&gallery, .count, to: .number(8)))
         #expect(gallery.children.count == 8 && Array(gallery.children.prefix(6).map(\.id)) == first)
 
-        // The last is given a picture and the fifth a name: neither goes.
         gallery.children[7].content.imageID = UUID()
         gallery.children[4].name = "Kept"
         let changed = [gallery.children[7].id, gallery.children[4].id]
@@ -227,7 +208,6 @@ import Testing
         #expect(Set(changed).isSubset(of: Set(gallery.children.map(\.id))))
         #expect(gallery.content[.count] == .number(4))
 
-        // Too few untouched: as many go as can, and the count holds what is left.
         for index in gallery.children.indices { gallery.children[index].style.hasShadow = true }
         gallery.children[0].style.hasShadow = false
         #expect(Self.set(&gallery, .count, to: .number(1)))
@@ -242,10 +222,8 @@ import Testing
         #expect(Self.set(&gallery, .count, to: .number(8)))
         #expect(gallery.children.count == 8)
         #expect(Self.grid(gallery) == LayerNode.Grid(columns: 4, columnSpacing: 12, rowSpacing: 20, alignment: byHand))
-        // Its columns changed: only its columns change, its gaps and alignment set by hand stay.
         #expect(Self.set(&gallery, .columns, to: .number(2)))
         #expect(Self.grid(gallery) == LayerNode.Grid(columns: 2, columnSpacing: 12, rowSpacing: 20, alignment: byHand))
-        // A stat row's count is its columns: likewise.
         var row = LayerNode.block(Catalogue.statRow)
         row.layout = .grid(LayerNode.Grid(columns: 3, columnSpacing: 24, rowSpacing: 4, alignment: byHand))
         #expect(Self.set(&row, .count, to: .number(4)))
@@ -287,8 +265,6 @@ import Testing
         #expect(model.store.node(gallery.id).flatMap(Self.grid)?.columns == 3)
         #expect(!undo.canUndo)
     }
-
-    // MARK: - Ordinary nodes
 
     @Test func ungroupingABlockLeavesOrdinaryNodesAndNoMark() throws {
         let (model, screen) = Self.board()

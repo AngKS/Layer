@@ -12,7 +12,6 @@ private func leaf(_ kind: ElementKind = .text, _ frame: CGRect, text: String = "
     return node
 }
 
-/// A text sized to fit its words on both axes, as one in a row usually is.
 private func fittingText(_ text: String) -> LayerNode {
     var node = leaf(.text, .zero, text: text)
     node.width = LayerNode.Sizing(.fit)
@@ -20,7 +19,6 @@ private func fittingText(_ text: String) -> LayerNode {
     return node
 }
 
-/// A container, fixed at `frame` unless it `fits` what it holds.
 private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout? = nil, frame: CGRect = .zero,
                        fits: Bool = false, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: kind)
@@ -42,9 +40,6 @@ private func rowLayout(spacing: CGFloat = 8) -> LayerNode.Layout {
     .stack(LayerNode.Stack(axis: .horizontal, spacing: spacing))
 }
 
-/// An app showing one iPhone screen at the canvas's origin, drawn at its own size so that its points are the
-/// canvas's, holding `children` on a free root, and `canvas` on the open canvas: laid out as a file read lays it out,
-/// with an undo history of its own, and the view showing the canvas unscrolled and unzoomed.
 @MainActor
 private struct TreeBoard {
     let model: AppModel
@@ -74,31 +69,26 @@ private struct TreeBoard {
 
     func thing(_ id: UUID) -> CanvasSelection { .element(ref(id)) }
 
-    /// Its turned shape on the canvas.
     func shape(_ id: UUID) -> TurnedRect {
         store.placed(id)?.canvasShape ?? TurnedRect(rect: .null, degrees: 0)
     }
 
     func middle(_ id: UUID) -> CGPoint { shape(id).centre }
 
-    /// What can be touched on the screen, back to front, while `entered` have been gone into.
     func targets(_ entered: Set<UUID> = []) -> [UUID] {
         store.treeTargets(entered: entered).hosts[.screen(screenID)]?.map(\.id) ?? []
     }
 
-    /// A finger's tap at a point: what is there, picked as the canvas picks it.
     func tap(at point: CGPoint) {
         model.pick(model.hoverTarget(at: point))
     }
 
-    /// A loop round an area of the canvas, its corners in turn.
     func loop(round rect: CGRect) -> [CGPoint] {
         [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
          CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
     }
 }
 
-/// The board most of these tests use: a free root holding A, then a card holding t1 above a row of t2 and t3.
 @MainActor
 private struct CardBoard {
     let a: LayerNode
@@ -107,7 +97,6 @@ private struct CardBoard {
     let card: LayerNode
     let board: TreeBoard
 
-    /// A at `frame`: by default above the card, apart from it.
     init(a frame: CGRect = CGRect(x: 20, y: 40, width: 200, height: 24)) {
         a = leaf(.text, frame, text: "A")
         row = container(.group, rowLayout(), fits: true, [t2, t3])
@@ -119,19 +108,14 @@ private struct CardBoard {
     var store: DesignStore { board.store }
 }
 
-/// Hit-testing and selection on the tree (plan 4, Task 3): any container is one target until it is gone into, picked by
-/// its box; gaps pick it, turned shapes are hit as turned, and the lasso and the box pick each host's top level whole.
 @Suite("Targets on the tree")
 @MainActor
 struct TreeTargetsTests {
-    // MARK: One target until gone into
-
     @Test func aContainerIsOneTargetUntilGoneInto() {
         let b = CardBoard()
         #expect(b.board.targets() == [b.a.id, b.card.id])
         #expect(b.board.targets([b.card.id]) == [b.a.id, b.t1.id, b.row.id])
         #expect(b.board.targets([b.card.id, b.row.id]) == [b.a.id, b.t1.id, b.t2.id, b.t3.id])
-        // Each target is the thing's turned shape on the canvas, and knows what it is.
         let card = b.store.treeTargets(entered: []).hosts[.screen(b.board.screenID)]?.last
         #expect(card?.shape == b.board.shape(b.card.id))
         #expect(card?.isContainer == true)
@@ -172,7 +156,6 @@ struct TreeTargetsTests {
 
     @Test func aTurnedContainersChildIsHitByItsTurnedShape() throws {
         let child = leaf(.button, CGRect(x: 100, y: 100, width: 100, height: 100))
-        // Two more in G's far corners, so that its box is 300 square however the rules fit it.
         let corner = leaf(.text, CGRect(x: 0, y: 0, width: 20, height: 20))
         let far = leaf(.text, CGRect(x: 280, y: 280, width: 20, height: 20))
         var g = container(.group, frame: CGRect(x: 0, y: 200, width: 300, height: 300), [corner, child, far])
@@ -181,9 +164,7 @@ struct TreeTargetsTests {
         let shape = board.shape(child.id)
         try #require(abs(shape.degrees - 45) < 1e-9)
         let centre = shape.centre
-        // Out along an axis, past its upright box but inside its turned one: a diamond reaching 70.7 points out.
         let inside = CGPoint(x: centre.x + 65, y: centre.y)
-        // Towards a corner of its upright box, which the turned one doesn't reach.
         let outside = CGPoint(x: centre.x + 45, y: centre.y + 45)
         #expect(!shape.rect.contains(inside) && shape.contains(inside))
         #expect(shape.rect.contains(outside) && !shape.contains(outside))
@@ -193,17 +174,13 @@ struct TreeTargetsTests {
         #expect(board.model.hoverTarget(at: inside) == board.thing(child.id))
         #expect(board.model.hoverTarget(at: outside) == board.thing(g.id), "a gap in G's own turned box")
 
-        // Gone into, the child's own target is turned too.
         board.model.selection = board.thing(corner.id)
         #expect(board.targets([g.id]) == [corner.id, child.id, far.id])
         #expect(board.model.hoverTarget(at: inside) == board.thing(child.id))
         #expect(board.model.hoverTarget(at: outside) == .screen(board.screenID))
     }
 
-    // MARK: Hidden and locked
-
     @Test func hiddenThingsAreLookedThroughAndLockedOnesCanBeGoneInto() {
-        // A lies behind the whole card.
         let hidden = CardBoard(a: CGRect(x: 0, y: 180, width: 300, height: 160))
         let onT1 = hidden.board.middle(hidden.t1.id)
         #expect(hidden.board.shape(hidden.a.id).contains(onT1))
@@ -229,7 +206,6 @@ struct TreeTargetsTests {
         #expect(t1?.isLocked == true, "locked by the card above it")
     }
 
-    /// F14: an empty row has a box to pick, and a card has a look of its own; a free group with nothing showing has neither.
     @Test func anEmptyRowAndACardWithEverythingHiddenCanBeTouched() {
         let empty = container(.group, rowLayout(), frame: CGRect(x: 20, y: 100, width: 200, height: 44), [])
         var x = leaf(.text, CGRect(x: 16, y: 16, width: 100, height: 20)), y = leaf(.text, CGRect(x: 16, y: 50, width: 100, height: 20))
@@ -265,9 +241,6 @@ struct TreeTargetsTests {
         #expect(board.model.hoverTarget(at: middle, skippingDrawings: true) == board.thing(note.id))
     }
 
-    /// Looking through ink, a container's gap is still the container, a card's padding among them, as a tap there picks
-    /// it: voice sees containers (plan 6, call 7), so the pencil on ink in a gap names the container, not what is behind
-    /// it or the screen (ruling: pointing under ink, Task 6's review).
     @Test func aCardsPaddingIsTheCardThroughInkToo() throws {
         var card = container(.card, columnLayout(), frame: CGRect(x: 40, y: 200, width: 0, height: 0), fits: true, [fittingText("One")])
         card.padding = LayerNode.Padding(all: 16)
@@ -285,7 +258,6 @@ struct TreeTargetsTests {
         #expect(overSomething.shape(behind.id).contains(padding))
         #expect(overSomething.model.hoverTarget(at: padding, skippingDrawings: true) == overSomething.thing(card.id))
 
-        // On the open canvas, off the screen, with nothing beneath, the card is what is there.
         var aside = card
         aside.frame.origin = CGPoint(x: 600, y: 200)
         let floating = TreeBoard([], canvas: [aside])
@@ -294,8 +266,6 @@ struct TreeTargetsTests {
         #expect(floating.model.hoverTarget(at: canvasPadding, skippingDrawings: true) == floating.thing(card.id))
     }
 
-    /// A stroke drawn across a card's padding: what is on top there is the ink, and looking through the ink, as voice
-    /// does, the card under it, not the screen (ruling: pointing under ink, Task 6's review).
     @Test func inkOverACardsPaddingLooksThroughToTheCard() throws {
         var card = container(.card, columnLayout(), frame: CGRect(x: 40, y: 200, width: 0, height: 0), fits: true, [fittingText("One")])
         card.padding = LayerNode.Padding(all: 16)
@@ -306,7 +276,6 @@ struct TreeTargetsTests {
         let padding = CGPoint(x: shape.rect.minX + 8, y: shape.rect.midY)
         #expect(TreeTargets.leaf(at: padding, in: card.id, content: board.store.tree, index: board.store.index) == nil)
 
-        // The board's view shows the canvas unscrolled and unzoomed: a point in the view is the same on the canvas.
         coordinator.appendInk([[CGPoint(x: padding.x, y: padding.y - 40), CGPoint(x: padding.x, y: padding.y + 40)]],
                               ink: PKInk(.pen, color: .black), width: 4)
         let drawing = try #require(board.store.tree.canvas.first { $0.kind == .drawing })
@@ -316,12 +285,6 @@ struct TreeTargetsTests {
         _ = coordinator
     }
 
-    // MARK: The lasso and the box
-
-    /// With the lasso in hand, every recogniser on or inside either canvas, PencilKit's own drawing and lasso among
-    /// them, waits for the app's lasso to fail, so a hurried first touch can't hand the loop to PencilKit (cb3754a).
-    /// The tap and the box on the canvases' container don't, and nothing waits for a recogniser that isn't the lasso
-    /// (plan 6 final review C, I2).
     @Test func everythingOnTheCanvasesWaitsForTheLasso() {
         let coordinator = InkCanvas.Coordinator(model: TreeBoard([]).model)
         let container = UIView()
@@ -356,20 +319,16 @@ struct TreeTargetsTests {
         let card = b.board.shape(b.card.id).rect
         #expect(b.store.things(enclosedBy: b.board.loop(round: card.insetBy(dx: -5, dy: -5))) == [b.board.thing(b.card.id)])
 
-        // Round less than half of it, t1 and t2 inside whole: neither the card nor anything in it alone.
         let part = CGRect(x: card.minX - 5, y: card.minY - 5,
                           width: max(b.board.shape(b.t1.id).rect.maxX, b.board.shape(b.t2.id).rect.maxX) + 3 - (card.minX - 5),
                           height: card.height + 10)
         try #require((part.maxX - card.minX) / card.width < 0.45)
         #expect(b.store.things(enclosedBy: b.board.loop(round: part)).isEmpty)
 
-        // All but the bottom of the screen: the screen itself.
         let screen = try #require(b.store.canvasFrame(of: .screen(b.board.screenID)))
         let most = CGRect(x: screen.minX - 5, y: screen.minY - 5, width: screen.width + 10, height: screen.height * 0.95 + 5)
         #expect(b.store.things(enclosedBy: b.board.loop(round: most)) == [.screen(b.board.screenID)])
     }
-
-    // MARK: The summary
 
     @Test func aContainersSummaryNamesItsLayout() throws {
         let text = leaf(.text, CGRect(x: 20, y: 20, width: 200, height: 24))
@@ -405,10 +364,6 @@ struct TreeTargetsTests {
         #expect(SelectionSummary.value(for: board.model) == nil)
     }
 
-    // MARK: What it costs
-
-    /// Review Focus 2, F11: what can be touched, what the pen is over and what a tap picks are read from the tree, after
-    /// every change. The check that none of it lowered the design went with the flat list (plan 6, Task 11, clause (s)).
     @Test func findingTargetsReadsTheTree() {
         let b = CardBoard()
         let screen = b.board.screenID
@@ -429,7 +384,6 @@ struct TreeTargetsTests {
         }
     }
 
-    /// F10: ten reads build the targets at most once, and after a change exactly once more.
     @Test func targetsAreBuiltOncePerVersionAndEntered() {
         let b = CardBoard()
         let start = CanvasWork.targetPasses
@@ -446,9 +400,6 @@ struct TreeTargetsTests {
         #expect(CanvasWork.targetPasses - entered == 1, "another set gone into is worked out again, once")
     }
 
-    // MARK: Locking and hiding
-
-    /// Ruling D: Unlock unlocks the locked containers above what is selected, in one step.
     @Test func unlockingAChildOfALockedCardUnlocksTheCard() {
         let b = CardBoard()
         b.store.update(b.card.id) { $0.isLocked = true }
@@ -466,14 +417,12 @@ struct TreeTargetsTests {
         b.board.undo.undo()
         #expect(b.store.tree == locked, "one step")
 
-        // A Layers row's toggle on a thing locked only by its card unlocks the card, and never locks the thing.
         b.model.toggleLock(b.board.ref(b.t1.id))
         #expect(b.store.node(b.card.id)?.isLocked == false)
         #expect(b.store.node(b.t1.id)?.isLocked == false)
         b.model.toggleLock(b.board.ref(b.t1.id))
         #expect(b.store.node(b.t1.id)?.isLocked == true)
 
-        // Lock writes each thing's own flag.
         b.model.selection = b.board.thing(b.card.id)
         b.model.setSelectionLocked(true)
         #expect(b.store.node(b.card.id)?.isLocked == true)

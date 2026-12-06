@@ -2,15 +2,7 @@ import AVFAudio
 import Foundation
 import Speech
 
-/// Apple's speech recognition, running on the device: nothing that is said leaves it.
-///
-/// Where the newer recogniser (`SpeechTranscriber`) is to be had it is used. Elsewhere
-/// the dictation recogniser is.
 actor AppleSpeechRecogniser: PhraseRecogniser {
-    /// Which recogniser the device has, and for which language, once its model is here.
-    /// Worked out once for the whole app: every squeeze of the Pencil makes a route of its
-    /// own, and finding the language and checking the model each time put that wait
-    /// ahead of the microphone.
     private enum Prepared: Sendable {
         case speech(Locale)
         case dictation(Locale)
@@ -21,13 +13,10 @@ actor AppleSpeechRecogniser: PhraseRecogniser {
     private let locale: Locale
     private var prepared: Prepared?
     private var analyzer: SpeechAnalyzer?
-    /// Whether `analyzer` has started, and so has anything to settle. It is set before it
-    /// starts, and the actor can be asked to settle in between.
     private var isAnalysing = false
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var work: [Task<Void, Never>] = []
 
-    /// `locale` is the language to listen for; English if it isn't one the device can hear.
     init(locale: Locale = .current) {
         self.locale = locale
     }
@@ -63,8 +52,6 @@ actor AppleSpeechRecogniser: PhraseRecogniser {
         SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
     }
 
-    /// Told to expect short phrases from across a room, since in voice mode the iPad is
-    /// lying on a desk and being given commands.
     private static func dictationTranscriber(for locale: Locale) -> DictationTranscriber {
         DictationTranscriber(
             locale: locale, contentHints: [.shortForm, .farField], transcriptionOptions: [],
@@ -72,23 +59,18 @@ actor AppleSpeechRecogniser: PhraseRecogniser {
         )
     }
 
-    /// Fetches a recogniser's model if it isn't here yet, which can take a while the
-    /// first time, and checks that it can then take sound at all.
     private static func makeReady(_ module: some SpeechModule) async throws {
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
             VoiceLog.log.info("speech: fetching what the recogniser needs")
             try await request.downloadAndInstall()
             VoiceLog.log.info("speech: fetched")
         }
-        // With no model for it here, a recogniser has no kind of sound it can take.
         guard await !module.availableCompatibleAudioFormats.isEmpty else {
             VoiceLog.log.error("speech: the recogniser takes no kind of sound here")
             throw DictationRoute.Failure.speechUnavailable
         }
     }
 
-    /// Each utterance has a recogniser and an analyzer of its own, made from what was
-    /// prepared. Neither can be used again once its analyzer has finished.
     func start(sound: AsyncStream<AudioChunk>, format: AVAudioFormat, vocabulary: [String]) async throws -> AsyncThrowingStream<HeardPhrase, any Error> {
         if prepared == nil { try await prepare() }
         switch prepared {
@@ -108,7 +90,6 @@ actor AppleSpeechRecogniser: PhraseRecogniser {
         let analyzer = SpeechAnalyzer(modules: [module])
         self.analyzer = analyzer
         if !vocabulary.isEmpty {
-            // The words on the canvas, which are the ones a command is likely to name.
             let context = AnalysisContext()
             context.contextualStrings[.general] = vocabulary
             try? await analyzer.setContext(context)
@@ -116,13 +97,11 @@ actor AppleSpeechRecogniser: PhraseRecogniser {
         let (inputs, input) = AsyncStream<AnalyzerInput>.makeStream()
         self.input = input
         try await analyzer.start(inputSequence: inputs)
-        // Stopped while it was starting: the analyzer is no longer this one's.
         if self.analyzer === analyzer { isAnalysing = true }
 
         let (phrases, heard) = AsyncThrowingStream<HeardPhrase, any Error>.makeStream()
         work.append(Task {
             do {
-                // Whatever the microphone gives is turned into what the recogniser takes.
                 let converter = try await AnalyzerInputConverter.converter(compatibleWith: [module])
                 for await chunk in sound {
                     for converted in try converter.convert(chunk.buffer, at: nil) {
@@ -171,10 +150,6 @@ actor AppleSpeechRecogniser: PhraseRecogniser {
     }
 }
 
-/// A value worked out once and kept, for each key: the first to ask works it out, and
-/// anyone asking meanwhile waits for the same answer rather than starting again. A
-/// failure isn't kept, so the next ask tries again. The work isn't cancelled with whoever
-/// asked first: a model being fetched goes on being fetched for the next.
 actor PreparedOnce<Key: Hashable & Sendable, Value: Sendable> {
     private var made: [Key: Task<Value, any Error>] = [:]
 

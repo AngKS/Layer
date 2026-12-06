@@ -1,44 +1,27 @@
 import CoreGraphics
 import Foundation
 
-/// The kinds of thing that can sit on a screen or on the open canvas.
 enum ElementKind: String, CaseIterable, Codable, Sendable {
     case title, body, image, button, textField, divider, symbol, text, stickyNote, toggle, avatar, checkbox, radio, progress
-    /// A plain shape: a rectangle, a circle, a triangle, an arrow. See `ShapeKind`.
     case shape
-    /// Ink kept as it was drawn: a sketch, a figure, an arrow, a handwritten note.
     case drawing
-    /// A container: several things kept together as one, which it holds as its children. It is
-    /// never drawn itself, and lays out what it holds when it has a layout (`LayerNode.Layout`).
-    /// A free one's frame is the box round what it holds, which the tree's rules keep current.
     case group
-    /// A container the design lays out: a rounded, filled box holding other nodes.
     case card
-    /// Two to five segments, one chosen.
     case segmentedControl
-    /// A number set by dragging a knob between a minimum and a maximum.
     case slider
-    /// Its words and a number raised or lowered by its step.
     case stepper
-    /// Its words, and one of its options chosen from a menu.
     case pickerMenu
-    /// A row of a list: a symbol, its words, a detail and a chevron.
     case listRow
-    /// Up to five tabs, each a title and a symbol, one chosen; on a screen's root, pinned to the bottom.
     case tabBar
-
-    // What each kind is called and how it behaves is in `Catalogue`; see `spec`.
 
     var layerName: String { spec.name }
 
     var symbol: String { spec.symbol }
 
-    /// The copy a new element starts with.
     var placeholder: String { spec.placeholder }
 
     var hasText: Bool { !placeholder.isEmpty }
 
-    /// Whether it can join a screen, or stays on the open canvas as sticky notes do.
     var belongsOnScreens: Bool { spec.belongsOnScreens }
 }
 
@@ -62,7 +45,6 @@ enum TextAlignmentChoice: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// How a button is drawn: filled with its colour, outlined in it, or as tinted text alone.
 enum ButtonLook: String, CaseIterable, Codable, Sendable {
     case filled, bordered, plain
 
@@ -75,8 +57,6 @@ enum FontWeightChoice: String, CaseIterable, Codable, Sendable {
     var name: String { rawValue.capitalized }
 }
 
-/// Where a group of elements sits on the canvas: where its own origin falls, and how
-/// large its points are drawn.
 struct Placement: Equatable, Sendable {
     var origin: CGPoint
     var scale: CGFloat
@@ -98,36 +78,26 @@ struct Placement: Equatable, Sendable {
     }
 }
 
-/// A device a screen can be drawn as: its size in points and the furniture round its edges,
-/// and the layout tokens its screens are laid out by.
 struct DeviceFrame: Identifiable, Equatable, Sendable, Codable {
     let id: String
     let name: String
     let size: CGSize
-    /// The space the status bar and the home indicator keep clear.
     let safeTop: CGFloat
     let safeBottom: CGFloat
     var safeLeading: CGFloat
     var safeTrailing: CGFloat
     let cornerRadius: CGFloat
-    /// Whether a status bar runs along the top: on phones, tablets and others by default.
     var hasStatusBar: Bool
     let hasIsland: Bool
     let hasHomeIndicator: Bool
-    /// What kind of device it is, which decides the furniture drawn round its screen:
-    /// a status bar on phones and tablets, a menu bar on a Mac.
     var family: Family
-    /// A token: the space kept round a screen's column, beyond the safe areas.
     var margin: CGFloat
-    /// A token: the widest a screen's column runs, centred. Nil is as wide as the screen.
     var maxContentWidth: CGFloat?
-    /// What a newer Layer saved with a custom frame that this version doesn't know.
     var unknownKeys = UnknownKeys()
 
     enum Family: String, CaseIterable, Sendable, Codable {
         case phone, tablet, desktop, watch, other
 
-        /// The heading devices of this family are listed under.
         var name: String {
             switch self {
             case .phone: "Phones"
@@ -138,7 +108,6 @@ struct DeviceFrame: Identifiable, Equatable, Sendable, Codable {
             }
         }
 
-        /// The margin a device of this family has unless it is given one.
         var defaultMargin: CGFloat {
             switch self {
             case .phone: 20
@@ -149,14 +118,11 @@ struct DeviceFrame: Identifiable, Equatable, Sendable, Codable {
             }
         }
 
-        /// The widest column on a device of this family unless it is given a limit.
         var defaultMaxContentWidth: CGFloat? { self == .desktop ? 1080 : nil }
 
-        /// Whether devices of this family have a status bar unless it is said they don't.
         var defaultHasStatusBar: Bool { self != .desktop && self != .watch }
     }
 
-    /// The parameters the built-in table has always had, with the rest from the family.
     init(id: String, name: String, size: CGSize, safeTop: CGFloat, safeBottom: CGFloat, cornerRadius: CGFloat,
          hasIsland: Bool, hasHomeIndicator: Bool, family: Family = .phone,
          safeLeading: CGFloat = 0, safeTrailing: CGFloat = 0, hasStatusBar: Bool? = nil,
@@ -177,18 +143,15 @@ struct DeviceFrame: Identifiable, Equatable, Sendable, Codable {
         self.maxContentWidth = maxContentWidth ?? family.defaultMaxContentWidth
     }
 
-    /// The prefix of every custom frame's id, which no built-in has.
     static let customPrefix = "custom-"
 
     var isCustom: Bool { id.hasPrefix(Self.customPrefix) }
 
-    /// A plain frame of the family with the size given, to be adjusted.
     static func custom(name: String, size: CGSize, family: Family) -> DeviceFrame {
         DeviceFrame(id: customPrefix + UUID().uuidString, name: name, size: size, safeTop: 0, safeBottom: 0,
                     cornerRadius: 0, hasIsland: false, hasHomeIndicator: false, family: family)
     }
 
-    /// The device a sketched screen becomes.
     static let iPhone = DeviceFrame(
         id: "iphone", name: "iPhone", size: CGSize(width: 393, height: 852),
         safeTop: 59, safeBottom: 34, cornerRadius: 52, hasIsland: true, hasHomeIndicator: true
@@ -216,8 +179,6 @@ struct DeviceFrame: Identifiable, Equatable, Sendable, Codable {
             id: "ipad-pro-13", name: "iPad Pro 13″", size: CGSize(width: 1032, height: 1376),
             safeTop: 24, safeBottom: 20, cornerRadius: 30, hasIsland: false, hasHomeIndicator: true, family: .tablet
         ),
-        // Macs: a window-sized screen under a menu bar. Their sizes are the default
-        // "looks like" resolutions of each display.
         DeviceFrame(
             id: "macbook-air", name: "MacBook Air 13″", size: CGSize(width: 1470, height: 956),
             safeTop: 32, safeBottom: 0, cornerRadius: 10, hasIsland: false, hasHomeIndicator: false, family: .desktop
@@ -232,12 +193,10 @@ struct DeviceFrame: Identifiable, Equatable, Sendable, Codable {
         ),
     ]
 
-    /// The built-in with the id, or the iPhone.
     static func named(_ id: String?) -> DeviceFrame {
         all.first { $0.id == id } ?? iPhone
     }
 
-    /// The built-in with the id, else the custom frame, else the iPhone.
     static func named(_ id: String?, among custom: [DeviceFrame]) -> DeviceFrame {
         all.first { $0.id == id } ?? custom.first { $0.id == id } ?? iPhone
     }
@@ -249,9 +208,6 @@ extension DeviceFrame {
         case hasIsland, hasHomeIndicator, family, margin, maxContentWidth
     }
 
-    /// Reads a custom frame leniently: insets that aren't finite or are negative are 0, a
-    /// margin that isn't is the family's, a widest column of 0 or less is none, and a family
-    /// this version doesn't know is `.other`. A size that isn't finite and positive throws.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let size = try container.decode(CGSize.self, forKey: .size)
@@ -299,7 +255,6 @@ extension DeviceFrame {
         try container.encode(hasHomeIndicator, forKey: .hasHomeIndicator)
         try container.encode(family, forKey: .family)
         try container.encode(margin, forKey: .margin)
-        // Written as null when there is none, so that a desktop's missing limit isn't read as 1080.
         if let maxContentWidth {
             try container.encode(maxContentWidth, forKey: .maxContentWidth)
         } else {
@@ -309,25 +264,18 @@ extension DeviceFrame {
 }
 
 extension TreeScreen {
-    /// "Screen 1" becomes `Screen1`, the name of the generated view and its file. A name that is one of the types the
-    /// view's own code uses, or a Swift keyword, has "Screen" added: a view called `Image` hid SwiftUI's `Image` from its
-    /// own body.
     static func typeName(forScreenNamed name: String) -> String {
         let cleaned = name.filter { $0.isLetter || $0.isNumber }
         guard let first = cleaned.first, first.isLetter else { return "Screen" + cleaned }
         return reservedTypeNames.contains(cleaned) ? cleaned + "Screen" : cleaned
     }
 
-    /// The types generated code uses, and the keywords a name of letters alone can be.
     private static let reservedTypeNames: Set<String> = [
         "View", "Text", "Image", "Button", "Color", "Toggle", "Divider", "Path", "Spacer", "TextField", "ProgressView",
         "VStack", "HStack", "ZStack", "NavigationStack", "Rectangle", "RoundedRectangle", "Circle", "Capsule", "Ellipse",
         "StrokeStyle", "CGPoint", "CGSize", "CGFloat", "String", "Int", "Double", "Bool", "Optional", "SwiftUI",
         "Any", "Self", "Type", "Protocol", "Never",
-        // A laid-out screen's code uses a grid's rows and the design's tokens (F21).
         "GridRow", "DesignTokens",
-        // SwiftUI and Foundation types a screen is often named for, which a view of the
-        // name would hide throughout the target it is added to.
         "Menu", "List", "Form", "Label", "Group", "Section", "Link", "Picker", "Slider", "Stepper", "Grid", "Table",
         "Canvas", "Shape", "Font", "Gradient", "Animation", "Scene", "Window", "App", "Date", "Data", "URL", "Error",
         "as", "associatedtype", "break", "case", "catch", "class", "continue", "default", "defer", "deinit", "do",
@@ -338,7 +286,6 @@ extension TreeScreen {
     ]
 }
 
-/// How the canvas itself looks and behaves, kept with each design.
 struct CanvasSettings: Equatable, Codable, Sendable {
     enum GridStyle: String, CaseIterable, Codable, Sendable {
         case dots, lines
@@ -346,52 +293,33 @@ struct CanvasSettings: Equatable, Codable, Sendable {
 
     var showsGrid = true
     var gridStyle = GridStyle.dots
-    /// The distance between grid marks, in canvas points.
     var gridSpacing: CGFloat = 24
-    /// Whether a dragged element snaps to the edges and centres of the screen and of its
-    /// neighbours, as smart guides do.
     var snapsToGuides = true
-    /// Whether things dragged on the canvas snap to the grid's marks.
     var snapsToGrid = false
-    /// Whether the distances to neighbours are shown while an element is adjusted.
     var showsMeasurements = true
-    /// Whether each screen's name is drawn above it.
     var showsFrameNames = true
-    /// The canvas colour behind everything; the usual paper colour when unset.
     var background: RGBColor?
-    /// The device a tall rectangle drawn with the Magic Pen becomes; an iPhone when unset.
     var sketchDeviceID: String?
-    /// The device frames this design adds to the built-in ones.
     var customDevices: [DeviceFrame] = []
-    /// Custom frames this build can't read, as they were read, written back after the others.
     var unreadDevices: [JSONValue] = []
-    /// The numbers this design is laid out and styled by. The standard ones when unset.
     var tokens = DesignTokens.standard
     var code = CodeSettings()
-    /// The model that reads this design's sketches and names it. Nil in designs saved
-    /// before there was a choice, which use the app's default (`ModelPreferences`).
     var model: ModelChoice?
-    /// What a newer Layer saved with the settings that this version doesn't know, to be
-    /// written back with them.
     var unknownKeys = UnknownKeys()
 
-    /// Everything about the settings that is saved with the design.
     enum CodingKeys: String, CodingKey {
         case showsGrid, gridStyle, gridSpacing, snapsToGuides, snapsToGrid, showsMeasurements, showsFrameNames
         case background, sketchDeviceID, code, model, customDevices, tokens
     }
 
     static let paper = RGBColor(hex: 0xF4F3EC)
-    /// Canvas colours offered as swatches beside the colour well.
     static let backgrounds: [RGBColor] = [paper, RGBColor(hex: 0xFFFFFF), RGBColor(hex: 0xECEFF3), RGBColor(hex: 0xEFF3EA), RGBColor(hex: 0x2A2A2E)]
 
     var resolvedBackground: RGBColor { background ?? Self.paper }
     var sketchDevice: DeviceFrame { device(named: sketchDeviceID) }
 
-    /// The device with the id: a built-in, or one of this design's own, or the iPhone.
     func device(named id: String?) -> DeviceFrame { DeviceFrame.named(id, among: customDevices) }
 
-    /// Whether the background is dark enough that marks on it should be light.
     var isDark: Bool {
         let colour = resolvedBackground
         return colour.red * 0.299 + colour.green * 0.587 + colour.blue * 0.114 < 0.5
@@ -414,8 +342,6 @@ extension CanvasSettings {
         tokens = ((try? container.decodeIfPresent(DesignTokens.self, forKey: .tokens)) ?? nil) ?? .standard
         unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
         (customDevices, unreadDevices) = Self.readDevices(in: container)
-        // A choice this version can't read, from a newer Layer, is treated as no choice. It
-        // is kept as it was read and written back, unless a model is chosen here meanwhile.
         do {
             model = try container.decodeIfPresent(ModelChoice.self, forKey: .model)
         } catch {
@@ -424,8 +350,6 @@ extension CanvasSettings {
         }
     }
 
-    /// Writes the settings with the keys this version doesn't know, as `TreeContent` writes them
-    /// unwrapped. The tokens and a list of custom frames are left out when there are none to keep.
     func encode(to encoder: any Encoder) throws {
         try unknownKeys.encode(to: encoder)
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -448,9 +372,6 @@ extension CanvasSettings {
         }
     }
 
-    /// The custom frames in the list, one at a time. Those that can't be used come back as
-    /// they were read: an id that isn't `custom-` or is a built-in's or an earlier one's, or
-    /// a size that isn't finite and positive.
     private static func readDevices(in container: KeyedDecodingContainer<CodingKeys>) -> ([DeviceFrame], [JSONValue]) {
         guard let list = try? container.decodeIfPresent([JSONValue].self, forKey: .customDevices) else { return ([], []) }
         var frames: [DeviceFrame] = [], unread: [JSONValue] = []
@@ -467,22 +388,16 @@ extension CanvasSettings {
         return (frames, unread)
     }
 
-    /// The model this design uses: its own choice, or the app's default.
     var resolvedModel: ModelChoice { resolvedModel(defaultingTo: ModelPreferences.defaultChoice) }
 
-    /// The model this design uses: its own choice, or `default`.
     func resolvedModel(defaultingTo default: ModelChoice) -> ModelChoice { model ?? `default` }
 }
 
 extension CanvasSettings: KeepsUnknownKeys {}
 
-/// How screens are written out as SwiftUI.
 struct CodeSettings: Equatable, Codable, Sendable {
     enum Layout: String, CaseIterable, Codable, Sendable {
-        /// The screen as its tree is built: rows, columns, grids, overlays and cards as stacks, and
-        /// what is placed freely read in reading order, the gaps as padding, as a person writes it.
         case structure
-        /// Every element at its exact place on the screen: faithful to the canvas.
         case absolute
 
         var name: String {
@@ -492,7 +407,6 @@ struct CodeSettings: Equatable, Codable, Sendable {
             }
         }
 
-        /// "stack", which this was called before it followed the tree, reads as `.structure`.
         init(from decoder: any Decoder) throws {
             let value = try decoder.singleValueContainer().decode(String.self)
             if value == "stack" {
@@ -507,9 +421,7 @@ struct CodeSettings: Equatable, Codable, Sendable {
     }
 
     var layout = Layout.structure
-    /// Whether each file ends with a `#Preview`.
     var includesPreview = true
-    /// Whether the screen's title becomes its navigation title inside a `NavigationStack`.
     var usesNavigationTitle = false
 }
 

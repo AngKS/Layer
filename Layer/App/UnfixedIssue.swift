@@ -1,9 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// What is still wrong with a generated or imported screen after `TreeValidator.fixGenerated` and the layout, said to
-/// the person in the import sheet and in the generation's status (spec §9). Nothing is corrected here, and what the
-/// fix put right isn't among them.
 enum UnfixedIssue: String, CaseIterable, Sendable {
     case runsOffTheScreen, overflowsItsContainer, textTooSmall, controlTooSmall
 
@@ -16,9 +13,6 @@ enum UnfixedIssue: String, CaseIterable, Sendable {
         }
     }
 
-    /// What the validator finds in `laidOut` on `device`, and what the layout engine reported while laying it out
-    /// (`diagnostics`: its overflows), each with the nodes it is said of. When `generated` is given, only those nodes
-    /// count: what the person made on the screen is never checked here.
     static func found(in laidOut: LayerNode, on device: DeviceFrame, diagnostics: [LayoutDiagnostic] = [],
                       among generated: Set<UUID>? = nil) -> [UnfixedIssue: [UUID]] {
         var found: [UnfixedIssue: [UUID]] = [:]
@@ -38,15 +32,12 @@ enum UnfixedIssue: String, CaseIterable, Sendable {
         return found
     }
 
-    /// The kinds present in `found`, in the order of `allCases`, each with how many nodes.
     static func counts(_ found: [UnfixedIssue: [UUID]]) -> [(issue: UnfixedIssue, count: Int)] {
         allCases.compactMap { issue in found[issue].map { (issue, $0.count) } }
     }
 
-    /// How many different nodes have an issue.
     static func nodes(in found: [UnfixedIssue: [UUID]]) -> Int { Set(found.values.joined()).count }
 
-    /// `count` nodes with this issue, as a clause of a sentence ("1 thing runs off the screen").
     func clause(_ count: Int) -> String {
         let one = count == 1
         switch self {
@@ -58,17 +49,12 @@ enum UnfixedIssue: String, CaseIterable, Sendable {
         }
     }
 
-    /// The clauses of `found`, one for each kind present, as a sentence's words ("A, B and C"). Empty when none.
     static func sentence(_ found: [UnfixedIssue: [UUID]]) -> String {
         let clauses = counts(found).map { $0.issue.clause($0.count) }
         guard let last = clauses.last else { return "" }
         return clauses.count == 1 ? last : clauses.dropLast().joined(separator: ", ") + " and " + last
     }
 
-    /// What a generated or built screen couldn't take in or put right, in whole sentences, as the generation's status
-    /// says it once finished (spec §9): how many parts of what was written couldn't be brought in (`leftOut`), then
-    /// `found`'s sentence. "1 part couldn't be brought in. 1 thing runs off the screen." Nil when there is neither. The
-    /// status, voice's createScreen and Siri's Build Screen all say it.
     static func report(leftOut: Int, _ found: [UnfixedIssue: [UUID]]) -> String? {
         var sentences: [String] = []
         if leftOut > 0 { sentences.append("\(leftOut == 1 ? "1 part" : "\(leftOut) parts") couldn't be brought in.") }

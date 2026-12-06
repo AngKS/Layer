@@ -5,15 +5,11 @@ import Testing
 import UIKit
 @testable import Layer
 
-// What Siri and Shortcuts rely on: reading a written screen, laying it out, finding
-// designs and elements again by identifier, and undoing what an action changed.
-
 @Suite("Written screens")
 struct WrittenScreenTests {
     private func all(_ node: LayerNode) -> [LayerNode] { [node] + node.children.flatMap(all) }
     private func leaves(_ node: LayerNode) -> [LayerNode] { all(node).filter { !$0.isContainer } }
 
-    /// A written screen's leaves where the rules lay it out on the iPhone, each frame in the screen's points.
     private func laidOut(_ written: String) -> [(node: LayerNode, frame: CGRect)] {
         placedLeaves(of: TreeRules.laidOut(Outline.parse(written, isComplete: true), deviceID: DeviceFrame.iPhone.id,
                                            settings: CanvasSettings(), previous: nil))
@@ -30,8 +26,6 @@ struct WrittenScreenTests {
         #expect(leaves(screen).map(\.content.text) == ["Welcome back", "Email", "Password", "Sign in"])
     }
 
-    /// Read as a hand-written outline is read, every look number and all. Build Screen reads the same lines as a
-    /// model's outline, and passes the numbers over.
     @Test func aHandWrittenOutlineReadsRowsSectionsAndLooks() throws {
         let written = """
         heading: Settings
@@ -80,7 +74,6 @@ struct WrittenScreenTests {
         for (upper, lower) in zip(placed, placed.dropFirst()) {
             #expect(lower.frame.minY >= upper.frame.maxY, "\(lower.node.kind) overlaps \(upper.node.kind)")
         }
-        // Fields and buttons run between the 20-point margins.
         #expect(placed.last?.frame.minX == 20)
         #expect(placed.last?.frame.width == device.size.width - 40)
     }
@@ -124,15 +117,12 @@ struct EntityKeyTests {
         #expect(DesignLibrary.url(for: id)?.standardizedFileURL.path == url.standardizedFileURL.path)
     }
 
-    /// The board of `GroupModelTests.groupItemsAreLeftOutOfWhatIsDrawnExportedAndDescribed`, which this part of it
-    /// came from (plan 6, Task 1, F11): B and D grouped on the screen, and the two notes on the canvas.
     @MainActor @Test func aGroupsMembersAreSirisElements() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
         let notes = board.group(board.note1, board.note2, named: "N")
         let content = board.store.tree
 
-        // Siri's elements are the members too.
         let entities = DesignSnapshot(id: "design", name: "Design", content: content, modified: nil).elements
         #expect(entities.count == 8)
         #expect(!entities.contains { $0.ref?.node == g.node || $0.ref?.node == notes.node })
@@ -171,7 +161,6 @@ struct DesignLibraryTests {
         #expect(summary.content.leaves(on: summary.content.screens[0].id).count == 1)
     }
 
-    /// A folder with one design in it, named "Trip" on disk and "Travel" inside.
     private func savedDesign() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -187,7 +176,6 @@ struct DesignLibraryTests {
         let url = try savedDesign()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
-        // Reading it would download it, and wait for that.
         let listed = try #require(DesignLibrary.listed(url, isDownloaded: { _ in false }))
         #expect(listed.title == "Trip")
         #expect(listed.content.screens.isEmpty)
@@ -196,7 +184,6 @@ struct DesignLibraryTests {
         let downloaded = try #require(DesignLibrary.listed(url, isDownloaded: { _ in true }))
         #expect(downloaded.title == "Travel")
         #expect(downloaded.content.screens.map(\.name) == ["Login"])
-        // A design asked for by name is read whatever it takes.
         #expect(try #require(DesignLibrary.read(url)).title == "Travel")
     }
 
@@ -204,8 +191,6 @@ struct DesignLibraryTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent(".Trash"), withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        // A design, one iCloud keeps here only as its placeholder, one in a hidden folder,
-        // and something that isn't a design.
         var file = DesignFile()
         file.content.title = "Travel"
         try file.wrapper().write(to: folder.appendingPathComponent("Real.layer"), options: .atomic, originalContentsURL: nil)
@@ -222,7 +207,6 @@ struct DesignLibraryTests {
         #expect(away.id == DesignLibrary.id(for: folder.appendingPathComponent("Away.layer")))
         #expect(listing.designs.first { $0.url.lastPathComponent == "Real.layer" }?.title == "Travel")
 
-        // The list goes by what iCloud has downloaded, and reads nothing that it hasn't.
         let undownloaded = DesignLibrary.list(in: [folder], isDownloaded: { _ in false })
         #expect(undownloaded.designs.allSatisfy { !$0.isRead && $0.content.screens.isEmpty })
         #expect(undownloaded.designs.contains { $0.title == "Real" })
@@ -241,7 +225,6 @@ struct DesignLibraryTests {
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         #expect(try #require(DesignLibrary.listed(url, isDownloaded: { _ in true })).title == "Travel")
 
-        // The design inside changes, but its dates are put back as they were.
         let design = url.appendingPathComponent(DesignPackage.design)
         let dates = try [url, design].map { try #require(try FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date) }
         var renamed = try DesignFile(wrapper: FileWrapper(url: url))
@@ -252,13 +235,11 @@ struct DesignLibraryTests {
         }
         #expect(try #require(DesignLibrary.listed(url, isDownloaded: { _ in true })).title == "Travel")
 
-        // Changed in the usual way, it is read again.
         try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(5)], ofItemAtPath: design.path)
         #expect(try #require(DesignLibrary.listed(url, isDownloaded: { _ in true })).title == "Holiday")
     }
 }
 
-/// A Spotlight index kept in memory, to see what the indexer leaves in it.
 private actor FakeSpotlight: SpotlightIndex {
     private(set) var designs: Set<String> = []
     private(set) var screens: Set<String> = []
@@ -273,7 +254,6 @@ private actor FakeSpotlight: SpotlightIndex {
     }
 }
 
-/// Defaults that count how often the indexer's record of what is in the index is read and written.
 private final class CountingDefaults: UserDefaults {
     let counts = OSAllocatedUnfairLock(initialState: (reads: 0, writes: 0))
 
@@ -288,13 +268,9 @@ private final class CountingDefaults: UserDefaults {
     }
 }
 
-/// One test at a time: each swaps the indexer's index and record for its own.
 @Suite("Spotlight's index of designs", .serialized)
 @MainActor
 struct DesignIndexTests {
-    /// Runs `body` with the indexer writing to `index` and keeping its record in `record`.
-    /// `suite` is named after the test, so each test has one set of defaults, emptied as it
-    /// starts and when it is done: one named afresh each time left a file behind every run.
     private func using(_ index: FakeSpotlight, record: UserDefaults, suite: String, _ body: () async throws -> Void) async rethrows {
         record.removePersistentDomain(forName: suite)
         let (systemIndex, systemRecord) = (DesignIndexer.spotlight, DesignIndexer.recordDefaults)
@@ -334,7 +310,6 @@ struct DesignIndexTests {
         let stale = snapshot("local:Stale \(tag).layer", screens: ["Old"])
         await using(index, record: record, suite: suite) {
             await DesignIndexer.reindex([kept, stale])
-            // The record is lost, though a pass once completed: what is in the index isn't known.
             record.removeObject(forKey: "spotlightIndexedScreens")
             await DesignIndexer.reindex([kept])
             #expect(!(await index.designs.contains(stale.id)))
@@ -353,7 +328,6 @@ struct DesignIndexTests {
             model.fileURL = folder.appendingPathComponent("Untitled.layer")
             model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1))
             model.close()
-            // The rename the board's name started finishes now.
             model.fileURL = folder.appendingPathComponent("Login.layer")
             let renamed = try #require(model.designID)
             for _ in 0..<40 where !(await index.designs.contains(renamed)) {
@@ -373,8 +347,6 @@ struct DesignIndexTests {
         let cloud = snapshot("icloud:There \(tag).layer", screens: ["Map"])
         await using(index, record: record, suite: suite) {
             await DesignIndexer.reindex([local, cloud])
-            // iCloud's folder can't be found this launch: its designs aren't listed, but
-            // they haven't gone.
             await DesignIndexer.reindex([local]) { !$0.hasPrefix("icloud:") }
             #expect(await index.designs.contains(cloud.id))
             #expect(await index.screens.contains(cloud.screens[0].id))
@@ -411,12 +383,9 @@ struct DesignIndexTests {
         let kept = snapshot("local:Kept \(tag).layer", screens: ["Login", "Home"])
         let away = snapshot("icloud:Away \(tag).layer", screens: ["Map", "Trips"])
         let gone = snapshot("local:Gone \(tag).layer", screens: ["Old"])
-        // A launch that read all three.
         await DesignIndexer.reindex([kept, away, gone])
         #expect(await index.designs.isSuperset(of: [kept.id, away.id, gone.id]))
 
-        // The next: Kept has lost a screen, Away is in iCloud and not on this iPad, and
-        // Gone has been deleted.
         var fewer = kept.content
         fewer.screens.removeAll { $0.id == kept.content.screens[1].id }
         let keptNow = DesignSnapshot(id: kept.id, name: kept.name, content: fewer, modified: nil)
@@ -437,7 +406,6 @@ struct DesignIndexTests {
 @Suite("Opening designs")
 @MainActor
 struct OpeningDesignTests {
-    /// What happened, in order.
     private final class Steps {
         var all: [String] = []
     }
@@ -458,7 +426,6 @@ struct OpeningDesignTests {
         #expect(steps.all == ["start A", "end A", "start B", "end B"], "\(steps.all)")
     }
 
-    /// A wait that may never end, let go when the test is done with it.
     private final class Held {
         var continuation: CheckedContinuation<Void, Never>?
         func letGo() {
@@ -471,9 +438,6 @@ struct OpeningDesignTests {
         if case .couldNotOpen? = error as? LayerIntentError { true } else { false }
     }
 
-    /// What `task` came to, if it finished within `limit`. Nil if it is still waiting. The
-    /// limits the tests give are generous: with every suite running at once, the main
-    /// thread can be busy for seconds; what they check would otherwise never finish.
     private final class Box<T> {
         var outcome: Result<T, any Error>?
     }
@@ -526,7 +490,6 @@ struct OpeningDesignTests {
         _ = stuck
     }
 
-    /// A window with a stand-in browser and a design presented over it.
     private func browserShowingADesign(animated: Bool) throws -> (window: UIWindow, browser: UIViewController, design: UIViewController) {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -537,9 +500,6 @@ struct OpeningDesignTests {
         return (window, browser, design)
     }
 
-    /// A real dismiss, on a main thread every suite running alongside shares: the app's limit for it, 2 s and then 8 s
-    /// here, ran out across the thread's stalls now and then. The limit isn't what this test is about: `pick` is given
-    /// none, and the test's time limit stands in (the sweep, lane 2).
     @Test(.timeLimit(.minutes(1)))
     func aDesignOverTheBrowserIsReadiedThenPutAwayBeforeAnotherIsPicked() async throws {
         let (window, browser, design) = try browserShowingADesign(animated: false)
@@ -585,7 +545,6 @@ struct OpeningDesignTests {
         let (window, browser, design) = try browserShowingADesign(animated: false)
         defer { window.isHidden = true }
         for _ in 0..<100 where design.isBeingPresented { try await Task.sleep(for: .milliseconds(10)) }
-        // The turn runs out while the dismiss is still on its way; the dismiss then finishes.
         let turns = OneAtATime(limit: .milliseconds(100))
         let steps = Steps()
         let url = URL(fileURLWithPath: "/designs/B.layer")
@@ -611,10 +570,6 @@ struct OpeningDesignTests {
         #expect(steps.all == ["prepared", "dismissing", "dismissed"], "a design was picked after the open gave up: \(steps.all)")
     }
 
-    /// It waits on the presentation and the dismiss themselves, never on a clock: the app's limit for each, 4 s here,
-    /// ran out across a stall of the main thread that every suite shares before UIKit could finish the presentation,
-    /// and the open gave up (the sweep, lane 2). The limit isn't what this is about: `pick` is given none, and the
-    /// test's time limit stands in.
     @Test(.timeLimit(.minutes(1)))
     func aDesignStillComingUpIsPutAwayOnceItIsUp() async throws {
         let (window, browser, design) = try browserShowingADesign(animated: true)
@@ -624,7 +579,6 @@ struct OpeningDesignTests {
         let picking = Task {
             try await DocumentBrowser.pick(url, in: browser, limit: nil) { _ in } picking: { _ in }
         }
-        // Cancelled at the time limit, the open is too, and ends.
         let result = await withTaskCancellationHandler { await picking.result } onCancel: { picking.cancel() }
         guard case .success = result else {
             Issue.record("a dismiss tried while the design was still coming up was never finished")
@@ -633,20 +587,14 @@ struct OpeningDesignTests {
         #expect(browser.presentedViewController == nil)
     }
 
-    /// Holds the thread, as a long piece of work on it does: nothing else runs on it meanwhile.
     private func holdTheMainThread(for seconds: TimeInterval) {
         Thread.sleep(forTimeInterval: seconds)
     }
 
-    /// The app's own limit is counted in the main thread's turns, not by the clock: a stall of the thread longer than
-    /// the limit, while a design is still coming up, uses up one look, and the design is put away once it is up. Timed
-    /// by the clock, the wait woke from the stall before UIKit could finish the presentation, and the open gave up
-    /// (sweep 2 review, M-2).
     @Test(.timeLimit(.minutes(1)))
     func aStallLongerThanTheLimitDoesntGiveUpOnADesignComingUp() async throws {
         let (window, browser, design) = try browserShowingADesign(animated: true)
         defer { window.isHidden = true }
-        // The presentation under way, and the open waiting on it.
         try await Task.sleep(for: .milliseconds(50))
         try #require(design.isBeingPresented)
         let url = URL(fileURLWithPath: "/designs/B.layer")
@@ -654,7 +602,6 @@ struct OpeningDesignTests {
             try await DocumentBrowser.pick(url, in: browser, limit: .seconds(1)) { _ in } picking: { _ in }
         }
         try await Task.sleep(for: .milliseconds(30))
-        // The main thread held for longer than the limit, and than the presentation's animation.
         holdTheMainThread(for: 1.5)
         let result = await withTaskCancellationHandler { await picking.result } onCancel: { picking.cancel() }
         guard case .success = result else {
@@ -713,12 +660,10 @@ struct DesignActionTests {
         let siri = UndoManager()
         siri.groupsByEvent = false
         DesignActions.edit(model, undoManager: siri, actionName: "Rename Design") { model.store.setTitle("A") }
-        // Then a screen is added by hand.
         model.store.addFreeScreen([])
         siri.undo()
         #expect(model.store.title == nil)
         #expect(model.store.tree.screens.count == 1)
-        // Taking it back is a step of the design's own, which its Undo can take back in turn.
         model.store.undoManager?.undo()
         #expect(model.store.title == "A")
         #expect(model.store.tree.screens.count == 1)
@@ -733,8 +678,6 @@ struct DesignActionTests {
         siri.groupsByEvent = false
         let red = RGBColor(hex: 0xFF0000)
 
-        // One action recolours the title and the button, deletes the note, adds a symbol
-        // and moves the second screen.
         DesignActions.edit(model, undoManager: siri, actionName: "Restyle") {
             model.store.update(title.id) { $0.style.tint = red }
             model.store.update(button.id) { $0.style.tint = red }
@@ -742,7 +685,6 @@ struct DesignActionTests {
             model.store.add(.standard(.symbol), to: .screen(screen))
             model.store.updateTreeScreen(other) { $0.origin.x = 900 }
         }
-        // By hand since: the button is given words of its own, and a screen is added.
         model.store.update(button.id) { $0.content.text = "Go" }
         let third = model.store.addFreeScreen([], name: "Screen 3", origin: CGPoint(x: 1400, y: 0))
 
@@ -755,9 +697,6 @@ struct DesignActionTests {
         #expect(model.store.treeScreen(third) != nil)
     }
 
-    /// F6: a selected group is no single element to Siri, as several things aren't. Taken as
-    /// one, Siri would move the group item alone, and every member would be ungrouped. A
-    /// member selected inside the group is the one, as an element is.
     @Test func aSelectedGroupIsNoSingleElementForSiri() throws {
         let model = model()
         var button = LayerNode.standard(.button)
@@ -767,15 +706,12 @@ struct DesignActionTests {
         let refs = [title.id, button.id].map { NodeRef(host: .screen(screen), node: $0) }
         let both = try #require(CanvasSelection(refs.map(CanvasSelection.element)))
         let g = try #require(model.store.group(both))
-        // What Siri is offered, as the design's snapshot lists it: the title, then the button.
         let entities = DesignSnapshot(id: "design", name: "Design", content: model.store.tree, modified: nil).elements
         #expect(entities.compactMap(\.ref) == refs)
         func isNotFound(_ error: LayerIntentError?) -> Bool {
             error.map { if case .elementNotFound = $0 { true } else { false } } == true
         }
 
-        // The one leaf selected is `selectedLeaf(in:)`, and Siri's "this element" (`selected(in:)`, which
-        // `nodeOrSelected` calls) throws `elementNotFound` when it is nil.
         model.selection = .element(g)
         #expect(DesignActions.selectedLeaf(in: model) == nil)
         #expect(isNotFound(#expect(throws: LayerIntentError.self) { try DesignActions.selected(in: model) }))
@@ -787,9 +723,6 @@ struct DesignActionTests {
         #expect(DesignActions.suggested(entities, in: model).first?.ref == refs[1], "the button is put first")
     }
 
-    /// Carried from Task 3: Siri's Lock or Unlock Element acts on the lock that holds a thing.
-    /// Unlocking a member locked by its groups unlocks those groups too, as the popover and
-    /// the panel do (ruling D); locking a member locks only it.
     @Test func siriUnlocksAMemberWithTheGroupsThatLockIt() throws {
         let board = OrderBoard()
         let i = board.group(board.c, board.e, named: "I") { $0.isLocked = true }
@@ -813,8 +746,6 @@ struct DesignActionTests {
         #expect(!unlocked.store.isLocked(.element(unlocked.e)))
     }
 
-    /// Siri doesn't move, align or delete a member of a locked group, as a finger can't,
-    /// though the member's own lock isn't set (F4).
     @Test func siriLeavesAMemberOfALockedGroupWhereItIs() throws {
         let board = OrderBoard()
         board.group(board.b, board.d) { $0.isLocked = true }
@@ -823,7 +754,6 @@ struct DesignActionTests {
             error.map { if case .locked = $0 { true } else { false } } == true
         }
 
-        // What Move, Move to Screen, Align and Delete ask before they act.
         #expect(isLocked(#expect(throws: LayerIntentError.self) { try DesignActions.requireUnlocked(board.b, in: board.model) }))
         #expect(isLocked(#expect(throws: LayerIntentError.self) {
             try MoveElementIntent.move(board.b, in: board.model, x: 0, y: 0, width: nil, height: nil, undoManager: nil)
@@ -833,7 +763,6 @@ struct DesignActionTests {
         }))
         #expect(board.store.tree == before)
 
-        // What isn't locked is moved and deleted.
         try MoveElementIntent.move(board.a, in: board.model, x: 10, y: nil, width: nil, height: nil, undoManager: nil)
         #expect(board.store.ownFrame(board.a.node)?.minX == 10)
         try DeleteElementIntent.delete(board.c, in: board.model, undoManager: nil)
@@ -848,18 +777,15 @@ struct DesignActionTests {
         let siri = UndoManager()
         siri.groupsByEvent = false
         DesignActions.edit(model, undoManager: siri, actionName: "Move Button") {
-            // Onto the second screen, where its frame puts it there.
             model.store.move(button.id, to: .screen(second))
             model.store.update(button.id) { $0.frame = button.frame }
         }
-        // The screen it came from is deleted by hand.
         model.store.deleteScreen(first)
         let now = model.store.content
         #expect(!(model.takenActions.first?.canTakeBack(from: now) ?? true), "there is nowhere to put it back")
 
         siri.undo()
         #expect(model.store.tree == now)
-        // (b): the tree holds nothing on a screen that has gone, so the flat list's check of that is dropped.
         #expect(model.store.screenLeaves(second).map(\.id) == [button.id])
     }
 
@@ -871,7 +797,6 @@ struct DesignActionTests {
         siri.groupsByEvent = false
         DesignActions.edit(model, undoManager: siri, actionName: "Rename Design") { model.store.setTitle("A") }
 
-        // Siri's undo comes while a drag is under way.
         let drag = model.store.beginEdit(by: .hand)
         model.store.update(button.id) { $0.frame.origin.x += 10 }
         siri.undo()
@@ -880,7 +805,6 @@ struct DesignActionTests {
         #expect(model.store.title == nil)
         #expect(model.store.ownFrame(button.id)?.minX == button.frame.minX + 20)
 
-        // Siri's undo is a step of its own, and the drag one step of its own.
         model.store.undoManager?.undo()
         #expect(model.store.title == "A")
         #expect(model.store.ownFrame(button.id)?.minX == button.frame.minX + 20)
@@ -898,7 +822,6 @@ struct DesignActionTests {
         }
         #expect(siri.canUndo)
         model.close()
-        // Nothing for Siri to undo, rather than an undo that does nothing and says it did.
         #expect(!siri.canUndo)
         let reopened = AppModel(document: LayerDocument(file: model.document.current))
         if siri.canUndo { siri.undo() }
@@ -916,15 +839,12 @@ struct DesignActionTests {
         DesignActions.edit(model, undoManager: siri, actionName: "Style Button") {
             model.store.update(button.id) { $0.style.tint = RGBColor(hex: 0xFF0000) }
         }
-        // The button is recoloured again by hand: what Siri changed is gone.
         model.store.update(button.id) { $0.style.tint = RGBColor(hex: 0x00FF00) }
         let now = model.store.tree
         siri.undo()
         #expect(model.store.tree == now)
         #expect(model.undoNotice?.contains("Style Button") == true)
 
-        // Checked before Siri can be asked, as the app stops being active, such an undo
-        // is taken out of Siri's history instead.
         model.undoNotice = nil
         DesignActions.edit(model, undoManager: siri, actionName: "Style Button") {
             model.store.update(button.id) { $0.style.tint = RGBColor(hex: 0x0000FF) }
@@ -985,7 +905,6 @@ struct ImagePlaygroundTests {
         return (model, screen)
     }
 
-    /// A small square picture, as Image Playground hands one back.
     private func picture(width: Int = 64, height: Int = 32) throws -> ImageImport.Prepared {
         let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height)).image { context in
             UIColor.systemTeal.setFill()
@@ -1000,7 +919,6 @@ struct ImagePlaygroundTests {
         let request = ImagePlaygroundRequest(target: .newImage(onScreen: screen), prompt: "  a lighthouse  ")
         let concepts = model.imageConcepts(for: request)
         #expect(concepts.prompt == "a lighthouse")
-        // Placeholder words, such as an untouched text field's, are left out.
         #expect(concepts.context == "Plan your trip. Beaches, cities and mountains. Get started")
         #expect(concepts.title == "Wander – Welcome")
     }
@@ -1017,7 +935,6 @@ struct ImagePlaygroundTests {
         #expect(placed.kind == .image)
         #expect(placed.content.imageID != nil)
         #expect(model.document.current.images[placed.content.imageID!.uuidString] != nil)
-        // Its shape follows the picture's, 2:1 here.
         #expect(frame.width == size.width - 40)
         #expect(frame.height == (frame.width / 2).rounded())
         #expect(frame.minY >= lowestBefore)
@@ -1055,7 +972,6 @@ struct StrokeScriptTests {
         let stroke = strokes[0]
         #expect(stroke.first == CGPoint(x: 20, y: 40))
         #expect(stroke.last == CGPoint(x: 120, y: 90))
-        // Filled in no more than three points apart, so PencilKit doesn't round the corner off.
         for (a, b) in zip(stroke, stroke.dropFirst()) {
             #expect(hypot(b.x - a.x, b.y - a.y) <= 3.01)
         }
@@ -1070,7 +986,6 @@ struct StrokeScriptTests {
         // and a title
         wave 150 112 96 40 3; tick 300 640 24 24
         """)
-        // The cross is two strokes.
         #expect(strokes.count == 5)
         let box = strokes[0]
         let xs = box.map(\.x), ys = box.map(\.y)
@@ -1105,16 +1020,11 @@ struct StrokeScriptTests {
         #expect(throws: StrokeScript.ParseError.self) { try StrokeScript.parse("[[[0, 0]]]") }
     }
 
-    /// A number past Int's range used to trap working out how many points a line needs
-    /// (G9): a Siri or Shortcuts script could crash the app.
     @Test func aNumberTooLargeToDrawIsRefusedNotATrap() {
         #expect(throws: StrokeScript.ParseError.self) { try StrokeScript.parse("line 0 0 99999999999999999999 0") }
         #expect(throws: StrokeScript.ParseError.self) { try StrokeScript.parse("[[[0, 0], [1e300, 0]]]") }
     }
 
-    /// Strokes that would take hundreds of millions of points, or that many passes or
-    /// humps, were built anyway and the app was killed for memory (G9). They are refused
-    /// with a reason, and a stroke the size of a board still draws.
     @Test func aStrokeTooLongToDrawIsRefused() throws {
         for script in ["line 0 0 200000 0", "wave 0 0 100 40 1000", "scribble 0 0 10 10 1000", "box 0 0 30000 30000"] {
             #expect(throws: StrokeScript.ParseError.self, "\(script)") { try StrokeScript.parse(script) }
@@ -1123,8 +1033,6 @@ struct StrokeScriptTests {
         #expect(try StrokeScript.parse("wave 0 0 300 40 12").count == 1)
     }
 
-    /// A line of many long segments was built, tens of millions of points, before it was
-    /// refused (review M-6). Its length is weighed first.
     @Test func aStrokeTooLongIsRefusedBeforeItIsBuilt() {
         let corners = (0..<1000).map { $0.isMultiple(of: 2) ? "0 0" : "100000 100000" }.joined(separator: " ")
         let clock = ContinuousClock()
@@ -1176,8 +1084,6 @@ struct LookWordTests {
     }
 }
 
-/// Siri's Move to Screen (`MoveElementToScreenIntent.move`), the live path since plan 6's Task 5: the store's flat
-/// `move(_:toScreen:origin:)`, which these tests drove before, is called by nothing in the app.
 @Suite("Moving things from code")
 @MainActor
 struct MovingTests {

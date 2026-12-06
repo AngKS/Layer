@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// An app showing `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeModel(_ tree: TreeContent) -> (model: AppModel, undo: UndoManager) {
     var tree = tree
@@ -16,7 +15,6 @@ private func makeModel(_ tree: TreeContent) -> (model: AppModel, undo: UndoManag
     return (model, undo)
 }
 
-/// A watch the design adds to the built-in devices, with the margin given and nothing else round its edges.
 private func watch(margin: CGFloat = 8) -> DeviceFrame {
     let made = DeviceFrame.custom(name: "Watch", size: CGSize(width: 198, height: 242), family: .watch)
     return DeviceFrame(id: made.id, name: made.name, size: made.size, safeTop: 0, safeBottom: 0, cornerRadius: 0,
@@ -34,7 +32,6 @@ private func column(spacing: CGFloat = 12) -> LayerNode.Layout {
     .stack(LayerNode.Stack(axis: .vertical, spacing: spacing, alignment: .fill))
 }
 
-/// A screen on `deviceID` whose root lays `children` out in a column, or holds them freely when `free`.
 private func screen(_ children: [LayerNode] = [], named name: String = "Screen 1", on deviceID: String? = nil,
                     free: Bool = false) -> TreeScreen {
     var screen = TreeScreen(name: name, origin: .zero, scale: 1, deviceID: deviceID)
@@ -62,12 +59,9 @@ private func measured(_ node: LayerNode, at fontSize: CGFloat) -> CGSize {
                             width: node.frame.width)
 }
 
-/// Custom device frames kept with the design and the design's tokens, as the panels edit them (plan 4, Task 9).
 @Suite("Custom devices and design tokens")
 @MainActor
 struct CustomDevicesAndTokensTests {
-    // MARK: - Custom devices
-
     @Test func aCustomSizeIsAddedAndTheScreenTakesItInOneStep() throws {
         let s = screen(on: "ipad", free: true)
         let (model, undo) = makeModel(design([s]))
@@ -134,7 +128,6 @@ struct CustomDevicesAndTokensTests {
         edges.height = 4000
         edges.margin = 0
         #expect(edges.problems.isEmpty)
-        // Safe areas and a margin that leave the column no room are a problem too, on either axis.
         var crowded = good
         crowded.safeTop = 500
         crowded.safeBottom = 352
@@ -143,8 +136,6 @@ struct CustomDevicesAndTokensTests {
         wideMargin.margin = 197
         #expect(!wideMargin.problems.isEmpty && wideMargin.device(id: nil) == nil)
     }
-
-    // MARK: - What the device verbs take (fix round 1)
 
     @Test func everyBuiltInDeviceIsOneTheVerbsTake() {
         for device in DeviceFrame.all { #expect(device.problems.isEmpty, "\(device.name)") }
@@ -172,7 +163,6 @@ struct CustomDevicesAndTokensTests {
         #expect(store.treeScreen(s.id)?.deviceID == frame.id)
         #expect(store.tree.settings.sketchDeviceID == nil)
         #expect(!undo.canUndo, "nothing refused is a step")
-        // The sides' ends are taken.
         #expect(store.addCustomDevice(sized(1, 4000)) != "")
         #expect(store.addCustomDevice(sized(4000, 1)) != "")
     }
@@ -204,7 +194,6 @@ struct CustomDevicesAndTokensTests {
         #expect(store.tree.settings.customDevices == [frame])
         #expect(store.treeScreen(s.id)?.deviceID == frame.id)
         #expect(!undo.canUndo)
-        // One point of room on each axis is enough.
         let roomy = crowded(top: 200, bottom: 199, leading: 100, trailing: 99, margin: 50)
         #expect(roomy.problems.isEmpty)
         let id = store.addCustomDevice(crowded(top: 249, bottom: 250, leading: 149, trailing: 150), forScreen: s.id)
@@ -212,8 +201,6 @@ struct CustomDevicesAndTokensTests {
         #expect(store.treeScreen(s.id)?.deviceID == id)
     }
 
-    /// A design's own device whose size a file held as too large for a whole number is said in the device picker and
-    /// in the selection's summary as the largest length a design has, and it can't be chosen for another screen.
     @Test func aDeviceSizeFromAFileTooLargeForAWholeNumberIsSaidWithoutTrapping() throws {
         var content = TreeContent()
         content.screens = [TreeScreen(name: "Huge", origin: .zero, scale: 1, deviceID: "custom-huge"),
@@ -242,9 +229,6 @@ struct CustomDevicesAndTokensTests {
         #expect(CGFloat(393.9).wholePoints == 393)
     }
 
-    /// A design read from a file whose own device is 1e300 by 1e19 points, and whose radii, card and text sizes are
-    /// 1e300, 1e19 and just past 1,000: numbers no whole number holds. Its screen is on that device and holds a title
-    /// with no size of its own, which the Format panel shows at the tokens' title size.
     private func designOfHugeNumbers() throws -> TreeContent {
         var content = TreeContent()
         var screen = TreeScreen(name: "Huge", origin: .zero, scale: 1, deviceID: "custom-huge")
@@ -265,8 +249,6 @@ struct CustomDevicesAndTokensTests {
         return try TreeManifest.decode(JSONSerialization.data(withJSONObject: json)).content
     }
 
-    /// Final review B-I1: a token text size past what text is measured at, from a file or typed, is read as Layer's
-    /// own, as a size that isn't one is: text drawn at a token's size is measured at that size.
     @Test func aTokenTextSizePastWhatTextIsMeasuredAtIsReadAsLayersOwn() throws {
         let read = try designOfHugeNumbers()
         #expect(read.settings.tokens.textSizes == DesignTokens.standard.textSizes)
@@ -284,8 +266,6 @@ struct CustomDevicesAndTokensTests {
         #expect(model.store.tree.settings.tokens.textSizes.title == 34)
     }
 
-    /// Final review B-I1: the library, opened on its Wireframes tab or searched, says a frame from a file too large for
-    /// a whole number by the largest length a design has, as the device picker does, without trapping.
     @Test func theLibrarySaysAFrameFromAFileTooLargeForAWholeNumber() throws {
         let devices = try designOfHugeNumbers().settings.customDevices
         let shown = AssetLibrary.matching("", in: .wireframes, including: AssetLibrary.customFrames(devices))
@@ -296,10 +276,6 @@ struct CustomDevicesAndTokensTests {
         #expect(names.filter { $0 == "Huge  1000000 × 1000000" }.count == 2)
     }
 
-    /// Final review B-I1: each field plan 4 added, held or squeezed to scrub on that design, begins from its value
-    /// stopped at its range's ends, which the ruler can say, and steps from there within the range: the tokens'
-    /// fields, the device form's, and the Format panel's font size for a title at the tokens' size. (The radii have no
-    /// fields while nothing reads them: B-I3.)
     @Test func eachNewFieldBeginsScrubbingWithinItsRange() throws {
         let read = try designOfHugeNumbers()
         let tokens = read.settings.tokens
@@ -344,8 +320,6 @@ struct CustomDevicesAndTokensTests {
         #expect(model.store.tree.settings.tokens.rhythm == [8, 12])
     }
 
-    /// A form's number field, the board menu's tokens or a device's form, scrubs as a Format panel field does: a scrub is
-    /// an edit, begun and ended with it, and its ticks are felt at the field, where the form is in the window.
     @Test func aFormsFieldScrubsAsAnEditAndTicksWhereTheFormIs() {
         let scrubber = Scrubber()
         var begins = 0, ends = 0
@@ -400,7 +374,6 @@ struct CustomDevicesAndTokensTests {
         #expect(store.deleteCustomDevice(frame.id))
         #expect(store.tree.settings.customDevices.isEmpty)
 
-        // The canvas's New Screens device is a use too (F16).
         let other = watch()
         store.addCustomDevice(other)
         store.updateCanvas { $0.sketchDeviceID = other.id }
@@ -444,14 +417,10 @@ struct CustomDevicesAndTokensTests {
         #expect(made.safeTop == 59 && made.safeBottom == 34 && made.cornerRadius == 52)
         #expect(made.hasIsland && made.hasHomeIndicator && made.hasStatusBar)
         #expect(made.family == .phone && made.margin == 20 && made.maxContentWidth == nil)
-        // Kept under its own id when edited.
         #expect(draft.device(id: made.id)?.id == made.id)
         #expect(CustomDeviceDraft(from: made, named: made.name).device(id: made.id) == made)
     }
 
-    /// A screen on one of the design's own devices is that device, not the iPhone `deviceID` alone names, and keeps it
-    /// through a change to the screen (plan 2, carried). The flat screen views that also showed it so (`screenFrames`,
-    /// and the flat screen that `updateScreen` handed its closure) went with the projection (plan 6, clause (s)).
     @Test func aScreensViewsResolveTheDesignsOwnDevices() throws {
         let frame = watch()
         let s = screen(on: frame.id, free: true)
@@ -481,8 +450,6 @@ struct CustomDevicesAndTokensTests {
         #expect(!undo.canUndo)
     }
 
-    // MARK: - Tokens
-
     @Test func tokensTypedAreReadAsPlan2Reads() throws {
         #expect(DesignTokensSection.rhythm(typed: "16, 8, 8, -2") == [8, 16])
         #expect(DesignTokensSection.rhythm(typed: "") == DesignTokens.standard.rhythm)
@@ -509,7 +476,6 @@ struct CustomDevicesAndTokensTests {
         DesignTokensSection.reset(model)
         #expect(store.tree.settings.tokens == .standard)
 
-        // What the section keeps is what a file holding the same numbers reads as (F25).
         var typed = DesignTokens.standard
         typed.rhythm = [16, 8, 8, -2]
         typed.card.padding = -1
@@ -538,15 +504,12 @@ struct CustomDevicesAndTokensTests {
             #expect(NaturalSize.fontSize(of: node, tokens: tokens) == node.resolvedFontSize(tokens: tokens), "\(kind)")
         }
 
-        // A root laid out ahead, off the main actor, measures it alike (F25).
         let ahead = TreeRules.laidOut(screen([heading]).root, deviceID: nil, settings: content.settings, previous: nil)
         let laid = try #require(ahead.children.first)
         #expect(laid.frame == title.frame)
         #expect(laid.frame.height == measured(laid, at: 34).height)
     }
 
-    /// The Format panel's font size field shows the size a text is drawn at: the design's title size for a title
-    /// without one of its own.
     @Test func theFormatPanelShowsTheDesignsTitleSize() {
         var title = LayerNode(kind: .title)
         #expect(StylePanel.fontSizeShown(for: title, tokens: titleSized(34)) == 34)

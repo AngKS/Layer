@@ -2,8 +2,6 @@ import CoreGraphics
 import Foundation
 @testable import Layer
 
-/// A random number generator that gives the same numbers for the same seed (SplitMix64), so that a run of random
-/// changes is the same run every time it fails.
 struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
 
@@ -20,26 +18,19 @@ struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-/// Random changes made through a store's own verbs, each chosen by a seeded generator from what the design holds now:
-/// moves, resizes, turns, locks, hides, words, looks, adds, deletes, moves to another parent, reorders, wraps, unwraps,
-/// duplicates, a canvas node's scale, a screen's device, the text's size, a container's layout, undo and redo. Many are
-/// refused by the store in some states; a refused one changes nothing, which the store's checks then see too.
 @MainActor
 struct RandomChanges {
     let store: DesignStore
     let undo: UndoManager
     var random: SeededGenerator
-    /// No adds or duplicates past this many nodes, so that a long run stays small.
     var largest = 250
 
-    /// A node of the design, as the run picks one.
     private struct Picked {
         var node: LayerNode
         var parent: NodeParent?
         var onCanvasTop: Bool
     }
 
-    /// Every node, depth first, screens before the canvas, with what holds it (nil for a screen's root).
     private func everything() -> [Picked] {
         var found: [Picked] = []
         func visit(_ node: LayerNode, in parent: NodeParent?, onCanvasTop: Bool) {
@@ -51,7 +42,6 @@ struct RandomChanges {
         return found
     }
 
-    /// Makes one random change and says what it was.
     mutating func change() -> String {
         let all = everything()
         let movable = all.filter { $0.parent != nil }

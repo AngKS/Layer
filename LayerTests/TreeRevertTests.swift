@@ -3,11 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Undo on the tree: a step takes back only its own changes, among changes made since by
-/// others, node by node and field by field, wherever in the tree the nodes have gone.
 @Suite struct TreeRevertTests {
-    // MARK: - Building designs
-
     private static func node(_ kind: ElementKind = .body, _ frame: CGRect = CGRect(x: 0, y: 0, width: 10, height: 10),
                              text: String = "", children: [LayerNode] = []) -> LayerNode {
         var node = LayerNode(kind: kind)
@@ -17,8 +13,6 @@ import Testing
         return node
     }
 
-    /// A design of one free screen holding `children`. Its versions are made from it, so that
-    /// they share the screen.
     private static func design(_ children: [LayerNode], origin: CGPoint = .zero, scale: CGFloat = 1) -> TreeContent {
         var screen = TreeScreen(name: "S", origin: origin, scale: scale, deviceID: nil)
         screen.root.children = children
@@ -31,7 +25,6 @@ import Testing
         TreeIndex(content).node(id, in: content)
     }
 
-    /// Changes the node `id`, wherever it is.
     private static func edit(_ content: inout TreeContent, _ id: UUID, _ body: (inout LayerNode) -> Void) {
         func visit(_ node: inout LayerNode) -> Bool {
             if node.id == id {
@@ -51,15 +44,11 @@ import Testing
         }
     }
 
-    /// Every node in the design, each time it appears.
     private static func allIDs(_ content: TreeContent) -> [UUID] {
         func ids(_ node: LayerNode) -> [UUID] { [node.id] + node.children.flatMap(ids) }
         return content.screens.flatMap { ids($0.root) } + content.canvas.flatMap(ids)
     }
 
-    // MARK: - Fields
-
-    /// A container whose every field is set to something other than its default.
     private static func everyFieldSet() -> LayerNode {
         var full = LayerNode(kind: .group)
         full.children = [node()]
@@ -92,7 +81,6 @@ import Testing
         return full
     }
 
-    /// For each field, as `Mirror` names it, a change to it alone.
     private static let changes: [String: @Sendable (inout LayerNode) -> Void] = [
         "kind": { $0.kind = .card },
         "unreadChildren": { $0.unreadChildren = [] },
@@ -134,7 +122,6 @@ import Testing
         "unknownPartKeys": { $0.unknownPartKeys["style", default: UnknownKeys()]["letterSpacing"] = .number(4) },
     ]
 
-    /// Every field `Mirror` finds, `content`'s and `style`'s by theirs, without `children`.
     private static func fieldLabels(of node: LayerNode) -> [String] {
         var labels: [String] = []
         for case let label? in Mirror(reflecting: node).children.map(\.label) where label != "children" {
@@ -156,7 +143,6 @@ import Testing
             #expect(LayerNode.revertedFields.contains(label), "\(label) is missing from LayerNode.revertedFields")
         }
 
-        // A changed id is a removal and an addition, so it isn't one of these.
         for label in labels where label != "id" {
             guard let change = Self.changes[label] else {
                 Issue.record("No change is written here for \(label)")
@@ -170,7 +156,6 @@ import Testing
                 Issue.record("The change written here for \(label) changes nothing")
                 continue
             }
-            // Another edit since: the name, or when the step's field is the name, the hide.
             let since: (inout LayerNode) -> Void = label == "name" ? { $0.isHidden.toggle() } : { $0.name = "Renamed since" }
             var current = after
             since(&current.canvas[0])
@@ -183,7 +168,6 @@ import Testing
         }
     }
 
-    /// For each of a screen's own fields, as `Mirror` names it, a change to it alone.
     private static let screenChanges: [String: @Sendable (inout TreeScreen) -> Void] = [
         "name": { $0.name = "Renamed by the step" },
         "origin": { $0.origin.x += 100 },
@@ -194,8 +178,6 @@ import Testing
         "root": { $0.root.name = "Root named by the step" },
     ]
 
-    /// A field a screen gains must be put in `TreeScreen.reverting`'s list, or undo takes the
-    /// whole screen back, another edit's changes to it since included.
     @Test func screenFieldListNamesEveryField() {
         var full = TreeScreen(name: "Every field", origin: CGPoint(x: 10, y: 20), scale: 0.5, deviceID: "iphone-17-pro-max")
         full.isLocked = false
@@ -207,7 +189,6 @@ import Testing
             #expect(TreeScreen.revertedFields.contains(label), "\(label) is missing from TreeScreen.revertedFields")
         }
 
-        // A changed id is a removal and an addition, so it isn't one of these.
         for label in labels where label != "id" {
             guard let change = Self.screenChanges[label] else {
                 Issue.record("No change is written here for \(label)")
@@ -247,8 +228,6 @@ import Testing
         #expect(reverted.frame == CGRect(x: 5, y: 5, width: 10, height: 10))
     }
 
-    // MARK: - Order
-
     @Test func anAddedNodeGoesAndARemovedOneComesBackWhereItWas() {
         let a = Self.node(text: "A"), b = Self.node(text: "B"), c = Self.node(text: "C"), d = Self.node(text: "D"), e = Self.node(text: "E")
         let before = Self.design([a, b, c])
@@ -275,20 +254,16 @@ import Testing
         #expect(reverted.screens[0].root.children.map(\.id) == [a, b, c, d].map(\.id))
     }
 
-    // MARK: - Moving between parents
-
     @Test func aReparentGoesBackToWhereAnotherEditLeftIt() throws {
         let x = Self.node(.body, CGRect(x: 50, y: 50, width: 10, height: 10))
         let y = Self.node(.body, CGRect(x: 0, y: 0, width: 5, height: 5))
         var g = Self.node(.group, CGRect(x: 40, y: 40, width: 30, height: 30), children: [y])
         let before = Self.design([x, g])
-        // The step puts X into G, where it was on screen: (10, 10) in G's space.
         var after = before
         var inG = x
         inG.frame = CGRect(x: 10, y: 10, width: 10, height: 10)
         g.children = [y, inG]
         after.screens[0].root.children = [g]
-        // Another edit then drags it, in G, to (20, 20): (60, 60) on screen.
         var current = after
         Self.edit(&current, x.id) { $0.frame = CGRect(x: 20, y: 20, width: 10, height: 10) }
 
@@ -303,7 +278,6 @@ import Testing
         let note = Self.node(.stickyNote, CGRect(x: 0, y: 0, width: 100, height: 100))
         var before = TreeContent()
         before.canvas = [note]
-        // The step adds screen S; another edit then puts N on it.
         var after = before
         after.screens = [TreeScreen(name: "S", origin: CGPoint(x: 1000, y: 0), scale: 0.5, deviceID: nil)]
         let n = Self.node(.body, CGRect(x: 10, y: 10, width: 20, height: 20))
@@ -319,10 +293,6 @@ import Testing
         #expect(landed.scale == 0.5)
     }
 
-    /// Step A makes a group K on screen S; step H, by hand, then puts X, already on S, into K.
-    /// Undoing both, in either order, gives the design they started from: X never leaves its
-    /// screen, though K, which A made, goes. Each order is also run with A's later change
-    /// taking H's in at its run's start, as the history merges two edits that don't meet.
     @Test(arguments: [true, false], [true, false])
     func aNodePutInAContainerAnotherStepMadeStaysOnItsScreen(containerStepFirst: Bool, merged: Bool) throws {
         let x = Self.node(.body, CGRect(x: 40, y: 300, width: 60, height: 40), text: "X")
@@ -330,20 +300,16 @@ import Testing
         let y1 = Self.node(.body, CGRect(x: 0, y: 0, width: 30, height: 30), text: "Y1")
         let y2 = Self.node(.body, CGRect(x: 130, y: 150, width: 30, height: 30), text: "Y2")
         let k = Self.node(.group, CGRect(x: 20, y: 250, width: 160, height: 180), children: [y1, y2])
-        // A: K is made, round where X is.
         var made = start
         made.screens[0].root.children = [x, k]
-        // H: X into K, where it was on the screen.
         var putIn = made
         var inK = x
         inK.frame.origin = CGPoint(x: 20, y: 50)
         putIn.screens[0].root.children = [k]
         putIn.screens[0].root.children[0].children = [y1, y2, inK]
-        // A again: Y1 renamed.
         var renamed = putIn
         Self.edit(&renamed, y1.id) { $0.content.text = "Renamed" }
 
-        // A's runs, as the history keeps them: merged, its start takes H's change in.
         let aRuns: [(before: TreeContent, after: TreeContent)]
         if merged {
             let mergedStart = start.reverting(made, to: putIn)
@@ -359,7 +325,6 @@ import Testing
 
         let once = containerStepFirst ? undoA(renamed) : undoH(renamed)
         if containerStepFirst {
-            // K is gone, and X is on its screen where it was, not on the canvas.
             #expect(once.canvas.isEmpty)
             #expect(once.screens[0].root.children == [x])
         }
@@ -368,12 +333,9 @@ import Testing
         #expect(both == start)
     }
 
-    /// Of several things in a container that goes, each lands on the screen in the container's
-    /// place among what is there, in their order.
     @Test func whatWasInAContainerThatGoesTakesItsPlace() throws {
         let a = Self.node(text: "A"), b = Self.node(text: "B")
         let start = Self.design([a, b])
-        // The step makes K between A and B; another edit then puts X and Z in it.
         let y1 = Self.node(.body, CGRect(x: 0, y: 0, width: 10, height: 10)), y2 = Self.node(.body, CGRect(x: 50, y: 50, width: 10, height: 10))
         let k = Self.node(.group, CGRect(x: 100, y: 100, width: 60, height: 60), children: [y1, y2])
         var made = start
@@ -391,10 +353,6 @@ import Testing
         #expect(reverted.canvas.isEmpty)
     }
 
-    /// A step put X into group K on screen S; another edit then moved X to screen T. Taken
-    /// back, X goes back to S's root, as the step changed what holds it, and stays where it is
-    /// on the canvas, at its size in its own points, as the step didn't move it: its place on T
-    /// is carried into S's points through the canvas, not read as S's.
     @Test func aPlaceKeptAcrossScreensIsCarriedThroughTheCanvas() throws {
         let x = Self.node(.body, CGRect(x: 10, y: 10, width: 40, height: 20), text: "X")
         let y1 = Self.node(.body, CGRect(x: 0, y: 0, width: 20, height: 20)), y2 = Self.node(.body, CGRect(x: 80, y: 80, width: 20, height: 20))
@@ -407,7 +365,6 @@ import Testing
         after.screens[0].root.children = [k]
         after.screens[0].root.children[0].children = [y1, y2, inK]
 
-        // Moved to T, at T's (40, 60): its centre is at (1030, 35) on the canvas.
         var onT = after
         onT.screens[0].root.children[0].children = [y1, y2]
         var movedToT = x
@@ -418,7 +375,6 @@ import Testing
         #expect(fromT.screens[1].root.children.isEmpty)
         #expect(Self.find(x.id, in: fromT)?.frame == CGRect(x: 1010, y: 25, width: 40, height: 20))
 
-        // Moved to the canvas, drawn at half its size: its centre is at (1010, 30) there.
         var onCanvas = after
         onCanvas.screens[0].root.children[0].children = [y1, y2]
         var movedOut = x
@@ -433,7 +389,6 @@ import Testing
     }
 
     @Test func revertingWithNothingElseChangedGivesBefore() {
-        // A step that edits, removes, adds, reorders and takes a node out of a turned group.
         let a = Self.node(text: "x"), b = Self.node(text: "B"), c = Self.node(text: "C")
         let l1 = Self.node(.body, CGRect(x: 10, y: 10, width: 20, height: 20)), l2 = Self.node(.body, CGRect(x: 50, y: 50, width: 20, height: 20))
         var turned = Self.node(.group, CGRect(x: 100, y: 100, width: 200, height: 100), children: [l1, l2])
@@ -456,7 +411,6 @@ import Testing
 
         #expect(after.reverting(after, to: before) == before)
 
-        // The same through the whole of the revert: something else, the board's name, changed since.
         var renamed = after
         renamed.title = "Renamed since"
         var expected = before
@@ -469,8 +423,6 @@ import Testing
         let a = Self.node(.group, CGRect(x: 0, y: 0, width: 50, height: 50), children: [l1])
         let b = Self.node(.group, CGRect(x: 100, y: 100, width: 100, height: 100), children: [a, l2])
         let before = Self.design([b])
-        // The step takes A out of B; another edit then puts B into A. Taken back, A would go
-        // into B again, and B is in A.
         var after = before
         var bAlone = b
         bAlone.children = [l2]
@@ -494,12 +446,9 @@ import Testing
         for id in ids {
             #expect(!index.ancestors(of: id).contains(id))
         }
-        // A, later in the order before, is the one taken out of the loop: onto the canvas, holding B.
         #expect(reverted.canvas.map(\.id) == [a.id])
         #expect(index[b.id]?.parent == a.id)
     }
-
-    // MARK: - Screens
 
     @Test func aScreenRootsLayoutGoesBackWithItsScreen() {
         let a = Self.node(text: "A"), b = Self.node(text: "B")
@@ -515,12 +464,9 @@ import Testing
         #expect(reverted.screens[0].root.children.map(\.id) == [a.id, b.id])
     }
 
-    /// An undo that sends a node to the canvas gives it its screen's scale there. A later undo
-    /// that puts it back on a screen takes that scale off again, as today's rehost did.
     @Test func anOrphanPutBackOnAScreenLosesItsCanvasScale() throws {
         let n = Self.node(.button, CGRect(x: 20, y: 700, width: 353, height: 50), text: "Go")
         let start = Self.design([n])
-        // Step B adds screen G; step A then moves N onto it.
         var added = start
         added.screens.append(TreeScreen(name: "G", origin: CGPoint(x: 1000, y: 0), scale: 0.5, deviceID: nil))
         var moved = added
@@ -529,19 +475,15 @@ import Testing
         moved.screens[0].root.children = []
         moved.screens[1].root.children = [onG]
 
-        // B is undone first: G goes, and N lands on the canvas at G's scale.
         let withoutG = moved.reverting(added, to: start)
         #expect(withoutG.screens.map(\.id) == [start.screens[0].id])
         #expect(withoutG.canvas.map(\.id) == [n.id])
         #expect(withoutG.canvas.first?.scale == 0.5)
 
-        // Then A: N goes back where it was on its screen, with no scale of its own.
         let undone = withoutG.reverting(moved, to: added)
         #expect(Self.find(n.id, in: undone)?.scale == nil)
         #expect(undone == start)
     }
-
-    // MARK: - Nodes that share an id
 
     private static func encoded(_ nodes: [LayerNode]) throws -> Data {
         let encoder = JSONEncoder()
@@ -549,8 +491,6 @@ import Testing
         return try encoder.encode(nodes)
     }
 
-    /// Only a damaged design has two nodes of one id. An undo of something else leaves them,
-    /// and all they hold, as they are.
     @Test func aDuplicatedIDOnAnUntouchedCanvasComesBackByteEqual() throws {
         let child = Self.node(.body, CGRect(x: 10, y: 10, width: 20, height: 20), text: "Child")
         let first = Self.node(.group, CGRect(x: 0, y: 0, width: 100, height: 100), children: [child])
@@ -559,7 +499,6 @@ import Testing
         let a = Self.node(text: "A"), b = Self.node(text: "B")
         var before = Self.design([a, b])
         before.canvas = [first, second]
-        // The step changes A on the screen; another edit then moves B, so the undo runs in full.
         var after = before
         Self.edit(&after, a.id) { $0.content.text = "Changed" }
         var current = after
@@ -578,8 +517,6 @@ import Testing
         #expect(Self.find(a.id, in: taken)?.content.text == "A")
     }
 
-    /// When the canvas is taken apart because the step changed something on it, nodes that
-    /// share an id stay, each where it was and with what it holds.
     @Test func nodesThatShareAnIDStayWhenTheirHostIsTakenApart() throws {
         let k = Self.node(.stickyNote, CGRect(x: 0, y: 300, width: 80, height: 80), text: "k")
         let c1 = Self.node(.body, CGRect(x: 0, y: 0, width: 20, height: 20), text: "One")
@@ -605,11 +542,9 @@ import Testing
         #expect(try Self.encoded(taken.canvas) == Self.encoded(before.canvas))
     }
 
-    /// One whose parent an undo takes away lands on the canvas where it was, as any node does.
     @Test func aNodeThatSharesAnIDLandsOnTheCanvasWhenItsParentGoes() throws {
         let x = Self.node(.body, CGRect(x: 0, y: 0, width: 10, height: 10), text: "X")
         let before = Self.design([x])
-        // The step adds group G; another edit then puts in it a node of X's id, holding one.
         let y = Self.node(.body, CGRect(x: 0, y: 0, width: 5, height: 5))
         let inside = Self.node(.body, CGRect(x: 0, y: 0, width: 10, height: 10))
         let g = Self.node(.group, CGRect(x: 100, y: 100, width: 50, height: 50), children: [y])
@@ -628,8 +563,6 @@ import Testing
         landed.scale = 1
         #expect(reverted.canvas == [landed])
     }
-
-    // MARK: - Siri's late undo
 
     @Test func takingBackLeavesWhatChangedSince() throws {
         let a = Self.node(.body, CGRect(x: 0, y: 0, width: 10, height: 10), text: "x")
@@ -653,8 +586,6 @@ import Testing
         #expect(left.frame.origin.x == 30)
         #expect(Self.find(e.id, in: taken) == e)
     }
-
-    // MARK: - What a change touched
 
     @Test func touchedNamesNodesScreensAndTheBoard() throws {
         let n = Self.node(text: "N")

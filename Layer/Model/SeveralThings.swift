@@ -1,15 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// What can be done to several things at once: elements, drawings among them, and
-/// screens, wherever each of them is. Things are lined up and moved by where they are on
-/// the canvas, so that an element on a screen and a note on the open canvas can be lined
-/// up with each other. Each of these is one step to undo.
 extension DesignStore {
-    /// The shape something takes up on the canvas: an element's rect with the angle it is
-    /// turned to, or a screen's frame, which never turns. Nil for several things, which
-    /// have no shape of their own, and when it is gone or no longer where the selection says.
-    /// Read from the index and the node's path (`placed(_:)`).
     func canvasShape(of selection: CanvasSelection) -> TurnedRect? {
         switch selection {
         case .element(let ref):
@@ -21,9 +13,6 @@ extension DesignStore {
         }
     }
 
-    /// Where something is on the canvas: a screen's frame, the upright box round an
-    /// element's turned shape, or the area that several things cover together. Nil when it
-    /// is gone.
     func canvasFrame(of selection: CanvasSelection) -> CGRect? {
         switch selection {
         case .element, .screen:
@@ -34,9 +23,6 @@ extension DesignStore {
         }
     }
 
-    /// Whether something is locked in place. An element is when it, or a group above it, is
-    /// locked: nothing in a locked group moves, turns or is resized on its own (F4). Several
-    /// things are, when every one of them is.
     func isLocked(_ selection: CanvasSelection) -> Bool {
         switch selection {
         case .element(let ref): placed(ref)?.isLocked == true
@@ -45,10 +31,6 @@ extension DesignStore {
         }
     }
 
-    /// The single things of a selection that are still there, in the design's own order:
-    /// its screens, then its elements from the back to the front, host by host (the screens'
-    /// in their order, then the open canvas's), each before what it holds. What is in a
-    /// container selected is left out. Read from the index: no walk of the design.
     func things(in selection: CanvasSelection?) -> [CanvasSelection] {
         #if DEBUG
         CanvasWork.thingsListed += 1
@@ -68,11 +50,7 @@ extension DesignStore {
             }
             elements.append((rank, entry.path, ref))
         }
-        // In the order the design holds them: a container before what it holds, each before the
-        // siblings after it.
         elements.sort { $0.rank != $1.rank ? $0.rank < $1.rank : $0.path.lexicographicallyPrecedes($1.path) }
-        // What is in a container selected goes with it: a member picked beside its container would be
-        // copied or moved twice, and the lone copy would join the original.
         let selected = Set(elements.map(\.ref.node))
         for element in elements where memo.ancestors(of: element.ref.node).allSatisfy({ !selected.contains($0) }) {
             ordered.append(.element(element.ref))
@@ -80,12 +58,6 @@ extension DesignStore {
         return ordered
     }
 
-    /// The frames of everything showing on the canvas apart from some things, and apart
-    /// from what is on any screen among them or in any container among them: what those
-    /// things can be lined up with as they are dragged. A dragged container's contents move
-    /// with it, and lined up with where they were, they would stick there. Each screen's
-    /// frame, then the things on it that aren't containers, back to front, then the open
-    /// canvas's: read from the tree, each turned thing by the box round its shape.
     func canvasFrames(besides things: Set<CanvasSelection>) -> [CGRect] {
         let tree = tree
         var moving: Set<UUID> = []
@@ -100,7 +72,6 @@ extension DesignStore {
                 frames.append(placement.canvasRect(for: shape.bounds))
                 return
             }
-            // A container dragged takes what is in it along.
             guard !moving.contains(node.id) else { return }
             for child in node.children { visit(child, in: placed.space, on: host, at: placement) }
         }
@@ -117,32 +88,14 @@ extension DesignStore {
         return frames
     }
 
-    /// Puts things where the top-left corners of their boxes (see `canvasFrame(of:)`) are
-    /// given, in canvas points; a turned element's own frame moves by the same distance.
-    /// Elements and screens land on whole points of their own, so that those that started
-    /// on whole points keep their places relative to each other; a drawing, whose ink lies
-    /// where it was drawn, goes exactly where it is put. Whatever is locked or gone stays.
-    /// All of it is one change, read from the index and written on the tree, on any frame of a
-    /// drag.
-    ///
-    /// A container placed freely moves by its own frame, in one write, and everything in it
-    /// rides along, those locked on their own included: it is one thing. Anything else goes
-    /// through its parent as `place` puts it (`placing(_:at:)`), the one place My call 20 is
-    /// worked out: in a row, column, grid or overlay, a new place takes it out to the top of
-    /// its screen, or of the open canvas, unless what holds its screen's things is laid out
-    /// too, which lays it back. A screen moves by its origin.
     func position(_ origins: [CanvasSelection: CGPoint]) {
-        // Worked out first, against one version of the tree: the design can't be read while it is being changed.
         var containers: [(host: TreeIndex.Host, path: [Int], origin: CGPoint)] = []
         var placings: [Placing] = []
         var screens: [TreeScreen.ID: CGPoint] = [:]
-        // A member given beside its container moves with it, not on its own.
         let alone = Set(things(in: CanvasSelection(origins.keys)))
         for (thing, origin) in origins where alone.contains(thing) {
             switch thing {
             case .element(let ref):
-                // Read from the tree, as every frame of a drag reads it, so that a frame builds no more than the
-                // store's index.
                 guard let placed = placed(ref), !placed.isLocked else { continue }
                 let box = placed.canvasShape.bounds
                 let target = placed.placement.localPoint(for: origin), current = placed.placement.localPoint(for: box.origin)
@@ -153,7 +106,6 @@ extension DesignStore {
                     }
                     continue
                 }
-                // Where the container is, from the index `placed` built for this version.
                 guard let entry = index[ref.node], let moved = self.origin(of: ref.node, movedBy: distance) else { continue }
                 let landed = CGPoint(x: moved.x.rounded(), y: moved.y.rounded())
                 if landed != placed.node.frame.origin { containers.append((entry.host, entry.path, landed)) }
@@ -170,7 +122,6 @@ extension DesignStore {
         let version = contentVersion
         #endif
         apply { content in
-            // Frames and origins first: none of them changes a path, and a thing taken out of a row may.
             for container in containers {
                 content.changeNode(on: container.host, at: container.path) { $0.frame.origin = container.origin }
             }
@@ -185,27 +136,19 @@ extension DesignStore {
         #endif
     }
 
-    /// Lines several things up with one another: by an edge, or through the middle, of
-    /// the area they cover together. A locked thing stays where it is and the others line
-    /// up with it all the same.
     func align(_ selection: CanvasSelection, _ alignment: ElementLayout.Alignment) {
         lineUp(selection) { ElementLayout.aligned($0, alignment) }
     }
 
-    /// Spaces three or more things evenly, across or down, between the two furthest apart.
     func distribute(_ selection: CanvasSelection, _ distribution: ElementLayout.Distribution) {
         lineUp(selection) { ElementLayout.distributed($0, distribution) }
     }
 
-    /// Lines up what is selected as `rule` lines up their boxes on the canvas, moving only those `moves` lets go; the
-    /// others stay where they are, and the rest line up with them all the same. What is already in place is left exactly
-    /// where it is. One change.
     func lineUp(_ selection: CanvasSelection, moving moves: (CanvasSelection) -> Bool = { _ in true }, _ rule: ([CGRect]) -> [CGRect]) {
         let placed = things(in: selection).compactMap { thing in canvasFrame(of: thing).map { (thing, $0) } }
         guard placed.count > 1 else { return }
         let arranged = rule(placed.map(\.1))
         var origins: [CanvasSelection: CGPoint] = [:]
-        // What is already in place is left exactly where it is, not put back on a whole point.
         for (index, (thing, frame)) in placed.enumerated() where moves(thing) && !isClose(arranged[index].origin, frame.origin) {
             origins[thing] = arranged[index].origin
         }
@@ -216,7 +159,6 @@ extension DesignStore {
         abs(a.x - b.x) < 0.01 && abs(a.y - b.y) < 0.01
     }
 
-    /// Locks or unlocks everything selected, as one step: each thing's own flag, and nothing above it.
     func setLocked(_ isLocked: Bool, _ selection: CanvasSelection) {
         var nodes: [UUID] = []
         var screens: [TreeScreen.ID] = []
@@ -230,8 +172,6 @@ extension DesignStore {
         setOwnLocks(isLocked, nodes: nodes, screens: screens)
     }
 
-    /// Sets the own lock of each node and screen given, as one change: a node's own flag, and a screen's (nil once
-    /// unlocked). A screen's root, and what the design doesn't have, are passed over. Found through the index.
     func setOwnLocks(_ isLocked: Bool, nodes: [UUID], screens: [TreeScreen.ID]) {
         let memo = index
         var seen: Set<UUID> = []
@@ -249,16 +189,12 @@ extension DesignStore {
         }
     }
 
-    /// Copies everything selected: each element a little down and to the right of its
-    /// original, a container whole with everything in it (`duplicate(node:)`), and the screens
-    /// together to the right of them all, as one step. Returns the copies.
     @discardableResult
     func duplicate(_ selection: CanvasSelection) -> CanvasSelection? {
         let originals = things(in: selection)
         let screenFrames = originals.compactMap { thing -> CGRect? in
             if case .screen(let id) = thing { treeScreen(id).map { $0.canvasFrame(on: tree.device(of: $0)) } } else { nil }
         }
-        // Far enough that no copy of a screen lands on another of the screens copied.
         let shift = screenFrames.dropFirst().reduce(screenFrames.first) { $0?.union($1) }.map { $0.width + 60 } ?? 0
         var copies: [CanvasSelection] = []
         asOneStep {
@@ -278,9 +214,6 @@ extension DesignStore {
         return CanvasSelection(copies)
     }
 
-    /// Deletes everything selected that isn't locked, by itself or by a group above it, as
-    /// one step. A container goes with everything in it, those locked on their own too
-    /// (`delete(nodes:)`).
     func delete(_ selection: CanvasSelection) {
         let things = things(in: selection).filter { !isLocked($0) }
         asOneStep {
@@ -291,11 +224,6 @@ extension DesignStore {
         }
     }
 
-    /// Gives each element selected to whatever it now lies on, as after a drag: see
-    /// `rehost(_:)`. Each moves on the tree in a change of its own, a container whole with
-    /// everything in it, all of them one step; each lands in the design's
-    /// order, back to front, on top of what is on its new host, so that those landing together
-    /// are stacked there as they were. Returns the selection as it now stands.
     func rehost(_ selection: CanvasSelection) -> CanvasSelection? {
         var rehomed: [CanvasSelection] = []
         asOneStep {

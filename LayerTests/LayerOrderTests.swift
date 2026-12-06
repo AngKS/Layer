@@ -4,12 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// The one board the layer-order and group tests build on (D4): a screen at (100, 50), drawn
-/// at half size, holding five elements named "A" to "E", back to front, that don't overlap;
-/// and on the open canvas two sticky notes, "note 1" then "note 2", and then a drawing, so
-/// that the drawing is frontmost in the canvas's own list. The view shows the canvas
-/// unscrolled and unzoomed, so a point in the view is the same point on the canvas. A test
-/// adds what else it needs, such as a second screen.
 @MainActor
 struct OrderBoard {
     let model: AppModel
@@ -49,34 +43,26 @@ struct OrderBoard {
         ])!
         ink.name = "drawing"
         drawing = onCanvas(ink)
-        // Building the board is not something these tests undo.
         undo.groupsByEvent = false
         model.store.undoManager = undo
     }
 
-    /// Adds a sticky note to the open canvas, in front of everything there, so that a
-    /// test can have a drawing between notes. One step to undo, as a note added by hand is.
     @discardableResult
     func addNote(named name: String, at origin: CGPoint) -> NodeRef {
         let note = Self.element(.stickyNote, named: name, CGRect(origin: origin, size: CGSize(width: 140, height: 130)))
         return NodeRef(host: .canvas, node: store.addCanvasNode(note, scale: 1))
     }
 
-    /// One element, or several, as a selection.
     func selection(_ refs: NodeRef...) -> CanvasSelection {
         CanvasSelection(refs.map(CanvasSelection.element))!
     }
 
-    /// The names of what is on a screen, or on the open canvas, back to front, as the
-    /// design's own list held them (`listed(on:)`).
     func order(on host: NodeRef.Host) -> [String] {
         store.listed(on: host).map { $0.name ?? "" }
     }
 
-    /// The names of what is on the board's screen, back to front.
     var screenOrder: [String] { order(on: .screen(screen)) }
 
-    /// The names of what is on the open canvas, back to front.
     var canvasOrder: [String] { order(on: .canvas) }
 
     static func element(_ kind: ElementKind, named name: String, _ frame: CGRect) -> LayerNode {
@@ -95,9 +81,6 @@ struct OrderBoard {
     }
 }
 
-/// Bring to Front, Bring Forward, Send Backward and Send to Back, for one thing or several:
-/// several move as one block keeping their own order, each among the things that share its
-/// screen or the open canvas, and drawings keep their places.
 @MainActor
 @Suite("Layer order")
 struct LayerOrderTests {
@@ -128,13 +111,9 @@ struct LayerOrderTests {
         board.store.arrange(board.selection(board.b, board.c), .forward)
         #expect(board.screenOrder == ["A", "D", "B", "C", "E"])
 
-        // And backward past the next one behind, the block keeping its order.
         board.store.arrange(board.selection(board.b, board.c), .backward)
         #expect(board.screenOrder == ["A", "B", "C", "D", "E"])
 
-        // Scattered, they move as one block: just in front of what was in front of the
-        // frontmost, or just behind what was behind the backmost. Stepped one at a time,
-        // they would give A, C, B, E, D and B, A, D, C, E.
         let scattered = OrderBoard()
         scattered.store.arrange(scattered.selection(scattered.b, scattered.d), .forward)
         #expect(scattered.screenOrder == ["A", "C", "E", "B", "D"])
@@ -149,8 +128,6 @@ struct LayerOrderTests {
         board.store.arrange(board.selection(board.note1, board.a), .front)
 
         #expect(board.screenOrder == ["B", "C", "D", "E", "A"])
-        // Note 1 is frontmost among the notes, and the drawing keeps its slot: among the
-        // notes' siblings, note 1 would have gone in front of it (note 2, drawing, note 1).
         #expect(board.canvasOrder == ["note 2", "note 1", "drawing"])
     }
 
@@ -177,7 +154,6 @@ struct LayerOrderTests {
         board.model.arrangeSelection(.back)
         #expect(board.screenOrder == ["B", "D", "A", "C", "E"])
         #expect(board.canvasOrder == ["note 1", "note 2", "drawing"])
-        // Already at the back, there is nothing more to do.
         #expect(!board.model.canArrangeSelection(.back))
         #expect(!board.model.canArrangeSelection(.backward))
 
@@ -191,16 +167,13 @@ struct LayerOrderTests {
         #expect(!board.store.canArrange(board.selection(board.e), .front))
         #expect(!board.store.canArrange(board.selection(board.e), .forward))
         #expect(board.store.canArrange(board.selection(board.e), .back))
-        // Note 2 is the frontmost note, though the drawing is in front of it in the list.
         #expect(!board.store.canArrange(board.selection(board.note2), .front))
         #expect(board.store.canArrange(board.selection(board.note2), .backward))
-        // A drawing keeps its place whatever is asked.
         for arrangement in DesignStore.Arrangement.allCases {
             #expect(!board.store.canArrange(board.selection(board.drawing), arrangement))
         }
         board.store.arrange(board.selection(board.drawing), .back)
         #expect(board.canvasOrder == ["note 1", "note 2", "drawing"])
-        // A screen in the selection is left as it is, and only what is on it moves.
         let withScreen = CanvasSelection([.screen(board.screen), .element(board.note2)])!
         #expect(!board.store.canArrange(withScreen, .front))
     }
@@ -210,13 +183,9 @@ struct LayerOrderTests {
         let note3 = board.addNote(named: "note 3", at: CGPoint(x: 900, y: 100))
         #expect(board.canvasOrder == ["note 1", "note 2", "drawing", "note 3"])
 
-        // Note 1 goes in front of the other notes; the drawing stays third in the list.
-        // Arranged with the drawing among them, or written back with the drawings after
-        // the rest, it would end up elsewhere.
         board.store.arrange(board.selection(board.note1), .front)
         #expect(board.canvasOrder == ["note 2", "note 3", "drawing", "note 1"])
 
-        // A drawing selected with a note is left where it is, and the note moves.
         let mixed = board.selection(board.drawing, note3)
         #expect(board.store.canArrange(mixed, .back))
         board.store.arrange(mixed, .back)
@@ -233,17 +202,14 @@ struct LayerOrderTests {
             #expect(!board.store.canArrange(board.b, arrangement))
             #expect(!board.store.canArrange(board.selection(board.b, board.drawing), arrangement))
         }
-        // Selected with something that isn't locked, it stays and the other moves.
         board.store.arrange(board.selection(board.b, board.d), .back)
         #expect(board.screenOrder == ["D", "A", "B", "C", "E"])
 
-        // The commands for the selection agree.
         board.model.selection = board.selection(board.b)
         #expect(!board.model.canArrangeSelection(.front))
         board.model.arrangeSelection(.front)
         #expect(board.screenOrder == ["D", "A", "B", "C", "E"])
 
-        // A member of a locked group is locked by it, though its own flag isn't set.
         let grouped = OrderBoard()
         grouped.group(grouped.b, grouped.d) { $0.isLocked = true }
         #expect(grouped.store.node(grouped.b.node)?.isLocked == false)
@@ -272,7 +238,6 @@ struct LayerOrderTests {
         }
         #expect(locked.map { if case .locked = $0 { true } else { false } } == true)
 
-        // Anything else is arranged, as one step of the design's own.
         try ArrangeElementIntent.arrange(board.a, in: board.model, .front, undoManager: nil)
         #expect(board.screenOrder == ["B", "C", "D", "E", "A"])
         board.undo.undo()
@@ -280,18 +245,13 @@ struct LayerOrderTests {
     }
 }
 
-
-/// Dragging a row in the Layers panel moves a thing within its list, into a group or out of one
-/// (`moveLayer`), by the same rules as the arrange commands.
 @MainActor
 @Suite("Moving layers")
 struct MovingLayersTests {
     @Test func aLayerMovesWithinItsList() {
         let board = OrderBoard()
-        // Above D's row in the panel: just in front of D in the list.
         #expect(board.store.moveLayer(board.a.node, to: .host(.screen(board.screen)), before: board.d.node))
         #expect(board.screenOrder == ["B", "C", "D", "A", "E"])
-        // The bottom of the panel's list: the back.
         #expect(board.store.moveLayer(board.e.node, to: .host(.screen(board.screen)), before: nil))
         #expect(board.screenOrder == ["E", "B", "C", "D", "A"])
     }

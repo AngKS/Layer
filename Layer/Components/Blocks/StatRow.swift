@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// A row of figures (spec §7): a grid of 2 to 4 columns, each a bold value over a label in the secondary grey,
-    /// centred. How many it holds can be changed after it is placed.
     static let statRow: BlockSpec = BlockSpec(
         id: "statRow", name: "Stat Row", symbol: "chart.bar",
         writtenNames: ["stat row", "stats row", "stats", "statistics", "stat grid"],
@@ -33,7 +31,6 @@ extension Catalogue {
     )
 }
 
-/// A stat row's placeholder figures, by place.
 private enum StatRow {
     static let values = ["128", "4.2k", "312", "56"]
     static let labels = ["Posts", "Followers", "Following", "Likes"]

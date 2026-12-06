@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// An app showing `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeModel(_ tree: TreeContent) -> (model: AppModel, undo: UndoManager) {
     var tree = tree
@@ -22,7 +21,6 @@ private func leaf(_ kind: ElementKind = .text, _ frame: CGRect, text: String = "
     return node
 }
 
-/// A text sized to fit its words on both axes, as one in a row usually is.
 private func fittingText(_ text: String) -> LayerNode {
     var node = leaf(.text, .zero, text: text)
     node.width = LayerNode.Sizing(.fit)
@@ -30,7 +28,6 @@ private func fittingText(_ text: String) -> LayerNode {
     return node
 }
 
-/// A container, fixed at `frame` unless it `fits` what it holds, turned `degrees`.
 private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout? = nil, frame: CGRect = .zero,
                        fits: Bool = false, turned degrees: Double? = nil, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: kind)
@@ -45,7 +42,6 @@ private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout?
     return node
 }
 
-/// An iPhone screen drawn at `origin` on the canvas, `scale` canvas points to each of its own.
 private func screen(_ children: [LayerNode], origin: CGPoint = .zero, scale: CGFloat = 1) -> TreeScreen {
     var screen = TreeScreen(name: "Screen", origin: origin, scale: scale, deviceID: nil)
     screen.root.children = children
@@ -73,23 +69,18 @@ private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
 
 @MainActor
 private extension AppModel {
-    /// What the selection names for the node `id`, where the index has it.
     func ref(_ id: UUID) throws -> NodeRef {
         try #require(store.ref(of: id))
     }
 
-    /// The node's middle on the canvas.
     func canvasCentre(of id: UUID) throws -> CGPoint {
         try #require(store.placed(id)).canvasShape.centre
     }
 
-    /// The node's own frame, in its parent's space.
     func ownFrame(of id: UUID) -> CGRect? {
         store.node(id)?.frame
     }
 
-    /// One drag of a corner handle on the node `id`, selected, `translation` across the glass at the canvas's zoom, in
-    /// a few frames, through the rule the handle itself takes (`CanvasDrags.handleRule`).
     func dragHandle(of id: UUID, _ corner: ElementLayout.Corner, by translation: CGSize) throws {
         let ref = try ref(id)
         selection = .element(ref)
@@ -106,16 +97,12 @@ private extension AppModel {
         drags.dropElement(ref, findsNewHome: false, owner: owner, model: self)
     }
 
-    /// One turn of the knob, by `degrees`, unsnapped.
     func knobTurn(_ degrees: Double...) {
         beginTurn()
         for angle in degrees { turnSelection(by: angle, snaps: false) }
         endTurn()
     }
 
-    /// Turns the one thing `id` on its own, through several angles and back to where it was: in one turn of the knob
-    /// that comes back round, and over several turns that add up to none. True when its own frame is exactly as it
-    /// was on every frame of it.
     func turnAloneAndBack(_ id: UUID) throws -> Bool {
         let frame = ownFrame(of: id)
         var kept = true
@@ -134,14 +121,9 @@ private extension AppModel {
     }
 }
 
-/// Turning and resizing on the tree (plan 4, Task 5): a container turns whole, setting only its angle; several things
-/// turn about a pivot fixed as they are selected, each written through its parent's inverse; a laid-out child turns in
-/// place and its handles fix only the axis they changed; a free container's handles scale what it holds.
 @Suite("Turning and resizing on the tree")
 @MainActor
 struct TurnAndResizeOnTheTreeTests {
-    // MARK: Turning
-
     @Test func aContainerTurnedAloneSetsOnlyItsAngle() throws {
         let a = leaf(.text, CGRect(x: 16, y: 16, width: 100, height: 24))
         let b = leaf(.text, CGRect(x: 16, y: 52, width: 100, height: 24))
@@ -176,7 +158,6 @@ struct TurnAndResizeOnTheTreeTests {
 
         #expect(model.beginTurn())
         model.turnSelection(by: 90, snaps: false)
-        // Each has gone round the middle of them both, its own whole points apart, not round its own.
         for (id, centre) in zip([button.id, card.id], centres) {
             #expect(distance(try model.canvasCentre(of: id), Rotation.rotate(centre, about: pivot, by: 90)) < 1)
         }
@@ -240,7 +221,6 @@ struct TurnAndResizeOnTheTreeTests {
 
         let group = try #require(model.store.node(g.id))
         #expect(group.children.first { $0.id == a.id }?.rotation == 45)
-        // Its box is the one round its children's turned shapes, out to whole points.
         let shapes = group.children.map { TurnedRect(rect: $0.frame, degrees: $0.rotation ?? 0).bounds }
         let box = shapes.dropFirst().reduce(shapes[0]) { $0.union($1) }
         let left = (box.minX + 0.001).rounded(.down), top = (box.minY + 0.001).rounded(.down)
@@ -250,9 +230,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(distance(try model.canvasCentre(of: a.id), centre) < 1e-9, "the member turned about its own middle")
     }
 
-    /// Fix round 1 (I1): turned alone about its own middle, a thing has only its angle written, so turned back it is
-    /// exactly as it was, wherever it is: here in a turned container on a screen drawn at (137.3, 59.9), seven tenths
-    /// of a point to each of its own, where its middle worked out two ways differs in its last bits.
     @Test func aThingTurnedAloneInATurnedContainerComesBackExactly() throws {
         let texts = [
             leaf(.text, CGRect(x: 52, y: 29, width: 21, height: 49)),
@@ -270,13 +247,9 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(model.store.tree == before)
     }
 
-    /// Fix round 2 (N1): turned alone through angles that aren't whole and back to where it began, by the knob, a
-    /// thing in a turned container takes its own angle back exactly, though its angle on the canvas less its
-    /// container's (63.3 − 46) isn't 17.3 to the last bit. Nothing has changed, so no step is left to undo.
     @Test func aThingTurnedByTheKnobThroughFractionalAnglesAndBackLeavesNothingToUndo() throws {
         var text = leaf(.text, CGRect(x: 52, y: 29, width: 61, height: 23))
         text.rotation = 17.3
-        // Two things in it: a free group of one dissolves.
         let other = leaf(.text, CGRect(x: 7, y: 61, width: 133, height: 27))
         let g = container(frame: CGRect(x: 282, y: 128, width: 215, height: 109), turned: 46, [text, other])
         let (model, undo) = makeModel(design([screen([g], origin: CGPoint(x: 137.3, y: 59.9), scale: 0.7)]))
@@ -293,11 +266,9 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(!undo.canUndo, "a turn that changed nothing is no step")
     }
 
-    /// Fix round 2 (N1), for two fingers: a twist between the 45s and back puts the thing's own angle back exactly.
     @Test func aThingTwistedThroughFractionalAnglesAndBackLeavesNothingToUndo() throws {
         var text = leaf(.text, CGRect(x: 52, y: 29, width: 61, height: 23))
         text.rotation = 17.3
-        // Two things in it: a free group of one dissolves.
         let other = leaf(.text, CGRect(x: 7, y: 61, width: 133, height: 27))
         let g = container(frame: CGRect(x: 282, y: 128, width: 215, height: 109), turned: 46, [text, other])
         let (model, undo) = makeModel(design([screen([g], origin: CGPoint(x: 137.3, y: 59.9), scale: 0.7)]))
@@ -306,7 +277,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(model.store.parent(of: text.id) == .node(g.id))
 
         #expect(model.beginTwist())
-        // 76, 97.2 and 52 on the canvas: none within 4 of a 45, so none snaps.
         for degrees in [12.7, 33.9, -11.3, 0] { model.twist(by: degrees) }
         model.endTwist()
 
@@ -315,9 +285,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(!undo.canUndo, "a twist that changed nothing is no step")
     }
 
-    /// A screen holding A and B grouped by Group, a free group sized to fit them, at (100, 100), A at its left edge,
-    /// and C on the screen's root at (300, 300): A and C selected, turning about (225, 225). Turned 90°, A goes round
-    /// past the group's left edge, and the group, hugging what it holds, moves its box and every member's frame in it.
     private func memberOfAGroupAndAThingBeside() throws -> (model: AppModel, before: TreeContent, a: UUID, b: UUID, c: UUID) {
         let a = leaf(.text, CGRect(x: 100, y: 100, width: 50, height: 50), text: "A")
         let b = leaf(.text, CGRect(x: 200, y: 100, width: 50, height: 50), text: "B")
@@ -332,12 +299,7 @@ struct TurnAndResizeOnTheTreeTests {
         return (model, model.store.tree, a.id, b.id, c.id)
     }
 
-    /// Final review A2-I1: several things turned and brought back round to where they began, by the knob's Reset, a
-    /// twist that snaps back to 0, steps that add up to a whole turn, or the knob turned there and back, are exactly
-    /// as they were, though the group one of them is in has moved its box since the turn began. A start is put back
-    /// only into a parent as it was; otherwise its frame is worked out where its parent is now.
     @Test func severalThingsTurnedBackRoundLandAsTheyWereThoughTheirGroupMoved() throws {
-        // The knob's Reset (its double tap).
         var board = try memberOfAGroupAndAThingBeside()
         let canvasA = try board.model.canvasCentre(of: board.a)
         board.model.rotateSelection(by: 90)
@@ -347,27 +309,21 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(try board.model.canvasCentre(of: board.a) == canvasA, "Reset: A is back where it began")
         #expect(board.model.store.tree == board.before, "Reset")
 
-        // A twist out past the group's edge and back, snapping to 0 on its last frame.
         board = try memberOfAGroupAndAThingBeside()
         #expect(board.model.beginTwist())
         for degrees in [20.0, 60, 100, 2] { board.model.twist(by: degrees) }
         board.model.endTwist()
         #expect(board.model.store.tree == board.before, "a twist that snaps back to 0")
 
-        // Steps that add up to a whole turn: 90° clockwise, which moves the group's box, then 270°.
         board = try memberOfAGroupAndAThingBeside()
         for degrees in [90.0, 270] { board.model.rotateSelection(by: degrees) }
         #expect(board.model.store.tree == board.before, "steps that add up to a whole turn")
 
-        // The knob turned 90° and back to 0 in one turn.
         board = try memberOfAGroupAndAThingBeside()
         board.model.knobTurn(90, 0)
         #expect(board.model.store.tree == board.before, "the knob there and back")
     }
 
-    /// Final review A2-M3: one thing turned alone and back, at the edge of a turned group sized to fit, which fits round
-    /// its turned shape on the way and back again through its own turn, leaves the design exactly as it was, and so no
-    /// step to undo.
     @Test func aThingAtTheEdgeOfATurnedFitGroupTurnedAloneAndBackLeavesNothingToUndo() throws {
         let a = leaf(.text, CGRect(x: 0, y: 0, width: 50, height: 50), text: "A")
         let b = leaf(.text, CGRect(x: 100, y: 0, width: 50, height: 50), text: "B")
@@ -389,8 +345,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(!undo.canUndo, "a twist that changed nothing is no step")
     }
 
-    /// Final review A2-I1, for a handle: a container in a group sized to fit, at the group's left edge, resized out past
-    /// it and back to exactly the box it began as, is exactly as it was, though the group moved its box meanwhile.
     @Test func aContainerInAFitGroupResizedBackToWhereItBeganIsAsItWas() throws {
         let card = container(.card, frame: CGRect(x: 100, y: 100, width: 100, height: 50),
                              [leaf(.text, CGRect(x: 10, y: 10, width: 60, height: 20))])
@@ -404,7 +358,6 @@ struct TurnAndResizeOnTheTreeTests {
         let pose = try #require(model.store.groupPose(of: ref))
         #expect(pose.box == CGRect(x: 100, y: 100, width: 100, height: 50))
 
-        // Half as large again about its bottom-right corner: out past the group's left and top edges.
         model.store.resizeGroup(ref, to: CGRect(x: 50, y: 75, width: 150, height: 75), from: pose)
         #expect(model.store.node(g.node)?.frame.origin == CGPoint(x: 50, y: 75), "the group hugs it")
         model.store.resizeGroup(ref, to: pose.box, from: pose)
@@ -413,8 +366,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(model.store.tree == before)
     }
 
-    /// Fix round 1 (I1), for ink: a drawing, which goes exactly where it is put, off whole points on the open canvas
-    /// drawn at seven tenths (the rules keep drawings off screens), turned alone through several angles and back.
     @Test func aDrawingTurnedAloneOnAScaledCanvasComesBackExactly() throws {
         let frames = [
             CGRect(x: 612.37, y: 288.91, width: 87.13, height: 41.77),
@@ -438,10 +389,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(model.store.tree == before)
     }
 
-    // MARK: Resizing
-
-    /// Fix round 1 (I2): a laid-out child's handle flicked out 40 points and back to within 0.3 of where it began puts
-    /// that axis back as it was, its size and its sizing, fit included: each frame is worked out from the start alone.
     @Test func aRowChildsHandleFlickedOutAndBackPutsItBackExactly() throws {
         let (a, b, c) = (fittingText("First"), fittingText("Second"), fittingText("Third"))
         let r = container(.group, row(), frame: CGRect(x: 20, y: 100, width: 0, height: 0), fits: true, [a, b, c])
@@ -485,7 +432,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(resized.width.mode == .fixed)
         #expect(resized.frame.width == start.width + 40)
         #expect(resized.height.mode == .fit, "its height wasn't changed")
-        // Where it is, the engine says: just after the one before it, and the one after it just after it.
         let (first, last) = (try #require(store.node(a.id)), try #require(store.node(c.id)))
         #expect(resized.frame.minX == first.frame.maxX + 8)
         #expect(last.frame.minX == resized.frame.maxX + 8)
@@ -495,8 +441,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(store.node(b.id)?.width.mode == .fit)
     }
 
-    /// Final review A1-I1: a card a column lays out is a laid-out child, so its corner handle dragged straight down
-    /// makes it taller and nothing else. Its width keeps filling the column, and only its height becomes fixed.
     @Test func aCardInAColumnDraggedDownByItsHandleChangesOnlyItsHeight() throws {
         var card = container(.card, frame: CGRect(x: 0, y: 0, width: 353, height: 120), [leaf(.text, CGRect(x: 16, y: 16, width: 100, height: 24))])
         card.width = LayerNode.Sizing(.fill(weight: 1))
@@ -517,8 +461,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(undo.undoActionName == "Resize")
     }
 
-    /// Final review A1-I1: a row a column lays out resizes on each axis its handle moved, by as much as it moved, and
-    /// the axis it didn't keeps its sizing.
     @Test func aRowInAColumnResizesOnlyTheAxesItsHandleMoved() throws {
         let r = container(.group, row(), frame: .zero, fits: true, [fittingText("One"), fittingText("Two")])
         let column = container(.group, column(), frame: CGRect(x: 20, y: 100, width: 353, height: 600), [r])
@@ -533,7 +475,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(across.height == start.height, "its height wasn't changed, so it still fits what it holds")
         #expect(across.frame.height == start.frame.height)
 
-        // Both ways from the corner across: each axis by as much as the handle moved along it, not in proportion.
         let now = across.frame.size
         try model.dragHandle(of: r.id, .topLeft, by: CGSize(width: -10, height: -20))
 
@@ -544,7 +485,6 @@ struct TurnAndResizeOnTheTreeTests {
         #expect(model.store.parent(of: r.id) == .node(column.id))
     }
 
-    /// Final review A1-I1: a container placed freely keeps its handles' rule, scaling in proportion.
     @Test func aFreeGroupsHandleStillResizesInProportion() throws {
         let a = leaf(.text, CGRect(x: 0, y: 0, width: 100, height: 40))
         let b = leaf(.text, CGRect(x: 100, y: 60, width: 100, height: 40))
@@ -593,7 +533,6 @@ struct TurnAndResizeOnTheTreeTests {
     }
 
     #if DEBUG
-    /// F10: a memo's first build is at most one, and the one after a change exactly one.
     @Test func aTurnSessionIsFormedOncePerSelectionAndVersion() throws {
         let x = leaf(.text, CGRect(x: 20, y: 100, width: 80, height: 30))
         let y = leaf(.text, CGRect(x: 200, y: 300, width: 80, height: 30))

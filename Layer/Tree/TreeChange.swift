@@ -1,18 +1,8 @@
 import Foundation
 
-/// What a change touched, on the tree: the nodes it added, removed or altered, the screens it
-/// added, removed or altered and those it put a node on or took one off, and whether it changed
-/// the board. A node is compared as `TreeRecords` keeps it: its fields without its children,
-/// its parent and its pose in its host, so that a pure reorder touches nothing, as today, and
-/// neither does a container fitted again round what it holds, to what is inside. A node moved
-/// from one container to another touches both, as one moved between hosts touches both hosts:
-/// a change that made a container meets one that put something in it.
-/// The undo history asks it whether two changes meet, and which screen a step was to.
 struct TreeChange: Sendable {
     var nodes: Set<UUID> = []
     var screens: Set<TreeScreen.ID> = []
-    /// The title, the settings, or what this version didn't understand of the content or its
-    /// manifest, the canvas nodes and screens it couldn't read among them.
     var board = false
 
     init() {}
@@ -22,7 +12,6 @@ struct TreeChange: Sendable {
             || before.unknownKeys != after.unknownKeys || before.manifestUnknownKeys != after.manifestUnknownKeys
             || before.unreadCanvas != after.unreadCanvas || before.unreadScreens != after.unreadScreens
         guard before.screens != after.screens || before.canvas != after.canvas else { return }
-        // A host the same on both sides holds the same nodes the same way: not looked into.
         let alike = TreeRecords.hosts(alikeIn: [before, after])
         let was = TreeRecords(before, leavingWhole: alike), now = TreeRecords(after, leavingWhole: alike)
         for id in Set(was.records.keys).union(now.records.keys) {
@@ -34,12 +23,9 @@ struct TreeChange: Sendable {
                     nodes.insert(parent)
                 }
             }
-            // Added, removed, or moved to another host: the hosts are touched too.
             guard old?.host != new?.host else { continue }
             for case .screen(let screen)? in [old?.host, new?.host] { screens.insert(screen) }
         }
-        // Nodes that share an id with another, which only a damaged design has, are compared
-        // whole, those of each id in turn.
         if !was.passengers.isEmpty || !now.passengers.isEmpty {
             let old = Dictionary(grouping: was.passengers, by: \.node.id), new = Dictionary(grouping: now.passengers, by: \.node.id)
             for id in Set(old.keys).union(new.keys) {
@@ -67,8 +53,6 @@ struct TreeChange: Sendable {
         (board && other.board) || !nodes.isDisjoint(with: other.nodes) || !screens.isDisjoint(with: other.screens)
     }
 
-    /// The host of every node in `content`, for `onlyScreen`: the first of nodes that share an
-    /// id, as `TreeIndex` has it.
     static func hosts(in content: TreeContent) -> [UUID: TreeIndex.Host] {
         var hosts: [UUID: TreeIndex.Host] = [:]
         func add(_ node: LayerNode, on host: TreeIndex.Host) {

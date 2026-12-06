@@ -3,18 +3,14 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A model asked for A2UI 1.0 writes a screen a message per line, read as it comes (plan 3, Task 6). Every model writes
-/// the outline by default since plan 6's measure (`ScreenGenerator.hostedFormat`).
 @Suite("Screens written in A2UI")
 struct A2UIGenerationTests {
     static let createSurface = #"{"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}"#
 
-    /// One `updateComponents` line holding `components`.
     static func update(_ components: String) -> String {
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":["# + components + "]}}"
     }
 
-    /// A sign-in screen a message at a time: the surface; the root with its title; the email field; the button.
     static let signIn = [
         createSurface,
         update(###"{"id":"root","component":"Column","children":["title","email","go"]},{"id":"title","component":"Text","text":"## Sign in"}"###),
@@ -22,8 +18,6 @@ struct A2UIGenerationTests {
         update(#"{"id":"go","component":"Button","child":"go_label","variant":"primary","action":{"event":{"name":"signIn"}}},{"id":"go_label","component":"Text","text":"Sign in"}"#),
     ]
 
-    /// The login screen pretty-printed, as a model that ignores "one message per line" writes it: one payload over
-    /// many lines, some of them bare strings, such as the children's last id `"go"`.
     static let prettyLogin = """
         [
           {
@@ -87,8 +81,6 @@ struct A2UIGenerationTests {
         ]
         """
 
-    // MARK: - The stream
-
     @Test func aScreenGrowsMessageByMessage() throws {
         var stream = A2UIStream(tokens: .standard)
         var text = ""
@@ -97,12 +89,10 @@ struct A2UIGenerationTests {
             text += line + "\n"
             roots.append(stream.take(text, isComplete: false))
         }
-        // The surface alone has no root to show.
         #expect(roots[0] == nil)
         #expect(roots.dropFirst().map { $0.map { leaves($0).map(\.kind) } } == [[.title], [.title, .textField], [.title, .textField, .button]])
         let last = try #require(roots.compactMap { $0 }.last)
         #expect(leaves(last).map { $0.source?.key } == ["title", "email", "go"])
-        // Nothing more is written, so there's nothing new to show.
         let done = stream.take(text, isComplete: true)
         #expect(done == nil)
     }
@@ -119,7 +109,6 @@ struct A2UIGenerationTests {
         #expect(next.map { leaves($0).map(\.kind) } == [.title, .textField])
         let whole = stream.take(Self.signIn.joined(separator: "\n"), isComplete: true)
         #expect(whole.map { leaves($0).map(\.kind) } == [.title, .textField, .button])
-        // The half-written line was waited for, never reported.
         #expect(!stream.diagnostics.contains { $0.reason == .parseFailed })
     }
 
@@ -148,7 +137,6 @@ struct A2UIGenerationTests {
         let root = try #require(taken)
         #expect(root.leafCount == 4)
         #expect(leaves(root).map(\.kind) == [.title, .textField, .textField, .button])
-        // Its lines were parts of the one payload that made the screen, so none is reported.
         #expect(!stream.diagnostics.contains { $0.reason == .parseFailed }, "\(stream.diagnostics)")
     }
 
@@ -159,7 +147,6 @@ struct A2UIGenerationTests {
         #expect(nothing == nil)
         #expect(alone.diagnostics.contains { $0.reason == .parseFailed })
 
-        // Among messages, it's skipped and reported by its line; the importer never sees it.
         var among = A2UIStream(tokens: .standard)
         let taken = among.take([Self.signIn[0], Self.signIn[1], line, Self.signIn[2]].joined(separator: "\n"), isComplete: true)
         let root = try #require(taken)
@@ -177,7 +164,6 @@ struct A2UIGenerationTests {
         #expect(leaves(root).map(\.kind) == [.title, .textField, .button])
         #expect(!stream.diagnostics.contains { $0.reason == .parseFailed }, "\(stream.diagnostics)")
 
-        // So are blank lines between the messages, and Windows line ends.
         let spaced = ("```json\n" + Self.signIn.joined(separator: "\n\n") + "\n```\n").replacingOccurrences(of: "\n", with: "\r\n")
         var other = A2UIStream(tokens: .standard)
         let spacedTaken = other.take(spaced, isComplete: true)
@@ -221,15 +207,10 @@ struct A2UIGenerationTests {
         let taken = stream.take((Self.signIn + [call]).joined(separator: "\n"), isComplete: true)
         let root = try #require(taken)
         #expect(root.leafCount == 3)
-        // Reported, never run: Layer has no action handler and no processor.
         #expect(stream.diagnostics.filter { $0.reason == .functionNotRun }.map(\.path) == ["callRendererFunction"])
         #expect(stream.diagnostics.filter { $0.reason == .actionNotRun }.map(\.componentID) == ["go"])
     }
 
-    // MARK: - What a model writes that isn't quite A2UI (2026-11-26)
-
-    /// A model names icons as it knows them: an SF Symbol's name, Material's `arrow_back`, or a word of its own. Each
-    /// is the symbol it names, as an outline's `symbol:` line is, and nothing about it is left out.
     @Test func anIconNamedOutsideA2UIsSetIsTheSymbolItNames() throws {
         let lines = [
             Self.createSurface,
@@ -243,13 +224,10 @@ struct A2UIGenerationTests {
         let taken = stream.take(lines.joined(separator: "\n"), isComplete: true)
         let root = try #require(taken)
         #expect(leaves(root).map(\.kind) == [.symbol, .symbol, .symbol, .symbol])
-        // An SF Symbol's name is kept as written; Material's spelling of an A2UI name is that name's symbol; a word of
-        // the model's own is kept, and drawn as Layer draws any symbol's name (`SystemSymbol`).
         #expect(leaves(root).map(\.content.symbol) == ["chevron.right", "arrow.left", "cloud-sun", "magnifyingglass"])
         #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
     }
 
-    /// Only a model's answer is read that way: A2UI from a file or a paste is someone's own, and is told as it is.
     @Test func anIconInAFileNamedOutsideA2UIsSetIsStillSaid() throws {
         let lines = [
             Self.createSurface,
@@ -260,8 +238,6 @@ struct A2UIGenerationTests {
         #expect(imported.diagnostics.contains { $0.reason == .invalidComponent && $0.componentID == "sf" }, "\(imported.diagnostics)")
     }
 
-    /// A raw control character inside a string, such as a tab, isn't JSON; escaped, it is the same text. That is one of
-    /// the two mends: the line is read with the tab in its text, and nothing is said. The stream lists the line.
     @Test func aRawControlCharacterInAStringIsReadAsWritten() throws {
         let lines = [
             Self.createSurface,
@@ -276,9 +252,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends == [A2UIStream.Mend(line: 3, kind: .controlCharacters)])
     }
 
-    /// A model writes a component a message, so one id given to two components, which in one message is a duplicate, is
-    /// a component written again: what it wrote first isn't on the screen, so that is said. Written again the same, it
-    /// changes nothing and nothing is said.
     @Test func aComponentWrittenAgainDifferentlyIsSaid() throws {
         let lines = [
             Self.createSurface,
@@ -297,14 +270,10 @@ struct A2UIGenerationTests {
         #expect(again.map(\.path) == ["line 6"])
     }
 
-    /// Any other slip in a line's JSON is never guessed at: a missing comma or colon, two closing pairs too many, or one
-    /// anywhere but straight before the line's last `}`, and the line is skipped and said once, as before.
     @Test(arguments: [
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text""text":"Hi"}]}}"#,
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text" "Hi"}]}}"#,
         "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"screen\",\"components\":[{\"id\":\"t\",\"component\":\"Text\",\u{1}\"text\":\"Hi\"}]}}",
-        // A backslash straight before a raw control character is a broken escape, not a raw character in a string:
-        // escaping the tab would make it a backslash and a "t", which changes the text.
         "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"screen\",\"components\":[{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Hi\\\t\"}]}}",
         twoPairsTooMany,
         aPairTooManyMidLine,
@@ -316,8 +285,6 @@ struct A2UIGenerationTests {
         #expect(stream.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"])
     }
 
-    /// The stream that read `broken` as an answer's third line, after a root holding a title and `t`, and the screen it
-    /// handed on.
     private static func reading(_ broken: String) -> (LayerNode?, A2UIStream) {
         let lines = [
             createSurface,
@@ -329,13 +296,6 @@ struct A2UIGenerationTests {
         return (taken, stream)
     }
 
-    // MARK: - A closing pair too many (2026-11-27)
-
-    /// The last thing a Column or Row holds, whose line a model closed with a pair too many: a Text, a symbol and a
-    /// toggle, as the final run wrote them (2026-11-26); a Row and its two Texts in one line, as the run before the
-    /// fixes wrote it (its line 15, which `slipped` gives back byte for byte); a Text with an inch mark, whose escaped
-    /// quote the mend must read as inside its string; and a container, which no run's slip was on but whose line ends
-    /// the same way. Each is the line's components, then the lines of what they hold.
     static let lastThings: [[String]] = [
         [#"{"id":"skip_value","component":"Text","text":"30 seconds"}"#],
         [#"{"id":"profile_icon","component":"LayerSymbol","name":"chevron.right"}"#],
@@ -348,36 +308,25 @@ struct A2UIGenerationTests {
          #"{"id":"b","component":"Text","text":"28 min"}"#],
     ]
 
-    /// One `updateComponents` line holding `components`, closed with `]}` too many, `…}]}]}}` where `…}]}}` belongs: a
-    /// model writing the last thing a Column or Row holds closes that Column or Row too, as it would in nested JSON.
     static func slipped(_ components: String) -> String {
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":["# + components + "]}]}}"
     }
 
-    /// Two closing pairs too many.
     static let twoPairsTooMany = #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"Hi"}]}]}]}}"#
 
-    /// A closing pair too many mid-line, after the first of two components, as if it closed the message there. The line
-    /// still ends `]}]}}`, since its last component is a Row's.
     static let aPairTooManyMidLine = #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"t","component":"Text","text":"Hi"}]},{"id":"t_row","component":"Row","children":["t"]}]}}"#
 
-    /// `thing` written as an answer's third line with `write`, under a root holding it, then the lines of the
-    /// components it holds, a component a line.
     private static func answer(_ thing: [String], _ write: (String) -> String) throws -> [String] {
         let id = try id(of: thing[0])
         return [createSurface, update(#"{"id":"root","component":"Column","children":[""# + id + #""]}"#), write(thing[0])]
             + thing.dropFirst().map(update)
     }
 
-    /// The id of the first of `components`, one or more written as a message's `components` holds them.
     private static func id(of components: String) throws -> String {
         let all = try #require(try JSONSerialization.jsonObject(with: Data(("[" + components + "]").utf8)) as? [[String: Any]])
         return try #require(all.first?["id"] as? String)
     }
 
-    /// The commonest slip left in a model's A2UI (2026-11-26): the line of the last thing a Column or Row holds closed
-    /// with a pair too many. The pair closes nothing, so the line is read without it, as the right line is. Nothing is
-    /// said, since the screen is what the model wrote; the stream lists the line as mended.
     @Test(arguments: lastThings)
     func aClosingPairTooManyAfterAContainersLastChildIsMended(_ thing: [String]) throws {
         let slipped = try Self.answer(thing, Self.slipped)
@@ -393,17 +342,11 @@ struct A2UIGenerationTests {
         #expect(mended.diagnostics.isEmpty, "\(mended.diagnostics)")
         #expect(mended.mends == [A2UIStream.Mend(line: 3, kind: .closingPairTooMany)])
 
-        // The component read is the right line's, as JSON: the right line, written after it, writes the same
-        // component, so nothing is said (`noteRewrites` compares the two as `JSONValue`s).
         var again = A2UIStream(tokens: .standard)
         _ = again.take((slipped + [Self.update(thing[0])]).joined(separator: "\n"), isComplete: true)
         #expect(again.diagnostics.isEmpty, "\(again.diagnostics)")
     }
 
-    /// The mend takes out a `]` and a `}` outside every string, and nothing else: it gives the right line, byte for
-    /// byte, and the line's strings, keys and values, read in order, are the same before and after. A line whose
-    /// `]}]}}` lies inside a string that never ends is not mended, and is said; so is one where only an escaped quote
-    /// seems to end that string first.
     @Test func theClosingPairMendChangesNoText() throws {
         for thing in Self.lastThings {
             let line = Self.slipped(thing[0])
@@ -424,8 +367,6 @@ struct A2UIGenerationTests {
         }
     }
 
-    /// Only one pair too many is mended: two are another slip, which isn't guessed at, so the line is skipped and said
-    /// once.
     @Test func onlyOneClosingPairTooManyIsMended() throws {
         let (taken, stream) = Self.reading(Self.twoPairsTooMany)
         let root = try #require(taken)
@@ -434,8 +375,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends.isEmpty)
     }
 
-    /// A pair too many anywhere but straight before the line's last `}` isn't mended, even on a line that ends `]}]}}`:
-    /// the line is skipped and said.
     @Test func aClosingPairTooManyElsewhereIsNotMended() throws {
         #expect(Self.aPairTooManyMidLine.hasSuffix("]}]}}"))
         let (taken, stream) = Self.reading(Self.aPairTooManyMidLine)
@@ -445,10 +384,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends.isEmpty)
     }
 
-    /// A line is mended only to an `updateComponents` message with its surface and at least one component: a line that
-    /// would read as another message, as one with no surface or a number for it, or as one holding no component, is
-    /// skipped and said. So are the final run's line with `"components":{` written without its `[`, and round 4's whose
-    /// middle is a component's fields (2026-11-26), which end `}]}}`.
     @Test(arguments: [
         #"{"version":"1.0","deleteSurface":{"surfaceId":"screen","x":[1]}]}}"#,
         #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[]}]}}"#,
@@ -465,8 +400,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends.isEmpty)
     }
 
-    /// A container's line ends `]}]}}` when it is right: its children, the component, the components and the message.
-    /// It reads, so it is read as written, and nothing is mended.
     @Test func aLineThatReadsIsNeverMended() throws {
         let thing = try #require(Self.lastThings.last)
         let lines = try Self.answer(thing, Self.update)
@@ -479,8 +412,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends.isEmpty)
     }
 
-    /// A slipped line streams as any other: half written it waits, and once its newline comes the screen handed on has
-    /// its component; the lines after it go on growing the screen.
     @Test func aMendedLineStreamsWhenItEnds() throws {
         let lines = [
             Self.createSurface,
@@ -493,15 +424,12 @@ struct A2UIGenerationTests {
         var stream = A2UIStream(tokens: .standard)
         let first = stream.take(before, isComplete: false)
         #expect(first.map { leaves($0).map(\.source?.key) } == ["skip_label"])
-        // Half written, then whole but for its newline: it waits.
         let half = stream.take(before + lines[3].dropLast(6), isComplete: false)
         #expect(half == nil)
         let waiting = stream.take(before + lines[3], isComplete: false)
         #expect(waiting == nil)
-        // Its newline comes: one more leaf.
         let mended = stream.take(before + lines[3] + "\n", isComplete: false)
         #expect(mended.map { leaves($0).map(\.source?.key) } == ["skip_label", "skip_value"])
-        // The line after it goes on growing the screen.
         let after = stream.take(lines.joined(separator: "\n") + "\n", isComplete: false)
         #expect(after.map { leaves($0).map(\.source?.key) } == ["skip_label", "skip_value", "speed_label"])
         let done = stream.take(lines.joined(separator: "\n") + "\n", isComplete: true)
@@ -510,8 +438,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends == [A2UIStream.Mend(line: 4, kind: .closingPairTooMany)])
     }
 
-    /// A line may hold both slips: the control characters are escaped, then the pair taken out of what that gives. The
-    /// stream lists both.
     @Test func aControlCharacterAndAClosingPairTooManyAreBothMended() throws {
         let lines = [
             Self.createSurface,
@@ -526,8 +452,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends == [A2UIStream.Mend(line: 3, kind: .controlCharacters), A2UIStream.Mend(line: 3, kind: .closingPairTooMany)])
     }
 
-    /// A mended line counts as written for the "written again" check: a later line writing its component differently is
-    /// said.
     @Test func aMendedComponentWrittenAgainDifferentlyIsSaid() throws {
         let lines = [
             Self.createSurface,
@@ -544,7 +468,6 @@ struct A2UIGenerationTests {
         #expect(again.map(\.path) == ["line 4"])
     }
 
-    /// An `Icon` on a mended line is read as the model meant it, as on any other.
     @Test func anIconOnAMendedLineIsReadAsMeant() throws {
         let lines = [
             Self.createSurface,
@@ -560,8 +483,6 @@ struct A2UIGenerationTests {
         #expect(stream.mends == [A2UIStream.Mend(line: 3, kind: .closingPairTooMany)])
     }
 
-    /// Only a model's answer is mended: A2UI from a file or a paste is someone's own, and a line of it with a closing
-    /// pair too many is said, as before.
     @Test func aClosingPairTooManyInAFileIsStillSaid() throws {
         let lines = [
             Self.createSurface,
@@ -572,14 +493,11 @@ struct A2UIGenerationTests {
         #expect(imported.diagnostics.filter { $0.reason == .parseFailed }.map(\.path) == ["line 3"], "\(imported.diagnostics)")
     }
 
-    // MARK: - Which format, and what the model is told
-
     @Test func hostedModelsAndTheDeviceWriteTheOutline() {
         #expect(ScreenGenerator.hostedFormat == .outline)
         #expect(ScreenGenerator.format(for: .appleIntelligence) == .outline)
         let hosted = ModelChoice.hosted(.openAI, model: "m")
         #expect(ScreenGenerator.format(for: hosted) == .outline)
-        // Each is told its own prompt.
         #expect(ScreenGenerator.instructions(for: "a profile", using: .appleIntelligence) == ScreenPrompt.instructions(.compact, for: "a profile"))
         #expect(ScreenGenerator.instructions(for: "a profile", using: hosted)
             == ScreenPrompt.instructions(HostedLanguageModel.isSupported ? .full : .compact, for: "a profile"))
@@ -597,7 +515,6 @@ struct A2UIGenerationTests {
             let outline = try #require(ScreenPrompt.library.first { $0.name == example.name })
             let expected = leaves(Outline.parse(outline.lines, isComplete: true)).map { Self.read($0.kind) }
             #expect(leaves(root).map { Self.read($0.kind) } == expected, "\(example.name)")
-            // Every line is a message of its own, so it streams.
             #expect(example.lines.split(separator: "\n").allSatisfy { $0.hasPrefix(#"{"version":"1.0","#) }, "\(example.name)")
         }
     }
@@ -608,11 +525,9 @@ struct A2UIGenerationTests {
                        #""surfaceId":"\#(A2UIPrompt.surfaceID)""#] {
             #expect(prompt.contains(needed), "\(needed)")
         }
-        // LayerGrid's columns is required (F10); Layer's tokens set every spacing (F9).
         #expect(prompt.split(separator: "\n").contains { $0.contains("LayerGrid") && $0.contains("columns") && $0.contains("required") })
         #expect(!prompt.contains("columnSpacing"))
         #expect(!prompt.contains("rowSpacing"))
-        // Two examples, chosen for the description as the outline's are.
         let chosen = ScreenPrompt.examples(for: "a profile", count: 2).map(\.name)
         #expect(chosen.contains("profile"))
         for example in A2UIPrompt.library {
@@ -620,8 +535,6 @@ struct A2UIGenerationTests {
         }
     }
 
-    /// A line holding several components broke far more often than one holding one (2026-11-26,
-    /// docs/benchmarks/screen-prompt.md), so the model is asked for one component a message, and every example shows it.
     @Test func theA2UIPromptAsksForOneComponentAMessage() throws {
         let prompt = A2UIPrompt.instructions(for: "a profile")
         #expect(prompt.contains("an updateComponents message holding one component"))
@@ -635,8 +548,6 @@ struct A2UIGenerationTests {
         }
     }
 
-    /// A model wrote SF Symbol names in A2UI's `Icon` (plan 6 and 2026-11-26), so the prompt offers one way to write an
-    /// icon, Layer's own symbol by its SF Symbol name.
     @Test func theA2UIPromptOffersOneWayToWriteAnIcon() {
         let prompt = A2UIPrompt.instructions(for: "a profile")
         #expect(!prompt.contains("- Icon:"))
@@ -645,9 +556,6 @@ struct A2UIGenerationTests {
         #expect(A2UIPrompt.library.allSatisfy { !$0.lines.contains(#""component":"Icon""#) })
     }
 
-    /// A model gave two components one id (`label` for three labels) and broke the line of a component it named `s3`
-    /// three times out of three, its `"s` taken for `"surfaceId` (2026-11-26). So an id says what its component is, in
-    /// words, and is its own; every example's ids are.
     @Test func theA2UIPromptAsksForIdsInWordsThatAreEachComponentsOwn() throws {
         let prompt = A2UIPrompt.instructions(for: "a profile")
         #expect(prompt.contains("An id says what its component is, in words joined by underscores, such as total_label or pace_value, and no two components share one."))
@@ -663,28 +571,21 @@ struct A2UIGenerationTests {
         }
     }
 
-    /// A model asked for "5 to 14 components that show something" spent its thinking counting its Columns and Rows too,
-    /// and thought a third longer before A2UI than before the outline (2026-11-26). The containers don't count.
     @Test func theA2UIPromptCountsOnlyWhatShows() {
         let prompt = A2UIPrompt.instructions(for: "a profile")
         #expect(prompt.contains("- Show 5 to 14 things, such as Text, Image, Button and TextField; the Columns, Rows and Cards that hold them don't count. Fewer, better things beat a crowded screen."))
         #expect(!prompt.contains("Use 5 to 14 components"))
     }
 
-    /// Every A2UI failure in the third fixed run was the line of the last thing a Column or Row holds, closed with `]}`
-    /// too many, as if it closed that Column or Row too (2026-11-26). The prompt says a line doesn't.
     @Test func theA2UIPromptSaysALineClosesOnlyItsOwnComponent() {
         let prompt = A2UIPrompt.instructions(for: "a profile")
         #expect(prompt.contains("A line closes its own component and the message, nothing more: it never adds ]} to close the Column or Row it is in, even for the last thing that Column or Row holds."))
     }
 
-    /// A model left a LayerToggle's label out beside a Text saying the same (2026-11-26), and a label is required.
     @Test func theA2UIPromptSaysAControlAlwaysHasItsLabel() {
         let prompt = A2UIPrompt.instructions(for: "a profile")
         #expect(prompt.contains("- CheckBox, LayerToggle and LayerRadio: label, always, even beside a Text that says the same, and value true or false."))
     }
-
-    // MARK: - What a generation says it left out
 
     @Test @MainActor func aGenerationSaysWhatItLeftOut() async throws {
         let app = AppModel(document: LayerDocument())
@@ -707,25 +608,19 @@ struct A2UIGenerationTests {
         #expect(GenerationStatus.finishedText(two) == "Wrote 2 elements")
     }
 
-    // MARK: - Helpers
-
-    /// A2UI has only Text, which the importer reads as body when it runs past one line: so body and text are one.
     private static func read(_ kind: ElementKind) -> ElementKind {
         kind == .body ? .text : kind
     }
 }
 
-/// The leaves under `node`, in reading order.
 private func leaves(_ node: LayerNode) -> [LayerNode] {
     node.children.flatMap { $0.isContainer ? leaves($0) : [$0] }
 }
 
-/// `node` and every node under it, in reading order.
 private func nodes(_ node: LayerNode) -> [LayerNode] {
     [node] + node.children.flatMap(nodes)
 }
 
-/// `node` with every id the same, since each import gives its nodes fresh ones.
 private func withoutIDs(_ node: LayerNode) -> LayerNode {
     var node = node
     node.id = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
@@ -733,8 +628,6 @@ private func withoutIDs(_ node: LayerNode) -> LayerNode {
     return node
 }
 
-/// The strings in `line`, keys and values, in order and as written, escapes and all; one still open at the line's end
-/// is the last. Read without decoding, so a line that isn't JSON has them too.
 private func strings(in line: String) -> [String] {
     var strings: [String] = []
     var current: String?
@@ -759,9 +652,6 @@ private func strings(in line: String) -> [String] {
     return strings + (current.map { [$0] } ?? [])
 }
 
-/// The stream as a hosted model writes it, through Foundation Models and the stubbed provider. In
-/// `HostedModelTests`, which runs one test at a time: the stub's answers and the Keychain's keys are one place
-/// for the whole process, and that suite puts its own there as each of its tests starts.
 extension HostedModelTests {
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     func aHostedModelCanStillWriteTheOutline() async throws {
@@ -772,13 +662,10 @@ extension HostedModelTests {
             if case .screen(let root) = update { counts.append(root.leafCount) }
         }
         #expect(counts.last == 2)
-        // It was told the outline, with all a hosted model has room for.
         let system = (StubProvider.lastBody["messages"] as? [[String: Any]])?.first?["content"] as? String
         #expect(system == ScreenPrompt.instructions(.full, for: "a tiny screen"))
     }
 
-    /// A screen in A2UI is asked for at `A2UIPrompt.temperature`, so a slip in a line's JSON is less likely; the outline
-    /// is asked for at the model's own (2026-11-26).
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     func anA2UIScreenIsAskedForAtItsOwnTemperature() async throws {
         let choice = ModelChoice.hosted(.lmStudio, model: "m")
@@ -801,14 +688,12 @@ extension HostedModelTests {
             updates.append(update)
         }
         let leftOut = updates.compactMap { if case .leftOut(let diagnostics) = $0 { diagnostics } else { nil } }
-        // The function call, said once; the button's action, never run, isn't something left out.
         #expect(leftOut.count == 1)
         #expect(leftOut.first?.map(\.reason) == [.functionNotRun])
         if case .leftOut = updates.last {} else { Issue.record("what was left out comes after the last screen: \(updates)") }
         let counts = updates.compactMap { if case .screen(let root) = $0 { root.leafCount } else { nil } }
         #expect(counts.last == 3)
 
-        // A screen whose only diagnostics are its buttons' actions left nothing out, so says nothing.
         StubProvider.answer(with: .init(body: SSE.openAI(text: A2UIGenerationTests.signIn.map { $0 + "\n" })))
         var whole: [ScreenGenerator.Update] = []
         for try await update in ScreenGenerator.stream(ScreenGenerator.Request(description: "a sign-in screen", choice: .hosted(.openAI, model: "m")), format: .a2ui) {

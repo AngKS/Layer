@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// How a container places what it holds, in the Format panel: its layout, spacing, padding (not on a screen's root),
-/// alignment and distribution, and a grid's columns. A screen's root is free or a column.
 struct LayoutSection: View, Equatable {
     @Environment(AppModel.self) private var model
     let id: UUID
@@ -74,8 +72,6 @@ struct LayoutSection: View, Equatable {
         }
     }
 
-    // MARK: Pieces
-
     @ViewBuilder private var paddingFields: some View {
         if !isScreenRoot {
             PanelRow("Padding") {
@@ -93,8 +89,6 @@ struct LayoutSection: View, Equatable {
         }
     }
 
-    /// A grid's or overlay's horizontal and vertical alignment. "Across" is the horizontal row's label: "Horizontal"
-    /// is wider than the panel's label column and wrapped, as "Alignment" did. Its picker keeps the full words.
     @ViewBuilder private func edgePickers(_ alignment: LayerNode.Alignment, set: @escaping (LayerNode.Alignment) -> Void) -> some View {
         PanelRow("Across") {
             Picker("Horizontal alignment", selection: Binding(get: { alignment.horizontal }, set: { edge in
@@ -121,8 +115,6 @@ struct LayoutSection: View, Equatable {
             Spacer(minLength: 0)
         }
     }
-
-    // MARK: Writing
 
     private func choose(_ choice: LayoutChoice) {
         guard choice != LayoutChoice(layout) else { return }
@@ -200,23 +192,18 @@ extension LayerNode.Edge3 {
     }
 }
 
-/// A laid-out child's Width and Height: Fit, Fill or Fixed along each axis, with a number when it is fixed. Its X and Y
-/// are the parent's to give, so they are off.
 struct SizingSection: View, Equatable {
     @Environment(AppModel.self) private var model
     let placed: PlacedNode
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.placed == rhs.placed }
 
-    /// Whether X and Y can be typed: false under a laid-out parent, overlays included (call 10).
     static func isPositionEditable(for placed: PlacedNode) -> Bool { !placed.isLaidOut }
 
     var body: some View {
-        // One view, so that `.equatable()` stacks the two rows rather than laying them over each other.
         VStack(alignment: .leading, spacing: 10) {
             axisRow("Width", unit: "W", axis: .horizontal)
             axisRow("Height", unit: "H", axis: .vertical)
-                // An image that keeps a shape takes its height from its width (plan 3, call 1).
                 .disabled(placed.node.aspectRatio != nil)
         }
     }

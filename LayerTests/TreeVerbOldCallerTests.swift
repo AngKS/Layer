@@ -4,7 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// A store holding `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoManager) {
     var tree = tree
@@ -23,7 +22,6 @@ private func leaf(_ frame: CGRect, _ kind: ElementKind = .text) -> LayerNode {
     return node
 }
 
-/// A container sized to fit on both axes.
 private func container(_ layout: LayerNode.Layout?, frame: CGRect = .zero, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: .group)
     node.layout = layout
@@ -34,7 +32,6 @@ private func container(_ layout: LayerNode.Layout?, frame: CGRect = .zero, _ chi
     return node
 }
 
-/// An iPhone screen at the canvas's origin, drawn at its own size.
 private func design(_ children: [LayerNode], layout: LayerNode.Layout? = nil) -> TreeContent {
     var screen = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil)
     screen.root.layout = layout
@@ -52,8 +49,6 @@ private func row(spacing: CGFloat = 8) -> LayerNode.Layout {
     .stack(LayerNode.Stack(axis: .horizontal, spacing: spacing))
 }
 
-/// Delete, duplicate, group and ungroup, which today's callers reach through `NodeRef`s and
-/// selections, made with the tree's verbs, so that a row or a card survives them (plan 2, Task 10).
 @Suite("Old callers on the tree's verbs")
 @MainActor
 struct TreeVerbOldCallerTests {
@@ -74,7 +69,6 @@ struct TreeVerbOldCallerTests {
         let laid = try #require(store.node(r.id))
         #expect(laid.layout == row())
         #expect(laid.children.map(\.id) == [a.id, t1.id, t2.id, c.id])
-        // Laid out along the row, 8 apart.
         for (before, after) in zip(laid.children, laid.children.dropFirst()) {
             #expect(after.frame.minX == before.frame.maxX + 8)
         }
@@ -140,9 +134,7 @@ struct TreeVerbOldCallerTests {
         #expect(node.layout == nil)
         #expect(node.width.mode == .fit && node.height.mode == .fit)
         #expect(node.children.map(\.id) == [things[1].id, things[3].id])
-        // In the frontmost member's slot, once the members have left theirs.
         #expect(store.tree.screens.first?.root.children.map(\.id) == [things[0].id, things[2].id, g.node, things[4].id])
-        // Nothing moves.
         #expect(store.canvasFrame(of: .element(ref(things[1]))) == b)
         #expect(store.canvasFrame(of: .element(ref(things[3]))) == d)
         #expect(store.canvasFrame(of: .element(g)) == b.union(d))
@@ -167,7 +159,6 @@ struct TreeVerbOldCallerTests {
         let root = try #require(store.tree.screens.first?.root)
         #expect(root.layout == column())
         #expect(root.children.map(\.id) == [title.id, button.id])
-        // Laid out down the column, from the top of its padding, 12 apart.
         #expect(root.children[0].frame.minY == root.padding.top)
         #expect(root.children[1].frame.minY == root.children[0].frame.maxY + 12)
 
@@ -175,8 +166,6 @@ struct TreeVerbOldCallerTests {
         #expect(store.tree.screens.first?.root.children.map(\.id) == olds.map(\.id))
         #expect(!undo.canUndo)
     }
-
-    // MARK: What the flat list tore apart
 
     @Test func duplicatingARowCopiesItWhole() throws {
         let r = container(row(), frame: CGRect(x: 20, y: 100, width: 0, height: 0),
@@ -194,7 +183,6 @@ struct TreeVerbOldCallerTests {
         #expect(made.children.map(\.frame) == original.children.map(\.frame))
         #expect(Set(TreeEdit.ids(in: made)).isDisjoint(with: TreeEdit.ids(in: original)))
         #expect(made.frame.origin == CGPoint(x: original.frame.minX + 16, y: original.frame.minY + 16))
-        // On top of what is on the screen.
         #expect(store.tree.screens.first?.root.children.map(\.id) == [r.id, copy.node])
 
         undo.undo()
@@ -238,8 +226,6 @@ struct TreeVerbOldCallerTests {
         #expect(store.tree.screens.map(\.id) == [original.id])
     }
 
-    /// The tree keeps a sticky note on the canvas, never on a screen: one given to a screen is put on the
-    /// canvas where the screen would have shown it, as the tree's rules put it there before.
     @Test func aNoteGivenToAScreenGoesOnTheCanvasWhereItWouldHaveBeen() throws {
         var tree = design([leaf(CGRect(x: 20, y: 100, width: 120, height: 20))])
         tree.screens[0].origin = CGPoint(x: 100, y: 50)
@@ -253,7 +239,6 @@ struct TreeVerbOldCallerTests {
 
         let kept = try #require(store.tree.screens.first?.root.children.first?.id)
 
-        // Given to the screen's root in one change: the rules at its end put the note on the canvas.
         store.apply { $0.screens[0].root.children += [title, note] }
 
         #expect([title.id, note.id].compactMap(store.ref(of:)) == [.init(host: .screen(screenID), node: title.id), .init(host: .canvas, node: note.id)])
@@ -267,8 +252,6 @@ struct TreeVerbOldCallerTests {
         #expect(!undo.canUndo)
     }
 
-    /// A group holding something this build couldn't read has no place to put it, so it isn't
-    /// ungrouped: nothing changes.
     @Test func aGroupHoldingAnUnreadChildIsntUngrouped() throws {
         var g = container(nil, frame: CGRect(x: 20, y: 100, width: 0, height: 0),
                           [leaf(CGRect(x: 0, y: 0, width: 50, height: 20)), leaf(CGRect(x: 60, y: 0, width: 40, height: 20))])
@@ -283,9 +266,6 @@ struct TreeVerbOldCallerTests {
         #expect(!undo.canUndo)
     }
 
-    /// A row duplicated and a card deleted through the selection, as the canvas's menus do: the
-    /// copy is a row, the card goes whole and comes back a card. A card selected with what is in
-    /// it is copied once, what is in it with it.
     @Test func aRowAndACardGoThroughTheSelectionWhole() throws {
         let r = container(row(), frame: CGRect(x: 20, y: 100, width: 0, height: 0),
                           [leaf(CGRect(x: 0, y: 0, width: 60, height: 20)), leaf(CGRect(x: 0, y: 0, width: 50, height: 20))])
@@ -323,8 +303,6 @@ struct TreeVerbOldCallerTests {
         #expect(store.node(card.id)?.children.map(\.id) == [inside.id])
     }
 
-    /// A drawing given to a screen goes on the canvas where the screen would have shown it, as a
-    /// sticky note does.
     @Test func aDrawingGivenToAScreenGoesOnTheCanvas() throws {
         var tree = design([leaf(CGRect(x: 20, y: 100, width: 120, height: 20))])
         tree.screens[0].origin = CGPoint(x: 100, y: 50)
@@ -342,7 +320,6 @@ struct TreeVerbOldCallerTests {
         var drawing = try #require(LayerNode.drawing([stroke]))
         drawing.frame.origin = CGPoint(x: 40, y: 60)
 
-        // Given to the screen's root in one change: the rules at its end put the drawing on the canvas.
         store.apply { $0.screens[0].root.children += [title, drawing] }
 
         #expect([title.id, drawing.id].compactMap(store.ref(of:)) == [.init(host: .screen(screenID), node: title.id), .init(host: .canvas, node: drawing.id)])

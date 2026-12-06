@@ -1,18 +1,10 @@
 import SwiftUI
 
-// The Format panel's editors for plan 4's property types: a list of words edited row by row, a menu of a list's words
-// for the one chosen, a number, a symbol from the Library's icon search, and a tab bar's items, each a title and a
-// symbol. Each writes through `LayerNode.set(_:to:)` inside the panel's `change`.
-
-/// What a list's editor may do: add a word up to its maximum, and remove one while more than one is left, so the list is
-/// never emptied.
 enum ListEditing {
-    /// The word a new row starts with: "Option <count + 1>".
     static func newWord(after list: [String]) -> String {
         "Option \(list.count + 1)"
     }
 
-    /// The item a new row of items starts as: "Tab <count + 1>", with `TabSymbols.fallback`.
     static func newItem(after items: [PropertyItem]) -> PropertyItem {
         PropertyItem(title: "Tab \(items.count + 1)", symbol: TabSymbols.fallback)
     }
@@ -21,23 +13,19 @@ enum ListEditing {
         count < maximum
     }
 
-    /// More than one: a list is never emptied.
     static func canRemove(_ count: Int) -> Bool {
         count > 1
     }
 
-    /// One of a list's words, as its rows are named: "Segments" gives "Segment".
     static func singular(of label: String) -> String {
         label.hasSuffix("s") ? String(label.dropLast()) : label
     }
 }
 
-/// A list of words: a field for each, named "<Word> 1", "<Word> 2", …, with Add and Remove.
 struct ListEditor: View {
     let label: String
     let maximum: Int
     let words: [String]
-    /// Sets the list, kept by its property's rule.
     let set: ([String]) -> Void
 
     private var word: String { ListEditing.singular(of: label) }
@@ -78,8 +66,6 @@ struct ListEditor: View {
     }
 }
 
-/// One word of a list, typed over. A word is set as it is typed, but an empty one isn't: the list would lose the row being
-/// typed in. Leaving it empty keeps the word it had.
 private struct ListWordField: View {
     let name: String
     let word: String
@@ -111,7 +97,6 @@ private struct ListWordField: View {
     }
 }
 
-/// Which of a list's words is chosen, from a menu of them.
 struct IndexMenu: View {
     let label: String
     let words: [String]
@@ -139,16 +124,12 @@ struct IndexMenu: View {
     }
 }
 
-/// A number typed over in the panel's field, beside a stepper that moves it by `step`, never down past `lowest`
-/// (`PropertyControl.stepped`). An optional one with none shows an empty field; typed empty, or 0, it is none again.
 struct NumberEditor: View {
     let label: String
     let step: Double
     let isOptional: Bool
-    /// The least its property takes.
     let lowest: Double
     let number: Double?
-    /// Sets the number, kept by its property's rule; nil for none.
     let set: (Double?) -> Void
 
     var body: some View {
@@ -173,7 +154,6 @@ struct NumberEditor: View {
     }
 }
 
-/// A number that may be none: typed, it is set as typing ends; left empty, it is none.
 private struct OptionalNumberField: View {
     let label: String
     let number: Double?
@@ -204,9 +184,7 @@ private struct OptionalNumberField: View {
     }
 }
 
-/// The symbols the Library's Icons tab finds.
 enum SymbolSearch {
-    /// The symbols the Library's Icons tab finds for `search`, in its order; the whole catalogue for "".
     static func symbols(matching search: String) -> [String] {
         AssetLibrary.matching(search, in: .icons).compactMap { asset in
             if case .symbol(let name) = asset.content { name } else { nil }
@@ -214,17 +192,13 @@ enum SymbolSearch {
     }
 }
 
-/// A symbol chosen with the Library's icon search: a search field, and the symbols it finds as buttons, each named by
-/// its symbol. An optional one offers None.
 struct SymbolSearchField: View {
     let label: String
     let isOptional: Bool
     let chosen: String?
-    /// Sets the symbol; nil for none.
     let choose: (String?) -> Void
     @State private var search = ""
 
-    /// As many as the panel shows at once.
     private static let shown = 30
 
     var body: some View {
@@ -268,15 +242,11 @@ struct SymbolSearchField: View {
     }
 }
 
-/// A tab bar's items: each row a title field, a button showing its symbol that opens the Library's icon search
-/// (`SymbolSearchField`), and Remove; Add makes "Tab <n>" with `TabSymbols.fallback`. Never emptied.
 struct ItemsEditor: View {
     let label: String
     let maximum: Int
     let items: [PropertyItem]
-    /// Sets the items, kept by their property's rule.
     let set: ([PropertyItem]) -> Void
-    /// The row whose symbol is being chosen.
     @State private var choosing: Int?
 
     private var word: String { ListEditing.singular(of: label) }
@@ -332,7 +302,6 @@ struct ItemsEditor: View {
         }
     }
 
-    /// Sets the item at `index`, changed by `edit`.
     private func change(_ index: Int, _ edit: (inout PropertyItem) -> Void) {
         var list = items
         guard list.indices.contains(index) else { return }

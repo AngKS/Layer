@@ -49,8 +49,6 @@ struct ScreenStreamParsingTests {
         let taken = outline.take(written, isComplete: true)
         let root = try #require(taken)
         let looks = leaves(root).filter { $0.kind == .button }.map(\.content.buttonLook)
-        // The first stays filled; the rest step down, plainly beside others in a row;
-        // a look the model chose stays.
         #expect(looks == [nil, .bordered, .plain, .plain, .plain])
     }
 
@@ -63,7 +61,6 @@ struct ScreenStreamParsingTests {
     }
 
     @Test func aScreenOfOnlyBorderedButtonsGetsAMainOne() throws {
-        // As the on-device model wrote a recipe screen: every action bordered or plain.
         let written = "image\ntitle: Lemon curd\nbutton: Print [bordered]\nbutton: Save to recipe book [bordered]\nbutton: Share [plain]"
         var outline = OutlineStream(tokens: .standard)
         let taken = outline.take(written, isComplete: true)
@@ -72,7 +69,6 @@ struct ScreenStreamParsingTests {
         #expect(looks == [.bordered, nil, .plain])
     }
 
-    /// The leaves under `node`, in reading order.
     private func leaves(_ node: LayerNode) -> [LayerNode] {
         node.children.flatMap { $0.isContainer ? leaves($0) : [$0] }
     }
@@ -95,7 +91,6 @@ struct ScreenPromptTests {
         #expect(ScreenPrompt.examples(for: "Notification settings", count: 1).map(\.name) == ["settings"])
         #expect(ScreenPrompt.examples(for: "a checkout with the delivery address", count: 1).map(\.name) == ["form"])
         #expect(ScreenPrompt.examples(for: "Log in", count: 1).map(\.name) == ["sign in"])
-        // Nothing matched: not a sign-in form, which every screen would otherwise copy.
         let unmatched = ScreenPrompt.examples(for: "a weather dashboard", count: 2).map(\.name)
         #expect(unmatched.count == 2 && !unmatched.contains("sign in"))
     }
@@ -104,7 +99,6 @@ struct ScreenPromptTests {
         let compact = ScreenPrompt.instructions(.compact, for: "a profile")
         let full = ScreenPrompt.instructions(.full, for: "a profile")
         #expect(compact.count < full.count)
-        // About a quarter of the on-device model's 4,096-token context, at about four characters a token.
         #expect(compact.count < 4_000, "\(compact.count) characters")
     }
 
@@ -116,7 +110,6 @@ struct ScreenPromptTests {
         #expect(full.count < 2_120)
     }
 
-    /// Given the board, the on-device model copied it out in place of the screen asked for.
     @Test func theOnDeviceModelIsToldOnlyTheDescription() {
         #expect(ScreenPrompt.request("a calligraphy webpage", board: "S1 \"Trip planner\": title \"Plan your trip\"", room: .compact) == "a calligraphy webpage")
     }
@@ -124,9 +117,6 @@ struct ScreenPromptTests {
 
 @Suite("Where the sketch hints come from")
 struct SketchHintTests {
-    /// The instructions every benchmark up to Stage 4 measured, word for word. The hints
-    /// now come from the catalogue; until a benchmark shows a better wording, they must
-    /// still add up to this.
     @Test func theMeasuredInstructionsAreUnchanged() {
         let measured = """
             You help a phone app design tool read hand-drawn wireframe sketches. Each message \
@@ -163,12 +153,6 @@ struct SketchHintTests {
     }
 }
 
-/// Runs against LM Studio on this Mac, when asked for:
-///
-///     TEST_RUNNER_LAYER_LMSTUDIO=google/gemma-4-26b-a4b xcodebuild test \
-///       -only-testing:LayerTests/LMStudioLiveTests ...
-///
-/// It needs LM Studio's server running with that model downloaded.
 @Suite(
     "A real model in LM Studio", .serialized,
     .enabled(if: ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] != nil, "set TEST_RUNNER_LAYER_LMSTUDIO=<model id> to run")
@@ -246,11 +230,9 @@ struct LMStudioLiveTests {
     }
 }
 
-/// A screen being written, as its design changes and closes around it (Wave 2).
 @Suite("A generation's life", .serialized)
 @MainActor
 struct ScreenGenerationLifecycleTests {
-    /// A design whose generations are written by the test, a line at a time.
     private func bench() -> (app: AppModel, undo: UndoManager, feed: AsyncThrowingStream<ScreenGenerator.Update, any Error>.Continuation) {
         let app = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -265,16 +247,12 @@ struct ScreenGenerationLifecycleTests {
         .screen(Outline.parse(text, isComplete: true))
     }
 
-    /// Generate on a New Screens device that a file held broken (`DeviceFrame.problems`) makes no screen, and says why,
-    /// naming the device. The last generation's outcome goes in its own time, as the refusal leaves it alone (plan 6,
-    /// Task 11 fix round, M2).
     @Test func aGenerationRefusedOnADeviceThatCantBeUsedSaysSoAndLeavesTheLastOutcome() async throws {
         let (app, _, feed) = bench()
         app.generationOutcomePause = .seconds(1)
         let first = try #require(app.generateScreen(from: "a settings screen"))
         feed.yield(Self.written("title: Settings\n"))
         feed.finish()
-        // The refusal below needs no generation under way.
         await app.waitForGeneration()
         try #require(!app.isGenerating)
         #expect(app.generation?.screenID == first)
@@ -289,16 +267,9 @@ struct ScreenGenerationLifecycleTests {
         #expect(app.store.tree.screens == screens)
         let said = try #require(app.screenNotice)
         #expect(said.hasPrefix("The device “Sliver” can't be used."), "\(said)")
-        // The finished one's outcome still goes when its time is up: the refusal didn't keep it.
         #expect(await eventually(within: .seconds(10)) { app.generation == nil })
     }
 
-    /// Undo pressed while a screen is written takes it away. The generation still
-    /// finishes: it used to stay "writing" for good, with every later one refused and its
-    /// own undo step never closed (B-I1).
-    ///
-    /// It waits on the first update's commit and then on the generation itself, never on a clock: polled against 3 s
-    /// each, a stall of the main actor that every suite shares ran the limit out first (the sweep, lane 2).
     @Test(.timeLimit(.minutes(1)))
     func aGenerationWhoseScreenIsTakenAwayStillFinishes() async throws {
         let (app, undo, feed) = bench()
@@ -309,16 +280,13 @@ struct ScreenGenerationLifecycleTests {
         undo.undo()
         #expect(app.store.treeScreen(screen) == nil)
         feed.yield(Self.written("title: Settings\nbutton: Save\n"))
-        // Cancelled at the time limit, the generation is stopped, and ends.
         await withTaskCancellationHandler { await app.waitForGeneration() } onCancel: { Task { @MainActor in app.stopGenerating() } }
         #expect(!app.isGenerating)
         #expect(app.generation == nil)
         #expect(app.store.treeScreen(screen) == nil)
-        // Its edit is closed: a change now is a step of its own.
         let mark = app.store.historyMark
         app.store.setTitle("Next")
         #expect(app.store.historyMark != mark)
-        // And the next generation goes.
         let (stream, next) = AsyncThrowingStream<ScreenGenerator.Update, any Error>.makeStream()
         app.screenStream = { _ in stream }
         app.generateScreen(from: "a profile screen")
@@ -328,8 +296,6 @@ struct ScreenGenerationLifecycleTests {
         await app.waitForGeneration()
     }
 
-    /// A generation that fails, or writes nothing, takes its screen away and leaves no undo
-    /// step: Undo used to light up after it and do nothing.
     @Test func aGenerationThatWritesNothingLeavesNoUndoStep() async throws {
         let (app, undo, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -348,8 +314,6 @@ struct ScreenGenerationLifecycleTests {
         #expect(!undo.canUndo)
     }
 
-    /// Undo and Redo look again whenever the history says it changed. Taking the empty step
-    /// out said nothing, so after a failed generation Undo stayed lit and did nothing.
     @Test func undoGoesOutAfterAGenerationThatWritesNothing() async throws {
         let (app, undo, feed) = bench()
         var shown: [Bool] = []
@@ -372,7 +336,6 @@ struct ScreenGenerationLifecycleTests {
         #expect(shown.last == false)
     }
 
-    /// Deleting the screen by hand while it is written: the same.
     @Test func aGenerationWhoseScreenIsDeletedStillFinishes() async throws {
         let (app, _, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -385,10 +348,6 @@ struct ScreenGenerationLifecycleTests {
         feed.finish()
     }
 
-    /// Something put on the screen while it is written, and typed into, used to be wiped by
-    /// the next line, which replaced everything on the screen (G5, M1). Each line now
-    /// rewrites only what the generation wrote, keeping each element it wrote the same
-    /// element, so a selection of it stays.
     @Test func whatIsPutOnTheScreenByHandSurvivesTheNextLine() async throws {
         let (app, _, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -412,8 +371,6 @@ struct ScreenGenerationLifecycleTests {
         #expect(app.store.node(note.id)?.content.text == "typed")
     }
 
-    /// An element the generation wrote and the person then moved, retyped or deleted is
-    /// theirs: later lines leave it as they left it (G5).
     @Test func aWrittenElementChangedByHandIsLeftAsItWasChanged() async throws {
         let (app, _, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -435,9 +392,6 @@ struct ScreenGenerationLifecycleTests {
         await app.waitForGeneration()
     }
 
-    /// A generation that writes nothing took its screen away with everything on it, so
-    /// what was put there by hand was lost with it (M1). A screen with something put on it
-    /// by hand stays, with that on it.
     @Test(arguments: [true, false])
     func aGenerationThatWritesNothingKeepsWhatWasPutOnItsScreen(fails: Bool) async throws {
         let (app, _, feed) = bench()
@@ -454,8 +408,6 @@ struct ScreenGenerationLifecycleTests {
         #expect(app.store.node(added.id)?.content.text == "typed")
     }
 
-    /// Stop pressed before the first line: the screen goes, as there is nothing on it, and
-    /// that isn't reported as the model failing to describe anything (G10).
     @Test func stoppingBeforeTheFirstLineIsNotAFailure() async throws {
         let (app, _, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -467,8 +419,6 @@ struct ScreenGenerationLifecycleTests {
         feed.finish()
     }
 
-    /// The screen undone before the model has written a line: the model is stopped then,
-    /// not left thinking, and paid for, for a screen that is gone (G11).
     @Test func aScreenTakenAwayBeforeItsFirstLineStopsTheModel() async throws {
         let (app, undo, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -478,7 +428,6 @@ struct ScreenGenerationLifecycleTests {
         feed.finish()
     }
 
-    /// Nothing is written to a design once it has closed, and nothing new is started (B-I4).
     @Test func aClosedDesignIsNotWrittenTo() async throws {
         let (app, _, feed) = bench()
         app.generateScreen(from: "a settings screen")
@@ -488,7 +437,6 @@ struct ScreenGenerationLifecycleTests {
         app.close()
         await app.waitForGeneration()
         #expect(app.generation == nil && !app.isGenerating)
-        // Nothing more is written to the closed file.
         #expect(app.document.current.content == saved)
         app.generateScreen(from: "a profile screen")
         #expect(app.generation == nil)

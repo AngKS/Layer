@@ -5,8 +5,6 @@ import OrderedJSON
 import Testing
 @testable import Layer
 
-/// The stepper and the picker menu (plan 4, Task 7): their entries, their words, `LayerStepper`'s schema made from its
-/// properties, both through A2UI, their Format panel controls, and Siri and voice adding them.
 @Suite @MainActor struct StepperAndPickerMenuTests {
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
@@ -30,7 +28,6 @@ import Testing
         }
     }
 
-    /// `leaf` in a column, exported, as Foundation's JSON components.
     private static func exported(_ leaf: LayerNode) throws -> (lines: String, components: [[String: Any]]) {
         let root = LayerNode.container(layout: .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .start)),
                                        children: [leaf])
@@ -140,8 +137,6 @@ import Testing
         #expect(LookWords.words(for: read) == ["value 4", "from 2 to 14", "step 2"])
     }
 
-    /// A range that leaves the value's default outside it holds the value it is kept to, so every surface reads the
-    /// same number: a new stepper "from 5 to 10" has value 5 to the canvas, the file, Get Design Layout and A2UI alike.
     @Test func aRangeKeepsTheDefaultValueWithinIt() throws {
         var stepper = LayerNode.standard(.stepper)
         LookWords.look(from: ["from 5 to 10"]).apply(to: &stepper)
@@ -152,7 +147,6 @@ import Testing
         slider.set(.maximum, to: .number(0.25))
         #expect(slider.content[.value] == .number(0.25))
 
-        // A range that holds the default leaves the value unheld.
         var wide = LayerNode.standard(.stepper)
         LookWords.look(from: ["from 1 to 20"]).apply(to: &wide)
         #expect(wide.content[.value] == nil)

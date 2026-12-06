@@ -3,10 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The aspect in code, voice, A2UI, Get Design Layout, the picture and the outline (plan 3, Task 8): an image's shape is
-// written as its box's aspect ratio with the picture filling it, carried through A2UI and Get Design Layout, and voice
-// says why it won't set the height of an image that keeps a shape.
-
 @MainActor
 @Suite struct AspectSurfacesTests {
     typealias Tests = SwiftUIExportTests
@@ -19,15 +15,12 @@ import Testing
 
     private static let column = Tests.stack(.vertical, spacing: 24)
 
-    /// The lines of the image's view, trimmed: from `Image(` to its `.clipShape(`.
     private static func imageLines(in code: String) -> [String] {
         let lines = Tests.lines(code)
         guard let start = lines.firstIndex(where: { $0.hasPrefix("Image(") }),
               let end = lines[start...].firstIndex(where: { $0.hasPrefix(".clipShape(") }) else { return [] }
         return Array(lines[start...end])
     }
-
-    // MARK: - Code
 
     @Test func anImageInAColumnIsWrittenInItsShape() throws {
         let wide = Self.imageLines(in: Tests.code(Tests.design(Self.column, [Self.image("16:9")])))
@@ -56,8 +49,6 @@ import Testing
         #expect(!code.contains(".aspectRatio"))
     }
 
-    // MARK: - A2UI and Get Design Layout
-
     @Test func theAspectGoesThroughA2UI() throws {
         let content = Tests.design(Self.column, [Self.image("16:9")])
         let data = Data(A2UIExporter.jsonLines(for: content.screens[0], surfaceID: "s").utf8)
@@ -83,8 +74,6 @@ import Testing
         #expect(try entry(plain.id)["aspect"] == nil)
     }
 
-    // MARK: - Voice
-
     @Test func voiceWontSetTheHeightOfAnImageWithAnAspect() throws {
         let app = AppModel(document: LayerDocument())
         app.phoneLine = PhoneLine()
@@ -107,8 +96,6 @@ import Testing
         #expect(app.store.node(image.id)?.frame.size == CGSize(width: 200, height: 113))
         #expect(reply.contains(line), "\(reply)")
     }
-
-    // MARK: - The picture and the outline
 
     @Test func thePictureAndTheOutlineCarryTheAspect() throws {
         let app = AppModel(document: LayerDocument())

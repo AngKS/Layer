@@ -1,25 +1,12 @@
 import Foundation
 
-/// What a model is told when it is asked to write a whole screen in A2UI 1.0 (spec §6, call 9): Layer's catalogue, a
-/// message per line, so the screen is shown growing as each line is finished (`A2UIStream`).
-///
-/// A model writes A2UI only when a caller asks for it (`ScreenGenerator.stream(_:format:)`): every model writes the
-/// outline by default (`ScreenGenerator.format(for:)`, plan 6's measure and 2026-11-26's). The prompt is always the
-/// full one: the form, a component a line, two examples chosen for the description as `ScreenPrompt.examples` chooses
-/// the outline's, and today's rules in A2UI's words. It names no spacing, size or colour: Layer's tokens set them, and
-/// a model's Layer look is ignored (§14). It builds on macOS, for the screen harness.
 enum A2UIPrompt {
-    /// The surface a model writes its screen on.
     static let surfaceID = "screen"
 
-    /// The temperature a screen in A2UI is asked for at (`ScreenGenerator`), where a provider takes one
-    /// (`HostedModelClient`): lower than a model's own, often 1, so a slip inside a line's JSON is less likely
-    /// (2026-11-26, docs/benchmarks/screen-prompt.md).
     static let temperature = 0.5
 
     static func instructions(for description: String) -> String {
         let shown = examples(for: description).map(\.lines).joined(separator: "\n\n---\n\n")
-        // Rules last, as in the outline's prompt: a model follows best what it read most recently.
         return [
             "You design phone app screens for a wireframing tool. Given a description of a screen, write it down in A2UI.",
             form,
@@ -28,7 +15,6 @@ enum A2UIPrompt {
         ].joined(separator: "\n\n")
     }
 
-    /// How a screen is written in A2UI, and the components that map well to Layer's kinds.
     static var form: String {
         """
         Write A2UI 1.0 messages, one JSON object per line and nothing else: no introduction, no explanation, no markdown.
@@ -66,13 +52,6 @@ enum A2UIPrompt {
         """
     }
 
-    /// The components the catalogue writes the kinds told to the screen prompts as (`Exposure.screenPrompt`), where a
-    /// model's own is read back as that kind (`A2UIMapping.readsForeign`) and `form` doesn't name it already, each
-    /// with the fields a model writes and what the kind is in its entry's words: `- Slider: label, min, max, value and
-    /// steps, how many equal steps from min to max: a number set by dragging its knob between a minimum and a
-    /// maximum.` A segmented control's or a picker menu's ChoicePicker is Layer's only with Layer's look, which a
-    /// model's isn't read with, so a model's reads as the radio buttons `form` says it is. Blocks aren't A2UI: a model
-    /// writes their parts.
     static var catalogueComponents: [String] {
         let named: Set<String> = ["Column", "Row", "Card", "LayerGrid", "Text", "Image", "LayerSymbol", "Button",
                                   "TextField", "CheckBox", "LayerToggle", "LayerRadio", "ChoicePicker", "LayerProgress",
@@ -99,7 +78,6 @@ enum A2UIPrompt {
         }
     }
 
-    /// What makes a written screen good: `ScreenPrompt`'s rules for hosted models, in A2UI's words.
     static var rules: String {
         """
         What makes a screen good:
@@ -124,19 +102,12 @@ enum A2UIPrompt {
         """
     }
 
-    // MARK: Examples
-
-    /// The two examples that suit `description` best, chosen as the outline's are.
     private static func examples(for description: String) -> [ScreenPrompt.Example] {
         ScreenPrompt.examples(for: description, count: 2).compactMap { chosen in
             library.first { $0.name == chosen.name }
         }
     }
 
-    /// The outline library's six screens as A2UI JSON lines, by the same names, with the same elements in the same
-    /// order: a message per line and a component per message, the root first, then each section followed by what it
-    /// holds. Every broken line in plan 3's and 2026-11-26's runs held several components, and plan 6's were all long
-    /// (docs/benchmarks/screen-prompt.md).
     static let library: [ScreenPrompt.Example] = [
         example("settings", lines(
             #"{"id":"root","component":"Column","children":["heading","alerts","turn_off"]}"#,
@@ -242,24 +213,18 @@ enum A2UIPrompt {
         )),
     ]
 
-    // MARK: Writing messages
-
-    /// The line that creates the screen's surface on Layer's catalogue.
     private static var createSurface: String {
         #"{"version":"1.0","createSurface":{"surfaceId":"\#(surfaceID)","catalogId":"\#(LayerCatalog.id)"}}"#
     }
 
-    /// An updateComponents line adding `components`, written as JSON: the examples' lines each add one.
     private static func message(_ components: String) -> String {
         #"{"version":"1.0","updateComponents":{"surfaceId":"\#(surfaceID)","components":[\#(components)]}}"#
     }
 
-    /// A screen as a model writes it: the surface, then a message for each component.
     private static func lines(_ components: String...) -> String {
         ([createSurface] + components.map(message)).joined(separator: "\n")
     }
 
-    /// The library screen `name` in A2UI, picked by the outline example's keywords.
     private static func example(_ name: String, _ lines: String) -> ScreenPrompt.Example {
         ScreenPrompt.Example(name: name, keywords: ScreenPrompt.library.first { $0.name == name }?.keywords ?? [], lines: lines)
     }

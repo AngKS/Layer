@@ -7,7 +7,6 @@ import Testing
 
 @Suite("A2UI package")
 struct A2UIPackageTests {
-    /// Strict A2UI 1.0: no unknown component or property passes.
     private static let strict = ValidationConfig(protocolVersion: .v10)
 
     private static let basicNames: Set<String> = [
@@ -15,7 +14,6 @@ struct A2UIPackageTests {
         "Modal", "Divider", "Button", "TextField", "CheckBox", "ChoicePicker", "Slider", "DateTimeInput",
     ]
 
-    /// One valid component of each of Layer's own types, carrying Layer's look as A2UI metadata.
     private static let layerSamples: [[String: OrderedJSON.JSONValue]] = [
         ["id": "grid", "component": "LayerGrid", "children": ["a", "b", "c"], "columns": 2,
          "columnSpacing": 12, "rowSpacing": 8, "weight": 1,
@@ -73,7 +71,6 @@ struct A2UIPackageTests {
         #expect(Self.basicNames.isSubset(of: names))
         #expect(Set(LayerCatalog.componentNames).isSubset(of: names))
         #expect(names.count == 18 + 10)
-        // The Basic Catalog's functions stay, so components that call them still validate.
         #expect(catalog.functions["formatString"] != nil)
 
         for name in LayerCatalog.componentNames {
@@ -110,7 +107,6 @@ struct A2UIPackageTests {
 
     @Test func valuesOutsideTheirRangesFailStrictValidation() {
         let validator = PayloadValidator(catalog: LayerCatalog.catalog, config: Self.strict)
-        // Each with the property the validator should name.
         let invalid: [(String, [String: OrderedJSON.JSONValue])] = [
             ("columns", ["id": "g", "component": "LayerGrid", "children": [], "columns": 0]),
             ("columns", ["id": "g", "component": "LayerGrid", "children": [], "columns": 13]),
@@ -137,7 +133,6 @@ struct A2UIPackageTests {
             return component
         }
         let config = Self.strict
-        // Each task returns what failed: a detached task doesn't carry the test's context for Issue.record.
         let tasks = (0..<4).map { _ in
             Task.detached { () -> (valid: Int, failures: [String]) in
                 let validator = PayloadValidator(catalog: catalog, config: config)

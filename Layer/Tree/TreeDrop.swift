@@ -1,44 +1,16 @@
 import CoreGraphics
 import Foundation
 
-/// Where one thing being dragged would go if it were let go now (spec §10, plan 4 calls 3 and 4): into the deepest
-/// visible, unlocked row, column or grid under the finger, at the slot its insertion line shows, or placed freely on
-/// whatever lies under its centre. Pure, like the rest of the tree's code, and built on macOS too.
 enum TreeDrop {
     enum Target: Equatable, Sendable {
-        /// Into `parent`, at `index` among its children once the thing has left where it was. `line` is the insertion
-        /// line in canvas points, 2 pt across the gap; an empty one shows nothing (an overlay's own child over it, F23).
         case insert(into: NodeParent, at: Int, line: TurnedRect)
-        /// Placed freely, as today: on that screen's top level, or the open canvas's.
         case free(on: TreeIndex.Host)
     }
 
-    /// The line of a target that shows none.
     static let noLine = TurnedRect(rect: .zero, degrees: 0)
 
-    /// How far across an insertion line is, in canvas points.
     static let lineWidth: CGFloat = 2
 
-    /// Where `id`, dragged to `point` (canvas points) with its centre at `centre`, would go: the deepest visible,
-    /// unlocked row, column or grid under `point` that isn't `id` or inside it, at its slot; otherwise free on the
-    /// screen under `centre` (the topmost), or the canvas.
-    /// - An empty row, column or grid takes it at slot 0 (F14).
-    /// - A container the store would refuse the move into (past depth 32 or 5,000 nodes) is skipped for the next
-    ///   candidate, or `.free` (F15).
-    /// - An overlay's own child over that overlay goes back to its own index, and no line shows (F23).
-    /// - A free container round a thing placed freely keeps it while the finger is in its box (`startBoxes`, as the drag
-    ///   began): its member stays its member, placed freely there, and no line shows (spec §10, "Moving something in a
-    ///   free container"). Only outside that box is anything further out looked at.
-    /// - A thing let go off every container, with its centre over a screen whose root lays things out, takes that
-    ///   root's slot at its centre, as it would at the finger.
-    ///
-    /// The open canvas's things lie over the screens, so its frontmost container under `point` is looked in first;
-    /// then the topmost screen under `point`, its root included when that lays things out. A thing that can't go on a
-    /// screen (a sticky note, or a container holding one) is placed freely on the canvas, and a drawing goes into no
-    /// container, as the store keeps them. Moving changes no count of nodes, so only the depth can refuse it here.
-    ///
-    /// `startBoxes` are the shapes on the canvas, as the drag began, of the free containers round a thing placed freely:
-    /// a free group's box grows round its member as it is dragged, so its box now always holds the finger.
     static func target(for id: UUID, at point: CGPoint, centre: CGPoint, in content: TreeContent, index: TreeIndex,
                        startBoxes: [UUID: TurnedRect] = [:]) -> Target {
         guard let entry = index[id], let node = index.node(id, in: content) else { return .free(on: .canvas) }
@@ -75,22 +47,12 @@ enum TreeDrop {
                                scale: Self.drawn(under.scale)) ?? .free(on: .screen(under.id))
     }
 
-    /// The index among `children` without `skipping` that `point` (the container's own space) falls before:
-    /// by mid-x in a row, mid-y in a column, and in a grid by row (the point's row band) then mid-x.
-    ///
-    /// A hidden child, which the engine doesn't lay out, is counted where it is but never decides the slot. A free or
-    /// overlay layout, which has no order to fall in, gives the end.
     static func slot(for point: CGPoint, among children: [LayerNode], skipping: UUID, layout: LayerNode.Layout) -> Int {
         let staying = children.filter { $0.id != skipping }
         let isAfter = order(of: staying.filter { !$0.isHidden }, layout: layout, point: point)
         return staying.firstIndex { !$0.isHidden && isAfter($0) } ?? staying.count
     }
 
-    // MARK: - How it is worked out
-
-    /// What a dragged subtree holds, as the drop rule needs it, found in one walk of it (a frame of a drag walked it three
-    /// times): how many levels it goes below its top (`TreeEdit.levels(below:)`), whether all of it may go on a screen,
-    /// and whether it holds a drawing, its top included.
     private struct Held {
         var levels = 0
         var goesOnScreens: Bool
@@ -108,33 +70,23 @@ enum TreeDrop {
         }
     }
 
-    /// What is being dragged, as the drop rule needs it.
     private struct Mover {
         var id: UUID
         var parent: UUID?
         var siblingIndex: Int
-        /// How many levels it goes below its top.
         var levels: Int
-        /// No sticky note, nor anything else that stays on the canvas, in it.
         var goesOnScreens: Bool
         var holdsDrawing: Bool
-        /// What holds it, when it is placed freely in its parent: any free container among these keeps it.
         var freeHolders: Set<UUID>
     }
 
-    /// One look for the deepest container under the finger.
     private struct Search {
         let mover: Mover
-        /// In canvas points.
         let point: CGPoint
         let content: TreeContent
         let index: TreeIndex
         let startBoxes: [UUID: TurnedRect]
 
-        /// The target in `container` or the deepest container in it under the point: the frontmost child container under
-        /// it first, then `container` itself. Nil when neither takes the thing. `placement` is the screen's, nil on the
-        /// canvas, where the index's shapes are in canvas points already; `scale` is what the host is drawn at. A free
-        /// container round the thing, under the point, keeps it there.
         func deepest(in container: LayerNode, parent: NodeParent, host: TreeIndex.Host, placement: Placement?,
                      scale: CGFloat) -> Target? {
             for child in container.children.reversed() where child.isContainer && !child.isHidden && child.id != mover.id {
@@ -148,21 +100,16 @@ enum TreeDrop {
             return taking(container, as: parent, host: host, placement: placement, scale: scale)
         }
 
-        /// Whether a free container keeps the thing in it, placed freely, while the point is in its box.
         func keeps(_ container: LayerNode) -> Bool {
             container.resolvedLayout == .free && mover.freeHolders.contains(container.id)
         }
 
-        /// Whether the point is in a container's box on the canvas: for one that keeps the thing, its box as the drag
-        /// began, which hasn't grown round it.
         func holds(_ container: LayerNode, entry: TreeIndex.Entry, placement: Placement?) -> Bool {
             let shape = keeps(container) ? startBoxes[container.id] ?? canvasShape(of: entry, placement: placement)
                 : canvasShape(of: entry, placement: placement)
             return shape.contains(point)
         }
 
-        /// The target `container` gives, if it takes the thing: it lays things out (or is the overlay the thing is in),
-        /// isn't locked, and the store would move the thing into it.
         func taking(_ container: LayerNode, as parent: NodeParent, host: TreeIndex.Host, placement: Placement?,
                             scale: CGFloat) -> Target? {
             guard let entry = index[container.id], !entry.isLockedWithAncestors, !entry.isHiddenWithAncestors,
@@ -184,7 +131,6 @@ enum TreeDrop {
             }
         }
 
-        /// A rect in a container's own space as a turned rect on the canvas, `lineWidth` across.
         private func turned(_ line: CGRect, entry: TreeIndex.Entry, placement: Placement?, scale: CGFloat) -> TurnedRect {
             var centre = CGPoint(x: line.midX, y: line.midY).applying(entry.toHost)
             if let placement { centre = placement.canvasPoint(for: centre) }
@@ -202,7 +148,6 @@ enum TreeDrop {
         }
     }
 
-    /// Whether a child comes after `point`, by the rule of `layout`, given the children that stay and show.
     private static func order(of shown: [LayerNode], layout: LayerNode.Layout, point: CGPoint) -> (LayerNode) -> Bool {
         switch layout {
         case .free, .overlay:
@@ -221,14 +166,10 @@ enum TreeDrop {
         }
     }
 
-    /// The row a point is in: the last whose top is at or above it, or the first.
     private static func band(of point: CGPoint, in rows: [[LayerNode]]) -> Int {
         rows.lastIndex { row in (row.map(\.frame.minY).min() ?? 0) <= point.y } ?? 0
     }
 
-    /// The insertion line in a row, column or grid's own space, at the slot `point` gives: across the gap between the
-    /// two children it falls between, or half a gap outside the first or last, and as long as the children beside it
-    /// reach (the point's row of a grid), or the container's inside when it holds nothing that shows.
     private static func line(at point: CGPoint, in container: LayerNode, skipping: UUID) -> CGRect {
         let shown = container.children.filter { $0.id != skipping && !$0.isHidden }
         let padding = container.padding
@@ -252,7 +193,6 @@ enum TreeDrop {
         }
     }
 
-    /// The line between the last of `nodes` before the split and the first after it, in a row (`isRow`) or a column.
     private static func across(_ nodes: [LayerNode], splitBy isAfter: (LayerNode) -> Bool, spacing: CGFloat,
                                inside: CGRect, isRow: Bool) -> CGRect {
         let split = nodes.firstIndex(where: isAfter) ?? nodes.count
@@ -269,7 +209,6 @@ enum TreeDrop {
             : CGRect(x: reach.minX, y: along, width: reach.width, height: 0)
     }
 
-    /// A scale as it is drawn: 1 for none, or one that isn't a size.
     private static func drawn(_ scale: CGFloat?) -> CGFloat {
         scale.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
     }

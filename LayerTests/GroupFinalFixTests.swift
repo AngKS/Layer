@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The final review's model fixes: a selection holding a group and one of its members, a
-/// group resized to a non-finite frame, a group with nothing showing, Siri's Show.
 @Suite("Groups, final fixes")
 @MainActor
 struct GroupFinalFixTests {
@@ -16,7 +14,6 @@ struct GroupFinalFixTests {
 
         let copies = board.store.duplicate(selection)
 
-        // One group, with its two members: three new elements, the original group unchanged.
         #expect(board.store.tree.listedEverywhere.count == before + 3)
         #expect(board.store.members(of: g.node).count == 2)
         #expect(copies?.things.count == 1)
@@ -80,7 +77,6 @@ struct GroupFinalFixTests {
         #expect(board.store.tree == hidden, "one step")
     }
 
-    /// The Format panel is for the selection: with nothing selected it closes.
     @Test func deselectingClosesTheFormatPanel() {
         let board = OrderBoard()
         board.model.selection = .element(board.b)
@@ -91,10 +87,6 @@ struct GroupFinalFixTests {
         #expect(!board.model.isInspectorOpen)
     }
 
-    // MARK: The Layers panel
-
-    /// A drop at the end of a run that an open group's members come after lands before the next
-    /// run's first row, just under the group, and not at the back of the whole list.
     @Test func aDropAtTheEndOfARunBeforeAnOpenGroupsRowsLandsBeforeTheNextRun() {
         let board = OrderBoard()
         let next = board.c.node
@@ -112,10 +104,6 @@ struct GroupFinalFixTests {
         #expect(rowValue(isGroup: false, isHidden: false, isDimmed: false, isLocked: false, isLockedByGroup: false) == "")
     }
 
-    // MARK: Hover
-
-    /// After a double-tap goes into a group the outline of the outer group, which the pointer
-    /// last hovered, is stale: it is let go, and found again as the pointer moves.
     @Test func aChangeOfSelectionLetsGoOfTheCanvasHover() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -128,7 +116,6 @@ struct GroupFinalFixTests {
         #expect(board.model.hovered == nil)
     }
 
-    /// A hover that comes from a row of the Layers list is the list's: the row says when it ends.
     @Test func aChangeOfSelectionLeavesTheListsHoverAlone() {
         let board = OrderBoard()
         board.model.isHoveringList = true

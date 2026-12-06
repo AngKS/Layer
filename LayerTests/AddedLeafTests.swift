@@ -4,10 +4,6 @@ import Testing
 import UIKit
 @testable import Layer
 
-// A leaf added to a laid-out container is sized as a generated one (plan 3, Task 9): from the Library, by voice, by
-// typed edits and by Siri, a leaf joining a row, column, grid or overlay takes its kind's starting sizing, so an image
-// fills a column as the button beside it does; a photo keeps its shape, and a free screen places as before.
-
 @MainActor
 @Suite struct AddedLeafTests {
     private static let column = LayerNode.Layout.stack(LayerNode.Stack(axis: .vertical, spacing: 24, alignment: .start))
@@ -19,8 +15,6 @@ import UIKit
         return node
     }
 
-    /// A model with a column screen at (100, 0), drawn at full size and added as a generated one is, and a free screen
-    /// at (700, 0). The view shows the canvas at zoom 1 from its corner, 600 by 800, so its middle is over the column.
     private static func board(_ children: [LayerNode] = [Self.generated(.title, "Trips")])
         -> (model: AppModel, column: TreeScreen.ID, free: TreeScreen.ID) {
         let model = AppModel(document: LayerDocument())
@@ -44,8 +38,6 @@ import UIKit
         try #require(root(id, in: model)?.leaves.last { $0.kind == kind })
     }
 
-    // MARK: - The one way a leaf is made
-
     @Test func aNewLeafTakesTheSizingAGeneratedOneHas() {
         var column = LayerNode(kind: .group)
         column.layout = Self.column
@@ -63,8 +55,6 @@ import UIKit
         }
     }
 
-    // MARK: - The Library
-
     @Test func theLibraryAddsAFullWidthImageToAColumnScreen() throws {
         let (model, column, free) = Self.board()
         let asset = try #require(AssetLibrary.asset(id: "component:image"))
@@ -78,8 +68,6 @@ import UIKit
         #expect(loose.frame.size == CGSize(width: 333, height: 120))
         #expect(loose.width == LayerNode.Sizing(.fixed) && loose.height == LayerNode.Sizing(.fixed))
     }
-
-    // MARK: - Voice
 
     private static func voice(_ model: AppModel) -> (box: VoiceToolbox, handles: VoiceHandles) {
         let handles = VoiceHandles()
@@ -119,8 +107,6 @@ import UIKit
         #expect(image.width == sizing.width && image.height == sizing.height)
     }
 
-    // MARK: - Siri
-
     @Test func siriAddsAFullWidthImageToAColumnScreen() throws {
         let (model, column, _) = Self.board()
         let root = try #require(Self.root(column, in: model))
@@ -136,8 +122,6 @@ import UIKit
         #expect(fixed.frame.width == 200)
         #expect(fixed.width.mode == .fixed)
     }
-
-    // MARK: - A photo
 
     @Test func aPictureFromPhotosKeepsItsShape() throws {
         let (model, column, _) = Self.board()

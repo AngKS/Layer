@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Controls as recipe view types (plan 4, Task 2): a segmented and a menu picker, labeled content, a slider and a
-/// stepper, written as the native controls from hand-made recipes, with a valid range whatever they hold.
 @Suite struct ControlRecipeTests {
     private func lines(_ name: String, frames: [String] = []) -> [String] {
         HandMadeRecipes.lines(HandMadeRecipes.made(name), frames: frames)

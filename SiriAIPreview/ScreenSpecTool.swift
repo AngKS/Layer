@@ -1,11 +1,5 @@
-// NOT BUILT. Staged for the Siri AI Developer Preview SDK, which Xcode 27.2 doesn't
-// include: it has no `.tool` trait, `ToolIntent`, `GenerableEntity` or `@AppEntity(.generable)`.
-// Written against Apple's preview documentation and never compiled. Move it into
-// Layer/Intents/ once a preview SDK is installed, and fix what the compiler says.
-
 import AppIntents
 
-/// One element of a screen Siri describes, filled straight from what the person said.
 @available(iOS 27, *)
 @AppEntity(.generable)
 struct ElementSpec: TransientAppEntity {
@@ -29,13 +23,9 @@ struct ElementSpec: TransientAppEntity {
     @Property(title: "Weight", description: "Regular, medium, semibold or bold.")
     var weight: FontWeightOption?
 
-    // No size, radius or spacing: a model fills this spec, and no model picks a number (spec §14). The design's
-    // tokens give them.
-
     var displayRepresentation: DisplayRepresentation { "\(text)" }
     init() {}
 
-    /// This element as one line of the outline `BuildScreenIntent` reads: `kind: words [look]`.
     var line: String {
         let name = kind.element.spec.writtenNames.first ?? "text"
         let words = kind == .symbol ? (symbol ?? "star") : text
@@ -47,8 +37,6 @@ struct ElementSpec: TransientAppEntity {
         return look.isEmpty ? written : "\(written) [\(look.joined(separator: ", "))]"
     }
 
-    /// Words as the outline reads them: on one line, with no `;` or `|`, which it reads as a new line and a row's
-    /// split, and no square brackets, which hold a look.
     private static func written(_ words: String) -> String {
         words.components(separatedBy: .newlines).joined(separator: " ")
             .replacingOccurrences(of: ";", with: ",")
@@ -58,7 +46,6 @@ struct ElementSpec: TransientAppEntity {
     }
 }
 
-/// A part of a screen: a column or a row of elements.
 @available(iOS 27, *)
 @AppEntity(.generable)
 struct SectionSpec: TransientAppEntity {
@@ -74,8 +61,6 @@ struct SectionSpec: TransientAppEntity {
     init() {}
 }
 
-/// A whole screen, written by Siri from a description such as “a login screen with
-/// email, password and a Sign in button”. Built by the same code as `BuildScreenIntent`, from its outline.
 @available(iOS 27, *)
 @AppEntity(.generable)
 struct ScreenSpec: TransientAppEntity {
@@ -93,7 +78,6 @@ struct ScreenSpec: TransientAppEntity {
     var displayRepresentation: DisplayRepresentation { "\(name)" }
     init() {}
 
-    /// The screen as the outline `BuildScreenIntent` reads: each section its lines, or one row, a blank line apart.
     var outline: String {
         sections.map { section in
             let lines = section.elements.map(\.line)
@@ -102,8 +86,6 @@ struct ScreenSpec: TransientAppEntity {
     }
 }
 
-/// Builds a screen from a spec Siri fills in itself. Hidden from Shortcuts, which has
-/// `BuildScreenIntent` with its written layout instead.
 @available(iOS 27, *)
 @AppIntent(.tool)
 struct BuildScreenFromSpecIntent: AppIntent, UndoableIntent {
@@ -124,7 +106,6 @@ struct BuildScreenFromSpecIntent: AppIntent, UndoableIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<ScreenEntity> {
         let model = try await DesignActions.model(for: design)
         let device = (spec.device ?? .iPhone).frame
-        // Read as Build Screen reads a generated outline, laid out off the main actor, as one step.
         let id = try await BuildScreenIntent.build(spec.outline, on: nil, name: spec.name, device: device, in: model,
                                                    undoManager: undoManager)
         DesignActions.reveal(.screen(id), in: model)

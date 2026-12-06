@@ -11,9 +11,6 @@ extension Catalogue {
         natural: .measuredText, wordsInset: 0, designTextSize: .body,
         sketchFit: .words(sizedByHeight: false),
         fillsWrittenWidth: true,
-        // The size of iOS's subheadline: large enough to read, and two lines still fit the
-        // body's usual 44 points. About 7.5 to 1 against a white screen: softer than the
-        // title, still easy to read.
         fontSize: .points(15), textColour: .colour(RGBColor(hex: 0x55544F)),
         textAlignment: .center,
         alignsWithItsContainer: true,
@@ -27,7 +24,6 @@ extension Catalogue {
             root: .init(view: .text(.property(.text), fit: .centred), modifiers: [
                 .init(.font(.textStyle(".subheadline", at: 15))),
                 .ownTextColour,
-                // Always said, except at an exact position, where leading goes without saying.
                 .init(.multilineTextAlignment(.style(.textAlignment)), when: .any([.only([.inferred, .laidOut]), .notLeading])),
                 .frame,
             ]),

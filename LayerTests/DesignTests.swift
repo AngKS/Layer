@@ -10,7 +10,6 @@ private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: C
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: text ?? kind.placeholder, tint: Theme.accent)
 }
 
-/// What the finished screen from the reference demo holds.
 private func demoElements() -> [LayerNode] {
     [
         element(.button, 20, 744, 353, 50),
@@ -20,14 +19,12 @@ private func demoElements() -> [LayerNode] {
     ]
 }
 
-/// The finished screen from the reference demo, on a free root.
 private func demoScreen() -> TreeScreen {
     var root = LayerNode(kind: .group)
     root.children = demoElements()
     return TreeScreen(name: "Screen 1", origin: CGPoint(x: 400, y: 100), scale: 0.75, deviceID: nil, root: root)
 }
 
-/// A store wired to an undo manager that, like a test, isn't driven by a run loop.
 @MainActor
 private func makeStore() -> (store: DesignStore, undo: UndoManager) {
     let undo = UndoManager()
@@ -37,7 +34,6 @@ private func makeStore() -> (store: DesignStore, undo: UndoManager) {
     return (store, undo)
 }
 
-/// Sketches of two phone screens side by side, and of a title near the top of a screen.
 private let leftScreenSketch = CGRect(x: 470, y: 125, width: 270, height: 584)
 private let rightScreenSketch = CGRect(x: 1000, y: 125, width: 270, height: 584)
 private let titleSketch = CGRect(x: 150, y: 112, width: 96, height: 40)
@@ -74,7 +70,6 @@ struct ElementLayoutTests {
         #expect(abs(placement.scale - 584.0 / 852.0) < 0.001)
         #expect(abs(placement.origin.x + 393 * placement.scale / 2 - leftScreenSketch.midX) <= 1)
 
-        // Drawn while zoomed far out or far in, a screen can be much larger or smaller.
         #expect(ElementLayout.screenPlacement(for: CGRect(x: 0, y: 0, width: 900, height: 1900)).scale > 2)
         #expect(ElementLayout.screenPlacement(for: CGRect(x: 0, y: 0, width: 20, height: 40)).scale == 0.15)
     }
@@ -137,7 +132,6 @@ struct ViewportTests {
     }
 
     @Test func fittingKeepsToThePartOfTheViewLeftClear() {
-        // A narrow window with two rows of bar across the top and controls along the bottom.
         let clear = CGRect(x: 0, y: 160, width: 374, height: 580)
         let phone = CGRect(x: 9000, y: 9000, width: 260, height: 575)
         let viewport = Viewport.fitting(phone, within: clear)
@@ -145,7 +139,6 @@ struct ViewportTests {
         #expect(clear.insetBy(dx: 11, dy: 11).contains(viewport.viewRect(for: phone)))
         #expect(isClose(viewport.viewPoint(for: center(phone)), CGPoint(x: clear.midX, y: clear.midY)))
 
-        // With room to spare it stays at full size, in the middle of the clear part.
         let roomy = CGRect(x: 0, y: 94, width: 1210, height: 648)
         let full = Viewport.fitting(phone, within: roomy)
         #expect(full.scale == 1)
@@ -197,9 +190,6 @@ struct DesignStoreTests {
         #expect(store.shownLeaves(onScreenAt: 0)?.first?.frame.minY == 132)
     }
 
-    /// Undo pressed while a spoken command or a generation holds its step open. It used to
-    /// take back the step before, and lose the command's first change with it; the command's
-    /// close then put that earlier step back, so undo behaved as redo.
     @Test func undoWhileAnEditIsHeldTakesBackWhatItHasDoneSoFar() throws {
         let (store, undo) = makeStore()
         let screen = try #require(store.addScreen(from: leftScreenSketch))
@@ -210,7 +200,6 @@ struct DesignStoreTests {
         store.beginHeldEdit()
         store.actingForCommand { store.update(ref.node) { $0.content.text = "One" } }
         undo.undo()
-        // The command's change so far is what goes; the title added before it stays.
         #expect(store.tree == before)
         store.actingForCommand { store.update(ref.node) { $0.content.text = "Two" } }
         store.endHeldEdit()
@@ -238,7 +227,6 @@ struct DesignStoreTests {
         #expect(store.tree == withTitle)
     }
 
-    /// The history moves on with every step made, undone or redone, and not otherwise.
     @Test func theHistoryMarkMovesWithEveryStep() throws {
         let (store, undo) = makeStore()
         let start = store.historyMark
@@ -315,7 +303,6 @@ struct DesignStoreTests {
         let title = try #require(store.sketched(.title, from: left.placement.canvasRect(for: titleSketch), to: left.id))
         let ref = NodeRef(host: .screen(left.id), node: title.id)
 
-        // Drag it across to the middle of the other screen.
         let target = left.placement.localPoint(for: center(right.canvasFrame(on: right.device)))
         store.beginEdit()
         store.update(ref.node) { $0.frame.origin = CGPoint(x: target.x - 114, y: target.y - 20) }
@@ -363,13 +350,11 @@ struct DesignStoreTests {
         #expect(screen.device.size == CGSize(width: 820, height: 1180))
         #expect(screen.canvasFrame(on: screen.device) == CGRect(x: 100, y: 100, width: 410, height: 590))
 
-        // A button on a phone has 20-point margins; it keeps them on the wider screen.
         let button = try #require(store.sketched(.button, from: screen.placement.canvasRect(for: CGRect(x: 100, y: 1000, width: 600, height: 60)), to: screen.id))
         #expect(button.frame.minX == 20)
         #expect(button.frame.width == 780)
         #expect(button.frame.maxY <= iPad.size.height - iPad.safeBottom)
 
-        // Sketched screens are iPhones, and say nothing more about it in the file.
         #expect(try #require(store.addScreen(from: leftScreenSketch)).deviceID == nil)
         #expect(DeviceFrame.named("no-such-device") == .iPhone)
     }
@@ -382,7 +367,6 @@ struct DesignStoreTests {
         #expect(store.rehost(note) == note)
         #expect(try #require(store.tree.canvas.first).style.tint == Theme.stickyNote)
 
-        // Typed text does join the screen it is put on.
         let text = try #require(store.place(LayerNode.standard(.text), centredAt: center(screen.canvasFrame(on: screen.device))))
         #expect(text.host == .screen(screen.id))
         #expect(try #require(store.placed(text)).node.content.text == "Text")
@@ -410,8 +394,6 @@ struct DesignStoreTests {
         #expect(!undo.canUndo)
     }
 
-    /// A name the app gives the board has no step, so no undo takes it away: not one of a
-    /// step made before it, nor of a step under way as it came (M4).
     @Test func undoLeavesANameTheAppGaveTheBoard() {
         let (store, undo) = makeStore()
         store.addScreen(from: leftScreenSketch)
@@ -433,8 +415,6 @@ struct DesignStoreTests {
         #expect(store.title == "Login")
     }
 
-    /// A name given since by something that isn't a step, the file renamed in Files for
-    /// instance, is the board's name now: undoing the naming it replaced leaves it (M4).
     @Test func undoingANamingLeavesANameGivenSinceWithoutAStep() {
         let (store, undo) = makeStore()
         store.setTitle("Login")
@@ -495,7 +475,6 @@ struct AppModelTests {
         model.addFrame(iPad)
         let frame = try #require(model.store.tree.screens.last)
         let frameOnCanvas = try #require(model.store.canvasFrame(ofScreen: frame.id))
-        // A frame, unlike text, a note or a picture, comes in unselected.
         #expect(model.selection == nil)
         #expect(model.tool == .select)
         #expect(isClose(center(frameOnCanvas), middle, within: 2))
@@ -535,7 +514,6 @@ struct AppModelTests {
         let title = try #require(model.store.title)
         #expect(!title.isEmpty)
 
-        // The name is suggested once; later additions leave it alone.
         model.store.setTitle("Mine")
         model.addText()
         try await Task.sleep(for: .milliseconds(300))
@@ -570,8 +548,6 @@ struct AppModelTests {
         #expect(model.store.tree.screens.isEmpty)
     }
 
-    /// A generation that wrote only an empty card has written nothing: its screen goes as it ends, as one that wrote no
-    /// line at all does. An empty row, column or card holds no element.
     @Test func aGenerationThatWroteOnlyAnEmptyCardLeavesNoScreen() async throws {
         let (model, _) = makeModel()
         model.suggestsTitle = false
@@ -583,7 +559,6 @@ struct AppModelTests {
         try #require(written.children.first?.kind == .card)
         written.children[0].children = []
         feed.yield(.screen(written))
-        // Merged and laid out off the main actor first: looked at again each time the design changes, not polled.
         #expect(await until { model.store.treeScreen(screen)?.root.children.first?.kind == .card })
         #expect(model.store.treeScreen(screen)?.root.leafCount == 0)
 
@@ -648,7 +623,6 @@ struct DesignFileTests {
         let url = folder.appendingPathComponent("Onboarding.layer")
         try file.wrapper().write(to: url, options: .atomic, originalContentsURL: nil)
 
-        // The ink is one file for each drawing, named by the drawing.
         let drawing = try #require(file.content.canvas.first { $0.kind == .drawing })
         for part in ["design.json", "ink/\(drawing.id.uuidString)", "images/\(picture.uuidString)", "QuickLook/Thumbnail.jpg"] {
             #expect(FileManager.default.fileExists(atPath: url.appendingPathComponent(part).path), "\(part) should be in the package")
@@ -669,7 +643,6 @@ struct DesignFileTests {
         file.images = [picture.uuidString: Data([1, 2, 3])]
         let first = try file.wrapper()
 
-        // Only the design changes: the ink and the picture on disk are handed back as they are.
         file.content.title = "Renamed"
         let second = try file.wrapper(replacing: first)
         let drawing = try #require(file.content.canvas.first { $0.kind == .drawing }).id.uuidString
@@ -690,9 +663,6 @@ struct DesignFileTests {
         #expect(reopened.images == [shown.uuidString: Data([1, 2, 3])])
     }
 
-    /// A package as a newer Layer might save it: an image and a drawing this version can't
-    /// read (a text alignment it doesn't know), their picture and ink, a picture nothing
-    /// shows, and a folder of a kind it has never heard of.
     private func packageFromANewerLayer() throws -> (package: FileWrapper, picture: UUID, drawing: UUID, orphan: UUID) {
         let picture = UUID(), drawing = UUID(), orphan = UUID()
         let elements: [[String: Any]] = [
@@ -719,15 +689,12 @@ struct DesignFileTests {
         let file = try DesignFile(wrapper: package)
         #expect(file.content.listedEverywhere.isEmpty, "neither element can be read here")
 
-        // Saved over the file it came from, and written afresh, as a copy to share is.
         for saved in [try file.wrapper(replacing: package), try file.wrapper()] {
             #expect(saved.fileWrappers?["images"]?.fileWrappers?[picture.uuidString]?.regularFileContents == Data([1, 2, 3]))
             #expect(saved.fileWrappers?["ink"]?.fileWrappers?[drawing.uuidString]?.regularFileContents == Data([5, 5, 5]))
             #expect(saved.fileWrappers?["fonts"]?.fileWrappers?["Brand.otf"]?.regularFileContents == Data([7, 7]))
-            // A picture nothing shows, read or not, still goes.
             #expect(saved.fileWrappers?["images"]?.fileWrappers?[orphan.uuidString] == nil)
 
-            // And again, from what was saved.
             let again = try DesignFile(wrapper: saved).wrapper()
             #expect(again.fileWrappers?["images"]?.fileWrappers?[picture.uuidString] != nil)
             #expect(again.fileWrappers?["ink"]?.fileWrappers?[drawing.uuidString] != nil)
@@ -740,7 +707,6 @@ struct DesignFileTests {
         }
     }
 
-    /// The JSON object of a saved package's design.
     private func manifest(of package: FileWrapper) throws -> [String: Any] {
         let data = try #require(package.fileWrappers?["design.json"]?.regularFileContents)
         return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -756,8 +722,6 @@ struct DesignFileTests {
         let mask = UUID()
         file.images = [mask.uuidString: Data([1, 2, 3])]
 
-        // A newer Layer adds keys of its own at every level, one of them naming a picture,
-        // and saves the design's model in a shape this version can't read.
         var root = try manifest(of: file.wrapper())
         var saved = try #require(root["content"] as? [String: Any])
         var screens = try #require(saved["screens"] as? [[String: Any]])
@@ -800,10 +764,8 @@ struct DesignFileTests {
         let settings2 = try #require(content2["settings"] as? [String: Any])
         #expect(settings2["rulers"] as? Bool == true)
         #expect(((settings2["model"] as? [String: Any])?["provider"] as? [String: Any])?["name"] as? String == "future")
-        // The picture only the new key names is kept with it.
         #expect(written.fileWrappers?["images"]?.fileWrappers?[mask.uuidString] != nil)
 
-        // A model chosen here is written in place of the one this version couldn't read.
         read.content.settings.model = .appleIntelligence
         let chosen = try #require((try manifest(of: read.wrapper())["content"] as? [String: Any])?["settings"] as? [String: Any])
         #expect((chosen["model"] as? [String: Any])?["provider"] as? String == ModelChoice.appleIntelligence.provider)
@@ -824,14 +786,12 @@ struct DesignFileTests {
     @Test func aDocumentSavesWhatTheModelLastToldIt() throws {
         let document = LayerDocument()
         let model = AppModel(document: document)
-        // Empty, apart from the model a new design starts with.
         var empty = TreeContent()
         empty.settings.model = ModelPreferences.defaultChoice
         #expect(document.current.content == empty)
         #expect(document.current.drawing.strokes.isEmpty)
 
         model.store.addScreen(from: leftScreenSketch)
-        // Ink drawn on the canvas becomes a drawing in the design.
         var sync = DrawingSync()
         let strokes = sampleFile().drawing.strokes
         model.inkChanged(sync.changes(for: strokes, in: model.store.tree))
@@ -841,7 +801,6 @@ struct DesignFileTests {
         #expect(snapshot.content.canvasLeaves.map(\.kind) == [.drawing])
         #expect(snapshot.drawing.strokes.map(\.key) == strokes.map(\.key))
 
-        // What is written to disk opens as the same design.
         #expect(try DesignFile(wrapper: snapshot.wrapper()).content == snapshot.content)
     }
 
@@ -854,7 +813,6 @@ struct DesignFileTests {
         let model = AppModel(document: LayerDocument(file: try DesignFile(wrapper: FileWrapper(url: url))))
         model.fileURL = url
 
-        // Changed since the system last saved it, then shared as the share menu shares it.
         model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1))
         #expect(ShareItem.offered(for: model) == [.picture, .designFile])
         let shared = try #require(try await ShareItem.designFile.file(for: model))
@@ -864,10 +822,8 @@ struct DesignFileTests {
         #expect(try DesignFile.content(at: shared).screens.count == 1)
         let copy = try DesignFile(wrapper: FileWrapper(url: shared))
         #expect(copy.preview != nil, "with a picture of the board as it is")
-        // The design's own file is left to the system to save.
         #expect(try DesignFile.content(at: url).screens.isEmpty)
 
-        // Once the share sheet closes, the copy goes.
         ShareItem.designFile.cleanUp(shared)
         #expect(!FileManager.default.fileExists(atPath: shared.deletingLastPathComponent().path))
         model.close()
@@ -877,8 +833,6 @@ struct DesignFileTests {
         let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temporary) }
-        // One copy from a share sheet whose closing went unheard an hour ago, and one that
-        // another window may be sharing now.
         let old = temporary.appendingPathComponent("Design-old"), recent = temporary.appendingPathComponent("Design-recent")
         for folder in [old, recent] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(-3600)], ofItemAtPath: old.path)
@@ -889,7 +843,6 @@ struct DesignFileTests {
         #expect(!FileManager.default.fileExists(atPath: old.path))
         #expect(FileManager.default.fileExists(atPath: recent.path))
 
-        // A copy that can't be written leaves nothing behind: its name is too long here.
         let unwritable = AppModel(document: LayerDocument(file: DesignFile()))
         unwritable.fileURL = temporary.appendingPathComponent(String(repeating: "a", count: 300) + ".layer")
         await #expect(throws: (any Error).self) { try await unwritable.fileToShare(in: temporary) }
@@ -994,7 +947,6 @@ struct CodeGenerationTests {
     @Test func aScreenOfAnotherDeviceUsesThatDevicesEdges() {
         let code = SwiftUICodeGenerator.code(forFreeScreenHolding: [element(.title, 296, 100, 228, 40)], named: "Tablet",
                                              device: DeviceFrame.named("ipad"))
-        // The iPad's status bar keeps 24 points clear, and the title is centred on 820.
         #expect(code.contains(".padding(.top, 76)"))
         #expect(code.contains(".multilineTextAlignment(.center)"))
     }
@@ -1038,7 +990,6 @@ struct SymbolCatalogTests {
 @Suite("Naming a design's file after its board")
 @MainActor
 struct DesignFileNameTests {
-    /// A folder with one saved design in it, named `name`.
     private func savedDesign(named name: String) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -1051,7 +1002,6 @@ struct DesignFileNameTests {
         FileManager.default.fileExists(atPath: url.deletingLastPathComponent().appendingPathComponent(name).path)
     }
 
-    /// Waits for a rename, which happens off the main thread.
     private func wait(for condition: () -> Bool) async {
         for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(25)) }
     }
@@ -1097,7 +1047,6 @@ struct DesignFileNameTests {
         #expect(!exists("Untitled.layer", beside: url))
         #expect(model.document.current.fileName == "Onboarding")
 
-        // Undoing the name is a change of name like any other.
         model.store.setTitle("Checkout")
         await wait { model.fileURL?.lastPathComponent == "Checkout.layer" }
         #expect(exists("Checkout.layer", beside: url))
@@ -1127,8 +1076,6 @@ struct DesignFileNameTests {
         #expect(exists("Onboarding 2.layer", beside: url))
         #expect(!exists("Onboarding 3.layer", beside: url))
 
-        // The same through the board: named "Onboarding" over that file, it keeps the file
-        // and takes its number, as a name taken by another design does.
         let model = AppModel(document: LayerDocument(file: try DesignFile(wrapper: FileWrapper(url: url))))
         model.fileURL = url
         model.store.setTitle("Onboarding")
@@ -1138,7 +1085,6 @@ struct DesignFileNameTests {
         #expect(!exists("Onboarding 3.layer", beside: url))
     }
 
-    /// A design open in Layer, its board named twice: first by the app, then by hand.
     private func renamedTwice() async throws -> (model: AppModel, undo: UndoManager, url: URL) {
         let url = try savedDesign(named: "Untitled")
         let model = AppModel(document: LayerDocument(file: try DesignFile(wrapper: FileWrapper(url: url))))
@@ -1154,8 +1100,6 @@ struct DesignFileNameTests {
         return (model, undo, url)
     }
 
-    /// Renamed in Files while it is open, the design takes the name. Undoing the naming
-    /// by hand before it put the old name back, and the file was renamed back to it (M4).
     @Test func aFileRenamedInFilesIsNotRenamedBackByUndo() async throws {
         let (model, undo, url) = try await renamedTwice()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -1172,9 +1116,6 @@ struct DesignFileNameTests {
         model.close()
     }
 
-    /// Once a board has had a name, given by hand or by the app, none is suggested for it
-    /// again: not after the name is cleared, nor after it is undone. A suggestion then
-    /// renamed the file a second time (M4).
     @Test func aBoardThatHasHadANameIsNotGivenASuggestionAgain() async throws {
         let (model, _, url) = try await renamedTwice()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -1184,7 +1125,6 @@ struct DesignFileNameTests {
         #expect(model.store.title == nil)
         model.close()
 
-        // Opened again with its board's name undone, and only its file's name to go on.
         var file = DesignFile()
         file.fileName = "Login"
         let login = url.deletingLastPathComponent().appendingPathComponent("Login.layer")
@@ -1197,11 +1137,6 @@ struct DesignFileNameTests {
         reopened.close()
     }
 
-    /// A name given by hand that another design has takes a number, and that is part of
-    /// the naming: undoing it takes the number away too, and redoing puts it back.
-    /// Undo puts back a name another design has taken meanwhile, so it gets a number. The
-    /// number is part of what undo put back: redo still brings back the name given after
-    /// it, and undo the number with the name (review m1).
     @Test func redoBringsBackANameAfterUndoPutBackOneThatNeededANumber() async throws {
         let url = try savedDesign(named: "Untitled")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -1214,7 +1149,6 @@ struct DesignFileNameTests {
         await wait { model.fileURL?.lastPathComponent == "Onboarding.layer" }
         model.store.setTitle("Home")
         await wait { model.fileURL?.lastPathComponent == "Home.layer" }
-        // Another design takes the first name.
         try DesignFile().wrapper().write(to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"), options: .atomic, originalContentsURL: nil)
 
         undo.undo()
@@ -1230,9 +1164,6 @@ struct DesignFileNameTests {
         model.close()
     }
 
-    /// The name shown for a board without one of its own is its file's, as Files and Siri
-    /// show it, unless the file still has the name new designs get. A name undone or
-    /// cleared showed "Untitled" in the top bar, while the file kept the name (review m2).
     @Test func aBoardWithoutANameIsShownByItsFilesName() async throws {
         let url = try savedDesign(named: "Untitled 3")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -1283,7 +1214,6 @@ struct DesignFileNameTests {
         model.fileURL = url
         model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1))
         let before = try #require(model.designID)
-        // What a Shortcut holds from its first step: the design, and a screen of it.
         let screen = try #require(DesignActions.snapshot(of: model)?.screens.first)
 
         model.store.setTitle("Login")
@@ -1297,8 +1227,6 @@ struct DesignFileNameTests {
         #expect(snapshot?.screens.map(\.id) == [screen.id])
         #expect(try await DesignActions.screen(screen).model === model)
 
-        // A design made later under the old name is that design, not the renamed one: as
-        // soon as its file is there, as when another device syncs it, before it is opened.
         try DesignFile().wrapper().write(to: url, options: .atomic, originalContentsURL: nil)
         #expect(OpenDesigns.shared.model(forDesign: before) == nil)
         #expect(OpenDesigns.shared.currentID(for: before) == before)
@@ -1316,10 +1244,8 @@ struct DesignFileNameTests {
         model.fileURL = folder.appendingPathComponent("A.layer")
         let old = try #require(model.designID)
         model.close()
-        // A rename that finishes after the design closed.
         model.fileURL = folder.appendingPathComponent("B.layer")
         #expect(!OpenDesigns.shared.all.contains { $0 === model })
-        // The old identifier still leads to the file where it is now.
         #expect(OpenDesigns.shared.currentID(for: old) == model.designID)
     }
 
@@ -1328,8 +1254,6 @@ struct DesignFileNameTests {
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let model = AppModel(document: LayerDocument(file: try DesignFile(wrapper: FileWrapper(url: url))))
         model.fileURL = url
-        // Something else holds the file for a moment, as iCloud can, so the rename the
-        // board's new name starts takes a while.
         await withCheckedContinuation { (holding: CheckedContinuation<Void, Never>) in
             DispatchQueue.global().async {
                 NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: [], error: nil) { _ in
@@ -1340,7 +1264,6 @@ struct DesignFileNameTests {
         }
         model.store.setTitle("Login")
 
-        // The back button's close waits for the rename; an action asks to close meanwhile.
         let first = Task { await model.prepareToClose() }
         try await Task.sleep(for: .milliseconds(100))
         #expect(!model.isClosed)
@@ -1352,7 +1275,6 @@ struct DesignFileNameTests {
 
     @Test func aDesignPutAwayToOpenAnotherIsReadiedAsTheBackButtonReadiesIt() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        // One design shown in the window's controller, another in a window of its own.
         let shown = AppModel(document: LayerDocument()), elsewhere = AppModel(document: LayerDocument())
         shown.fileURL = folder.appendingPathComponent("A.layer")
         elsewhere.fileURL = folder.appendingPathComponent("B.layer")
@@ -1362,7 +1284,6 @@ struct DesignFileNameTests {
         elsewhere.ink = otherCanvas
         controller.view.addSubview(canvas.documentCanvas)
         otherWindow.addSubview(otherCanvas.documentCanvas)
-        // Edited moments ago: its picture for the document browser isn't drawn yet.
         shown.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1))
         #expect(shown.document.current.preview == nil)
 
@@ -1380,14 +1301,12 @@ struct DesignFileNameTests {
             $0.fileName = "Onboarding"
         }
         let model = AppModel(document: document)
-        // The design opens from a file that has since been renamed in Files.
         model.fileURL = URL(fileURLWithPath: "/designs/Client pitch.layer")
         #expect(model.store.title == "Client pitch")
         #expect(document.current.fileName == "Client pitch")
     }
 
     @Test func aFileNamedBeforeItsBoardHadANameNamesTheBoard() throws {
-        // Made, left empty, renamed in Files, opened again: the name is one somebody chose.
         let saved = try DesignFile().wrapper()
         let document = try LayerDocument(file: DesignFile(wrapper: saved))
         let model = AppModel(document: document)
@@ -1412,7 +1331,6 @@ struct DesignFileNameTests {
     }
 
     @Test func aDesignWithANameButAnUntitledFileGetsItsFileRenamed() async throws {
-        // Designs saved before files followed their boards: a name inside, "Untitled" outside.
         let url = try savedDesign(named: "Untitled 7")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let document = LayerDocument()
@@ -1466,7 +1384,6 @@ struct CloudFileTests {
 @Suite("Keeping resources in check")
 @MainActor
 struct ResourceTests {
-    /// A board of three screens and 30 drawings of 40 strokes, some 2400 points across.
     private func bigBoard() -> AppModel {
         var content = TreeContent()
         for index in 0..<3 {
@@ -1495,14 +1412,6 @@ struct ResourceTests {
         return AppModel(document: document)
     }
 
-    /// The board's views are drawn on the main thread; its ink, the picture and the PNG
-    /// aren't, and the main thread is free meanwhile.
-    ///
-    /// Asked where that work is made, and how long the call held the main thread before
-    /// handing it over, against the whole: the main thread is held from the call until the
-    /// work starts elsewhere, in one go that nothing else on it can lengthen. Counting the
-    /// main thread's turns instead failed now and then, as other tests' work on it, all
-    /// running at once, took those turns.
     @Test func aPictureOfABigBoardToShareIsMadeWithoutHoldingUpTheApp() async throws {
         let model = bigBoard()
         let seen = OSAllocatedUnfairLock(initialState: (offTheMainThread: false, mainThreadTookATurn: false, handedOver: ContinuousClock.Instant?.none))
@@ -1514,7 +1423,6 @@ struct ResourceTests {
                 $0.offTheMainThread = !isMain
                 $0.handedOver = now
             }
-            // Held on the main thread, this turn would only come once the picture was made.
             await MainActor.run { seen.withLock { $0.mainThreadTookATurn = true } }
         }
         let total = ContinuousClock.now - start
@@ -1523,12 +1431,9 @@ struct ResourceTests {
         #expect(max(picture.size.width * picture.scale, picture.size.height * picture.scale) >= 4000)
         #expect(seen.withLock { $0.offTheMainThread }, "the ink, the picture and the PNG are made on another thread")
         #expect(seen.withLock { $0.mainThreadTookATurn }, "the main thread is free while they are")
-        // Heavy work moved back before the hand-over, onto the main thread, makes the
-        // hold most of the whole.
         let held = try #require(seen.withLock { $0.handedOver }) - start
         #expect(held < total * 0.5, "the main thread was held for \(held) of \(total)")
 
-        // The file to share is the same picture.
         let shared = try #require(await BoardSnapshot.file(of: model))
         defer { try? FileManager.default.removeItem(at: shared) }
         #expect(UIImage(contentsOfFile: shared.path)?.size == picture.size)
@@ -1539,7 +1444,6 @@ struct ResourceTests {
     @Test func theUndoHistoryIsCappedAtFiftySteps() {
         let store = DesignStore()
         let undo = UndoManager()
-        // Each edit its own step, as each user action is in the app's run loop.
         undo.groupsByEvent = false
         store.undoManager = undo
         #expect(undo.levelsOfUndo == 50)
@@ -1570,7 +1474,6 @@ struct ResourceTests {
     }
 
     @Test func picturesAreDecodedNoLargerThanTheyAreShownAndLetGoWhenNothingShowsThem() throws {
-        // A 3000 × 1000 picture, as PNG data.
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let big = UIGraphicsImageRenderer(size: CGSize(width: 3000, height: 1000), format: format).image { context in
@@ -1587,14 +1490,11 @@ struct ResourceTests {
         let decoded = try #require(library.image(id))
         #expect(max(decoded.size.width, decoded.size.height) <= ImageLibrary.decodedLongestSide)
 
-        // Let go while nothing shows it; decoded again from its data when it is shown again.
         library.keepDecoded([])
         #expect(library.image(id) != nil)
     }
 }
 
-/// The system's own document, which saves only when it is told something changed: by the
-/// undo manager it shares with the design. Stands in for the one `DocumentGroup` makes.
 @MainActor
 private func systemDocument(for model: AppModel, groupsByEvent: Bool = false) -> (system: UIDocument, undo: UndoManager) {
     let system = UIDocument(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
@@ -1605,8 +1505,6 @@ private func systemDocument(for model: AppModel, groupsByEvent: Bool = false) ->
     return (system, undo)
 }
 
-/// What an autosave does: the design is taken as it stands and written, and the system's
-/// document has nothing left unsaved.
 @MainActor
 private func autosave(_ model: AppModel, _ system: UIDocument) throws {
     _ = try model.document.snapshot(contentType: .layerDesign)
@@ -1616,9 +1514,6 @@ private func autosave(_ model: AppModel, _ system: UIDocument) throws {
 @Suite("Closing a design")
 @MainActor
 struct ClosingTests {
-    /// A colour tapped in the format panel joins the step it opened until the panel's pause
-    /// ends it. Saved meanwhile, and the design closed before the pause was over, the change
-    /// after the save told the system nothing and was lost.
     @Test func aChangeInTheFormatPanelJustBeforeClosingIsSaved() async throws {
         let model = AppModel(document: LayerDocument())
         let (system, _) = systemDocument(for: model)
@@ -1635,8 +1530,6 @@ struct ClosingTests {
         #expect(try model.document.snapshot(contentType: .layerDesign).content.settings.background == RGBColor(hex: 0x0000FF))
     }
 
-    /// The name settled at close, the file's name and the picture for the browser are
-    /// written without an undo step: they still have to reach the disk.
     @Test func whatClosingWritesWithoutAnUndoStepIsSaved() throws {
         let model = AppModel(document: LayerDocument())
         let (system, undo) = systemDocument(for: model)
@@ -1650,7 +1543,6 @@ struct ClosingTests {
         model.close()
 
         #expect(system.hasUnsavedChanges)
-        // Told without a step of its own: the history is as it was.
         #expect(model.store.historyMark == mark)
         #expect(undo.canUndo == couldUndo)
     }
@@ -1662,8 +1554,6 @@ struct ClosingTests {
         #expect(!system.hasUnsavedChanges)
     }
 
-    /// Going to the background tells the system about the picture it drew, without
-    /// touching the history: the redo stack and the oldest step of a full one are kept.
     @Test func leavingTheScreenKeepsRedoAndTheOldestStep() throws {
         let model = AppModel(document: LayerDocument())
         let (system, undo) = systemDocument(for: model)
@@ -1685,8 +1575,6 @@ struct ClosingTests {
         #expect(model.store.tree == start)
     }
 
-    /// The undo manager the system gives a design groups changes by event. Told outside any
-    /// group, the system has to know at once, and undo must not gain an empty step.
     @Test func tellingTheSystemToSaveAddsNoStepToUndo() throws {
         let model = AppModel(document: LayerDocument(file: DesignFile()))
         let (system, undo) = systemDocument(for: model, groupsByEvent: true)
@@ -1697,13 +1585,9 @@ struct ClosingTests {
     }
 }
 
-/// The format panel makes a run of quick changes one step, ended by a pause. The pause
-/// is the panel's own: it doesn't end an edit something else began meanwhile.
 @Suite("Changes made in the format panel")
 @MainActor
 struct FormatPanelEditTests {
-    /// Waits for the panel's pause to end the edit. Main-actor tests from other suites run
-    /// in between, so a fixed sleep can come round before the pause has.
     private func pauseEnds(_ model: AppModel) async throws -> Bool {
         for _ in 0..<100 where model.store.isEditing {
             try await Task.sleep(for: .milliseconds(20))
@@ -1731,9 +1615,6 @@ struct FormatPanelEditTests {
         #expect(model.store.tree == before)
     }
 
-    /// A drag begun just after a colour was tapped: the pause used to end the drag's edit
-    /// halfway, and every later move of the drag was an undo step of its own. The pause
-    /// ends the panel's own step; the drag is one step of its own.
     @Test func aDragBegunDuringThePanelsPauseIsStillOneStep() async throws {
         let (model, undo, screen) = try makeModel()
         let before = model.store.tree
@@ -1756,10 +1637,6 @@ struct FormatPanelEditTests {
         #expect(model.store.tree == before)
     }
 
-    /// A spoken command holds its step open. A panel change made just before it, or during
-    /// it, used to leave the step open for good once the command ended: the panel's pause
-    /// didn't end what it took for another's edit, and the hold left the step for the "edit
-    /// by hand" the panel had begun. Every later change then joined that one step.
     @Test(arguments: [true, false])
     func aPanelChangeAroundASpokenCommandLeavesNoEditOpen(panelFirst: Bool) async throws {
         let (model, _, screen) = try makeModel()
@@ -1776,14 +1653,11 @@ struct FormatPanelEditTests {
         model.store.endHeldEdit()
         #expect(try await pauseEnds(model))
 
-        // The next change is a step of its own.
         let mark = model.store.historyMark
         model.store.updateTreeScreen(screen.id) { $0.origin.y += 10 }
         #expect(model.store.historyMark == mark + 1)
     }
 
-    /// The command ends before the panel's pause: the step the hold left open for the
-    /// panel's edit by hand is the panel's to end.
     @Test func aPanelChangeInACommandThatEndsBeforeThePauseLeavesNoEditOpen() async throws {
         let (model, _, screen) = try makeModel()
         model.adjustmentPause = .milliseconds(200)
@@ -1799,13 +1673,10 @@ struct FormatPanelEditTests {
         #expect(model.store.historyMark == mark + 1)
     }
 
-    /// A change in the panel during a drag is a step of its own, which the panel's pause
-    /// ends while the drag goes on in its own.
     @Test func aChangeInThePanelDuringADragLeavesTheDragToEndIt() async throws {
         let (model, undo, screen) = try makeModel()
         let before = model.store.tree
         let x = screen.origin.x
-        // The drag's frames are made for its edit, as a canvas drag's are.
         let drag = model.store.beginEdit()
         model.store.act(for: drag) { model.store.updateTreeScreen(screen.id) { $0.origin.x += 10 } }
         model.adjusting { model.store.updateTreeScreen(screen.id) { $0.name = "Checkout" } }
@@ -1824,13 +1695,9 @@ struct FormatPanelEditTests {
     }
 }
 
-/// Checks of the file overlap: the system says the file changed several times around a
-/// conflict and the save after it (C-I7).
 @Suite("Checking a design's file")
 @MainActor
 struct FileCheckTests {
-    /// Two checks settling the same conflict at once both copied its versions, as
-    /// "Name (from iPad)" and "Name (from iPad) 2".
     @Test func conflictsAreSettledOneAtATime() async {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).layer")
         let inFlight = OSAllocatedUnfairLock(initialState: (now: 0, most: 0))
@@ -1846,7 +1713,6 @@ struct FileCheckTests {
         #expect(inFlight.withLock { $0.most } == 1)
     }
 
-    /// A check cut short by the next one still says what it kept aside.
     @Test func versionsKeptByACheckCutShortAreStillMentioned() async throws {
         let model = AppModel(document: LayerDocument())
         defer { model.close() }
@@ -1866,13 +1732,11 @@ struct FileCheckTests {
     }
 }
 
-/// Generated code for elements that are turned.
 struct TurnedCodeTests {
     private func lines(of screen: [LayerNode], settings: CodeSettings = CodeSettings(includesPreview: false)) -> [String] {
         SwiftUICodeGenerator.code(forFreeScreenHolding: screen, settings: settings).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    /// What a screen holds, on a free root of its own (`code(forFreeScreenHolding:)`).
     private func screen(_ elements: [LayerNode]) -> [LayerNode] {
         elements
     }
@@ -1901,7 +1765,6 @@ struct TurnedCodeTests {
     }
 
     @Test func aStackTurnsAnElementInPlaceBeforeItIsPlaced() throws {
-        // A full-width title sets the margin at 20, so the button is inset from it.
         let lines = lines(of: screen([element(.title, 20, 100, 353, 40), turned(.button, 60, 300, 200, 50, by: 15)]))
         let frame = try #require(lines.firstIndex { $0.hasPrefix(".frame(width:") })
         let turn = try #require(lines.firstIndex(of: ".rotationEffect(.degrees(15))"))
@@ -1920,7 +1783,6 @@ struct TurnedCodeTests {
             element(.button, 220, 300, 150, 50),
         ]))
         #expect(lines.filter { $0 == ".rotationEffect(.degrees(10))" }.count == 1)
-        // Each line's own indent tells where the HStack block ends.
         let raw = SwiftUICodeGenerator.code(forFreeScreenHolding: screen([
             turned(.button, 20, 300, 150, 50, by: 10),
             element(.button, 220, 300, 150, 50),
@@ -1932,7 +1794,6 @@ struct TurnedCodeTests {
         #expect(open < turn && turn < close)
     }
 
-    /// A bordered, shadowed button inset from a full-width title, which sets the margin.
     private func styledButton(turnedBy degrees: Double?) -> [LayerNode] {
         var button = turned(.button, 60, 300, 200, 50, by: degrees)
         button.style.borderWidth = 2
@@ -1958,9 +1819,6 @@ struct TurnedCodeTests {
         #expect(turn < stretch)
     }
 
-    /// Upright, an element was placed and then finished, so a centred element's border went
-    /// round the full width it was centred in, and an inset one's round its padding too (G7).
-    /// It is finished first now, as a turned one is, so the border is round the element.
     @Test func anUprightElementIsFinishedBeforeItIsPlaced() throws {
         var image = element(.image, (393 - 200) / 2, 300, 200, 150)
         image.style.borderWidth = 2
@@ -1981,8 +1839,6 @@ struct TurnedCodeTests {
     }
 
     @Test func anUprightStyledButtonIsWrittenInFull() throws {
-        // Finished, then placed (G7): before, the padding that places it came first, and
-        // the border went round the padding too.
         let lines = lines(of: styledButton(turnedBy: nil))
         let start = try #require(lines.firstIndex(of: "Button {"))
         #expect(Array(lines[start...].prefix(16)) == [

@@ -4,8 +4,6 @@ import Foundation
 import PencilKit
 import UIKit
 
-// The canvas itself, undo and redo, and the Magic Pen.
-
 struct UpdateCanvasSettingsIntent: AppIntent, UndoableIntent {
     static let title: LocalizedStringResource = "Change Canvas Settings"
     static let description = IntentDescription(
@@ -105,7 +103,6 @@ struct UpdateCanvasSettingsIntent: AppIntent, UndoableIntent {
                 if let usesNavigationTitle { canvas.code.usesNavigationTitle = usesNavigationTitle }
             }
         }
-        // App-wide preferences, outside the design's undo history.
         if let convertsAutomatically { model.convertsAutomatically = convertsAutomatically }
         return .result()
     }
@@ -275,7 +272,6 @@ struct DrawStrokesIntent: AppIntent {
             return .result(value: Self.contents(of: model), dialog: "Drew \(paths.count) strokes.")
         }
         model.tool = .select
-        // The strokes just drawn are a drawing now, or part of the one they touch.
         model.selection = ink.drawing(owning: keys).map { .element(.init(host: .canvas, node: $0)) }
         model.convertSelection(prompt: reading)
         await model.waitForConversions()
@@ -428,10 +424,6 @@ struct ClearSketchesIntent: AppIntent {
     }
 }
 
-// MARK: App Shortcuts
-
-/// Phrases that work with Siri as soon as Layer is installed, with no setup. Every phrase
-/// names the app, as App Shortcuts require.
 struct LayerShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

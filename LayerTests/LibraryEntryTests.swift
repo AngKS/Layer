@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The Library's Components tab, read from each kind's catalogue entry (spec §11). `AssetLibraryTests` holds the tab
-/// itself to what it was before the entries.
 @Suite struct LibraryEntryTests {
     @Test func everyVariantIsAsTheTableSays() {
         #expect(Catalogue.libraryComponents.map { "\($0.variant.id) \($0.section.rawValue)" } == [
@@ -36,7 +34,6 @@ import Testing
         #expect(Set(places).count == places.count, "two kinds share a place")
     }
 
-    /// Review Focus 5: an id from an older drag, or one no kind has.
     @Test func aComponentIDIsReadAsBefore() throws {
         let label = try #require(AssetLibrary.element(forComponent: "label"))
         #expect(label.kind == .text)

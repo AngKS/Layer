@@ -4,7 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// A straight pen stroke between two canvas points, made at its own moment so that no two are taken for one.
 private func stroke(from start: CGPoint, to end: CGPoint, at seconds: Double) -> PKStroke {
     let points = (0...10).map { step in
         let t = CGFloat(step) / 10
@@ -17,47 +16,36 @@ private func stroke(from start: CGPoint, to end: CGPoint, at seconds: Double) ->
     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: made))
 }
 
-/// The older-version message, exactly as the user sees it.
 private let olderMessage = "This design was made by an earlier version of Layer and can't be opened by this one."
 
-/// Version 4 of the design file: the tree saved as it is, a design from an earlier version
-/// refused with its message and skipped by Siri and Spotlight, and what this build can't read
-/// kept at its place (plan 2, Task 8).
 @Suite("The file, version 4")
 @MainActor
 struct DesignFileV4Tests {
-    // MARK: Helpers
-
     private func element(_ kind: ElementKind, at y: CGFloat = 100) -> LayerNode {
         .leaf(kind, frame: CGRect(x: 20, y: y, width: 200, height: 40), text: kind.placeholder, tint: Theme.accent)
     }
 
-    /// The JSON object of a saved package's design.
     private func manifest(of package: FileWrapper) throws -> [String: Any] {
         let data = try #require(package.fileWrappers?[DesignPackage.design]?.regularFileContents)
         return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
-    /// The design's content in a saved package.
     private func content(of package: FileWrapper) throws -> [String: Any] {
         try #require(try manifest(of: package)["content"] as? [String: Any])
     }
 
-    /// A package holding `json` as its design, with `parts` beside it.
     private func package(_ json: [String: Any], parts: [String: FileWrapper] = [:]) throws -> FileWrapper {
         var all = parts
         all[DesignPackage.design] = FileWrapper(regularFileWithContents: try JSONSerialization.data(withJSONObject: json))
         return FileWrapper(directoryWithFileWrappers: all)
     }
 
-    /// A package holding `tree` as version 4 writes it.
     private func package(_ tree: TreeContent) throws -> FileWrapper {
         FileWrapper(directoryWithFileWrappers: [
             DesignPackage.design: FileWrapper(regularFileWithContents: try TreeManifest.encode(tree, fileName: nil)),
         ])
     }
 
-    /// A package as version 3 saved it: one list of elements, each saying what it is on.
     private func versionThreePackage() throws -> FileWrapper {
         let screen = UUID()
         return try package([
@@ -76,8 +64,6 @@ struct DesignFileV4Tests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
     }
-
-    // MARK: Writing
 
     @Test func aDesignIsSavedAsVersion4WithTreesAndCanvasNodes() throws {
         let title = element(.title), button = element(.button, at: 200)
@@ -130,15 +116,12 @@ struct DesignFileV4Tests {
         #expect(reopened.content == file.content)
     }
 
-    // MARK: Older and newer designs
-
     @Test func anOlderDesignIsRefusedWithItsMessage() throws {
         let package = try versionThreePackage()
         let error = #expect(throws: DesignFile.ReadError.self) { try DesignFile(wrapper: package) }
         #expect(error == .olderVersion(3))
         #expect(error?.localizedDescription == olderMessage)
 
-        // Version 1 was one file rather than a package.
         let single = FileWrapper(regularFileWithContents: Data("""
             {"version":1,"drawing":"\(PKDrawing().dataRepresentation().base64EncodedString())","content":{"screens":[]}}
             """.utf8))
@@ -167,8 +150,6 @@ struct DesignFileV4Tests {
         #expect(listing.designs.map(\.url.lastPathComponent) == ["New.layer"])
     }
 
-    // MARK: Reading
-
     @Test func anUnknownKindOnTheCanvasIsKeptAtItsPlace() throws {
         let note = UUID(), hologram = UUID(), hologramInk = UUID(), drawing = UUID()
         let drawingInk = PKDrawing(strokes: [stroke(from: .zero, to: CGPoint(x: 40, y: 40), at: 3)]).dataRepresentation()
@@ -189,7 +170,6 @@ struct DesignFileV4Tests {
         #expect(file.content.canvas.map(\.kind) == [.stickyNote, .drawing])
         #expect(file.content.unreadCanvas.map(\.index) == [1])
         #expect(file.content.canvas.last?.content.ink == drawingInk)
-        // Saved afresh, and over the file it came from.
         for saved in [try file.wrapper(), try file.wrapper(replacing: original)] {
             let written = try #require(try content(of: saved)["canvas"] as? [[String: Any]])
             #expect(written.map { $0["kind"] as? String } == ["stickyNote", "hologram", "drawing"])
@@ -201,9 +181,6 @@ struct DesignFileV4Tests {
         }
     }
 
-    /// Keys a newer Layer put inside a node's style, layout, padding, sizing, accessibility, sketch
-    /// or source are written back into those parts, after an edit of the part too; a picture one of
-    /// them names stays in the package.
     @Test func keysInsideANodesPartsSurviveASave() throws {
         let card = UUID(), label = UUID(), picture = UUID()
         let node: [String: Any] = [
@@ -236,7 +213,6 @@ struct DesignFileV4Tests {
         #expect(text.style.fontSize == 17)
         #expect(text.unknownPartKeys["style"]?["letterSpacing"] == .number(2))
         #expect(Set(text.unknownPartKeys.keys) == ["style", "width", "accessibility", "sketch", "source"])
-        // The style is edited: what it didn't know stays in it.
         file.content.screens[0].root.children[0].children[0].style.fontSize = 20
 
         let saved = try file.wrapper()
@@ -256,14 +232,10 @@ struct DesignFileV4Tests {
         #expect((writtenText["source"] as? [String: Any])?["model"] as? String == "future")
         #expect(saved.fileWrappers?[DesignPackage.images]?.fileWrappers?[picture.uuidString]?.regularFileContents == Data([7, 7, 7]))
 
-        // Read again, it is the same design: nothing this version knows was taken for unknown.
         let again = try DesignFile(wrapper: saved)
         #expect(again.content == file.content)
     }
 
-    /// A screen this build can't read, here one whose root lays its children out in a way a newer
-    /// Layer added, doesn't stop the design from opening: the other screens open, and that one is
-    /// written back as it was read, in its place among them, with the picture it names.
     @Test func aScreenThisBuildCannotReadIsKeptAndTheRestOpen() throws {
         let first = UUID(), unread = UUID(), last = UUID(), picture = UUID()
         func screen(_ id: UUID, _ name: String, x: Double, root: [String: Any]) -> [String: Any] {
@@ -295,7 +267,6 @@ struct DesignFileV4Tests {
             #expect(saved.fileWrappers?[DesignPackage.images]?.fileWrappers?[picture.uuidString]?.regularFileContents == Data([4, 2]))
         }
 
-        // Siri and Spotlight read it too.
         let folder = try temporaryFolder()
         let url = folder.appendingPathComponent("Flowing.layer")
         try original.write(to: url, options: [], originalContentsURL: nil)
@@ -317,7 +288,6 @@ struct DesignFileV4Tests {
         #expect(opened.id == button.id)
         #expect(opened.frame.minX == 20)
         #expect(opened.frame.minY == DeviceFrame.iPhone.safeTop + 20)
-        // What Siri and Spotlight read is laid out the same way.
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("Column.layer")
@@ -353,7 +323,6 @@ struct DesignFileV4Tests {
 
         #expect(file.content.screens.first?.root.children.map(\.content.text) == ["One", "Two"])
         #expect(file.content.canvas.map(\.content.text) == ["A", "B"])
-        // Opened in a store, read and changed, nothing traps and both stay.
         let store = DesignStore(content: file.content)
         #expect(store.shownLeaves(onScreenAt: 0)?.count == 2)
         store.setTitle("Twins")
@@ -388,14 +357,9 @@ struct DesignFileV4Tests {
         #expect(reopened.settings.tokens == tree.settings.tokens)
         let screen = try #require(reopened.screens.first)
         #expect(reopened.device(of: screen) == frame)
-        // Opening laid the screen out at its own device's size.
         #expect(screen.root.frame.size == frame.size)
     }
 
-    // MARK: Unread canvas nodes through changes (F3)
-
-    /// A canvas of a group of two notes, a node this build can't read, and a note: the unread
-    /// one at index 1, just in front of the group.
     private func canvasWithAnUnreadNode() -> (content: TreeContent, group: LayerNode, raw: JSONValue) {
         func note(_ text: String, x: CGFloat) -> LayerNode {
             var node = LayerNode(kind: .stickyNote)
@@ -417,7 +381,6 @@ struct DesignFileV4Tests {
         return (tree, tree.canvas[0], raw)
     }
 
-    /// The kinds on the canvas as the file writes them.
     private func writtenKinds(_ content: TreeContent) throws -> [String?] {
         let data = try TreeManifest.encode(content, fileName: nil)
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -434,17 +397,14 @@ struct DesignFileV4Tests {
         let before = store.content
         #expect(try writtenKinds(store.content) == ["group", "hologram", "stickyNote"])
 
-        // The group's notes are deleted; the rules then take the empty group away.
         store.delete(nodes: Set(group.children.map(\.id)))
         let after = store.content
 
         #expect(store.content.canvas.map(\.kind) == [.stickyNote])
         #expect(store.content.unreadCanvas == [LayerNode.UnreadChild(index: 0, raw: raw)])
         #expect(try writtenKinds(store.content) == ["hologram", "stickyNote"])
-        // Where the unread node sits is part of the board, for the history.
         #expect(TreeChange(from: before, to: after).board)
 
-        // The app names the board meanwhile: a change of its own, which the undo leaves.
         store.setTitle("Named here", undoable: false)
         var late = store.content
         var expected = before
@@ -456,7 +416,6 @@ struct DesignFileV4Tests {
         #expect(store.content.unreadCanvas == [LayerNode.UnreadChild(index: 1, raw: raw)])
         #expect(try writtenKinds(store.content) == ["group", "hologram", "stickyNote"])
 
-        // Siri's late undo takes the change back the same way.
         late.takeBack(after, to: before)
         #expect(late.canvas.map(\.id) == expected.canvas.map(\.id))
         #expect(late.unreadCanvas == [LayerNode.UnreadChild(index: 1, raw: raw)])
@@ -467,7 +426,6 @@ struct DesignFileV4Tests {
         let (content, group, raw) = canvasWithAnUnreadNode()
         let store = DesignStore(content: content)
 
-        // The group goes with what is in it, written to the canvas as a whole host.
         store.delete(nodes: Set([group.id] + group.children.map(\.id)))
 
         #expect(store.content.canvas.map(\.kind) == [.stickyNote])

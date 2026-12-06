@@ -1,20 +1,9 @@
 import Synchronization
 import UIKit
 
-/// The SF Symbol drawn for an icon's name. A model names icons loosely, "arrow down",
-/// "Email" or "GitHub", and a name the system doesn't know is drawn as nothing at all.
-///
-/// An element keeps the name it was given, so that a later model or system can still make
-/// something of it. Only what is drawn, on the canvas, in the layers list and in the
-/// design's code, is the symbol found here.
 enum SystemSymbol {
-    /// Drawn for a name nothing else fits: a dashed square, where an icon goes.
     static let placeholder = "square.dashed"
 
-    /// The symbol to draw for `name`: the name itself if the system has it; or the name
-    /// spelled as symbols are, "arrow.down" for "arrow down"; or the symbol for a word in
-    /// it, an envelope for "Email"; or the placeholder. Remembered, since views ask for it
-    /// each time they are drawn.
     static func resolve(_ name: String) -> String {
         if let found = found.withLock({ $0[name] }) { return found }
         let symbol = find(name)
@@ -22,7 +11,6 @@ enum SystemSymbol {
         return symbol
     }
 
-    /// The symbol each name asked about resolved to.
     private static let found = Mutex<[String: String]>([:])
 
     private static func find(_ name: String) -> String {
@@ -30,34 +18,24 @@ enum SystemSymbol {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let plain = spelled(trimmed)
         if exists(plain) { return plain }
-        // "arrowDown" is "arrow.down", and "GitHub" is "git.hub", joined again below.
         let parts = spelled(splittingWords(trimmed)).split(separator: ".").map(String.init)
-        // Words left over at the end, as in "person.circle.outline", are dropped, down to
-        // two: a first word alone is often a symbol meaning something else, as "keyboard"
-        // is in "keyboard_arrow_down".
         for count in stride(from: parts.count, through: 2, by: -1) {
             let shorter = parts.prefix(count).joined(separator: ".")
             if exists(shorter) { return shorter }
         }
-        // Written apart, as "magnifying glass" or "paper plane".
         let joined = parts.joined()
         if exists(joined) { return joined }
-        // An arrow points the way the name says.
         if parts.contains("arrow"), let way = parts.lazy.compactMap({ ways[$0] }).first, exists("arrow.\(way)") {
             return "arrow.\(way)"
         }
-        // The whole name as one word, as brands are written, then each word from the last,
-        // which usually says what the icon is ("email_icon" aside), and "arrow" last of all.
         let arrow = parts.contains("arrow") ? ["arrow"] : []
         for word in [joined] + parts.reversed().filter({ $0 != "arrow" }) + arrow {
             if let symbol = words[word] { return symbol }
         }
-        // Failing all that, a word that is a symbol itself: "camera" in "camera_outline".
         if let word = parts.first(where: exists) { return word }
         return placeholder
     }
 
-    /// Which way an arrow points, from the words names use for it.
     private static let ways = [
         "up": "up", "upward": "up", "down": "down", "downward": "down",
         "left": "left", "back": "left", "backward": "left", "previous": "left", "prev": "left",
@@ -68,13 +46,11 @@ enum SystemSymbol {
         !name.isEmpty && UIImage(systemName: name) != nil
     }
 
-    /// Lowercased, with spaces, underscores and hyphens as the dots symbols have between words.
     private static func spelled(_ name: String) -> String {
         let dotted = String(name.lowercased().map { $0.isWhitespace || $0 == "_" || $0 == "-" ? "." : $0 })
         return dotted.split(separator: ".").joined(separator: ".")
     }
 
-    /// A dot wherever a capital follows a small letter.
     private static func splittingWords(_ name: String) -> String {
         var split = ""
         var previous: Character?
@@ -86,9 +62,6 @@ enum SystemSymbol {
         return split
     }
 
-    /// Words a model uses for an icon, and the symbol drawn for each. A brand has no symbol
-    /// of its own, Apple's apart, so its icon is a link: what it usually stands for is a
-    /// profile somewhere else.
     static let words: [String: String] = {
         let groups: [(symbol: String, words: [String])] = [
             ("envelope", ["email", "mail", "inbox"]),

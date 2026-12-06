@@ -4,11 +4,6 @@ import Testing
 @testable import Layer
 
 extension OrderBoard {
-    /// Groups things that share a host under a new group, built whole in one change, as Group
-    /// does (`TreeContent.group(_:named:scale:adjust:)`): the group's own points start where a
-    /// new group item's did, and what it holds stays where it is. `adjust` sets the group up
-    /// before what it holds is put in it: its angle, lock or hide. On the open canvas the group
-    /// is drawn `scale` canvas points to each of its own.
     @discardableResult
     func group(
         _ refs: NodeRef..., named name: String = "G", scale: CGFloat? = nil,
@@ -20,8 +15,6 @@ extension OrderBoard {
         return NodeRef(host: refs[0].host, node: made ?? UUID())
     }
 
-    /// A group on the board's screen, in `content` alone, with no rules run: what `TreeRules`
-    /// is then asked to put right.
     static func addGroup(named name: String, holding members: [UUID], to parent: TreeScreen.ID?, in content: inout TreeContent,
                          adjust: (inout LayerNode) -> Void = { _ in }) -> UUID {
         guard let made = content.group(members, named: name, adjust: adjust) else {
@@ -32,7 +25,6 @@ extension OrderBoard {
     }
 }
 
-/// Names of what is on a host in a design, back to front, as the flat list held them.
 private func names(_ content: TreeContent, on parent: TreeScreen.ID?) -> [String] {
     content.listed(on: parent).map { $0.name ?? "" }
 }
@@ -41,12 +33,6 @@ private func close(_ a: CGRect, _ b: CGRect, within tolerance: CGFloat = 0.000_0
     abs(a.minX - b.minX) < tolerance && abs(a.minY - b.minY) < tolerance && abs(a.width - b.width) < tolerance && abs(a.height - b.height) < tolerance
 }
 
-/// The box a free container that fits what it holds takes round `corners`, the corners of what it holds turned as they
-/// are, in its parent's points: turned to `degrees`, its own points starting at `origin`. The engine's rule
-/// (`LayoutEngine.shapesBox`, with its `roundingError`): the box round what it holds is taken out to whole points of its
-/// own, each side to the next whole point along its own axes, a thousandth of a point being a turn's rounding and no
-/// reason to take a whole point more. An upright frame in the parent's points, centred on the box's turned centre, as a
-/// turned element's frame is kept.
 private func wholePointBox(round corners: [CGPoint], at degrees: Double, ownPointsFrom origin: CGPoint) -> CGRect {
     let turn = degrees * .pi / 180
     let across = CGVector(dx: cos(turn), dy: sin(turn)), down = CGVector(dx: -sin(turn), dy: cos(turn))
@@ -63,17 +49,11 @@ private func wholePointBox(round corners: [CGPoint], at degrees: Double, ownPoin
     return CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
 }
 
-/// The group itself: a container in the tree holding its members, its box fitted round them
-/// after every change, left out of what draws, exports and describes the design, and saved
-/// with it.
 @MainActor
 @Suite("Group model")
 struct GroupModelTests {
-    // MARK: Boxes
-
     @Test func aGroupsBoxHoldsItsMembers() throws {
         let board = OrderBoard()
-        // D narrower and further in than B, so that the box is neither member's frame.
         board.store.update(board.d.node) { $0.frame = CGRect(x: 90, y: 490, width: 150, height: 60) }
         var content = board.store.tree
         let g = OrderBoard.addGroup(named: "G", holding: [board.b.node, board.d.node], to: board.screen, in: &content)
@@ -93,8 +73,6 @@ struct GroupModelTests {
 
         TreeRules.apply(to: &content, after: nil)
 
-        // Worked out in canvas points, from the members' turned shapes, and kept in the
-        // screen's points.
         let screen = try #require(board.store.treeScreen(board.screen))
         let shapes = try [board.b, board.d].map { ref in
             let member = try #require(board.store.placed(ref))
@@ -102,19 +80,13 @@ struct GroupModelTests {
         }
         let box = try #require(TurnedRect.enclosing(shapes, at: 30))
         let item = try #require(content.ownFrame(g))
-        // That box, taken out to whole points of the group's own, by the engine's rule (`LayoutEngine.shapesBox`). Its own
-        // points start where its item was put: at the screen's origin, the frame of a new item being zero.
         let corners = box.corners.map(screen.placement.localPoint(for:))
         #expect(close(item, wholePointBox(round: corners, at: 30, ownPointsFrom: .zero)))
         #expect(content.node(g)?.rotation == 30)
-        // Not the upright box round them.
         let upright = try #require(TurnedRect.enclosing(shapes, at: 0))
         #expect(!close(item, screen.placement.localRect(for: upright.rect), within: 1))
     }
 
-    /// Members sharing the item's points are enclosed in them as they are: carried through
-    /// canvas points and back, the box picked up rounding that changed as the screen moved,
-    /// and moving a screen rewrote its groups.
     @Test func movingAScreenLeavesItsGroupsBoxesAlone() {
         let board = OrderBoard()
         board.store.updateTreeScreen(board.screen) { $0.scale = 0.66 }
@@ -127,8 +99,6 @@ struct GroupModelTests {
         }
     }
 
-    /// L5: floating members each have a scale of their own, so the box is enclosed in canvas
-    /// points and kept in the item's.
     @Test func aFloatingGroupsBoxHoldsMembersOfMixedScales() throws {
         let board = OrderBoard()
         let bigNote = OrderBoard.element(.stickyNote, named: "big note", CGRect(x: 400, y: 300, width: 140, height: 130))
@@ -140,7 +110,6 @@ struct GroupModelTests {
         #expect(large == CGRect(x: 800, y: 600, width: 280, height: 260))
         let box = try #require(board.store.canvasFrame(of: .element(g)))
         #expect(box == small.union(large))
-        // Their own frames enclosed as if they shared one scale give another box.
         let naive = CGRect(x: 500, y: 100, width: 140, height: 130).union(CGRect(x: 400, y: 300, width: 140, height: 130))
         #expect(box != naive)
     }
@@ -164,8 +133,6 @@ struct GroupModelTests {
         #expect(board.store.listed(on: .screen(board.screen)).filter { $0.kind == .group }.map(\.id) == [g.node])
         #expect(board.store.listed(on: .screen(board.screen)).map { $0.name ?? "" } == ["A", "C", "B", "D", "G", "E"])
 
-        // Selected, it is the one element selected, locked by its own flag, and let go of
-        // once it has gone.
         board.model.selection = .element(g)
         #expect(board.model.selectedNode?.node.id == g.node)
         #expect(board.model.selectedNode?.placement == placement)
@@ -177,8 +144,6 @@ struct GroupModelTests {
         #expect(board.store.placed(g) == nil)
         #expect(board.model.selection == nil)
     }
-
-    // MARK: Order
 
     @Test func aGroupInsideAGroupIsGatheredAndBoxedInnermostFirst() throws {
         let board = OrderBoard()
@@ -196,9 +161,6 @@ struct GroupModelTests {
         #expect(content.ownFrame(outer) == CGRect(x: 40, y: 40, width: 300, height: 700))
     }
 
-    // MARK: Groups of one, and none
-
-    /// Review Focus 3.
     @Test func aGroupLeftWithOneMemberDissolvesAndUndoBringsItBack() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -235,8 +197,6 @@ struct GroupModelTests {
         #expect(b?.isLocked == true)
     }
 
-    /// Rule 3 with nesting: the member of a group of one takes that group's place in the
-    /// group above it, rather than leaving it.
     @Test func aGroupOfOneInsideAGroupHandsItsMemberUp() throws {
         let board = OrderBoard()
         let inner = board.group(board.c, board.e, named: "I")
@@ -253,22 +213,16 @@ struct GroupModelTests {
         #expect(board.store.canvasFrame(of: .element(outer)) == a.union(c))
     }
 
-    /// An undo takes back its step's own changes and leaves those made since: taken back
-    /// among them, a step can leave a group unsound, and is put right as it is undone.
     @Test func undoingAStepAmongOthersLeavesNoGroupOfOne() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
-        // A drag begins, and moves A.
         let drag = board.store.beginEdit()
         board.store.act(for: drag) { board.store.update(board.a.node) { $0.frame.origin.x += 5 } }
-        // Meanwhile D is deleted, as a step of its own, which dissolves G.
         board.store.asOwnStep { board.store.delete(board.d) }
         #expect(board.store.node(g.node) == nil)
-        // The drag's edit goes on, and takes B away.
         board.store.act(for: drag) { board.store.delete(board.b) }
         board.store.endEdit(drag)
 
-        // Undoing the deletion brings D and G back, but G's other member has gone since.
         board.undo.undo()
 
         #expect(board.store.node(board.d.node) != nil)
@@ -276,8 +230,6 @@ struct GroupModelTests {
         #expect(board.store.node(g.node) == nil)
         #expect(board.screenOrder == ["A", "C", "D", "E"])
     }
-
-    // MARK: Files
 
     @Test func groupsSurviveTheFile() throws {
         let board = OrderBoard()
@@ -297,7 +249,6 @@ struct GroupModelTests {
         #expect(reopened.node(g.node)?.isHidden == true)
         #expect((reopened.listed(on: board.screen) + reopened.listed(on: nil)).allSatisfy { $0.unknownKeys.values.isEmpty })
 
-        // A member is written inside its group; nothing else says it is in one.
         let written = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(board.store.tree)) as? [String: Any])
         func everyNode(_ nodes: [[String: Any]]) -> [[String: Any]] {
             nodes + nodes.flatMap { everyNode($0["children"] as? [[String: Any]] ?? []) }
@@ -312,8 +263,6 @@ struct GroupModelTests {
         #expect(entries.allSatisfy { $0["group"] == nil })
     }
 
-    // MARK: What doesn't know about groups
-
     @Test func groupItemsAreLeftOutOfWhatIsDrawnExportedAndDescribed() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -321,14 +270,10 @@ struct GroupModelTests {
         let leaves = board.store.shownLeaves(on: board.screen)
 
         #expect(leaves.map { $0.name ?? "" } == ["A", "C", "B", "D", "E"])
-        // The drawing, which the list kept between the notes and their group item, can't be in
-        // the group's block in the tree: it keeps its slot just behind the group.
         #expect(board.store.tree.canvasLeaves.map { $0.name ?? "" } == ["drawing", "note 1", "note 2"])
         #expect(!leaves.contains { $0.kind == .group })
         #expect(!board.store.tree.canvasLeaves.contains { $0.kind == .group })
 
-        // The code is that of the same design without the group items: what a screen's leaves
-        // on a free root of their own give.
         let without = DesignStore()
         without.putBack(board.store.tree)
         without.unwrap(g.node)
@@ -337,23 +282,16 @@ struct GroupModelTests {
         #expect(plain.map(\.id) == leaves.map(\.id))
         #expect(SwiftUICodeGenerator.code(forFreeScreenHolding: leaves, settings: CodeSettings())
             == SwiftUICodeGenerator.code(forFreeScreenHolding: plain, settings: CodeSettings()))
-
-        // How voice and Siri are told the same board went to their own lanes' files (plan 6, Task 1, F11):
-        // `CanvasPictureTests.aGroupsMembersAreToldInItsPlace` and `EntityKeyTests.aGroupsMembersAreSirisElements`.
     }
-
-    // MARK: Lock and hide
 
     @Test func aHiddenOrLockedGroupHidesOrLocksItsMembersWithoutChangingTheirOwnFlags() {
         let board = OrderBoard()
         board.group(board.b, board.d) { $0.isHidden = true }
         board.group(board.note1, board.note2, named: "N") { $0.isLocked = true }
 
-        // As the views show them, the members are hidden or locked…
         #expect(board.store.shownLeaves(on: board.screen).filter(\.isHidden).map { $0.name ?? "" } == ["B", "D"])
         #expect(board.store.tree.canvasLeaves.filter { board.store.isLockedWithItsContainers($0.id) }.map { $0.name ?? "" }
             == ["note 1", "note 2"])
-        // …and their own flags are as they were.
         #expect(board.store.listed(on: .screen(board.screen)).filter(\.isHidden).map { $0.name ?? "" } == ["G"])
         #expect(board.store.listed(on: .canvas).filter(\.isLocked).map { $0.name ?? "" } == ["N"])
         #expect(board.store.isLocked(.element(board.note1)))
@@ -362,7 +300,6 @@ struct GroupModelTests {
         #expect(board.store.isLockedWithItsContainers(board.note2.node))
     }
 
-    /// Conflict D: Unlock on a member locked only by its group unlocks the group, in one step.
     @Test func unlockingAMemberLockedByItsGroupUnlocksTheGroup() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d) { $0.isLocked = true }
@@ -380,8 +317,6 @@ struct GroupModelTests {
         #expect(board.store.tree == locked)
     }
 
-    /// F4: a member of a locked group can be selected, by a double-tap or a Layers row, but
-    /// isn't resized or turned on its own.
     @Test func aMemberOfALockedGroupIsntResizedOrTurnedOnItsOwn() throws {
         let board = OrderBoard()
         board.group(board.b, board.d) { $0.isLocked = true }
@@ -393,7 +328,6 @@ struct GroupModelTests {
         board.model.rotateSelection(by: 30)
         #expect(board.store.placed(board.b)?.degrees == before.degrees)
 
-        // A corner handle dragged 40 points.
         let drags = CanvasDrags()
         let owner = CanvasDrags.Owner()
         drags.moveNode(board.b, by: CGSize(width: 40, height: 40), startingAt: CGPoint(x: 1, y: 1), findsNewHome: false, owner: owner, model: board.model) { _ in
@@ -408,7 +342,6 @@ struct GroupModelTests {
         #expect(!board.model.isAdjusting)
     }
 
-    /// Several things turned together leave alone a member locked by its group.
     @Test func turningSeveralLeavesAMemberOfALockedGroupWhereItIs() throws {
         let board = OrderBoard()
         board.group(board.b, board.d) { $0.isLocked = true }
@@ -422,7 +355,6 @@ struct GroupModelTests {
         #expect(board.store.placed(board.b)?.degrees == before.degrees)
     }
 
-    /// VoiceOver's Reset rotation on several things stands up only those that aren't locked.
     @Test func resettingSeveralLeavesAMemberOfALockedGroupTurned() {
         let board = OrderBoard()
         board.store.update(board.a.node) { $0.rotation = 20 }
@@ -436,8 +368,6 @@ struct GroupModelTests {
         #expect(board.store.node(board.b.node)?.rotation == 20)
     }
 
-    /// The Format panel's corners, opacity and angle for several things change only those that
-    /// aren't locked, and show an unlocked one's value.
     @Test func theFormatPanelLeavesAMemberOfALockedGroupAlone() {
         let board = OrderBoard()
         board.group(board.b, board.d) { $0.isLocked = true }
@@ -455,27 +385,19 @@ struct GroupModelTests {
 }
 
 extension OrderBoard {
-    /// The names of what is on the board's screen, back to front, with group items called
-    /// as given: Group leaves a new group unnamed, shown as its kind until it is renamed.
     fileprivate func screenOrder(calling groups: [NodeRef: String]) -> [String] {
         let called = Dictionary(groups.map { ($0.key.node, $0.value) }, uniquingKeysWith: { first, _ in first })
         return store.listed(on: .screen(screen)).map { called[$0.id] ?? $0.name ?? "" }
     }
 
-    /// A group's members, by name, back to front.
     fileprivate func members(of group: NodeRef) -> [String] {
         store.members(of: group.node).map { $0.name ?? "" }
     }
 }
 
-/// Group and Ungroup: a group built whole, as one step, where its frontmost member was, from
-/// the things that can join it; taken apart again with its members kept where they are; and
-/// arranged as one block among its siblings, with what is inside it arranged inside it.
 @MainActor
 @Suite("Group commands")
 struct GroupCommandTests {
-    // MARK: Group
-
     @Test func groupingScatteredThingsGathersThemWhereTheFrontmostWas() throws {
         let board = OrderBoard()
         let b = try #require(board.store.canvasFrame(of: .element(board.b)))
@@ -490,19 +412,15 @@ struct GroupCommandTests {
         #expect(g.node.kind == .group)
         #expect(g.ref.host == .screen(board.screen))
         #expect(board.store.container(of: g.ref.node) == nil)
-        // Named as its kind until it is renamed.
         #expect(g.node.name == nil)
         #expect(board.screenOrder(calling: [g.ref: "G"]) == ["A", "C", "B", "D", "G", "E"])
         #expect(board.members(of: g.ref) == ["B", "D"])
         #expect(board.store.canvasFrame(of: .element(g.ref)) == b.union(d))
-        // The members stay where they are, and nothing else moves.
         #expect(board.store.canvasFrame(of: .element(board.b)) == b)
         #expect(board.store.canvasFrame(of: .element(board.d)) == d)
         #expect(board.canvasOrder == ["note 1", "note 2", "drawing"])
     }
 
-    /// On the open canvas each thing has a scale of its own: the group takes its frontmost
-    /// member's, and its box holds them all on the canvas (L5).
     @Test func aGroupOnTheOpenCanvasTakesItsFrontmostMembersScale() throws {
         let board = OrderBoard()
         let big = board.store.addOnCanvas(OrderBoard.element(.stickyNote, named: "big note", CGRect(x: 400, y: 300, width: 140, height: 130)), scale: 2)
@@ -527,7 +445,6 @@ struct GroupCommandTests {
         #expect(board.store.container(of: board.b.node) == nil)
         #expect(board.screenOrder(calling: [g: "G"]) == ["A", "B", "C", "D", "G", "E"])
 
-        // With the locked one left out, one is left: Group is off and does nothing.
         let refused = OrderBoard()
         refused.store.setLocked(true, .element(refused.b))
         let before = refused.store.tree
@@ -539,14 +456,12 @@ struct GroupCommandTests {
         #expect(refused.store.tree == before)
         #expect(refused.model.selection == refused.selection(refused.b, refused.c))
 
-        // A drawing is left out likewise.
         let drawn = OrderBoard()
         let notes = try #require(drawn.store.group(drawn.selection(drawn.note1, drawn.note2, drawn.drawing)))
         #expect(drawn.store.members(of: notes.node).map(\.id) == [drawn.note1.node, drawn.note2.node])
         #expect(drawn.store.container(of: drawn.drawing.node) == nil)
         #expect(!drawn.store.canGroup(drawn.selection(drawn.note2, drawn.drawing)))
 
-        // So is what a locked group locks: entered, its members can't be grouped.
         let locked = OrderBoard()
         locked.group(locked.b, locked.c, locked.d) { $0.isLocked = true }
         #expect(!locked.store.canGroup(locked.selection(locked.b, locked.c)))
@@ -557,7 +472,6 @@ struct GroupCommandTests {
         #expect(board.store.canGroup(board.selection(board.a, board.b)))
         #expect(!board.store.canGroup(board.selection(board.a)))
 
-        // A thing on the screen and a note on the open canvas.
         board.model.selection = board.selection(board.a, board.note1)
         #expect(!board.store.canGroup(board.selection(board.a, board.note1)))
         #expect(!board.model.canGroupSelection)
@@ -567,18 +481,15 @@ struct GroupCommandTests {
         #expect(board.store.tree == before)
         #expect(board.model.selection == board.selection(board.a, board.note1))
 
-        // Things on two screens.
         let other = board.store.addFreeScreen([], name: "Screen 2", origin: CGPoint(x: 1000, y: 50), scale: 0.5)
         let f = board.store.add([OrderBoard.element(.button, named: "F", CGRect(x: 40, y: 40, width: 300, height: 100))], onScreen: other)[0]
         board.model.selection = board.selection(board.a, f)
         #expect(!board.model.canGroupSelection)
         #expect(board.model.groupSelectionSpansHosts)
 
-        // A screen, with something on it or with things on the open canvas.
         #expect(!board.store.canGroup(CanvasSelection([.screen(board.screen), .element(board.a)])!))
         #expect(!board.store.canGroup(CanvasSelection([.screen(board.screen), .element(board.note1), .element(board.note2)])!))
 
-        // Things on one screen sharing no group.
         let grouped = OrderBoard()
         grouped.group(grouped.b, grouped.d)
         grouped.model.selection = grouped.selection(grouped.a, grouped.b)
@@ -586,8 +497,6 @@ struct GroupCommandTests {
         #expect(!grouped.model.groupSelectionSpansHosts)
     }
 
-    /// Every member of a group, grouped, would make the same group again under a new id: the
-    /// old one, left with one member, would dissolve into it, and its name and angle with it.
     @Test func everyMemberOfAGroupIsNotGroupedAgain() throws {
         let board = OrderBoard()
         board.group(board.b, board.c, board.d) { $0.rotation = 20 }
@@ -598,8 +507,6 @@ struct GroupCommandTests {
         #expect(board.store.group(all) == nil)
         #expect(board.store.tree == before)
 
-        // A locked member is left out, so the rest are not the whole group: they make a group
-        // inside it.
         let locked = OrderBoard()
         let g = locked.group(locked.b, locked.c, locked.d)
         locked.store.setLocked(true, .element(locked.c))
@@ -609,7 +516,6 @@ struct GroupCommandTests {
         #expect(locked.store.members(of: g.node).map(\.id) == [locked.c.node, inner.node])
     }
 
-    /// Review Focus 1: the things grouped weren't next to each other.
     @Test func undoingAGroupPutsTheOrderBack() throws {
         let board = OrderBoard()
         let before = board.store.tree
@@ -621,7 +527,6 @@ struct GroupCommandTests {
         let g = try #require(board.model.selectedNode?.ref)
         #expect(board.screenOrder(calling: [g: "G"]) == ["A", "C", "B", "D", "G", "E"])
         #expect(board.undo.canUndo)
-        // A one-off, as Delete is: plain Undo.
         #expect(board.undo.undoActionName == "")
 
         board.undo.undo()
@@ -637,8 +542,6 @@ struct GroupCommandTests {
         #expect(board.screenOrder(calling: [g: "G"]) == ["A", "C", "B", "D", "G", "E"])
         #expect(board.members(of: g) == ["B", "D"])
     }
-
-    // MARK: Ungroup
 
     @Test func ungroupingKeepsPlacesAndPassesLockAndHideDown() throws {
         let board = OrderBoard()
@@ -663,13 +566,10 @@ struct GroupCommandTests {
         }
         #expect(board.store.node(board.a.node)?.isHidden == false)
 
-        // Only a group is ungrouped.
         board.model.selection = .element(board.a)
         #expect(!board.model.canUngroupSelection)
         #expect(board.store.ungroup(board.a) == nil)
 
-        // A locked group isn't taken apart from the selection's commands; Ungroup itself
-        // passes its lock down.
         let locked = OrderBoard()
         let l = locked.group(locked.b, locked.d) { $0.isLocked = true }
         locked.model.selection = .element(l)
@@ -681,8 +581,6 @@ struct GroupCommandTests {
         #expect(locked.store.node(locked.d.node)?.isLocked == true)
     }
 
-    /// Review Focus 1: one undo brings the group back with its members, their own flags and
-    /// the order as they were.
     @Test func undoingAnUngroupPutsTheGroupBack() throws {
         let board = OrderBoard()
         let start = board.store.tree
@@ -700,7 +598,6 @@ struct GroupCommandTests {
         #expect(board.screenOrder == ["A", "C", "B", "D", "G", "E"])
         #expect(board.members(of: g) == ["B", "D"])
         #expect(board.store.node(board.b.node)?.isHidden == false)
-        // The step before is the group's own making.
         board.undo.undo()
         #expect(board.store.tree == start)
     }
@@ -721,8 +618,6 @@ struct GroupCommandTests {
         #expect(board.members(of: g1) == ["B", "C"])
         #expect(board.screenOrder(calling: called) == ["A", "B", "C", "G1", "D", "E"])
 
-        // A group made of things in a group is made in that group, and ungrouped, its
-        // members go back to it.
         let nested = OrderBoard()
         let outer = nested.group(nested.b, nested.c, nested.d)
         let inner = try #require(nested.store.group(nested.selection(nested.b, nested.c)))
@@ -734,12 +629,9 @@ struct GroupCommandTests {
         #expect(nested.members(of: outer) == ["B", "C", "D"])
     }
 
-    // MARK: Arranging
-
     @Test func aGroupArrangesAsOneBlock() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
-        // A member locked on its own goes with its group.
         board.store.setLocked(true, .element(board.b))
 
         board.store.arrange(.element(g), .back)
@@ -748,24 +640,18 @@ struct GroupCommandTests {
         board.store.arrange(.element(g), .forward)
         #expect(board.screenOrder == ["A", "B", "D", "G", "C", "E"])
 
-        // From the selection's commands too.
         board.model.selection = .element(g)
         #expect(board.model.canArrangeSelection(.front))
         board.model.arrangeSelection(.front)
         #expect(board.screenOrder == ["A", "C", "E", "B", "D", "G"])
         #expect(!board.model.canArrangeSelection(.forward))
 
-        // So does what a locked group inside it locks.
         let nested = OrderBoard()
         let inner = nested.group(nested.b, nested.c, named: "I") { $0.isLocked = true }
         let outer = nested.group(inner, nested.d)
         nested.store.arrange(.element(outer), .back)
         #expect(nested.screenOrder == ["B", "C", "I", "D", "G", "A", "E"])
 
-        // On the open canvas a drawing can't be among a group's members: the group of the notes
-        // either side of it sits beside it, in front, where its frontmost member was, and goes to
-        // the back as one block, the drawing keeping its index among the canvas's nodes, now just
-        // in front of the block.
         let canvas = OrderBoard()
         let note3 = canvas.addNote(named: "note 3", at: CGPoint(x: 900, y: 100))
         let notes = canvas.group(canvas.note1, note3)
@@ -774,9 +660,6 @@ struct GroupCommandTests {
         #expect(canvas.canvasOrder == ["note 1", "note 3", "G", "drawing", "note 2"])
     }
 
-    /// A thing next to a group steps past the whole group: stepped past a member alone, it
-    /// was gathered back behind the group at the end of the change, and the command did
-    /// nothing though it was on.
     @Test func aThingNextToAGroupStepsPastAllOfIt() {
         let board = OrderBoard()
         board.group(board.b, board.d)
@@ -793,8 +676,6 @@ struct GroupCommandTests {
         #expect(board.screenOrder == ["A", "C", "E", "B", "D", "G"])
     }
 
-    /// Siri's Change Element Order arranges a member among the others in its group, and says
-    /// so when it can go no further there, rather than doing nothing.
     @Test func siriArrangesAMemberWithinItsGroupAndSaysWhenItCantGoFurther() throws {
         let board = OrderBoard()
         board.group(board.b, board.d)
@@ -808,7 +689,6 @@ struct GroupCommandTests {
         #expect(inGroup.map { if case .cantGoFurther(withinGroup: true) = $0 { true } else { false } } == true)
         #expect(board.screenOrder == ["A", "C", "D", "B", "G", "E"])
 
-        // Not in a group, it is told the same, without the group.
         let alone = #expect(throws: LayerIntentError.self) {
             try ArrangeElementIntent.arrange(board.e, in: board.model, .front, undoManager: nil)
         }
@@ -819,7 +699,6 @@ struct GroupCommandTests {
     @Test func arrangingInsideAGroupStaysInside() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
-        // D is in front of everything in G, though E is in front of it on the screen.
         #expect(!board.store.canArrange(board.d, .front))
         #expect(!board.store.canArrange(board.d, .forward))
         #expect(!board.store.canArrange(board.b, .back))
@@ -829,7 +708,6 @@ struct GroupCommandTests {
         #expect(board.screenOrder == ["A", "C", "D", "B", "G", "E"])
         #expect(board.members(of: g) == ["D", "B"])
 
-        // A thing inside and a thing outside each move in their own list, in one step.
         board.store.arrange(board.selection(board.a, board.d), .front)
         #expect(board.screenOrder == ["C", "B", "D", "G", "E", "A"])
         board.undo.undo()
@@ -837,9 +715,6 @@ struct GroupCommandTests {
     }
 }
 
-/// A clock for taps that a test moves on by hand: a second tap is a double-tap by the time
-/// since the first. Tests that tap the same thing twice wait between taps on it, so that
-/// the second is a tap of its own however fast the test runs.
 @MainActor
 final class TapClock {
     private(set) var now = ContinuousClock.now
@@ -853,8 +728,6 @@ final class TapClock {
     }
 }
 
-/// The finger touches the canvas would see, on a test's clock: each lands now and lifts after the time given, as the ink
-/// canvas's finger detector records them (`AppModel.lastFingerTouch`).
 @MainActor
 final class FingerTouches {
     private let clock: TapClock
@@ -865,7 +738,6 @@ final class FingerTouches {
         model.lastFingerTouch = { self.last }
     }
 
-    /// A finger lands now and lifts `milliseconds` later, which the clock moves on to.
     func press(for milliseconds: Int) {
         let landed = clock.now
         clock.wait(milliseconds)
@@ -874,23 +746,16 @@ final class FingerTouches {
 }
 
 extension OrderBoard {
-    /// The middle of something, in the view: the board shows the canvas unscrolled and
-    /// unzoomed, so it is the same point on the canvas.
     fileprivate func middle(of ref: NodeRef) -> CGPoint {
         let frame = store.canvasFrame(of: .element(ref)) ?? .null
         return CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    /// A loop round an area of the canvas, its corners in turn.
     fileprivate func loop(round area: CGRect) -> [CGPoint] {
         [CGPoint(x: area.minX, y: area.minY), CGPoint(x: area.maxX, y: area.minY), CGPoint(x: area.maxX, y: area.maxY), CGPoint(x: area.minX, y: area.maxY)]
     }
 }
 
-/// Selecting with groups: a tap on a grouped thing picks its outermost group, a quick second
-/// tap goes one level in, and once something inside a group is selected, taps there pick
-/// the next level only. A group is one target, hit anywhere in its box, until something in
-/// it is selected; a loop picks whole groups; a drag on a group's target moves the group.
 @MainActor
 @Suite("Selecting groups")
 struct SelectingGroupsTests {
@@ -903,8 +768,6 @@ struct SelectingGroupsTests {
         board.model.pick(.element(board.b))
         #expect(board.model.selection == .element(g2))
 
-        // A tap on the group's target, over the member, picks the same; the hover there
-        // finds the member, and outlines what a tap would pick.
         board.model.selection = nil
         clock.wait(1000)
         let onB = board.middle(of: board.b)
@@ -914,7 +777,6 @@ struct SelectingGroupsTests {
         #expect(hovered == .element(board.b))
         #expect(board.model.pickTarget(hovered) == .element(g2))
 
-        // Something in no group is picked itself, and added.
         clock.wait(1000)
         board.model.pick(.element(board.a))
         #expect(board.model.selection == .several([.element(g2), .element(board.a)]))
@@ -930,7 +792,6 @@ struct SelectingGroupsTests {
         board.model.pick(.element(board.b))
         #expect(board.model.selection == .element(board.b))
 
-        // Further apart, they are two taps: the second takes the group out again.
         let slow = OrderBoard()
         let slowClock = TapClock(slow.model)
         let h = slow.group(slow.b, slow.d)
@@ -941,10 +802,6 @@ struct SelectingGroupsTests {
         #expect(slow.model.selection == nil)
     }
 
-    /// A double-tap is timed as UIKit times its own: from the first tap lifting, when it is handled, to the second
-    /// landing, which the canvas sees. A second that lands 340 ms after the first lifted makes one, though it is handled
-    /// 380 ms after: timed to its lifting, its own length counted against it, and it didn't. XCUITest's two quick presses
-    /// land 290–330 ms after the first lifts and are handled 350–370 ms after it (the sweep, lane 2).
     @Test func aSecondTapIsTimedFromTheFirstLiftingToItsLanding() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -959,7 +816,6 @@ struct SelectingGroupsTests {
         board.model.pick(.element(board.b))
         #expect(board.model.selection == .element(board.b), "landed 340 ms after the first lifted")
 
-        // Landing past the interval, they are two taps however quick the second is: it takes the group out again.
         let slow = OrderBoard()
         let slowClock = TapClock(slow.model)
         let slowFinger = FingerTouches(slow.model, slowClock)
@@ -972,10 +828,6 @@ struct SelectingGroupsTests {
         #expect(slow.model.selection == nil, "landed 360 ms after the first lifted")
     }
 
-    /// A finger the canvas saw is the tap's own only while the tap is handled just after it lifted. Pencil-tapped, a
-    /// thing's group is picked; a finger then touches a control within 350 ms, leaving the selection as it is; five
-    /// seconds later the Pencil taps the thing again. That is a tap of its own, timed to its lifting, as a Pencil tap
-    /// always was: it takes the group out, and doesn't go in (sweep 2 review, I-1).
     @Test func aFingerOnAControlDoesntMakeALaterPencilTapADoubleTap() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -990,8 +842,6 @@ struct SelectingGroupsTests {
         #expect(board.model.selection == nil, "a Pencil tap 5 s later takes the group out")
     }
 
-    /// As in UIKit, a press held past the longest tap, 0.75 s, is no tap of a double-tap, however soon it landed: the
-    /// group is taken out, not gone into (sweep 2 review, M-3). Held 0.7 s, it is one.
     @Test func aSecondPressHeldPastTheLongestTapIsntADoubleTap() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -1022,7 +872,6 @@ struct SelectingGroupsTests {
         let clock = TapClock(board.model)
         let g = board.group(board.b, board.d)
 
-        // G selected: the first tap takes it out at once, and the second goes into it.
         board.model.selection = .element(g)
         board.model.pick(.element(board.b))
         #expect(board.model.selection == nil)
@@ -1030,7 +879,6 @@ struct SelectingGroupsTests {
         board.model.pick(.element(board.b))
         #expect(board.model.selection == .element(board.b))
 
-        // A selected: the first tap adds G, and the second goes into it, keeping A.
         clock.wait(1000)
         board.model.selection = .element(board.a)
         board.model.pick(.element(board.b))
@@ -1043,7 +891,6 @@ struct SelectingGroupsTests {
     @Test func aDoubleTapNeverTakesAThingOut() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
-        // Two taps that each acted alone would add A and take it out again.
         board.model.pick(.element(board.a))
         clock.wait(100)
         board.model.pick(.element(board.a))
@@ -1055,7 +902,6 @@ struct SelectingGroupsTests {
         board.model.pick(.element(board.a))
         #expect(board.model.selection == board.selection(board.c, board.a))
 
-        // A selected: the first tap takes it out at once, and the second puts it back.
         clock.wait(1000)
         board.model.selection = .element(board.a)
         board.model.pick(.element(board.a))
@@ -1064,7 +910,6 @@ struct SelectingGroupsTests {
         board.model.pick(.element(board.a))
         #expect(board.model.selection == .element(board.a))
 
-        // Nor does it add a selected member's group: the member is as far in as it goes.
         let i = board.group(board.b, board.d, named: "I")
         board.group(i, board.c, named: "G2")
         clock.wait(1000)
@@ -1076,8 +921,6 @@ struct SelectingGroupsTests {
         #expect(board.model.selection == .element(board.b))
     }
 
-    /// Each quick tap after a double-tap goes one level further in, down to the thing itself,
-    /// rather than taking what the double-tap picked out again.
     @Test func quickTapsGoOneLevelFurtherInEach() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -1092,7 +935,6 @@ struct SelectingGroupsTests {
         #expect(picked == [.element(g2), .element(i), .element(board.b), .element(board.b)])
     }
 
-    /// Review Focus 2: x is in I, which is in G2 with z; A is in H, outside G2.
     @Test func tapsInsideAnEnteredGroupPickTheNextLevelOnly() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -1101,7 +943,6 @@ struct SelectingGroupsTests {
         let g2 = board.group(i, z, named: "G2")
         let h = board.group(board.a, board.e, named: "H")
 
-        // x, selected by double-taps: into G2, and then into I.
         board.model.pick(.element(x))
         clock.wait(100)
         board.model.pick(.element(x))
@@ -1129,7 +970,6 @@ struct SelectingGroupsTests {
         let clock = TapClock(board.model)
         board.model.tool = .select
         let g = board.group(board.b, board.d)
-        // Between B and C, inside G's box.
         let b = try #require(board.store.canvasFrame(of: .element(board.b)))
         let c = try #require(board.store.canvasFrame(of: .element(board.c)))
         let gap = CGPoint(x: b.midX, y: (b.maxY + c.minY) / 2)
@@ -1139,7 +979,6 @@ struct SelectingGroupsTests {
         board.model.targetTapped(.element(g), at: gap)
         #expect(board.model.selection == .element(g))
 
-        // In Draw a finger's tap reaches the canvas, which finds the group by its gap too.
         clock.wait(1000)
         board.model.tool = .draw
         #expect(board.model.selection == nil)
@@ -1147,13 +986,9 @@ struct SelectingGroupsTests {
         #expect(board.model.selection == .element(g))
         #expect(board.model.hoverTarget(at: gap) == .element(g))
 
-        // Looking through ink, as voice does, the gap is still the group's: voice sees containers (plan 6, call 7;
-        // ruling: pointing under ink, Task 6's review).
         #expect(board.model.hoverTarget(at: gap, skippingDrawings: true) == .element(g))
     }
 
-    /// Review Focus 6: a group is one target until something in it is selected; then its
-    /// one target is swapped for its members' own.
     @Test func aGroupIsOneTargetUntilItIsEntered() {
         let board = OrderBoard()
         let host = NodeRef.Host.screen(board.screen)
@@ -1164,17 +999,14 @@ struct SelectingGroupsTests {
         #expect(board.model.enteredGroups == [g.node])
         #expect(board.store.treeTargets(entered: board.model.enteredGroups).refs(on: host) == [board.a, board.c, board.b, board.d, board.e])
 
-        // Inside a group gone into, a group in it is one target, and the rest are their own.
         let g2 = board.group(g, board.c, named: "G2")
         #expect(board.store.treeTargets(entered: []).refs(on: host) == [board.a, g2, board.e])
         #expect(board.store.treeTargets(entered: [g2.node]).refs(on: host) == [board.a, board.c, g, board.e])
 
-        // A hidden group has none, and nor do its members.
         board.store.update(g2.node) { $0.isHidden = true }
         #expect(board.store.treeTargets(entered: []).refs(on: host) == [board.a, board.e])
         #expect(board.store.treeTargets(entered: [g.node, g2.node]).refs(on: host) == [board.a, board.e])
 
-        // On the open canvas a drawing is picked by its ink, and has no target.
         #expect(board.store.treeTargets(entered: []).refs(on: .canvas) == [board.note1, board.note2])
     }
 
@@ -1184,14 +1016,12 @@ struct SelectingGroupsTests {
         let b = try #require(board.store.canvasFrame(of: .element(board.b)))
         #expect(board.store.things(enclosedBy: board.loop(round: b.insetBy(dx: -5, dy: -5))).isEmpty)
 
-        // G's box holds C as well, which isn't in it.
         let box = try #require(board.store.canvasFrame(of: .element(g)))
         #expect(Set(board.store.things(enclosedBy: board.loop(round: box.insetBy(dx: -5, dy: -5)))) == [.element(g), .element(board.c)])
 
         let all = try #require(board.store.canvasFrame(of: board.selection(board.a, board.e))).insetBy(dx: -5, dy: -5)
         #expect(Set(board.store.things(enclosedBy: board.loop(round: all))) == [.element(board.a), .element(board.c), .element(g), .element(board.e)])
 
-        // Locked or hidden, the group is left alone, and so are its members.
         board.store.setLocked(true, .element(g))
         #expect(Set(board.store.things(enclosedBy: board.loop(round: all))) == [.element(board.a), .element(board.c), .element(board.e)])
         board.store.setLocked(false, .element(g))
@@ -1211,7 +1041,6 @@ struct SelectingGroupsTests {
             drags.moveOnTarget(g, by: CGSize(width: dx, height: 0), startingAt: start, owner: owner, model: board.model)
         }
 
-        // Nothing selected, or something else: the group alone is selected, and moves.
         for before in [nil, CanvasSelection.element(board.a)] {
             board.model.selection = before
             let owner = CanvasDrags.Owner()
@@ -1220,7 +1049,6 @@ struct SelectingGroupsTests {
             #expect(board.model.selection == .element(g))
             #expect(drags.isDragging)
             #expect(board.store.isEditing)
-            // It moves as what is selected does, not as one element by its frame.
             #expect(drags.groupOrigins.map { Set($0.keys) } == [.element(g)])
             #expect(drags.elementOrigin == nil)
             try drag(by: 20, from: start, owner: owner)
@@ -1230,7 +1058,6 @@ struct SelectingGroupsTests {
             #expect(board.model.selection == .element(g))
         }
 
-        // Among what is selected, it moves with the rest.
         board.model.selection = board.selection(board.a, g)
         let a = try #require(board.store.canvasFrame(of: .element(board.a)))
         let owner = CanvasDrags.Owner()
@@ -1244,8 +1071,6 @@ struct SelectingGroupsTests {
         #expect(board.model.selection == board.selection(board.a, g))
     }
 
-    /// The several-things area over a selected group taps through to what is under it, as
-    /// the group's own target does: a double-tap there goes into the group.
     @Test func aDoubleTapOnASelectedGroupAmongSeveralGoesIntoIt() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -1259,8 +1084,6 @@ struct SelectingGroupsTests {
         #expect(board.model.selection == board.selection(board.a, board.b))
     }
 
-    /// Hover asks on every move of the pen; what can be touched is worked out once, and again
-    /// only when the design changes or a group is gone into.
     @Test func hoverWorksOutTheTargetsOnceUntilSomethingChanges() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -1275,21 +1098,17 @@ struct SelectingGroupsTests {
         #expect(CanvasWork.targetPasses - start == 1)
         #expect(board.model.hoverTarget(at: gap) == .element(g))
 
-        // Gone into, the group's gap is looked through.
         board.model.selection = .element(board.b)
         #expect(board.model.hoverTarget(at: gap) == .screen(board.screen))
         #expect(board.model.hoverTarget(at: onB) == .element(board.b))
         #expect(CanvasWork.targetPasses - start == 2)
 
-        // Hidden, it isn't there to hover over.
         board.model.selection = nil
         board.store.update(g.node) { $0.isHidden = true }
         #expect(board.model.hoverTarget(at: onB) == .screen(board.screen))
         #expect(CanvasWork.targetPasses - start == 3)
     }
 
-    /// With a finger resting, a double-tap is read against what the first tap started from,
-    /// the thing the finger holds included; and the finger lifting is still no tap.
     @Test func aDoubleTapWithAFingerRestingKeepsWhatItHolds() {
         let board = OrderBoard()
         let clock = TapClock(board.model)
@@ -1310,8 +1129,6 @@ struct SelectingGroupsTests {
         #expect(board.model.selection == board.selection(g, board.c))
     }
 
-    /// The thing a resting finger holds is what a tap there would pick: the member's group.
-    /// Lifting, the finger reaches the group's target as a tap, which isn't one.
     @Test func aFingerRestingOnAMemberHoldsItsGroup() {
         let board = OrderBoard()
         _ = TapClock(board.model)
@@ -1329,26 +1146,20 @@ struct SelectingGroupsTests {
 }
 
 extension OrderBoard {
-    /// A second phone screen at half size, right of the open canvas's notes: (900, 50) to
-    /// (1096.5, 476) on the canvas. Added after the first, it is drawn over the canvas there.
     fileprivate func addSecondScreen() -> TreeScreen.ID {
         store.addFreeScreen([], name: "Screen \(store.tree.screens.count + 1)", origin: CGPoint(x: 900, y: 50), scale: 0.5)
     }
 
-    /// An element's own frame, wherever it lives.
     fileprivate func frame(of ref: NodeRef) -> CGRect? {
         store.ownFrame(ref.node)
     }
 
-    /// The middle of an element's own frame on the canvas, wherever it now lives.
     fileprivate func canvasCentre(of ref: NodeRef) -> CGPoint? {
         guard let here = store.placed(ref.node) else { return nil }
         let rect = here.placement.canvasRect(for: here.frame)
         return CGPoint(x: rect.midX, y: rect.midY)
     }
 
-    /// One frame of a finger dragging a group's target `translation` across the glass since
-    /// it landed at `start`, as `ElementTarget`'s drag makes it.
     fileprivate func dragTarget(_ ref: NodeRef, by translation: CGSize, from start: CGPoint, owner: CanvasDrags.Owner, drags: CanvasDrags) {
         guard store.placed(ref) != nil else { return }
         drags.moveOnTarget(ref, by: translation, startingAt: start, owner: owner, model: model)
@@ -1356,8 +1167,6 @@ extension OrderBoard {
 }
 
 extension OrderBoard {
-    /// How far each of a group's members' middles is from the middle of the group's box, in
-    /// their own points (all on one host, at one scale).
     fileprivate func offsets(in group: NodeRef, of members: [NodeRef]) -> [CGPoint] {
         guard let box = store.ownFrame(group.node) else { return [] }
         return members.compactMap { store.ownFrame($0.node) }.map { CGPoint(x: $0.midX - box.midX, y: $0.midY - box.midY) }
@@ -1369,16 +1178,9 @@ private func isNear(_ a: CGPoint?, _ b: CGPoint, within slack: CGFloat) -> Bool 
     return abs(a.x - b.x) <= slack && abs(a.y - b.y) <= slack
 }
 
-/// A group moved, turned and resized as one piece: its members go with it, those locked on
-/// their own included, and a locked group stays; dropped on another screen it lands there
-/// whole, however its drag ends; turned, its members go round its middle and nested groups
-/// turn with it; resized, its members scale in proportion from the corner across, with no
-/// shear and no drift.
 @MainActor
 @Suite("Group geometry")
 struct GroupGeometryTests {
-    // MARK: Moving
-
     @Test func movingAGroupMovesItsMembers() throws {
         let board = OrderBoard()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -1388,15 +1190,11 @@ struct GroupGeometryTests {
         board.model.drags = drags
         let (a, b, d) = (try #require(board.frame(of: board.a)), try #require(board.frame(of: board.b)), try #require(board.frame(of: board.d)))
 
-        // What the group is lined up with as it is dragged leaves out what it holds, which
-        // moves with it: dragged a little, it would stick to where it was.
         let others = board.store.canvasFrames(besides: [.element(g)])
         #expect(!others.contains(try #require(board.store.canvasFrame(of: .element(board.b)))))
         #expect(!others.contains(try #require(board.store.canvasFrame(of: .element(board.d)))))
         #expect(others.contains(try #require(board.store.canvasFrame(of: .element(board.a)))))
 
-        // A finger on the group's target, 20 points across the glass: 20 on the canvas, 40
-        // of the half-size screen's own.
         let before = board.store.tree
         let mark = board.store.historyMark
         let owner = CanvasDrags.Owner()
@@ -1416,7 +1214,6 @@ struct GroupGeometryTests {
         board.undo.undo()
         #expect(board.store.tree == before)
 
-        // Selected, it is dragged by what drags the selection: 10 down the glass.
         board.model.selection = .element(g)
         let again = board.store.historyMark
         let other = CanvasDrags.Owner()
@@ -1428,8 +1225,6 @@ struct GroupGeometryTests {
         #expect(board.store.historyMark == again + 1)
     }
 
-    /// D3: half of it moves, so that it fails while only the group item's frame is written,
-    /// which the pass then fits round members that didn't move.
     @Test func aLockedGroupDoesntMoveAndNeitherDoItsMembers() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -1475,7 +1270,6 @@ struct GroupGeometryTests {
         let before = board.store.tree
         let mark = board.store.historyMark
 
-        // Its middle, at (195, 245), dragged 800 points across: over the second screen.
         let owner = CanvasDrags.Owner()
         let start = board.middle(of: board.c)
         board.dragTarget(g, by: CGSize(width: 400, height: 0), from: start, owner: owner, drags: drags)
@@ -1489,15 +1283,12 @@ struct GroupGeometryTests {
         for (ref, centre) in zip(members, centres) {
             #expect(board.store.hostScreen(of: ref.node) == second)
             #expect(board.store.container(of: ref.node) == g.node)
-            // Each keeps its place on the canvas, to half a point of the screen's own.
             #expect(isNear(board.canvasCentre(of: ref), CGPoint(x: centre.x + 800, y: centre.y), within: 0.25))
         }
         #expect(board.store.historyMark == mark + 1, "the drag and its landing are one step")
         board.undo.undo()
         #expect(board.store.tree == before)
 
-        // Sticky notes don't go on screens: a group of them dropped on one stays on the open
-        // canvas, where it was dropped.
         let notes = board.group(board.note1, board.note2, named: "N")
         let note1 = try #require(board.canvasCentre(of: board.note1))
         let other = CanvasDrags.Owner()
@@ -1512,14 +1303,10 @@ struct GroupGeometryTests {
         #expect(isNear(board.canvasCentre(of: board.note1), CGPoint(x: note1.x - 500, y: note1.y), within: 0.001))
     }
 
-    /// How a drag can end without its finger lifting (see `CanvasDrags`).
     enum CutShort: CaseIterable {
         case swiftUICancels, toolChanges, twistTakesOver, pencilLands
     }
 
-    /// C4: a drag cut short lands what it moved as a drop would, in the drag's own step. A
-    /// group lands whole, in its order. A twist that takes over goes on turning it there, in
-    /// the same step.
     @Test(arguments: CutShort.allCases)
     func aGroupDragCutShortLandsWhole(by cut: CutShort) throws {
         let board = OrderBoard()
@@ -1536,7 +1323,6 @@ struct GroupGeometryTests {
         let owner = CanvasDrags.Owner()
         let start = board.middle(of: board.c)
         if cut == .pencilLands {
-            // With the palette up, a selected group is dragged by its area.
             board.model.tool = .draw
             board.model.selection = .element(g)
             drags.moveGroup(by: CGSize(width: 400, height: 0), startingAt: start, owner: owner, model: board.model)
@@ -1559,7 +1345,6 @@ struct GroupGeometryTests {
             #expect(board.model.selection == .element(landed), "it lands on the second screen as the twist begins")
             board.model.twist(by: 30)
             board.model.endTwist()
-            // What SwiftUI still reports of the drag lands nothing.
             board.dragTarget(landed, by: CGSize(width: 820, height: 0), from: start, owner: owner, drags: drags)
             drags.dropOnTarget(landed, startingAt: start, owner: owner, model: board.model)
             #expect(board.store.rotation(of: g.node) == 30)
@@ -1585,10 +1370,6 @@ struct GroupGeometryTests {
         #expect(board.store.tree == before)
     }
 
-    /// Review fix 1: a group landing where things are drawn at another scale lands as one
-    /// element does, keeping its size in points, scaled about its middle: each member as far
-    /// from the box's middle in its own points as before. Kept apart on the canvas instead,
-    /// two buttons 10 points apart on the half-size screen overlapped on a full-size one.
     @Test func aGroupLandingWhereThingsAreDrawnAtAnotherScaleArrivesWhole() throws {
         let board = OrderBoard()
         let big = try #require(board.store.addScreen(.iPhone, at: Placement(origin: CGPoint(x: 900, y: 50), scale: 1))).id
@@ -1601,7 +1382,6 @@ struct GroupGeometryTests {
         let box = try #require(board.store.canvasFrame(of: .element(g)))
         let middle = CGPoint(x: box.midX + 900, y: box.midY)
 
-        // Half-size screen to the full-size one.
         board.store.position([.element(g): CGPoint(x: box.minX + 900, y: box.minY)])
         let landed = board.store.rehost(g)
         #expect(landed == NodeRef(host: .screen(big), node: g.node))
@@ -1612,7 +1392,6 @@ struct GroupGeometryTests {
         let now = try #require(board.store.canvasFrame(of: .element(landed)))
         #expect(isNear(CGPoint(x: now.midX, y: now.midY), middle, within: 0.5), "its middle stays where it was dropped")
 
-        // The open canvas, drawn at full size, to the half-size screen.
         let loose = [
             board.store.addOnCanvas(OrderBoard.element(.button, named: "R", CGRect(x: 500, y: 600, width: 100, height: 40)), scale: 1),
             board.store.addOnCanvas(OrderBoard.element(.button, named: "S", CGRect(x: 610, y: 600, width: 100, height: 40)), scale: 1),
@@ -1627,8 +1406,6 @@ struct GroupGeometryTests {
         #expect(board.frame(of: loose[0])?.size == CGSize(width: 100, height: 40))
     }
 
-    /// Review fix 1, for a turn under way: a twist cutting short a drag onto a screen of another
-    /// scale goes on from where the group landed, without a jump.
     @Test func aTwistCuttingShortADragOntoAnotherScaleGoesOnWithoutAJump() throws {
         let board = OrderBoard()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -1661,7 +1438,6 @@ struct GroupGeometryTests {
         drags.cancel(owner, model: board.model)
     }
 
-    /// A member moved on its own to another screen leaves its group (the pass's rule 1).
     @Test func aMemberDraggedAloneToAnotherScreenLeavesTheGroup() throws {
         let board = OrderBoard()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -1670,7 +1446,6 @@ struct GroupGeometryTests {
         let g = board.group(board.b, board.c, board.d)
         let drags = CanvasDrags()
         board.model.drags = drags
-        // Gone into, the group's members have targets of their own.
         board.model.selection = .element(board.b)
         let owner = CanvasDrags.Owner()
         let start = board.middle(of: board.b)
@@ -1684,12 +1459,8 @@ struct GroupGeometryTests {
         #expect(board.screenOrder == ["A", "C", "D", "G", "E"])
     }
 
-    // MARK: Turning
-
     @Test func turningAGroupTurnsItsMembersAboutItsMiddleAndKeepsItsAngle() throws {
         let board = OrderBoard()
-        // A long button on the open canvas below the notes, and the notes in a group of their
-        // own, already turned a little, all in one group.
         let button = board.store.addOnCanvas(OrderBoard.element(.button, named: "button", CGRect(x: 480, y: 560, width: 320, height: 60)), scale: 1)
         let inner = board.group(board.note1, board.note2, named: "I") { $0.rotation = 10 }
         let g = board.group(button, inner)
@@ -1699,7 +1470,6 @@ struct GroupGeometryTests {
         #expect(box.degrees == 0)
         let members = [button, board.note1, board.note2]
         let centres = try members.map { try #require(board.canvasCentre(of: $0)) }
-        // The outline is the group's own box.
         let outline = try #require(board.model.selectionShape)
         #expect(outline.degrees == 0 && close(outline.rect, box.rect, within: 0.000_1))
 
@@ -1714,7 +1484,6 @@ struct GroupGeometryTests {
             #expect(board.store.rotation(of: ref.node) == 30)
             #expect(isNear(board.canvasCentre(of: ref), Rotation.rotate(centre, about: box.centre, by: 30), within: 0.5))
         }
-        // The outline and the knob went round rigidly, and the group's box is at its angle.
         #expect(board.model.selectionShape?.degrees == 30)
         #expect(board.store.canvasShape(of: .element(g))?.degrees == 30)
         #expect(board.model.selectionTurn == 30)
@@ -1725,7 +1494,6 @@ struct GroupGeometryTests {
         board.model.endTurn()
         #expect(board.store.tree == before)
 
-        // Reset stands it upright: turned to 50 from 20, it goes back to 0.
         board.model.rotateSelection(by: 20)
         board.model.selection = nil
         board.model.selection = .element(g)
@@ -1737,8 +1505,6 @@ struct GroupGeometryTests {
         #expect(board.store.rotation(of: button.node) == nil)
     }
 
-    /// Carried from Task 3: the session reads the lock a group gives, and a turning group
-    /// still turns its own members locked on their own.
     @Test func aMemberLockedOnItsOwnTurnsWithItsGroup() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -1756,10 +1522,8 @@ struct GroupGeometryTests {
             #expect(isNear(board.canvasCentre(of: ref), Rotation.rotate(centre, about: box.centre, by: 30), within: 0.5))
         }
 
-        // Selected on its own, B is locked, and doesn't turn.
         board.model.selection = .element(board.b)
         #expect(!board.model.canTurnSelection)
-        // A locked group doesn't turn, and nor does anything in it.
         board.store.setLocked(true, .element(g))
         board.model.selection = .element(g)
         let locked = board.store.tree
@@ -1769,8 +1533,6 @@ struct GroupGeometryTests {
         #expect(board.store.tree == locked)
     }
 
-    /// Review fix 5: one group's outline is its turn's, which goes round rigidly with it, not
-    /// the box fitted round its members, on whole points of their own, after each step.
     @Test func aSelectedGroupsOutlineGoesRoundRigidly() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -1781,13 +1543,9 @@ struct GroupGeometryTests {
 
         let after = try #require(board.model.selectionShape)
         #expect(after.rect == before.rect && after.degrees == 30)
-        // Turning a group sets only its angle (plan 2's must-do, done in plan 4 Task 5): its box goes round
-        // rigidly with it, so it is the outline.
         #expect(board.store.canvasShape(of: .element(g)) == after, "the group's box is the outline, turned as one piece")
     }
 
-    /// Review fix 6: turned in many steps, one after another, and back to where it started, a
-    /// group with a turned member and a turned group in it is exactly where it was.
     @Test func manyTurnsOfAGroupAddUpWithoutDrift() {
         let board = OrderBoard()
         let button = board.store.addOnCanvas(OrderBoard.element(.button, named: "button", CGRect(x: 480, y: 560, width: 320, height: 60)), scale: 1)
@@ -1810,9 +1568,6 @@ struct GroupGeometryTests {
         #expect(board.store.tree == before)
     }
 
-    // MARK: Resizing
-
-    /// Review fix 5: a group's handles resize it in proportion; an element's, in its own axes.
     @Test func aGroupsHandlesResizeItInProportion() {
         let frame = CGRect(x: 10, y: 20, width: 300, height: 400)
         let drag = CGSize(width: 60, height: -20)
@@ -1823,24 +1578,18 @@ struct GroupGeometryTests {
         #expect(group != button)
     }
 
-    /// Review fix 2: dragged in, a corner shrinks the box as readily as dragged out it grows it.
-    /// By the larger factor, a drag in across alone left it as it was.
     @Test func aCornerShrinksAsReadilyAsItGrows() {
         let box = CGRect(x: 0, y: 0, width: 300, height: 400)
         let shrunk = ElementLayout.resizedProportionally(box, degrees: 0, from: .bottomRight, by: CGSize(width: -30, height: 0))
         #expect(close(shrunk, CGRect(x: 0, y: 0, width: 270, height: 360), within: 0.001))
         let grown = ElementLayout.resizedProportionally(box, degrees: 0, from: .bottomRight, by: CGSize(width: 30, height: 0))
         #expect(close(grown, CGRect(x: 0, y: 0, width: 330, height: 440), within: 0.001))
-        // In across and a little out down: the bigger change wins.
         let mixed = ElementLayout.resizedProportionally(box, degrees: 0, from: .bottomRight, by: CGSize(width: -30, height: 10))
         #expect(close(mixed, CGRect(x: 0, y: 0, width: 270, height: 360), within: 0.001))
-        // From the top-left, the bottom-right stays.
         let fromTop = ElementLayout.resizedProportionally(box, degrees: 0, from: .topLeft, by: CGSize(width: 30, height: 0))
         #expect(close(fromTop, CGRect(x: 30, y: 40, width: 270, height: 360), within: 0.001))
     }
 
-    /// Review fix 3: shrunk, a group goes no smaller than lets each thing in it keep its kind's
-    /// smallest size; and a divider, whose height is fixed, keeps its height.
     @Test func aGroupShrinksNoFurtherThanWhatIsInItCanGo() throws {
         let board = OrderBoard()
         let line = board.store.add([OrderBoard.element(.divider, named: "line", CGRect(x: 40, y: 300, width: 200, height: 1))], onScreen: board.screen)[0]
@@ -1848,8 +1597,6 @@ struct GroupGeometryTests {
         let box = try #require(board.frame(of: g))
         #expect(box == CGRect(x: 40, y: 190, width: 300, height: 111))
 
-        // Asked for a twentieth, its top-left kept: a button can't be under 16 points high, so
-        // B, 100 high, stops it at 0.16.
         board.store.resizeGroup(g, to: CGRect(x: box.minX, y: box.minY, width: box.width / 20, height: box.height / 20))
 
         let b = try #require(board.frame(of: board.b))
@@ -1859,7 +1606,6 @@ struct GroupGeometryTests {
         #expect(abs(divider.width - 32) < 0.001)
         #expect(abs(divider.midY - (190 + 110.5 * 0.16)) < 0.001)
 
-        // Grown again, the divider still keeps its height while the button scales.
         let small = try #require(board.frame(of: g))
         board.store.resizeGroup(g, to: CGRect(x: small.minX, y: small.minY, width: small.width * 2, height: small.height * 2))
         #expect(board.frame(of: line)?.height == 1)
@@ -1877,7 +1623,6 @@ struct GroupGeometryTests {
         #expect(box == CGRect(x: 40, y: 190, width: 300, height: 400))
         let frames = try members.map { try #require(board.frame(of: $0)) }
 
-        // Doubled from its bottom-right corner: the top-left stays put.
         let doubled = ElementLayout.resizedProportionally(box, degrees: 0, from: .bottomRight, by: CGSize(width: 300, height: 200))
         #expect(doubled == CGRect(x: 40, y: 190, width: 600, height: 800))
         board.store.resizeGroup(g, to: doubled)
@@ -1888,8 +1633,6 @@ struct GroupGeometryTests {
         #expect(board.frame(of: g) == doubled)
         #expect(board.store.node(t.node)?.style.fontSize == 17)
 
-        // A handle dragged out and back again, 30 frames: each frame is worked out from the
-        // group as it was when the drag began, so it lands exactly where it began.
         let doubledFrames = try members.map { try #require(board.frame(of: $0)) }
         let item = try #require(board.store.placed(g))
         let drags = CanvasDrags()
@@ -1904,8 +1647,6 @@ struct GroupGeometryTests {
                 }
             }
             if index == 14 {
-                // Out at its furthest: 60 across the glass, 120 of the screen's own, so a fifth
-                // as large again, from the top-left.
                 #expect(board.frame(of: g).map { close($0, CGRect(x: 40, y: 190, width: 720, height: 960), within: 0.001) } == true)
                 #expect(board.frame(of: board.b).map { abs($0.width - 720) < 0.001 && abs($0.height - 240) < 0.001 } == true)
                 #expect(board.undo.undoActionName == "Resize")
@@ -1939,9 +1680,6 @@ struct GroupGeometryTests {
             let now = try #require(board.frame(of: ref))
             #expect(abs(now.width - was.width * s) < 0.000_1 && abs(now.height - was.height * s) < 0.000_1)
         }
-        // Fitted round them again, the box is the one asked for, taken out to whole points of its own by the engine's rule
-        // (`LayoutEngine.shapesBox`): in proportion, with its top-left corner where it was on the canvas, where its own
-        // points start.
         let now = try #require(board.store.canvasShape(of: .element(g)))
         let shapes = try [board.b, board.d].map { ref in
             let member = try #require(board.store.placed(ref))
@@ -1954,16 +1692,9 @@ struct GroupGeometryTests {
     }
 }
 
-/// A group as one thing: copied whole with everything in it, deleted with everything in it,
-/// hidden and locked by its own flags, and formatted from a panel of its own, whose box
-/// moves and resizes everything in it in proportion and whose angle turns it as one piece.
 @MainActor
 @Suite("A group as one thing")
 struct GroupAsOneThingTests {
-    // MARK: Duplicate
-
-    /// Carried from Task 4 (M5): Duplicate on a selected group copies it whole, as one step,
-    /// and selects the copy. A member locked on its own is copied as it is.
     @Test func duplicatingANestedGroupCopiesItWhole() throws {
         let board = OrderBoard()
         board.store.update(board.e.node) { $0.isLocked = true }
@@ -1975,7 +1706,6 @@ struct GroupAsOneThingTests {
 
         board.model.duplicateSelection()
 
-        // The copied block is on top of the screen, in its own order.
         #expect(board.screenOrder == ["B", "D", "A", "C", "E", "I", "G", "A", "C", "E", "I", "G"])
         let copies = Array(board.store.listed(on: .screen(board.screen)).suffix(5))
         let everything = before.listed(on: board.screen) + before.listed(on: nil)
@@ -1996,7 +1726,6 @@ struct GroupAsOneThingTests {
             #expect(board.store.ownFrame(copied.id) == before.ownFrame(original.id)?.offsetBy(dx: 16, dy: 16),
                     "\(name) is copied 16 points down and to the right")
         }
-        // The original is as it was.
         for node in everything {
             #expect(board.store.node(node.id) == node)
         }
@@ -2005,9 +1734,6 @@ struct GroupAsOneThingTests {
         #expect(board.store.tree == before, "one step")
     }
 
-    /// Carried from Task 3 (M3): a member's copy goes just in front of it, in its group, in
-    /// one step. Put on top of the screen, it pulled the whole group to the front with it.
-    /// A group in a group is copied just in front of itself the same way.
     @Test func duplicatingAMemberPutsTheCopyJustInFrontOfItInItsGroup() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2042,9 +1768,6 @@ struct GroupAsOneThingTests {
         #expect(nested.store.members(of: copiedI.node).map { $0.name ?? "" } == ["C", "E"])
     }
 
-    /// Carried from Task 3: a screen's copy has copies of its groups, with new ids, their
-    /// members pointing at them and nested as they were, each with its own lock and hide, in
-    /// one step. They came out ungrouped, with the groups' lock and hide set on the members.
     @Test func duplicatingAScreenCopiesItsGroups() throws {
         let board = OrderBoard()
         let i = board.group(board.c, board.e, named: "I") { $0.isHidden = true }
@@ -2077,10 +1800,6 @@ struct GroupAsOneThingTests {
         #expect(board.store.tree == before, "one step")
     }
 
-    // MARK: Delete
-
-    /// Carried from Task 4 (M5): Delete on a selected group deletes it and everything in it,
-    /// a member locked on its own too, in one step. A locked group stays.
     @Test func deletingAGroupDeletesItsMembersEvenLockedOnes() {
         let board = OrderBoard()
         board.store.update(board.e.node) { $0.isLocked = true }
@@ -2096,7 +1815,6 @@ struct GroupAsOneThingTests {
         board.undo.undo()
         #expect(board.store.tree == before, "one step")
 
-        // Locked, by itself or by a group above it, a group isn't deleted.
         board.store.update(g.node) { $0.isLocked = true }
         let locked = board.store.tree
         board.model.selection = .element(g)
@@ -2106,17 +1824,12 @@ struct GroupAsOneThingTests {
         board.model.deleteSelection()
         #expect(board.store.tree == locked)
 
-        // Several things with a group among them: it goes with everything in it.
         board.store.update(g.node) { $0.isLocked = false }
         board.model.selection = board.selection(board.b, g)
         board.model.deleteSelection()
         #expect(board.screenOrder == ["D"])
     }
 
-    // MARK: Hide
-
-    /// A hidden group's members aren't drawn, keeping their own flags; and hiding it lets go
-    /// of it and of anything selected inside it.
     @Test func hidingAGroupHidesItsMembersOnTheBoard() {
         let board = OrderBoard()
         let i = board.group(board.c, board.e, named: "I")
@@ -2130,20 +1843,14 @@ struct GroupAsOneThingTests {
         #expect(board.store.node(board.b.node)?.isHidden == false && board.store.node(board.d.node)?.isHidden == false)
         #expect(board.model.selection == nil, "the member selected is let go of")
 
-        // Among several things, only what is in the group hidden is let go of.
         board.model.toggleHidden(g)
         board.model.selection = board.selection(board.a, board.c)
         board.model.toggleHidden(i)
         #expect(board.model.selection == .element(board.a))
-        // Shown again, nothing is selected again.
         board.model.toggleHidden(i)
         #expect(board.model.selection == .element(board.a))
     }
 
-    // MARK: The Format panel
-
-    /// D3: the W field resizes a group in proportion, from its top-left, through the one entry
-    /// point the panel's fields call, in the panel's own step.
     @Test func aGroupsWidthFieldResizesInProportion() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2158,9 +1865,6 @@ struct GroupAsOneThingTests {
         #expect(board.undo.undoActionName == "Format")
     }
 
-    /// The model alone, given widths one after another as digits would give them (down to
-    /// what it can hold, then up to 706): the group stays selected and comes to the last
-    /// width. It covers `setGroupBox`, not the typed field, which now sets once as typing ends.
     @Test func setGroupBoxGivenSuccessiveWidthsKeepsTheGroupSelectedAndEndsAtTheLast() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2177,8 +1881,6 @@ struct GroupAsOneThingTests {
         #expect(abs(frame.width - 706) < 1, "the group should be 706 wide, not \(frame.width)")
     }
 
-    /// L8: the H field does too. Given to `resizeGroup` as it is, it would scale nothing,
-    /// since a group is scaled by the ratio of its widths.
     @Test func aGroupsHeightFieldResizesInProportion() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2191,9 +1893,6 @@ struct GroupAsOneThingTests {
         #expect(board.frame(of: board.d) == CGRect(x: 40, y: 790, width: 600, height: 200))
     }
 
-    /// L8: the X and Y fields are in the screen's points, as the panel shows them: 10 more is
-    /// 10 of the half-scale screen's points, 5 on the canvas. Taken as canvas points it would
-    /// move everything 20.
     @Test func aGroupsXFieldMovesItInTheScreensPoints() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2213,7 +1912,6 @@ struct GroupAsOneThingTests {
         #expect(board.undo.undoActionName == "Format")
     }
 
-    /// A locked group's fields change nothing.
     @Test func aLockedGroupsFieldsChangeNothing() {
         let board = OrderBoard()
         let g = board.group(board.b, board.d) { $0.isLocked = true }
@@ -2227,9 +1925,6 @@ struct GroupAsOneThingTests {
         #expect(board.store.tree == before)
     }
 
-    /// Carried from Task 6: the Rotation field turns a group as one piece about its middle,
-    /// to the angle typed, in the panel's own step; set on the item alone, the members stayed
-    /// as they were.
     @Test func aGroupsRotationFieldTurnsItAsOnePiece() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2247,14 +1942,11 @@ struct GroupAsOneThingTests {
         }
         #expect(board.undo.undoActionName == "Format")
 
-        // Typed again, it turns to the angle typed, not by it.
         board.model.setGroupRotation(g, to: 45)
         #expect(board.store.rotation(of: g.node) == 45)
         #expect(board.store.rotation(of: board.b.node) == 45)
     }
 
-    /// Carried from Task 6: Align lines a group up with its screen as one block: everything
-    /// in it moves by as much as its box. Set on the item alone, its box was fitted back.
     @Test func aGroupAlignsWithItsScreenAsOneBlock() throws {
         let board = OrderBoard()
         board.store.update(board.d.node) { $0.frame.origin.x = 80 }
@@ -2271,8 +1963,6 @@ struct GroupAsOneThingTests {
         #expect(board.frame(of: board.b)?.minY == 0)
     }
 
-    /// The panel's style settings for a group, and for several things with a group among
-    /// them, are set on what is in the groups, at any depth.
     @Test func aGroupIsStyledThroughItsMembers() {
         let board = OrderBoard()
         let i = board.group(board.c, board.e, named: "I")
@@ -2291,8 +1981,6 @@ struct GroupAsOneThingTests {
         #expect(board.undo.undoActionName == "Format")
     }
 
-    /// Several things' Rotation field turns each on its own pivot, and a group among them as
-    /// one piece about its middle, everything in it going round with it.
     @Test func severalThingsTurnAGroupAmongThemAsOnePiece() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -2311,13 +1999,9 @@ struct GroupAsOneThingTests {
     }
 }
 
-/// The Layers panel as a tree: groups with their members under them, drawings apart.
 @MainActor
 @Suite("The layers tree")
 struct LayerTreeTests {
-    /// The rows of a host with every container open, as `LayerRows` lists them: clause (i) re-expresses the old
-    /// nested layers tree on them (the list's, deleted in plan 4's Task 12). Each line's depth says what it is under, and its flags are read from
-    /// `isDimmed` (was `isHiddenWithItsGroups`) and `isLocked || isLockedByAncestor` (was `isLockedWithItsGroups`).
     private func rows(_ board: OrderBoard, on host: TreeIndex.Host) -> [LayerLine] {
         let tree = board.store.tree
         func containers(_ node: LayerNode) -> [UUID] { (node.isContainer ? [node.id] : []) + node.children.flatMap(containers) }
@@ -2334,11 +2018,9 @@ struct LayerTreeTests {
         let g = board.group(board.b, board.d)
         let outer = board.group(board.a, g, named: "H")
         let lines = rows(board, on: .screen(board.screen))
-        // Was: top level ["E", "H", "C"]; under H ["G", "A"]; under G ["D", "B"]: each under its container by depth.
         #expect(names(lines) == ["E", "H", "G", "D", "B", "A", "C"])
         #expect(lines.map(\.depth) == [0, 0, 1, 2, 2, 1, 0])
         #expect(lines.map(\.id) == [board.e, outer, g, board.d, board.b, board.a, board.c].map(\.node))
-        // Was: the canvas's tree's names.
         #expect(names(rows(board, on: .canvas)) == ["note 2", "note 1"])
     }
 
@@ -2411,7 +2093,6 @@ struct LayerTreeTests {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
         board.model.selection = board.selection(board.a, board.b)
-        // A tap in the gap between the group's members is on the group itself.
         board.model.pick(.element(g))
         #expect(board.model.selection == board.selection(board.a, g), "the tap picks the group, and B goes into it")
     }

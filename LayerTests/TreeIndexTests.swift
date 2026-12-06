@@ -123,8 +123,6 @@ struct TreeIndexTests {
         #expect(index.ancestors(of: UUID()).isEmpty)
     }
 
-    /// Only a damaged design has two nodes of one id: the first keeps the entry, and what the
-    /// second holds is still indexed where it is.
     @Test func aSecondNodeOfOneIDLeavesTheFirstsEntryAndWhatItHoldsIsIndexed() throws {
         let shared = UUID()
         var first = Self.node(.group, CGRect(x: 0, y: 0, width: 100, height: 100))
@@ -144,7 +142,6 @@ struct TreeIndexTests {
         #expect(entry.path == [1, 0])
         #expect(entry.hostShape.rect == CGRect(x: 310, y: 10, width: 20, height: 20))
         #expect(index.node(inside.id, in: content) == inside)
-        // The first, what it holds, and what the second holds.
         #expect(index.count == 3)
     }
 
@@ -161,7 +158,6 @@ struct TreeIndexTests {
             screen.root.children = cards
             content.screens.append(screen)
         }
-        // 10 screens x (1 root + 50 cards + 450 leaves) = 5,010 nodes
         var times: [Duration] = []
         for _ in 0..<5 {
             let start = ContinuousClock.now
@@ -173,11 +169,7 @@ struct TreeIndexTests {
     }
 }
 
-// MARK: - Kept across changes
-
 extension TreeIndexTests {
-    /// A design with something of every sort an entry depends on: a free screen holding a turned card with a row in it,
-    /// a column screen of rows, and on the canvas a group drawn at half size, a turned text and a sticky note.
     private static func mixedDesign() -> (content: TreeContent, ids: MixedIDs) {
         let label = node(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
         let toggle = node(.toggle, CGRect(x: 0, y: 0, width: 51, height: 31))
@@ -230,11 +222,6 @@ extension TreeIndexTests {
         var turned, note: UUID
     }
 
-    /// The store keeps its index across changes and brings it up to date where the design changed: after every change
-    /// of a run that moves, turns, locks, hides, retypes, restyles, adds, deletes, reparents, reorders, wraps, unwraps,
-    /// marks a structure the pass's, rescales, duplicates, adds and takes away a screen, undoes, redoes and puts back a
-    /// whole design, the index it gives is the one a fresh build of the design gives, the hosts holding a structure the
-    /// pass made among it.
     @MainActor
     @Test func theStoresKeptIndexIsAFreshBuildAfterEveryChange() throws {
         let (content, ids) = Self.mixedDesign()
@@ -303,7 +290,6 @@ extension TreeIndexTests {
         check("a redo")
         store.restore(content)
         check("a whole design put back")
-        // Several versions before one read, as a spoken command's writes come before the canvas draws again.
         store.update(ids.title) { $0.frame.origin.y += 12 }
         #expect(store.add(Self.node(.shape, CGRect(x: 0, y: 0, width: 30, height: 30)), to: .node(ids.columnRows[2]), at: nil))
         store.update(ids.toggle) { $0.isHidden = true }
@@ -321,9 +307,6 @@ extension TreeIndexTests {
         #expect(checked == 29)
     }
 
-    /// A seeded run of 200 steps of random changes through the store's verbs (`RandomChanges`), undo and redo among them,
-    /// read in batches of one to three. After each read the kept index is a fresh build's, and the design follows the
-    /// rules in full: laying all of it out again changes nothing, so every change's rules looked at all they had to.
     @MainActor
     @Test(arguments: [UInt64(20_261_125), 7, 42])
     func aSeededRunOfMixedChangesKeepsTheIndexAFreshBuild(seed: UInt64) {
@@ -350,12 +333,9 @@ extension TreeIndexTests {
                 return
             }
         }
-        // The run made most kinds of change, not one over and over.
         #expect(Set(done).count >= 18, "\(Set(done).sorted())")
     }
 
-    /// Brought up to date in place where only frames, angles, locks and hides change; and refused, to be built again,
-    /// for an index of a design that holds an id twice, and for a change that gives an id twice.
     @Test func anIndexIsBroughtUpToDateOnlyWhereItCanBe() {
         let (content, ids) = Self.mixedDesign()
         var moved = content

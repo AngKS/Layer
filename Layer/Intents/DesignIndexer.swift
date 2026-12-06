@@ -2,39 +2,22 @@
 import CoreSpotlight
 import os
 
-/// Keeps Spotlight's index of designs and screens current. Apple Intelligence searches
-/// this index to find Layer's content for Siri, even from a vague description.
 @MainActor
 enum DesignIndexer {
     private static var pending: [String: Task<Void, Never>] = [:]
-    /// When each design is next due to be indexed. A further change while one is pending
-    /// pushes this out rather than cancelling and starting a new wait, so a flurry of
-    /// changes (every frame of a drag, say) reschedules one task instead of replacing it
-    /// again and again.
     private static var dueAt: [String: ContinuousClock.Instant] = [:]
     private static let log = Logger(subsystem: "kahshin.Layer", category: "spotlight")
 
-    /// The index designs and screens go in: Spotlight's own, or a test's. None while the
-    /// unit tests run, which run inside the app: the designs they make in temporary
-    /// folders went into the app's index, and with the record kept apart from the app's
-    /// (see `AppSettings`) the app could no longer take them out.
     static var spotlight: any SpotlightIndex = AppSettings.isRunningUnitTests ? NoSpotlight() : SystemSpotlight()
-    /// Where the record of what is in the index is kept across launches: the app's
-    /// settings, or a test's own.
     static var recordDefaults = AppSettings.defaults {
         didSet { record = nil }
     }
     private static let recordKey = "spotlightIndexedScreens"
     private static let recordCompleteKey = "spotlightIndexRecordComplete"
 
-    /// The record as last read or written, so that it is read from the defaults once.
     private static var record: [String: Set<String>]?
-    /// Whether the launch pass is under way. It writes the record once, at its end.
     private static var isPassing = false
 
-    /// The screens indexed for each design, by the design's identifier: the record of what
-    /// is in the index, so that screens and designs that have gone can be taken out of it.
-    /// Written back after each change, except during the launch pass.
     private static var indexedScreens: [String: Set<String>] {
         get {
             if let record { return record }
@@ -48,7 +31,6 @@ enum DesignIndexer {
         }
     }
 
-    /// The record as kept in the defaults. Nil when there is none, or it can't be read.
     private static func storedRecord() -> [String: Set<String>]? {
         (recordDefaults.object(forKey: recordKey) as? [String: [String]])?.mapValues { Set($0) }
     }
@@ -57,7 +39,6 @@ enum DesignIndexer {
         recordDefaults.set((record ?? [:]).mapValues { Array($0) }, forKey: recordKey)
     }
 
-    /// A design changed: it is indexed again once it has been left alone for a few seconds.
     static func designChanged(_ model: AppModel) {
         guard let id = model.designID else { return }
         dueAt[id] = .now + .seconds(3)
@@ -90,7 +71,6 @@ enum DesignIndexer {
         }
     }
 
-    /// Takes a design out of the index, as when it was renamed and is known by a new identifier.
     static func forget(design id: String) {
         let screens = Array(indexedScreens.removeValue(forKey: id) ?? [])
         let spotlight = spotlight
@@ -100,20 +80,11 @@ enum DesignIndexer {
         }
     }
 
-    /// Brings the index up to date with every design. Done once at launch.
     static func reindexLibrary() async {
         let listing = await DesignLibrary.everything()
         await reindex(DesignActions.snapshots(with: listing.designs), hasGone: listing.hasGone)
     }
 
-    /// Brings the index up to date with `snapshots`, every design that could be found. A
-    /// design that was read is indexed afresh, its screens that have gone taken out. A
-    /// design iCloud hasn't downloaded, listed by its name alone, is left as it was indexed,
-    /// or indexed by its name if it never was: reading it would download it. A design in
-    /// the record that wasn't found is taken out if `hasGone` says it has gone, rather than
-    /// being in a folder that couldn't be looked through. The record is read once and
-    /// written once. Without one that can be read, or one a pass has completed, what is in
-    /// the index isn't known, and it is cleared and built again.
     static func reindex(_ snapshots: [DesignSnapshot], hasGone: (String) -> Bool = { _ in true }) async {
         isPassing = true
         defer { isPassing = false }
@@ -147,8 +118,6 @@ enum DesignIndexer {
     }
 }
 
-/// Where designs and screens are indexed for Spotlight, which Apple Intelligence searches
-/// to find Layer's content for Siri: the system's index, or one a test keeps in memory.
 protocol SpotlightIndex: Sendable {
     func index(designs: [DesignEntity]) async throws
     func index(screens: [ScreenEntity]) async throws
@@ -157,7 +126,6 @@ protocol SpotlightIndex: Sendable {
     func deleteAll() async throws
 }
 
-/// No index at all: what the unit tests index by default.
 struct NoSpotlight: SpotlightIndex {
     func index(designs: [DesignEntity]) async throws {}
     func index(screens: [ScreenEntity]) async throws {}
@@ -166,7 +134,6 @@ struct NoSpotlight: SpotlightIndex {
     func deleteAll() async throws {}
 }
 
-/// Spotlight's own index, called off the main actor.
 struct SystemSpotlight: SpotlightIndex {
     func index(designs: [DesignEntity]) async throws {
         try await CSSearchableIndex.default().indexAppEntities(designs)

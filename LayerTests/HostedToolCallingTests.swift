@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// What a tool was called with, gathered across the threads tools run on.
 actor ToolLog {
     private(set) var calls: [String] = []
 
@@ -12,7 +11,6 @@ actor ToolLog {
     }
 }
 
-/// A tool that only writes down what it was asked.
 struct RecordingTool: Tool {
     let log: ToolLog
     let name = "setText"
@@ -31,7 +29,6 @@ struct RecordingTool: Tool {
 }
 
 extension SSE {
-    /// Anthropic asking for a tool, its arguments arriving in pieces.
     static func anthropicToolCall(id: String, name: String, json pieces: [String]) -> String {
         var lines = [
             #"data: {"type":"message_start","message":{"usage":{"input_tokens":42,"output_tokens":1}}}"#,
@@ -48,8 +45,6 @@ extension SSE {
         return lines.map { "event: x\n\($0)\n" }.joined(separator: "\n")
     }
 
-    /// OpenAI asking for a tool: its name first, then its arguments in pieces. It ends asking for the tool, or with
-    /// `reason`: "length" for a reply cut off at its limit part way through the call.
     static func openAIToolCall(id: String, name: String, json pieces: [String], finishing reason: String = "tool_calls") -> String {
         var lines = [
             #"data: {"choices":[{"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"\#(id)","type":"function","function":{"name":"\#(name)","arguments":""}}]}}]}"#,
@@ -65,14 +60,11 @@ extension SSE {
         return lines.joined(separator: "\n\n")
     }
 
-    /// A screen of a heading and a button, as a hosted model writes one: the outline, a line each.
     static func screen(title: String, button: String) -> [String] {
         ["title: \(title)\n", "button: \(button)\n"]
     }
 }
 
-/// These share the stubbed providers and their keys with the rest of the suite, so they
-/// are part of it and run in turn with it.
 extension HostedModelTests {
     private static let argumentPieces = [#"{"element":"E2","#, #""text":"Ahoy"}"#]
 
@@ -98,7 +90,6 @@ extension HostedModelTests {
         #expect(await log.calls == ["E2=Ahoy"])
         #expect(StubProvider.requests.count == 2)
 
-        // The tool went to Anthropic in its own form, one call at a time.
         let first = try body(ofRequest: 0)
         let tool = try #require((first["tools"] as? [[String: Any]])?.first)
         #expect(tool["name"] as? String == "setText")
@@ -110,7 +101,6 @@ extension HostedModelTests {
         #expect(choice["type"] as? String == "auto")
         #expect(choice["disable_parallel_tool_use"] as? Bool == true)
 
-        // Its result went back as Anthropic expects: the call, then what came of it.
         let messages = try #require(try body(ofRequest: 1)["messages"] as? [[String: Any]])
         #expect(messages.map { $0["role"] as? String } == ["user", "assistant", "user"])
         let call = try #require((messages[1]["content"] as? [[String: Any]])?.last)
@@ -178,9 +168,6 @@ extension HostedModelTests {
         }
     }
 
-    /// A server may ignore being asked for one tool at a time. Tools asked for together
-    /// would be run together, in no fixed order, on the one design; so only the first is
-    /// taken, and the model asks for the next once it has that one's result.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     func onlyTheFirstToolOfAnAnswerIsRun() async throws {
         let twoAtOnce = [
@@ -199,7 +186,6 @@ extension HostedModelTests {
         let response = try await session.respond(to: "reword both")
         #expect(response.content == "Done.")
         #expect(await log.calls == ["E2=One", "E3=Two"])
-        // The model is shown the one call that was run, and its result, before it goes on.
         let messages = try #require(try body(ofRequest: 1)["messages"] as? [[String: Any]])
         let asked = try #require(messages.first { $0["role"] as? String == "assistant" }?["tool_calls"] as? [[String: Any]])
         #expect(asked.map { $0["id"] as? String } == ["call_1"])
@@ -247,9 +233,6 @@ extension HostedModelTests {
     @MainActor
     func aSpokenCommandRunsThroughTheDesignsHostedModel() async throws {
         let (app, screen) = VoiceFixture.undoableLogin()
-        // Choosing a model has the sketch engine check it, with a request of its own
-        // whenever that lands: it is answered apart, so the replies below go to the
-        // command's own two.
         StubProvider.answerToolRequests(with: [
             .init(body: SSE.anthropicToolCall(id: "toolu_1", name: "styleElement", json: [#"{"element":"E2","#, #""look":"green"}"#])),
             .init(body: SSE.anthropic(text: ["Done."])),
@@ -262,7 +245,6 @@ extension HostedModelTests {
         #expect(outcome.problem == nil)
         #expect(outcome.lines == ["Restyled the button “Sign in”."])
         #expect(app.store.screenLeaves(screen).first { $0.kind == .button }?.resolvedTint == ColourWords.parse("green"))
-        // The model was sent the rules, the whole canvas and every tool, as Anthropic takes them.
         let voice = try voiceRequests()
         try #require(voice.count == 2)
         let first = voice[0]
@@ -271,7 +253,6 @@ extension HostedModelTests {
         #expect(system.contains(#"E2 button "Sign in" x20 y420 w353 h50"#))
         #expect((first["tools"] as? [[String: Any]])?.count == 25)
         #expect(first["model"] as? String == "claude-test")
-        // Its second look at the canvas is after the change.
         let second = try #require(voice[1]["system"] as? String)
         #expect(second.contains("colour green"))
     }
@@ -286,7 +267,6 @@ extension HostedModelTests {
 
         app.startVoiceCall()
 
-        // Told why, in the words the model settings use, and nothing else has changed.
         #expect(app.voice == nil)
         #expect(app.voiceNotice == HostedModelError.missingKey(.openAI).errorDescription)
         #expect(app.tool == .draw)
@@ -321,20 +301,15 @@ extension HostedModelTests {
         #expect(app.store.tree.screens.count == 2)
         let made = try #require(app.store.tree.screens.last)
         #expect(made.root.leaves.map(\.kind) == [.title, .button])
-        // Named as the model named it, without the words that say it is a screen.
         #expect(made.name == "Welcome")
-        // The model is told what to call the new screen, and how much is on it.
         #expect(line.contains("S2"))
         #expect(line.contains("2 elements"))
         #expect(handles.screen("S2") == made.id)
         #expect(line == "Made the screen “Welcome” as S2, with 2 elements. It is the S2 now in the canvas list.")
-        // The pill is told what was made, without the handle.
         #expect(box.lines == ["Made the screen “Welcome”, with 2 elements."])
-        // The canvas's own notice isn't left up: the call's pill has said it.
         #expect(app.generation == nil)
     }
 
-    /// The device named in what was said is the new screen's, when the model names none.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func aSpokenScreenIsOnTheDeviceAskedFor() async throws {
@@ -349,21 +324,17 @@ extension HostedModelTests {
         _ = try await box.createScreen(name: "Admin Dashboard", description: "an admin dashboard", device: nil)
 
         #expect(app.store.tree.screens.last.map(app.store.tree.device(of:))?.id == "macbook-air")
-        // Shown, but not selected.
         #expect(app.selection == nil)
 
         _ = try await box.createScreen(name: "Settings", description: "settings", device: "iPad")
         #expect(app.store.tree.screens.last.map(app.store.tree.device(of:))?.id == "ipad")
     }
 
-    /// gpt-6-luna turns tools down while it reasons, and says to send reasoning_effort
-    /// "none". Asked again that way it answers, and is asked that way from then on.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func anOpenAIModelThatWontReasonWithToolsIsAskedWithReasoningOff() async throws {
         let (app, screen) = VoiceFixture.undoableLogin()
         let refusal = #"{"error":{"message":"Function tools with reasoning_effort are not supported for gpt-test-reasoning in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'."}}"#
-        // The sketch engine's check of the model is answered apart, whenever it lands.
         StubProvider.answerToolRequests(with: [
             .init(status: 400, body: refusal, contentType: "application/json"),
             .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","look":"green"}"#])),
@@ -379,13 +350,9 @@ extension HostedModelTests {
         #expect(bodies.count == 3)
         #expect(bodies[0]["reasoning_effort"] == nil)
         #expect(bodies[1]["reasoning_effort"] as? String == "none")
-        // The next request didn't have to be turned down first.
         #expect(bodies[2]["reasoning_effort"] as? String == "none")
     }
 
-    /// Someone can be dragging an element while a spoken screen is written. The screen
-    /// being finished must not close the step under the finger: every move after it
-    /// would then be an undo step of its own, and push the earlier history out.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func aDragHeldThroughASpokenScreenIsStillOneStep() async throws {
@@ -400,19 +367,18 @@ extension HostedModelTests {
         let box = VoiceToolbox(model: app, handles: handles)
         let image = NodeRef(host: .screen(screen), node: try #require(app.store.screenLeaves(screen).last).id)
 
-        app.store.beginHeldEdit()                  // the spoken command starts
-        app.store.beginEdit()                      // a finger starts to drag the image
+        app.store.beginHeldEdit()
+        app.store.beginEdit()
         app.store.update(image.node) { $0.frame.origin.x = 40 }
-        let mark = app.store.historyMark           // the drag's step, from its first change
+        let mark = app.store.historyMark
         _ = try await box.createScreen(name: nil, description: "a simple login screen")
-        app.store.endHeldEdit()                    // the command is over; the finger is still down
+        app.store.endHeldEdit()
         app.store.update(image.node) { $0.frame.origin.x = 60 }
         app.store.update(image.node) { $0.frame.origin.x = 80 }
 
         #expect(app.store.tree.screens.count == 2)
-        // The command's screen is one step; no streamed element or move was a step of its own.
         #expect(app.store.historyMark == mark + 1)
-        app.store.endEdit()                        // the finger lifts
+        app.store.endEdit()
         undo.undo()
         #expect(app.store.tree.screens.count == 1)
         #expect(app.store.ownFrame(image.node)?.origin.x == 80)
@@ -422,9 +388,6 @@ extension HostedModelTests {
     }
 }
 
-// MARK: A number given where a tool takes text
-
-/// A tool whose arguments are a layout's, that writes down what it was given.
 struct RecordingLayoutTool: Tool {
     let log: ToolLog
     let name = "setLayout"
@@ -442,7 +405,6 @@ struct RecordingLayoutTool: Tool {
     }
 }
 
-/// A call a hosted model makes with a number where the tool takes text, for each tool where a number makes sense.
 enum NumberForText: String, CaseIterable, Sendable {
     case spacing, width, angle, turnBy, zoom, words, takeOut
 
@@ -468,8 +430,6 @@ enum NumberForText: String, CaseIterable, Sendable {
         }
     }
 
-    /// Whether it is for the structure measurement's "Account" (E5 the row, holding E6 "Wi-Fi" and E7 the toggle, with
-    /// the text field E8 below it), rather than the login's title, button and image (E1–E3).
     var isOnTheRow: Bool { self == .spacing || self == .takeOut }
 }
 
@@ -482,7 +442,6 @@ extension HostedModelTests {
             (#"{"spacing":12.5}"#, #"{"spacing":"12.5"}"#),
             (#"{"spacing":-15}"#, #"{"spacing":"-15"}"#),
             (#"{"spacing":1e2}"#, #"{"spacing":"100"}"#),
-            // 0 and 1 are numbers, not false and true.
             (#"{"spacing":0}"#, #"{"spacing":"0"}"#),
             (#"{"spacing":1}"#, #"{"spacing":"1"}"#),
             (#"{"spacing":true}"#, #"{"spacing":"true"}"#),
@@ -491,15 +450,12 @@ extension HostedModelTests {
         for (given, expected) in read {
             #expect(HostedModelExecutor.readingValuesAsText(given, textArguments: text) == expected, "\(given)")
         }
-        // Left as written: what is already text, what isn't a number or a yes or no, what the tool doesn't take as text,
-        // and what isn't a call's arguments at all.
         for kept in [
             #"{"spacing":null}"#, #"{"spacing":"24"}"#, #"{"spacing":[1]}"#, #"{"spacing":{"a":1}}"#,
             #"{"target":"E5", "other":24}"#, #"{"spacing":24"#, "not json", "[24]", "",
         ] {
             #expect(HostedModelExecutor.readingValuesAsText(kept, textArguments: text) == kept, "\(kept)")
         }
-        // Each value is read for itself, and the rest of the call is kept.
         let mixed = HostedModelExecutor.readingValuesAsText(
             #"{"target":"E5","layout":2,"spacing":24,"other":7,"note":"a/b"}"#, textArguments: ["target", "layout", "spacing", "note"])
         let object = try #require(try JSONSerialization.jsonObject(with: Data(mixed.utf8)) as? [String: Any])
@@ -510,8 +466,6 @@ extension HostedModelTests {
         #expect(object["note"] as? String == "a/b")
     }
 
-    /// Which of a tool's arguments are text is read from its schema, as the session hands it over: every voice tool's
-    /// arguments are text, the optional ones included.
     @Test @MainActor
     func everyVoiceToolsTextArgumentsComeFromItsSchema() throws {
         let (app, _) = VoiceFixture.login()
@@ -551,7 +505,6 @@ extension HostedModelTests {
         }
     }
 
-    /// However a schema says a property is text: a type, a list of types, or one of several schemas.
     @Test func textIsFoundInASchemaHoweverItIsWritten() {
         let schema = Data(#"""
         {"type":"object","properties":{
@@ -575,7 +528,6 @@ extension HostedModelTests {
         let account = number.isOnTheRow ? VoiceStructureLiveTests.make(.account) : nil
         let login = number.isOnTheRow ? nil : VoiceFixture.undoableLogin()
         let app = try #require(account?.app ?? login?.app)
-        // The sketch engine's check of the model is answered apart, whenever it lands.
         StubProvider.answerToolRequests(with: [
             .init(body: SSE.openAIToolCall(id: "call_1", name: number.tool, json: [number.arguments])),
             .init(body: SSE.openAI(text: ["Done."])),
@@ -610,7 +562,6 @@ extension HostedModelTests {
         }
     }
 
-    /// A call's arguments are read once they have all arrived, however the server split them.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     func argumentsInPiecesAreReadWhole() async throws {
         StubProvider.answer(with: [
@@ -622,7 +573,6 @@ extension HostedModelTests {
         let response = try await session.respond(to: "space the row out to 24")
         #expect(response.content == "Done.")
         #expect(await log.calls == ["E5 spacing 24"])
-        // One call, as the model asked for it, with the spacing as text.
         let messages = try #require(try body(ofRequest: 1)["messages"] as? [[String: Any]])
         let asked = try #require(messages.first { $0["role"] as? String == "assistant" }?["tool_calls"] as? [[String: Any]])
         #expect(asked.count == 1)
@@ -631,25 +581,19 @@ extension HostedModelTests {
     }
 }
 
-// MARK: A hosted voice reply's limit
-
 extension HostedModelTests {
-    /// The requests a spoken command sent, all of which carry its tools, without the sketch engine's check of the model.
     private func voiceRequests() throws -> [[String: Any]] {
         try StubProvider.requests
             .map { try #require(try JSONSerialization.jsonObject(with: $0.body) as? [String: Any]) }
             .filter { $0["tools"] != nil }
     }
 
-    /// A spoken command's reply is capped, so that one that keeps going is stopped: 8,192 tokens for LM Studio and
-    /// OpenAI, its reasoning included; Anthropic's 1,024, as it has always been sent.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"),
           arguments: HostedProvider.allCases)
     @MainActor
     func aHostedVoiceRequestCarriesItsLimit(provider: HostedProvider) async throws {
         let (app, _) = VoiceFixture.undoableLogin()
         let done = provider == .anthropic ? SSE.anthropic(text: ["Done."]) : SSE.openAI(text: ["Done."])
-        // One reply for every request, the sketch engine's check of the model among them, whenever it lands.
         StubProvider.answer(with: .init(body: done))
         app.setModelChoice(.hosted(provider, model: "m"))
 
@@ -668,7 +612,6 @@ extension HostedModelTests {
         #expect(VoiceProfile.hostedReplyLimit(for: provider) == (provider == .anthropic ? 1024 : 8192))
     }
 
-    /// Screens aren't capped: a screen's answer is as long as what it writes, and is read as it streams.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     func aScreenRequestCarriesNoLimit() async throws {
         StubProvider.answer(with: .init(body: SSE.openAI(text: SSE.screen(title: "Hi", button: "Go"))))
@@ -679,13 +622,10 @@ extension HostedModelTests {
         #expect(Set(body.keys) == ["model", "messages", "stream", "stream_options"])
     }
 
-    /// A reply cut off at its limit ends the command, and is said. What the command changed before it stays, as its
-    /// one undo step, and the next command starts a conversation afresh.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func aVoiceReplyCutOffIsSaidAndKeepsWhatWasDone() async throws {
         let (app, screen) = VoiceFixture.undoableLogin()
-        // The sketch engine's check of the model is answered apart, whenever it lands.
         StubProvider.answerToolRequests(with: [
             .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","look":"green"}"#])),
             .init(body: SSE.openAI(text: ["Wait, if the user says", " 'move it down'…"], finishing: "length")),
@@ -708,20 +648,15 @@ extension HostedModelTests {
         StubProvider.answerToolRequests(with: [.init(body: SSE.openAI(text: ["Done."]))], others: .init(body: SSE.openAI(text: ["ok"])))
         let next = await agent.run("show me the login screen")
         #expect(next.problem == nil)
-        // Only the rules and the canvas, and this command: none of the conversation that was cut off.
         let messages = try #require(try voiceRequests().last?["messages"] as? [[String: Any]])
         #expect(messages.map { $0["role"] as? String } == ["system", "user"])
         #expect((messages.last?["content"] as? String)?.contains("show me the login screen") == true)
     }
 
-    /// A tool call cut off part way through its arguments runs nothing. The session reads half-written arguments as far
-    /// as they go: with the executor and client as they were on main before 2026-11-27, this one ran styleElement on E2
-    /// with no look, which was refused, and the model was asked again.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func aCutOffToolCallRunsNothing() async throws {
         let (app, _) = VoiceFixture.undoableLogin()
-        // The sketch engine's check of the model is answered apart, whenever it lands.
         StubProvider.answerToolRequests(with: [
             .init(body: SSE.openAIToolCall(id: "call_1", name: "styleElement", json: [#"{"element":"E2","#], finishing: "length")),
             .init(body: SSE.openAI(text: ["Done."])),
@@ -734,7 +669,6 @@ extension HostedModelTests {
         #expect(outcome.problem == HostedModelError.replyCutOff(.lmStudio).errorDescription)
         #expect(outcome.lines.isEmpty)
         #expect(app.store.content == before)
-        // Nothing ran, so the model wasn't asked again.
         #expect(try voiceRequests().count == 1)
     }
 }

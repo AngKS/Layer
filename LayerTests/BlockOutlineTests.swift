@@ -3,13 +3,8 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Blocks in the outline and the canvas picture (spec §7): a line naming a block opens it, its looks set its properties
-// and the lines beneath fill its slots by kind in order; a line that fits no slot goes after it; the picture writes a
-// placed block as its opener and its leaves, and that reads back as the same block.
-
 @MainActor
 @Suite struct BlockOutlineTests {
-    /// Every container marked as a block, depth first.
     private static func blocks(in node: LayerNode) -> [LayerNode] {
         (node.block != nil ? [node] : []) + node.children.flatMap(blocks)
     }
@@ -17,8 +12,6 @@ import Testing
     private static func grid(_ node: LayerNode) -> LayerNode.Grid? {
         if case .grid(let grid) = node.resolvedLayout { grid } else { nil }
     }
-
-    // MARK: - Reading
 
     @Test func aLineNamingABlockOpensItWithItsLooks() throws {
         let root = Outline.parse("image gallery [2 columns, 4]", isComplete: true)
@@ -49,7 +42,6 @@ import Testing
         let header = try #require(Self.blocks(in: root).first)
         #expect(header.leaves.map(\.kind) == [.avatar, .title, .body, .button, .button])
         #expect(header.leaves.map(\.content.text) == ["", "Emma Carter", "UX designer in San Francisco.", "Follow", "Message"])
-        // The block's own look stays: the bio's grey, the name centred.
         #expect(header.leaves[2].style.textColor == BlockParts.secondary)
         #expect(header.leaves[1].style.textAlignment == .center)
         #expect(header.leaves[4].content.buttonLook == .bordered)
@@ -102,7 +94,6 @@ import Testing
         }
         gather(root)
         #expect(Set(all).count == all.count, "every key its own")
-        // A line at a time, the gallery keeps its key.
         let first = Outline.parse("image gallery\nimage", isComplete: false)
         #expect(Self.blocks(in: first).first?.source?.key == keys.first)
     }
@@ -111,13 +102,9 @@ import Testing
         let root = Outline.parse("profile header\n\nbottom action bar:\n  button: Book", isComplete: true)
         let buttons = root.leaves.filter { $0.kind == .button }
         #expect(buttons.map(\.content.text) == ["Follow", "Message", "Book"])
-        // Follow, in a row, steps down as a row's buttons do.
         #expect(buttons.map(\.content.buttonLook) == [.plain, .bordered, nil])
     }
 
-    // MARK: - The canvas picture
-
-    /// A model holding one laid-out screen with `blocks` on it, and the picture of it.
     private static func pictured(_ blocks: [LayerNode]) throws -> (picture: CanvasPicture, root: LayerNode) {
         let model = AppModel(document: LayerDocument())
         model.phoneLine = PhoneLine()
@@ -130,7 +117,6 @@ import Testing
         return (CanvasPicture.capture(from: model, handles: VoiceHandles()), laid)
     }
 
-    /// An element and what it holds, as outline lines.
     private static func outline(_ element: CanvasPicture.Element, indent: String = "") -> [String] {
         let text = element.text.replacingOccurrences(of: "\n", with: " ")
         var line = indent + element.kind

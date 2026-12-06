@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The printer (plan 2, Task 7): each recipe written as SwiftUI, each modifier only where its condition holds, the
-/// writer's frames where the recipe's `.frame` is, and the three writers around it. `RecipeGoldenTests` holds every
-/// kind's code to the bytes it was.
 @Suite struct RecipePrinterTests {
     private typealias Generator = SwiftUICodeGenerator
 
@@ -73,7 +70,6 @@ import Testing
         let bothWays: Set<ElementKind> = [.title, .body, .text, .toggle, .divider, .progress]
         for kind in ElementKind.allCases {
             let recipe = kind.spec.recipe
-            // Plan 4's controls take the width offered too.
             let across: Set<ElementKind> = [.textField, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow]
             #expect(RecipePrinter.sizesItself(recipe, across: true) == (bothWays.contains(kind) || across.contains(kind)),
                     Comment(rawValue: kind.rawValue))

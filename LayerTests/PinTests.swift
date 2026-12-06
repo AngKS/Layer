@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// A child of a screen's root can be pinned to the bottom (plan 3, Task 1): a flat key an older build keeps, kept by the
-// rules to a root's own children and after the others, undone in its place, and never arranged by the structure pass.
-
 @MainActor
 @Suite struct PinTests {
     private static func json(_ value: some Encodable) throws -> String {
@@ -31,8 +28,6 @@ import Testing
     }
 
     private static let column = LayerNode.Layout.stack(LayerNode.Stack(axis: .vertical, spacing: 24, alignment: .start))
-
-    // MARK: - The file
 
     @Test func aPinIsWrittenAsAFlatKeyAndReadBack() throws {
         let pinned = Self.leaf(.button, "Pay", pinned: true)
@@ -60,8 +55,6 @@ import Testing
         #expect(group.unreadChildren.first?.index == 1)
         #expect(try Self.json(group).contains("\"pin\":\"top\""))
     }
-
-    // MARK: - The rules
 
     @Test func aPinOffTheScreenRootIsRemoved() throws {
         let inCard = Self.leaf(.button, "In a card", pinned: true)

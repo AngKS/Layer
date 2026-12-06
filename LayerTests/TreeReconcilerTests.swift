@@ -3,11 +3,8 @@ import Foundation
 import Testing
 @testable import Layer
 
-// MARK: - Trees for the tests
-
 private func outline(_ text: String) -> LayerNode { Outline.parse(text, isComplete: true) }
 
-/// A merged root as the store commits it: laid out on the iPhone, over the screen's root as it was.
 private func commit(_ merge: TreeReconciler.Merge, over current: LayerNode,
                     by reconciler: inout TreeReconciler) -> LayerNode {
     let committed = TreeRules.laidOut(merge.root, deviceID: "iphone", settings: CanvasSettings(), previous: current)
@@ -15,21 +12,18 @@ private func commit(_ merge: TreeReconciler.Merge, over current: LayerNode,
     return committed
 }
 
-/// `generated` merged over `current` and committed.
 private func update(_ generated: LayerNode, over current: LayerNode,
                     by reconciler: inout TreeReconciler) -> (merge: TreeReconciler.Merge, committed: LayerNode) {
     let merge = reconciler.merged(generated, over: current)
     return (merge, commit(merge, over: current, by: &reconciler))
 }
 
-/// A new screen's root: empty and free, laid out on the iPhone.
 private func emptyRoot() -> LayerNode {
     TreeRules.laidOut(LayerNode(kind: .group), deviceID: "iphone", settings: CanvasSettings(), previous: nil)
 }
 
 private let column = LayerNode.Layout.stack(LayerNode.Stack(axis: .vertical, spacing: 12))
 
-/// A leaf keyed as the importer keys an A2UI component, by its id.
 private func keyed(_ key: String, text: String? = nil, frame: CGRect = .zero) -> LayerNode {
     var node = LayerNode(kind: .text)
     (node.width, node.height) = NaturalSize.defaultSizing(for: .text)
@@ -39,7 +33,6 @@ private func keyed(_ key: String, text: String? = nil, frame: CGRect = .zero) ->
     return node
 }
 
-/// A group keyed by its id, laid out by `layout` (free when nil), sized as the outline sizes its containers.
 private func keyedGroup(_ key: String, _ layout: LayerNode.Layout?, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: .group)
     node.layout = layout
@@ -50,7 +43,6 @@ private func keyedGroup(_ key: String, _ layout: LayerNode.Layout?, _ children: 
     return node
 }
 
-/// A generated screen root, keyed as the outline keys its root.
 private func generatedRoot(_ children: [LayerNode], layout: LayerNode.Layout? = column) -> LayerNode {
     var root = LayerNode(kind: .group)
     root.layout = layout
@@ -59,7 +51,6 @@ private func generatedRoot(_ children: [LayerNode], layout: LayerNode.Layout? = 
     return root
 }
 
-/// A text the person added by hand: it has no key.
 private func handText(_ text: String) -> LayerNode {
     var node = LayerNode(kind: .text)
     node.content.text = text
@@ -69,7 +60,6 @@ private func handText(_ text: String) -> LayerNode {
 
 private func all(_ node: LayerNode) -> [LayerNode] { [node] + node.children.flatMap(all) }
 
-/// The nodes that aren't containers, in reading order.
 private func leaves(_ node: LayerNode) -> [LayerNode] {
     node.children.flatMap { $0.isContainer ? leaves($0) : [$0] }
 }
@@ -78,12 +68,10 @@ private func node(_ key: String, in root: LayerNode) -> LayerNode? {
     all(root).first { $0.source?.key == key }
 }
 
-/// Every keyed node's id, by its key.
 private func ids(byKey root: LayerNode) -> [String: UUID] {
     Dictionary(all(root).compactMap { node in node.source?.key.map { ($0, node.id) } }, uniquingKeysWith: { first, _ in first })
 }
 
-/// `root` with the node of `key` changed, as the person changes it.
 private func editing(_ root: LayerNode, _ key: String, _ body: (inout LayerNode) -> Void) -> LayerNode {
     func walk(_ node: inout LayerNode) -> Bool {
         if node.source?.key == key {
@@ -98,7 +86,6 @@ private func editing(_ root: LayerNode, _ key: String, _ body: (inout LayerNode)
     return root
 }
 
-/// `root` without the node of `key`, as the person deletes it.
 private func deleting(_ key: String, from root: LayerNode) -> LayerNode {
     func walk(_ node: inout LayerNode) {
         node.children.removeAll { $0.source?.key == key }
@@ -109,8 +96,6 @@ private func deleting(_ key: String, from root: LayerNode) -> LayerNode {
     return root
 }
 
-/// Generated trees merged into a screen by key: ids kept, the person's changes and hand-added nodes left alone
-/// (plan 3, Task 1).
 @Suite("The reconciler")
 struct TreeReconcilerTests {
     @Test func aFirstWriteTakesTheGeneratedTreeAndKeepsTheScreensRoot() {
@@ -143,7 +128,6 @@ struct TreeReconcilerTests {
         var shares: [Double] = []
 
         for count in 1...lines.count {
-            // Each parse gives every node a fresh id.
             let generated = outline(lines.prefix(count).joined(separator: "\n"))
             for (key, id) in ids(byKey: generated) where given[key] == nil { given[key] = id }
             current = update(generated, over: current, by: &reconciler).committed
@@ -282,11 +266,9 @@ struct TreeReconcilerTests {
         var current = update(first, over: emptyRoot(), by: &reconciler).committed
         let x = try #require(node("x", in: current))
         let moved = try #require(node("t", in: current))
-        // The person deletes d and moves t into c1, after x.
         current = deleting("d", from: deleting("t", from: current))
         current = editing(current, "c1") { $0.children.append(moved) }
 
-        // The generator lists t twice: under d, which is gone, and again holding x.
         let merge = reconciler.merged(generatedRoot([keyedGroup("d", column, [keyedGroup("t", column, [])]),
                                                      keyedGroup("c1", column, []),
                                                      keyedGroup("t", column, [keyed("x")])]), over: current)
@@ -490,8 +472,6 @@ struct TreeReconcilerTests {
         #expect(merge.root.source == generated.source)
     }
 
-    /// A person's reorder within a laid-out parent is theirs: what they moved stays where they put it, and the
-    /// generator's new nodes go round it, in this update and the ones after it (final review A-I1).
     @Test func aReorderMadeWhileAGenerationStreamsIsKept() throws {
         func written(_ keys: [String]) -> LayerNode { generatedRoot(keys.map { keyed($0) }) }
         var reconciler = TreeReconciler()
@@ -508,7 +488,6 @@ struct TreeReconcilerTests {
         #expect(again.root.children.map(\.source?.key) == ["c", "a", "b", "d", "e"])
     }
 
-    /// With no reorder by the person, each update takes the generator's order, as it always has.
     @Test func withoutAReorderEachUpdateTakesTheGeneratorsOrder() {
         func written(_ keys: [String]) -> LayerNode { generatedRoot(keys.map { keyed($0) }) }
         var reconciler = TreeReconciler()
@@ -521,8 +500,6 @@ struct TreeReconcilerTests {
         #expect(again.root.children.map(\.source?.key) == ["c", "d", "a", "b", "e"])
     }
 
-    /// A node whose neighbour the person deleted, or moved into another container, hasn't been moved itself: it is
-    /// still the generator's to write.
     @Test func aNeighbourDeletedOrMovedOutLeavesANodeTheGenerators() throws {
         func written(_ text: String) -> LayerNode {
             generatedRoot([keyedGroup("k", column, []), keyed("a"), keyed("b"), keyed("c", text: text), keyed("d")])
@@ -540,8 +517,6 @@ struct TreeReconcilerTests {
         #expect(node("k", in: merge.root)?.children.map(\.id) == [b.id])
     }
 
-    /// A reorder stays the person's after the node the moved one followed is deleted: it can't be followed any more,
-    /// and that is no reason to give the moved node back to the generator (plan 3's final re-review, S4).
     @Test func aReorderSurvivesItsOldNeighbourBeingDeleted() throws {
         func written(_ keys: [String], c text: String = "C") -> LayerNode {
             generatedRoot(keys.map { keyed($0, text: $0 == "c" ? text : nil) })
@@ -562,21 +537,17 @@ struct TreeReconcilerTests {
         #expect(node("c", in: merge.root)?.content.text == "C")
     }
 
-    /// The same when the generator stops listing the node the moved one followed, so that it is dropped: the stream
-    /// alone mustn't undo the person's one reorder (S2).
     @Test func aReorderSurvivesTheGeneratorDroppingItsAnchor() throws {
         func written(_ keys: [String], b text: String = "B") -> LayerNode {
             generatedRoot(keys.map { keyed($0, text: $0 == "b" ? text : nil) })
         }
         var reconciler = TreeReconciler()
         var current = update(written(["a", "b", "c", "d"]), over: emptyRoot(), by: &reconciler).committed
-        // The person moves b to the end.
         let b = current.children.remove(at: 1)
         current.children.append(b)
         current = update(written(["a", "b", "c", "d", "e"]), over: current, by: &reconciler).committed
         try #require(current.children.map(\.source?.key) == ["a", "c", "d", "b", "e"])
 
-        // The generator no longer lists a, which b followed when it was written.
         let (dropping, committed) = update(written(["b", "c", "d", "e", "f"]), over: current, by: &reconciler)
         try #require(dropping.dropped == ["a"])
         try #require(committed.children.map(\.source?.key) == ["c", "d", "b", "e", "f"])
@@ -587,8 +558,6 @@ struct TreeReconcilerTests {
         #expect(node("b", in: merge.root)?.content.text == "B")
     }
 
-    /// A node whose words the person changed, but which they didn't move, goes on following the generator's order:
-    /// after the generator reorders round it once, and again (S3).
     @Test func aWordEditedNodeKeepsItsPlaceAfterTheGeneratorReorders() throws {
         func written(_ keys: [String]) -> LayerNode { generatedRoot(keys.map { keyed($0) }) }
         var reconciler = TreeReconciler()
@@ -603,8 +572,6 @@ struct TreeReconcilerTests {
         #expect(node("w", in: merge.root)?.content.text == "Mine")
     }
 
-    /// A node the person moved up past the node it followed stays theirs, its words and its place, once that node is
-    /// deleted or moved out: a person's move is kept for the rest of the generation (plan 4 Task 4, review I1).
     @Test(arguments: [false, true])
     func aNodeMovedUpPastItsNeighbourStaysThePersonsOnceTheNeighbourGoes(movingItOut: Bool) throws {
         func written(_ keys: [String], c text: String = "C") -> LayerNode {
@@ -620,7 +587,6 @@ struct TreeReconcilerTests {
         let b = try #require(node("b", in: current))
         current = deleting("b", from: current)
         if movingItOut {
-            // Into a group of the person's own, beside something they added.
             var box = LayerNode(kind: .group)
             box.children = [b, handText("Mine")]
             current.children.append(box)
@@ -634,8 +600,6 @@ struct TreeReconcilerTests {
         #expect(Array(merge.root.children.prefix(2).map(\.source?.key)) == ["a", "c"], "where the person put it")
     }
 
-    /// A node the person didn't touch stays the generator's beside one they moved: its words take each update, and the
-    /// generator's reorders land as they did before any move was kept (plan 4 Task 4, review I2).
     @Test func anUntouchedNeighbourOfAMovedNodeStaysTheGenerators() throws {
         func written(_ keys: [String], d text: String = "D") -> LayerNode {
             generatedRoot(keys.map { keyed($0, text: $0 == "d" ? text : nil) })
@@ -659,8 +623,6 @@ struct TreeReconcilerTests {
         #expect(merge.root.children.map(\.source?.key) == ["d", "a", "c", "e"])
     }
 
-    /// Of two neighbours swapped, order alone can't tell which the person moved, so both are theirs: each keeps its
-    /// words and its place, and the rest still take the generator's (plan 4 Task 4, fix round 2, N1).
     @Test func aSwapMakesBothThePersons() throws {
         func written(_ keys: [String], version: String = "") -> LayerNode {
             generatedRoot(keys.map { keyed($0, text: $0.uppercased() + version) })
@@ -675,7 +637,6 @@ struct TreeReconcilerTests {
         #expect(merge.root.children.map(\.content.text) == ["B", "A", "C v2"])
     }
 
-    /// A node the person drags down one place keeps its words through the updates after (review N1, XD2).
     @Test func aNodeMovedDownOnePlaceKeepsItsWords() throws {
         func written(_ keys: [String], a text: String = "A") -> LayerNode {
             generatedRoot(keys.map { keyed($0, text: $0 == "a" ? text : nil) })
@@ -693,7 +654,6 @@ struct TreeReconcilerTests {
         #expect(merge.root.children.map(\.source?.key) == ["b", "a", "c", "d"])
     }
 
-    /// A node dragged down one place stays there when the generator then puts it back above (review N1, SD).
     @Test func aMoveDownOnePlaceSurvivesTheGeneratorsReorder() {
         func written(_ keys: [String]) -> LayerNode { generatedRoot(keys.map { keyed($0) }) }
         var reconciler = TreeReconciler()
@@ -706,8 +666,6 @@ struct TreeReconcilerTests {
         #expect(merge.root.children.map(\.source?.key) == ["x", "b", "a", "c"])
     }
 
-    /// The MUST-FIX's case the other way round: a node dragged down past the node after it stays the person's, its
-    /// words and its place, once that node is deleted (review N1, XD).
     @Test func aNodeMovedDownPastItsNeighbourStaysThePersonsOnceTheNeighbourIsDeleted() throws {
         func written(_ keys: [String], a text: String = "A") -> LayerNode {
             generatedRoot(keys.map { keyed($0, text: $0 == "a" ? text : nil) })
@@ -729,8 +687,6 @@ struct TreeReconcilerTests {
         #expect(merge.root.children.first?.source?.key == "a", "first, where the person left it")
     }
 
-    /// What a newer Layer saved on a node Build Screen adopts stays on it when the generator rewrites it (final review
-    /// A-M6).
     @Test func aRewrittenNodeKeepsWhatANewerLayerSavedOnIt() throws {
         var current = TreeRules.laidOut(outline("title: A\nbutton: Go"), deviceID: "iphone", settings: CanvasSettings(),
                                         previous: nil)

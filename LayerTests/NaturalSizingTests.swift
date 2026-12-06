@@ -3,11 +3,8 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Each kind's natural size, as its catalogue entry says it (spec §4): the numbers `NaturalSize` used to switch on,
-/// moved unchanged. `RecipeGoldenTests.everyKindsNaturalSizeIsAsRecorded` holds what they measure to.
 @Suite struct NaturalSizingTests {
     @Test func everyKindSizesAsTheTableSays() {
-        // kind: natural, keepsItsShape, wordsInset, designTextSize.
         let table: [ElementKind: (NaturalSizing, Bool, CGFloat?, DesignTextSize?)] = [
             .title: (.measuredText, false, 0, .title),
             .body: (.measuredText, false, 0, .body),

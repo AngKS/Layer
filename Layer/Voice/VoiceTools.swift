@@ -1,15 +1,7 @@
 import Foundation
 @_weakLinked import FoundationModels
 
-/// What a spoken command can do to a design. Each method does one thing and answers with
-/// one short line saying what it did, or why it couldn't, which is both what the model is
-/// told and what the call's pill shows.
-///
-/// Screens and elements are named by their handles (`VoiceHandles`). The tools below are
-/// written against this protocol rather than the app, so that the same tools can be
-/// measured against a model with nothing but a recorder behind them.
 protocol VoiceActing: AnyObject, Sendable {
-    /// `device` is the person's word for the device, such as iPad or webpage; nil for the design's usual one.
     @MainActor func createScreen(name: String?, description: String, device: String?) async throws -> String
     @MainActor func addElement(screen: String?, kind: String, text: String?, look: String?, relation: String?, target: String?) -> String
     @MainActor func stackElements(elements: String, direction: String) -> String
@@ -17,23 +9,17 @@ protocol VoiceActing: AnyObject, Sendable {
     @MainActor func setText(element: String, text: String) -> String
     @MainActor func styleElement(element: String, look: String) -> String
     @MainActor func moveElement(element: String, x: String?, y: String?, width: String?, height: String?, takeOut: String?) -> String
-    /// `angle` is where to turn it to; `by` is how far to turn it from where it is. Both in degrees, clockwise.
     @MainActor func rotateElement(element: String, angle: String?, by: String?) -> String
     @MainActor func alignElement(element: String, alignment: String) -> String
     @MainActor func duplicateElement(element: String) -> String
-    /// `named` is the person's own word for what is to go. See `VoiceNaming`.
     @MainActor func deleteElement(element: String, named: String?) -> String
     @MainActor func renameScreen(screen: String, name: String) -> String
     @MainActor func deleteScreen(screen: String, named: String?) -> String
-    /// `screen` nil, or an element's handle, is the screen pointed at.
     @MainActor func tidyScreen(screen: String?) -> String
     @MainActor func changeScreenDevice(screen: String?, device: String) -> String
-    /// `elements`: handles, comma separated (two or more; one for a card). `shape`: group, row, column, grid or card.
     @MainActor func groupElements(elements: String, as shape: String) -> String
-    /// `target`: a container's E handle or a screen's S handle. Nil `layout` keeps the kind; nil `spacing` keeps it.
     @MainActor func setLayout(target: String, layout: String?, spacing: String?) -> String
     @MainActor func ungroup(element: String) -> String
-    /// `position`: before or after; above and left of read as before, below and right of as after.
     @MainActor func reorder(element: String, position: String, target: String) -> String
     @MainActor func show(target: String) -> String
     @MainActor func pan(direction: String) -> String
@@ -44,67 +30,41 @@ protocol VoiceActing: AnyObject, Sendable {
 }
 
 extension VoiceActing {
-    /// Makes a screen on whichever device what was said names, or the canvas's own.
     @MainActor func createScreen(name: String?, description: String) async throws -> String {
         try await createScreen(name: name, description: description, device: nil)
     }
 
-    /// Adds an element where new elements go: below the rest.
     @MainActor func addElement(screen: String?, kind: String, text: String?, look: String?) -> String {
         addElement(screen: screen, kind: kind, text: text, look: look, relation: nil, target: nil)
     }
 
-    /// Moves or resizes a thing, taking nothing out of the row, column or grid it is in.
     @MainActor func moveElement(element: String, x: String?, y: String?, width: String?, height: String?) -> String {
         moveElement(element: element, x: x, y: y, width: width, height: height, takeOut: nil)
     }
 }
 
-/// Whether the word a person used for something fits the thing a model took it to mean.
-///
-/// Asked about something that isn't on the canvas, a small model will sometimes act on
-/// something that is: measured, "make the dropdown bigger" deleted a button. Most such
-/// slips are plain to see and one "undo" away. A delete is the one that isn't let
-/// through: the model passes on the person's own word, and the delete goes ahead only if
-/// every word of it that names anything is one of the thing's own.
-///
-/// Words that only point at a thing, or say where it is, which one it is or what it is
-/// like, name nothing and are passed over: "the big blue button on the left" names a
-/// button, and "screen 2" names nothing at all. So the guard catches a wrong kind of
-/// thing and a wrong label, and leaves the choice among things of the right kind to the model.
 enum VoiceNaming {
     private static let notNaming: Set<String> = [
-        // Pointing at it.
         "the", "a", "an", "my", "our", "this", "that", "these", "those", "it", "its", "one", "thing", "element", "item",
         "selected", "selection", "current", "screen", "page", "view", "other", "new", "old", "newest", "latest", "last",
         "on", "in", "of", "at", "to", "here", "there", "please", "whole", "entire", "all",
-        // Where it is.
         "top", "bottom", "left", "right", "middle", "centre", "center", "upper", "lower", "above", "below", "under", "next",
-        // Which one it is.
         "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "number",
         "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-        // What it is like.
         "big", "bigger", "biggest", "large", "larger", "largest", "small", "smaller", "smallest", "little", "tiny", "huge",
         "wide", "narrow", "tall", "short", "long", "bold", "dark", "light", "bright",
         "black", "white", "gray", "grey", "red", "orange", "yellow", "green", "blue", "purple", "pink", "teal", "brown",
         "mint", "indigo", "cyan", "accent",
     ]
 
-    /// - Parameters:
-    ///   - named: What the person called it.
-    ///   - names: What a thing of its kind is called, such as "button" and "cta".
-    ///   - words: The words on it, or its own name.
     static func fits(_ named: String, names: [String], words: String) -> Bool {
         let said = tokens(named)
-        // The thing's own words, and each pair of them run together: speech recognition
-        // writes "login" or "log in" as it pleases.
         let phrases = (names + [words]).map(tokens)
         var own = Set(phrases.joined().map(singular))
         for phrase in phrases {
             for (one, next) in zip(phrase, phrase.dropFirst()) { own.insert(one + next) }
         }
         var isOwn = said.map { own.contains($0) || own.contains(singular($0)) }
-        // And the other way about: two words said where the thing has one.
         for index in said.indices.dropLast() where own.contains(said[index] + said[index + 1]) {
             isOwn[index] = true
             isOwn[index + 1] = true
@@ -116,23 +76,16 @@ enum VoiceNaming {
         notNaming.contains(word) || notNaming.contains(singular(word)) || word.allSatisfy(\.isNumber)
     }
 
-    /// The words of some text, in lower case.
     private static func tokens(_ text: String) -> [String] {
         text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
     }
 
-    /// A word with a plural's "s" taken off, so that "buttons" is "button".
     private static func singular(_ word: String) -> String {
         word.count > 3 && word.hasSuffix("s") ? String(word.dropLast()) : word
     }
 }
 
-/// The tools a model is handed during a call. There are few of them, each with a few flat
-/// arguments, because the smallest model that has to use them is the on-device one.
 enum VoiceTools {
-    /// `canEndCall` is false for the pencil's call, which has no voice mode to end: it
-    /// stays up for the next squeeze, and a model handed the tool still said it hung up.
-    /// `blocks` are the blocks a hosted model is told `addElement` places whole, by their names (`AddElementTool.blocks`).
     static func all(_ actor: any VoiceActing, canEndCall: Bool = true, blocks: [String] = []) -> [any Tool] {
         let tools: [any Tool] = [
             CreateScreenTool(actor: actor), AddElementTool(actor: actor, blocks: blocks), SetTextTool(actor: actor),
@@ -146,14 +99,10 @@ enum VoiceTools {
         return canEndCall ? tools + [EndCallTool(actor: actor)] : tools
     }
 
-    /// What the on-device model is handed with a screen to edit: every tool but `setLayout` and `reorder`. Measured with
-    /// all of them, its profile with one screen was 3,578 tokens of its 8,192, over the 3,400 allowed it (plan 6, Task 8:
-    /// "Structure tools (plan 6)" in docs/benchmarks/voice-on-device.md).
     static func compact(_ actor: any VoiceActing, canEndCall: Bool = true) -> [any Tool] {
         all(actor, canEndCall: canEndCall).filter { !($0 is SetLayoutTool) && !($0 is ReorderTool) }
     }
 
-    /// With no screens there is nothing to edit, so a model is spared the tools that edit.
     static func forEmptyCanvas(_ actor: any VoiceActing, canEndCall: Bool = true) -> [any Tool] {
         let tools: [any Tool] = [
             CreateScreenTool(actor: actor), ShowTool(actor: actor), ZoomTool(actor: actor),
@@ -162,7 +111,6 @@ enum VoiceTools {
         return canEndCall ? tools + [EndCallTool(actor: actor)] : tools
     }
 
-    /// What the pill says while a tool runs.
     static func step(for tool: String) -> String {
         switch tool {
         case "createScreen": "Writing a screen…"
@@ -216,9 +164,6 @@ struct CreateScreenTool: Tool {
 
 struct AddElementTool: Tool {
     let actor: any VoiceActing
-    /// The blocks a hosted model is told it can place whole (spec §12), by their names; none for the on-device model,
-    /// whose kind list names its one, the image gallery. `Catalogue.blocks` gives them, which this file can't name: the
-    /// voice harness builds it alone.
     var blocks: [String] = []
     let name = "addElement"
     var description: String {
@@ -289,8 +234,6 @@ struct StyleElementTool: Tool {
         await actor.styleElement(element: arguments.element, look: Self.look(arguments.look, textColour: arguments.textColour))
     }
 
-    /// The look words as one list. The text colour has an argument of its own because a
-    /// small model takes "text colour" for the words themselves unless it is spelt out.
     static func look(_ look: String?, textColour: String?) -> String {
         let colour = textColour?.trimmingCharacters(in: .whitespaces) ?? ""
         return [look ?? "", colour.isEmpty ? "" : "text \(colour)"]

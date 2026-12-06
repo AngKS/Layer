@@ -4,12 +4,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Voice's tools act on the tree (plan 6, Task 7): a handle names any node, containers included; a laid-out child is
-/// reordered or taken out only when asked (call 8); a look goes to what a group holds, or to a card itself (call 7);
-/// a container is deleted whole by its own word; and a device is chosen by name, the design's own included.
-///
-/// Each test takes the fixture's handles from one capture, as a call does: S1 Login holds E1 the title, E2 the card
-/// (E3 "About me", E4 the body), and E5 the row (E6 "Wi-Fi", E7 the toggle); E8 is the sticky note on the canvas.
 @MainActor
 @Suite("Voice's tools on the tree")
 struct VoiceOnTheTreeTests {
@@ -20,7 +14,6 @@ struct VoiceOnTheTreeTests {
         @MainActor var store: DesignStore { login.model.store }
     }
 
-    /// The fixture, `prepare`d, then captured once for the call's handles, with a toolbox on it.
     private func bench(_ prepare: (TreeFixture.Login) -> Void = { _ in }) -> Bench {
         let login = TreeFixture.loginWithACardAndARow()
         prepare(login)
@@ -32,15 +25,12 @@ struct VoiceOnTheTreeTests {
     private static let rowChildLine =
         "E6 is in the row E5, which places it. To change its place in E5, call reorder. To take it out of E5, call moveElement again with takeOut yes and where it goes."
 
-    // MARK: A laid-out child
-
     @Test func movingARowChildSaysToReorder() {
         let bench = bench()
         let before = bench.store.tree
         #expect(bench.box.moveElement(element: "E6", x: "40", y: "600", width: nil, height: nil, takeOut: nil) == Self.rowChildLine)
         #expect(bench.store.tree == before)
         #expect(bench.box.lastFailed)
-        // So does a position given with a size: the size alone would be done, and the model would think it was moved.
         #expect(bench.box.moveElement(element: "E6", x: "40", y: nil, width: "120", height: nil, takeOut: "no") == Self.rowChildLine)
         #expect(bench.store.tree == before)
     }
@@ -85,9 +75,6 @@ struct VoiceOnTheTreeTests {
         #expect(turned.children.map(\.frame) == row.children.map(\.frame))
     }
 
-    /// One thing in a row is lined up by the row's alignment, as the Format panel's Align does (2026-11-26): an alignment
-    /// the row has a use for is set on it, as one step, and the reply says what the person sees change; one along the row
-    /// changes nothing, and the refusal names the row and the alignments it takes, for one child or two.
     @Test func aLaidOutChildIsAlignedByItsRow() throws {
         let bench = bench()
         let before = bench.store.tree
@@ -107,8 +94,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.tree == before)
     }
 
-    /// A screen whose root lays out a column: one thing on it is lined up by the column's alignment, which the reply
-    /// names by the screen's handle, and top, middle and bottom are along the column.
     @Test func aLaidOutScreensChildIsAlignedByItsColumn() throws {
         let bench = bench { login in
             let root = login.model.store.treeScreen(login.screen)?.root.id
@@ -128,10 +113,6 @@ struct VoiceOnTheTreeTests {
         #expect(!bench.login.undo.canUndo)
     }
 
-    /// `placeElement` towards an edge of the screen is an align ("an edge is what was meant"), so a row's child follows
-    /// the one rule there too (Ruling 6, 2026-11-26): the row's alignment, as one step, or, along the row, a refusal
-    /// naming what the row takes. So does a placement by another thing that the person didn't ask for, which the
-    /// on-device model makes of "move it down"; asked for one, it is a place, which the row gives.
     @Test func placingARowChildAtAnEdgeAlignsTheRow() throws {
         let bench = bench()
         let before = bench.store.tree
@@ -147,7 +128,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.box.lastFailed)
         #expect(bench.store.tree == before)
 
-        // "Move the Wi-Fi label down" names no other thing to go by: E1 as the target is taken as the bottom edge.
         bench.box.spokenCommand = "Move the Wi-Fi label down"
         #expect(bench.box.placeElement(element: "E6", relation: "below", target: "E1") == "Aligned E5's contents to the bottom.")
         #expect(bench.store.node(bench.login.row)?.layout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .end)))
@@ -168,14 +148,11 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.tree == before)
     }
 
-    /// Several things lined up together: only what is in a free parent moves (spec §10), as the popover's Align does. In
-    /// one row, the row's own alignment is what changes.
     @Test func aligningSeveralMovesOnlyWhatIsInAFreeParent() throws {
         let bench = bench()
         let row = try #require(bench.store.node(bench.login.row))
         _ = bench.box.alignElement(element: "E1, E7", alignment: "bottom")
         #expect(!bench.box.lastFailed)
-        // The toggle's bottom is the lowest, at 351: the title comes down to it, and the toggle stays in its row.
         #expect(bench.store.ownFrame(bench.login.title)?.maxY == 351)
         #expect(bench.store.parent(of: bench.login.toggle) == .node(bench.login.row))
         #expect(bench.store.node(bench.login.row)?.children.map(\.frame) == row.children.map(\.frame))
@@ -189,8 +166,6 @@ struct VoiceOnTheTreeTests {
         #expect(stack.alignment == .start)
         #expect(bench.store.node(bench.login.row)?.children.map(\.id) == [bench.login.label, bench.login.toggle])
     }
-
-    // MARK: Containers
 
     @Test func aContainerMovesWhole() throws {
         let bench = bench()
@@ -208,7 +183,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.node(bench.login.label)?.style.tint == ColourWords.named["blue"])
         #expect(bench.store.node(bench.login.toggle)?.style.tint == ColourWords.named["blue"])
         #expect(bench.store.node(bench.login.row)?.style == style)
-        // One step.
         bench.login.undo.undo()
         #expect(bench.store.node(bench.login.label)?.style.tint == nil)
         #expect(bench.store.node(bench.login.toggle)?.style.tint == nil)
@@ -260,7 +234,6 @@ struct VoiceOnTheTreeTests {
         #expect(root.children.last?.kind == .button)
     }
 
-    /// A screen's root that lays things out has no free top to take a thing out to (F15).
     @Test func aColumnScreensChildIsReorderedNotTakenOut() throws {
         var feed: TreeScreen.ID?
         let first = LayerNode.leaf(.title, frame: CGRect(x: 0, y: 0, width: 228, height: 40), text: "Today")
@@ -291,7 +264,6 @@ struct VoiceOnTheTreeTests {
         #expect(misnamed.store.tree == before)
     }
 
-    /// The selection is told by the word its line and the Layers panel use: a row is a row (Task 6's review).
     @Test func aSelectedContainerIsCalledWhatItIs() {
         let bench = bench()
         let model = bench.login.model
@@ -301,15 +273,12 @@ struct VoiceOnTheTreeTests {
         #expect(CanvasPicture.capture(from: model, handles: bench.handles).selectionInWords == "E2, the card on S1")
     }
 
-    // MARK: Devices
-
     @Test func customDevicesAreChosenByName() throws {
         let kiosk = DeviceFrame.custom(name: "Kiosk", size: CGSize(width: 1080, height: 1920), family: .other)
         let iPadKiosk = DeviceFrame.custom(name: "iPad Kiosk", size: CGSize(width: 1024, height: 1366), family: .tablet)
         let custom = [kiosk, iPadKiosk]
         #expect(VoiceToolbox.device(named: "Kiosk", custom: custom) == kiosk)
         #expect(VoiceToolbox.device(named: "the kiosk screen", custom: custom) == kiosk)
-        // A built-in wins over a name the words only contain.
         #expect(VoiceToolbox.device(named: "iPad", custom: custom)?.id == DeviceFrame.named("ipad").id)
         #expect(VoiceToolbox.device(named: "iPad Kiosk", custom: custom) == iPadKiosk)
 
@@ -320,7 +289,6 @@ struct VoiceOnTheTreeTests {
         let made = try #require(bench.store.tree.settings.customDevices.first { $0.name == "Kiosk" })
         #expect(bench.box.changeScreenDevice(screen: "S1", device: "kiosk") == "Made S1 a Kiosk screen (1080 × 1920).")
         #expect(bench.store.treeScreen(bench.login.screen)?.deviceID == made.id)
-        // In one step.
         bench.login.undo.undo()
         #expect(bench.store.treeScreen(bench.login.screen)?.deviceID == nil)
         #expect(bench.store.tree.settings.customDevices.count == 2)
@@ -330,12 +298,9 @@ struct VoiceOnTheTreeTests {
         #expect(bench.box.lastFailed)
     }
 
-    /// A device a file held that can't be one (`DeviceFrame.problems`) is refused by the store: voice says so, rather
-    /// than "Made S1 …", and its size is said without trapping.
     @Test func aDeviceThatCantBeUsedIsSaidToBeRefused() {
         let huge = DeviceFrame.custom(name: "Huge", size: CGSize(width: 1e300, height: 1e300), family: .other)
         let bench = bench { login in
-            // As a file holds it: one the design is given by hand is refused.
             login.model.store.changeTree(writing: 0) { $0.settings.customDevices.append(huge) }
         }
         let line = bench.box.changeScreenDevice(screen: "S1", device: "Huge")
@@ -344,8 +309,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.treeScreen(bench.login.screen)?.deviceID == nil)
     }
 
-    /// A file's device that can't be one (`DeviceFrame.problems`), reached by its name or as the design's New Screens
-    /// device, makes no screen, and voice says so rather than "Made the screen …" (review I1).
     @Test func aNewScreenOnADeviceThatCantBeUsedIsRefused() async throws {
         let huge = DeviceFrame.custom(name: "Huge", size: CGSize(width: 1e300, height: 1e300), family: .other)
         let bench = bench { login in
@@ -354,10 +317,8 @@ struct VoiceOnTheTreeTests {
         let line = "Couldn't make a Huge screen (1000000 × 1000000). Width is 1 to 4,000 points. Height is 1 to 4,000 points."
         #expect(try await bench.box.createScreen(name: "Shop", description: "a shop", device: "Huge") == line)
         #expect(bench.box.lastFailed)
-        // By the person's own words, when the model names no device.
         bench.box.spokenCommand = "a shop screen on the huge"
         #expect(try await bench.box.createScreen(name: "Shop", description: "a shop", device: nil) == line)
-        // As the device new screens are made on.
         bench.box.spokenCommand = nil
         bench.store.changeTree(writing: 0) { $0.settings.sketchDeviceID = huge.id }
         #expect(try await bench.box.createScreen(name: "Shop", description: "a shop", device: nil) == line)
@@ -371,7 +332,6 @@ struct VoiceOnTheTreeTests {
         let made = try #require(bench.store.tree.settings.customDevices.first)
         let (stream, feed) = AsyncThrowingStream<ScreenGenerator.Update, any Error>.makeStream()
         bench.login.model.screenStream = { _ in stream }
-        // Written in full before it starts: the screen it makes is there, on its device, once it has finished.
         feed.yield(.screen(Outline.parse("title: Shop\n", isComplete: true)))
         feed.finish()
         let line = try await bench.box.createScreen(name: "Shop", description: "a shop", device: "the kiosk")
@@ -379,8 +339,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.tree.screens.last?.name == "Shop")
         #expect(bench.store.tree.screens.last?.deviceID == made.id)
     }
-
-    // MARK: A container's size (review M1): as the Format panel's W and H
 
     @Test func aContainersWidthOrHeightScalesItInProportion() throws {
         let bench = bench()
@@ -393,7 +351,6 @@ struct VoiceOnTheTreeTests {
         #expect(tall.store.ownFrame(tall.login.card) == CGRect(x: 20, y: 140, width: 706, height: 320))
     }
 
-    /// Given both, the width decides, as the panel's fields do: a width as it is with a new height changes nothing.
     @Test func aContainersWidthAsItIsWithANewHeightChangesNothing() {
         let bench = bench()
         let before = bench.store.tree
@@ -401,7 +358,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.tree == before)
     }
 
-    /// A row in a free parent is scaled in proportion too, and fixed on both axes, as the panel fixes it.
     @Test func aRowResizedInAFreeParentIsScaledAndFixedBothWays() throws {
         let bench = bench()
         _ = bench.box.moveElement(element: "E5", x: nil, y: nil, width: "286", height: nil, takeOut: nil)
@@ -412,9 +368,6 @@ struct VoiceOnTheTreeTests {
         #expect(row.children.map(\.id) == [bench.login.label, bench.login.toggle])
     }
 
-    // MARK: Width words (review M4)
-
-    /// "Make the row full width" stretches the row, not what it holds.
     @Test func aWidthWordGoesToTheContainerNamed() throws {
         let first = LayerNode.leaf(.text, frame: CGRect(x: 0, y: 0, width: 80, height: 24), text: "Wi-Fi")
         let second = LayerNode.leaf(.toggle, frame: CGRect(x: 0, y: 0, width: 51, height: 31))
@@ -430,8 +383,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.ownFrame(row.id)?.width == 353)
     }
 
-    /// A width word where it changes nothing is said so, and isn't kept: on a leaf in a free parent, and fill on a
-    /// container in one. The rest of the look still goes on.
     @Test func aWidthWordWhereItChangesNothingIsSaidSo() throws {
         let bench = bench()
         let before = bench.store.tree
@@ -447,14 +398,10 @@ struct VoiceOnTheTreeTests {
         #expect(title.style.tint == ColourWords.named["blue"])
         #expect(title.width.mode == .fixed)
 
-        // A container's fit is as wide as what it holds, wherever it is.
         _ = bench.box.styleElement(element: "E2", look: "fit")
         #expect(bench.store.node(bench.login.card)?.width.mode == .fit)
     }
 
-    // MARK: Taking out, adding and looks: the other outcomes (review M7)
-
-    /// The frame's middle falls in its own row, past the toggle: it goes there, after the toggle.
     @Test func takingOutIntoItsOwnRowMovesItThere() throws {
         let bench = bench()
         #expect(bench.box.moveElement(element: "E6", x: "112", y: "324", width: nil, height: nil, takeOut: "yes")
@@ -470,8 +417,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.store.tree == before)
     }
 
-    /// In a row on a column screen, a frame that falls nowhere it could go is refused: the column has no free top to
-    /// take it out to.
     @Test func takingOutWhereThereIsNowhereToGoIsRefused() {
         let first = LayerNode.leaf(.text, frame: CGRect(x: 0, y: 0, width: 80, height: 24), text: "Wi-Fi")
         let second = LayerNode.leaf(.toggle, frame: CGRect(x: 0, y: 0, width: 51, height: 31))
@@ -500,7 +445,6 @@ struct VoiceOnTheTreeTests {
         #expect(aboveRow.children.last?.id == above.login.toggle)
     }
 
-    /// A row that holds nothing has nothing to take a look: said so, not "Restyled".
     @Test func aLookOnAnEmptyRowSaysNothingChanged() {
         let empty = LayerNode.container(layout: .stack(LayerNode.Stack(axis: .horizontal, spacing: 12)),
                                         frame: CGRect(x: 20, y: 500, width: 0, height: 0), children: [])
@@ -513,8 +457,6 @@ struct VoiceOnTheTreeTests {
         #expect(bench.box.lastFailed)
         #expect(bench.store.tree == before)
     }
-
-    // MARK: Gone, scoped, and nothing lowered
 
     @Test func handlesOfGoneThingsSayTheyAreGone() {
         let bench = bench()
@@ -538,16 +480,10 @@ struct VoiceOnTheTreeTests {
 
     private static let supported = "Foundation Models runs models of the app's own from iPadOS 27.2"
 
-    /// A spoken command reads and writes the tree (F18). Its check that the design was never lowered to the flat list
-    /// went with the list (plan 6, Task 11, clause (s)).
-    ///
-    /// The command is one typed for the screen, which shows nothing it changes.
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func aCommandWorksOnTheTree() async throws {
         let login = TreeFixture.loginWithACardAndARow()
         let store = login.model.store
-        // Out of its file and out of the open designs, so that nothing else reads it while the command awaits its model
-        // (F17).
         login.model.fileURL = nil
         OpenDesigns.shared.closed(login.model)
         let agent = VoiceAgent(model: login.model, testModel: ScriptedLanguageModel(script: [
@@ -562,14 +498,10 @@ struct VoiceOnTheTreeTests {
         #expect(store.ownFrame(login.card)?.minX == 30)
     }
 
-    /// The same command said to the whole canvas, not typed for one screen: each tool shows what it changed, selecting it
-    /// through `DesignActions.reveal`, which reads the tree (plan 6, Task 7 review M5). Its check that nothing lowered the
-    /// design went with the flat list (Task 11, clause (s)).
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func aCommandToTheWholeCanvasWorksOnTheTree() async throws {
         let login = TreeFixture.loginWithACardAndARow()
         let store = login.model.store
-        // Out of its file and out of the open designs, as above (F17).
         login.model.fileURL = nil
         OpenDesigns.shared.closed(login.model)
         let agent = VoiceAgent(model: login.model, testModel: ScriptedLanguageModel(script: [
@@ -582,7 +514,6 @@ struct VoiceOnTheTreeTests {
         #expect(outcome.problem == nil)
         #expect(store.node(login.label)?.style.tint == ColourWords.named["blue"])
         #expect(store.ownFrame(login.card)?.minX == 30)
-        // What the last tool changed is shown, and so selected: the card it moved.
         #expect(login.model.selection == .element(NodeRef(host: .screen(login.screen), node: login.card)))
     }
 }

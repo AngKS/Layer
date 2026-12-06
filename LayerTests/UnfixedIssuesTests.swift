@@ -3,15 +3,9 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// What a generation or an A2UI import couldn't fix is said in the import sheet and in the generation's status
-/// (spec §9; plan 6, Task 9b). Nothing is corrected, what the fix put right isn't reported, and what the person made
-/// is never checked.
 @Suite("What couldn't be fixed", .serialized)
 @MainActor
 struct UnfixedIssuesTests {
-    // MARK: - Setup
-
-    /// A column of an image 600 wide, which an iPhone, 393 wide, can't hold.
     private func wideImageRoot() -> LayerNode {
         var root = Outline.parse("title: Photos\nimage: Skyline\n", isComplete: true)
         Self.change(&root, .image) {
@@ -22,7 +16,6 @@ struct UnfixedIssuesTests {
         return root
     }
 
-    /// An A2UI column holding a title and an image 600 wide and 200 high, as Layer's look says it is.
     private func wideImageA2UI() -> Data {
         let image = ##"{"id":"photo","component":"Image","url":"","description":"Skyline","@metadata":{"extensions":{"layer":{"kind":"image","width":{"mode":"fixed"},"height":{"mode":"fixed"},"frame":[0,0,600,200]}}}}"##
         return Data("""
@@ -31,7 +24,6 @@ struct UnfixedIssuesTests {
             """.utf8)
     }
 
-    /// `root` as the lines of A2UI Layer exports it as.
     private func a2ui(of root: LayerNode) -> Data {
         var screen = TreeScreen(name: "Wide", origin: .zero, scale: 1, deviceID: nil)
         screen.root = root
@@ -55,7 +47,6 @@ struct UnfixedIssuesTests {
         return (app, feed)
     }
 
-    /// Generates a screen that is written as `root`, as the generator hands it over: fixed.
     private func generate(_ root: LayerNode) async throws -> AppModel {
         let (app, feed) = bench()
         app.generateScreen(from: "a photo screen")
@@ -80,8 +71,6 @@ struct UnfixedIssuesTests {
         (isIt(node) ? [node.id] : []) + node.children.flatMap { ids(of: $0, where: isIt) }
     }
 
-    // MARK: - Tests
-
     @Test func anImportThatRunsOffTheScreenSaysSo() async throws {
         let model = makeModel()
 
@@ -103,8 +92,6 @@ struct UnfixedIssuesTests {
         #expect(GenerationStatus.finishedText(generation) == "Finished. 1 thing runs off the screen.")
     }
 
-    /// A screen voice made says what the generation couldn't put right, as the generation's status does, and the status
-    /// goes once the reply has said it: the pill is the only place it is shown (plan 6 final review A, I3).
     @Test func aScreenMadeByVoiceSaysWhatItCouldntFix() async throws {
         let (app, feed) = bench()
         let handles = VoiceHandles()
@@ -122,8 +109,6 @@ struct UnfixedIssuesTests {
         #expect(app.generation == nil)
     }
 
-    /// Siri's Build Screen says what a screen it built or rebuilt couldn't put right, as a generation's status does, and
-    /// says nothing more of one it could (plan 6 final review A, I3).
     @Test func aBuiltScreenSaysWhatItCouldntFix() async throws {
         let model = makeModel()
         let wide = String(decoding: wideImageA2UI(), as: UTF8.self)
@@ -142,13 +127,9 @@ struct UnfixedIssuesTests {
         #expect(BuildScreenIntent.dialog(for: plain, in: model) == "Built Plain with 2 elements.")
     }
 
-    /// An update the design has no room for is never counted: what a refused commit would have made, and what would
-    /// have been wrong with it, isn't said. The generation says the design is full instead, and its screen, with nothing
-    /// written on it, goes (plan 6 final review B, M12).
     @Test func anUpdateTheDesignHasNoRoomForIsNeverCounted() async throws {
         let (app, feed) = bench()
         let store = app.store
-        // Room for the new screen's root and nothing more.
         let room = TreeRules.maximumNodes - store.index.count - 2
         let texts = (0..<room).map { _ in LayerNode.leaf(.text, frame: CGRect(x: 20, y: 100, width: 80, height: 20), text: "Text") }
         store.addFreeScreen(texts, name: "Crowd", origin: CGPoint(x: 3_000, y: 0))
@@ -194,7 +175,6 @@ struct UnfixedIssuesTests {
 
     @Test func aHandMadeScreenIsNeverChecked() async throws {
         let model = makeModel()
-        // An image dragged half off a screen the person made.
         var mine = TreeScreen(name: "Mine", origin: .zero, scale: 1, deviceID: nil)
         var image = LayerNode(kind: .image)
         image.frame = CGRect(x: 300, y: 100, width: 200, height: 100)
@@ -202,7 +182,6 @@ struct UnfixedIssuesTests {
         let handMade = try #require(model.store.addLaidOutScreens([mine]).first)
         let before = try #require(model.store.root(of: handMade))
 
-        // A generation and an import elsewhere say nothing of it.
         let (stream, feed) = AsyncThrowingStream<ScreenGenerator.Update, any Error>.makeStream()
         model.screenStream = { _ in stream }
         model.generateScreen(from: "a sign-in screen")
@@ -216,7 +195,6 @@ struct UnfixedIssuesTests {
         #expect(report.unfixed.isEmpty)
         #expect(!report.needsShowing)
 
-        // Nor does one on the same screen: what the person puts half off a generated screen while it is written.
         let (app, feedTwo) = bench()
         app.generateScreen(from: "a photo screen")
         let screen = try #require(app.generation?.screenID)

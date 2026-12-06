@@ -3,24 +3,12 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The SwiftUI export on the tree (plan 3, Task 3). A free screen's Structure code is today's
-// reading-order inference, byte for byte (`Goldens/Code/sketch-structure.swift.txt`, recorded
-// from the generator before it was rewritten, and never recorded again). Laid-out containers,
-// cards and column roots are written as §7's table says, with the design's token names.
-//
-// The profile's goldens are made again by running this suite with the environment variable
-// TEST_RUNNER_LAYER_RECORD_CODE set to a folder on this Mac, then copying the files written
-// there into `Goldens/Code/`.
-
 private final class ExportBundleMarker {}
 
 @Suite("The SwiftUI export on the tree")
 struct SwiftUIExportTests {
     typealias Generator = SwiftUICodeGenerator
 
-    // MARK: - Making designs
-
-    /// A leaf sized as a generated one of its kind is, or fixed at `frame` when one is given.
     static func leaf(_ kind: ElementKind, _ text: String? = nil, frame: CGRect? = nil) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.content.text = text ?? kind.placeholder
@@ -49,7 +37,6 @@ struct SwiftUIExportTests {
         .stack(LayerNode.Stack(axis: axis, spacing: spacing, alignment: alignment, justify: justify))
     }
 
-    /// A free container at `frame`, fixed there, holding `children` at their frames.
     static func free(_ kind: ElementKind = .group, at frame: CGRect, _ children: [LayerNode]) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.layout = .free
@@ -58,7 +45,6 @@ struct SwiftUIExportTests {
         return node
     }
 
-    /// A design of one screen per root, laid out by the rules as the store lays out a design it opens.
     static func design(_ roots: [(layout: LayerNode.Layout, children: [LayerNode])], devices: [String?]? = nil,
                        names: [String]? = nil, tokens: DesignTokens = .standard,
                        customDevices: [DeviceFrame] = [], appliesRules: Bool = true) -> TreeContent {
@@ -91,8 +77,6 @@ struct SwiftUIExportTests {
 
     private static func indent(_ line: String) -> Int { line.prefix { $0 == " " }.count }
 
-    /// The lines of the first view that starts with `prefix`, as written: its first line, every
-    /// line indented further, and its own closing braces and modifiers.
     private static func rawBlock(startingWith prefix: String, in code: String) -> [String] {
         let raw = code.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         guard let start = raw.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix(prefix) }) else { return [] }
@@ -107,13 +91,10 @@ struct SwiftUIExportTests {
         return found
     }
 
-    /// `rawBlock`, trimmed.
     static func block(startingWith prefix: String, in code: String) -> [String] {
         rawBlock(startingWith: prefix, in: code).map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    /// The lines between the opening line of the first view that starts with `prefix` and its
-    /// own closing brace, trimmed: what a stack holds.
     static func inside(startingWith prefix: String, in code: String) -> [String] {
         let raw = rawBlock(startingWith: prefix, in: code)
         guard let first = raw.first else { return [] }
@@ -123,7 +104,6 @@ struct SwiftUIExportTests {
             .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    /// The modifiers after the closing brace of the first view that starts with `prefix`, trimmed.
     static func modifiers(startingWith prefix: String, in code: String) -> [String] {
         let raw = rawBlock(startingWith: prefix, in: code)
         guard let first = raw.first,
@@ -137,8 +117,6 @@ struct SwiftUIExportTests {
         return rounded == rounded.rounded() ? String(Int(rounded)) : String(Double(rounded))
     }
 
-    // MARK: - Fixtures and goldens
-
     static func fixture(_ name: String) throws -> TreeContent {
         let url = try #require(Bundle(for: ExportBundleMarker.self).url(forResource: name, withExtension: "json"))
         var content = try TreeManifest.decode(try Data(contentsOf: url)).content
@@ -150,8 +128,6 @@ struct SwiftUIExportTests {
         let url = try #require(Bundle(for: ExportBundleMarker.self).url(forResource: name, withExtension: "txt"))
         return try String(contentsOf: url, encoding: .utf8)
     }
-
-    // MARK: - Rows, columns, grids, overlays and cards
 
     @Test func aRowOrColumnIsAStack() {
         let row = Self.container(.group, Self.stack(.horizontal, spacing: 12, alignment: .center), [Self.text("Name"), Self.text("Value")])
@@ -180,8 +156,6 @@ struct SwiftUIExportTests {
         #expect(!toggleLines.contains { $0.hasPrefix(".frame(") })
     }
 
-    /// Words stretched across a `.fill` column keep their alignment in the room, as the canvas draws
-    /// them; centred is SwiftUI's default, so its frame names none. Anything else sits at the start (F6).
     @Test func centredTextInAStretchedColumnExportsCentred() {
         var title = Self.leaf(.title, "Centred")
         title.width = LayerNode.Sizing(.fit)
@@ -201,25 +175,17 @@ struct SwiftUIExportTests {
         #expect(Self.block(startingWith: "Text(\"Trailing\")", in: code).contains(".frame(maxWidth: .infinity, alignment: .trailing)"))
         #expect(Self.block(startingWith: "Text(\"Leading\")", in: code).contains(".frame(maxWidth: .infinity, alignment: .leading)"))
         #expect(Self.block(startingWith: "TextField(", in: code).contains(".frame(maxWidth: .infinity, alignment: .leading)"))
-        // A stretched button's capsule spans the column, its title in the middle, as the canvas draws it.
         let stretchedButton = Self.block(startingWith: "Button {", in: code)
         #expect(stretchedButton.contains(".frame(maxWidth: .infinity)"))
         #expect(!stretchedButton.contains { $0.hasPrefix(".frame(maxWidth: .infinity, alignment:") })
     }
 
-    /// SwiftUI's stacks grow to the room they're offered when a child can, and the engine's hug what
-    /// they hold (review, Important 1). A stretching row that fits its height stays its tallest
-    /// child's height, and a stretching column that fits its width its widest child's, unless its own
-    /// stack stretches it; a stretched button in the row keeps its title in the middle (Important 2).
     @Test func aStretchingStackThatFitsKeepsItsSize() {
-        // A row of words and a button, filling the column's width, fitting its height.
         let row = Self.container(.group, Self.stack(.horizontal, spacing: 8, alignment: .fill),
                                  [Self.text("One"), Self.text("Two"), Self.leaf(.button, "Go")])
-        // A stretching column that fits its width, beside words in a row.
         let column = Self.container(.group, Self.stack(.vertical, spacing: 4, alignment: .fill),
                                     [Self.text("Short"), Self.text("A longer line")], width: .fit)
         let holder = Self.container(.group, Self.stack(.horizontal, spacing: 12), [column, Self.text("Beside")])
-        // The same rows, but held by their own sizes or stretched by their parent.
         var tall = Self.container(.group, Self.stack(.horizontal, spacing: 24, alignment: .fill), [Self.text("Tall")], height: .fixed)
         tall.frame.size.height = 80
         let code = Self.code(Self.design(Self.stack(.vertical, spacing: 16), [row, holder, tall]))
@@ -234,15 +200,12 @@ struct SwiftUIExportTests {
 
         let columnModifiers = Self.modifiers(startingWith: "VStack(alignment: .leading, spacing: 4)", in: code)
         #expect(columnModifiers.first == ".fixedSize(horizontal: true, vertical: false)")
-        // The row that holds the column fits, and nothing in it grows: nothing holds it.
         #expect(!Self.modifiers(startingWith: "HStack(alignment: .top, spacing: DesignTokens.rhythm[1])", in: code)
             .contains { $0.hasPrefix(".fixedSize(") })
-        // A row of fixed height is held by its frame.
         let tallModifiers = Self.modifiers(startingWith: "HStack(alignment: .top, spacing: DesignTokens.rhythm[3])", in: code)
         #expect(tallModifiers.contains(".frame(height: 80, alignment: .top)"))
         #expect(!tallModifiers.contains { $0.hasPrefix(".fixedSize(") })
 
-        // Under a stretching column, the column is stretched across, so only the row's height is held.
         let stretched = Self.code(Self.design(Self.stack(.vertical, spacing: 16, alignment: .fill), [row, column]))
         #expect(Self.modifiers(startingWith: "HStack(alignment: .top, spacing: DesignTokens.rhythm[0])", in: stretched).first
             == ".fixedSize(horizontal: false, vertical: true)")
@@ -267,9 +230,6 @@ struct SwiftUIExportTests {
         #expect(!row(.start).contains("Spacer()"))
     }
 
-    /// An image with an aspect is as tall as its width makes it, whatever its height's sizing says, as the engine lays it
-    /// out: one set to fill a column's height takes none of its room, so the column's justify still spreads what it
-    /// holds, in the code as on the canvas.
     @Test func anAspectImageSetToFillDownStillLeavesSpacers() throws {
         var image = Self.leaf(.image, frame: CGRect(x: 0, y: 0, width: 200, height: 150))
         image.set(.aspect, to: .text("4:3"))
@@ -278,7 +238,6 @@ struct SwiftUIExportTests {
                                     [Self.text("Caption"), image], height: .fixed)
         column.frame.size.height = 600
         let content = Self.design(Self.stack(.vertical, spacing: 16), [column])
-        // The engine spreads them: the caption is well below the column's top.
         let laidOut = try #require(content.screens.first?.root.children.first)
         #expect(laidOut.children[0].frame.minY > 100, "\(laidOut.children.map(\.frame))")
         let inside = Self.inside(startingWith: "VStack(alignment: .center, spacing: DesignTokens.rhythm[0])", in: Self.code(content))
@@ -306,11 +265,6 @@ struct SwiftUIExportTests {
         #expect(lines.filter { $0 == "GridRow {" }.count == 2)
     }
 
-    /// In a free container a grid that fits its width is as wide as its columns of its widest cell, as the engine lays
-    /// it out. Its cells grow across to sit in their columns, so it is held to that width, or SwiftUI stretches it over
-    /// the room offered and its first column leaves where it was drawn: here, under a title wider than it, to the
-    /// title's edge (plan 5, Task 11: the first milestone's sketched grid). In a column, its columns share the column's
-    /// width in both, so nothing holds it.
     @Test func aGridThatFitsAFreeContainerKeepsItsWidth() {
         let images = (0..<4).map { _ in Self.leaf(.image, frame: CGRect(x: 0, y: 0, width: 160, height: 120)) }
         var grid = Self.container(.group, .grid(LayerNode.Grid(columns: 2, columnSpacing: 12, rowSpacing: 16)), images, width: .fit)
@@ -347,8 +301,6 @@ struct SwiftUIExportTests {
         #expect(Self.lines(file.source).contains("static let cardFill = Color(red: 0.07, green: 0.13, blue: 0.20)"))
     }
 
-    /// The Magic Pen's titles drawn small, as usual and large are written as Title 2, Title and Large Title, as they
-    /// are drawn: read in reading order, at exact positions, and in a column.
     @MainActor @Test func aSketchedTitleIsWrittenInTheTextStyleOfItsSize() throws {
         let (store, ids) = sketchedTitles()
         let tree = store.tree
@@ -367,10 +319,6 @@ struct SwiftUIExportTests {
         #expect(Self.lines(Self.code(column)).filter { $0.hasPrefix(".font(") } == styles)
     }
 
-    /// Final review B-I2: text is written in the text style of the size it is drawn at, so that canvas and code agree
-    /// once a design's own text sizes aren't Layer's: a title at 34 as Large Title, at 28 as Title and at 22 as Title 2,
-    /// a body at 15 as Subheadline and text at 17 as Body, and text at any other size at that size. Read in reading
-    /// order, at exact positions, and in a column.
     @Test func textIsWrittenInTheStyleOfTheSizeItIsDrawnAt() throws {
         func fonts(title: CGFloat, body: CGFloat = 15, text: CGFloat = 17) -> [[String]] {
             var tokens = DesignTokens.standard
@@ -395,8 +343,6 @@ struct SwiftUIExportTests {
                 == Array(repeating: [".font(.title2.bold())", ".font(.system(size: 17))", ".font(.system(size: 15))"], count: 3))
     }
 
-    // MARK: - Free containers: today's reading-order inference
-
     @Test func theSketchedScreensCodeIsTodays() throws {
         let sketch = try Self.fixture("design-sketch")
         let code = Self.code(sketch)
@@ -405,7 +351,6 @@ struct SwiftUIExportTests {
         #expect(!Self.lines(code).contains("ZStack(alignment: .topLeading) {"))
 
         let exact = Self.lines(Self.code(sketch, settings: CodeSettings(layout: .absolute)))
-        // Today's exact positions write a title's frame with its alignment: `.frame(width: 228, height: 40, alignment: .center)`.
         #expect(exact.contains { $0.hasPrefix(".frame(width: 228, height: 40") })
         #expect(exact.contains(".offset(x: 20, y: 80)"))
     }
@@ -447,7 +392,6 @@ struct SwiftUIExportTests {
         let rowLine = try #require(lines.firstIndex(of: "HStack(alignment: .center, spacing: DesignTokens.rhythm[1]) {"))
         #expect(titleLine < rowLine)
 
-        // The view, then the tokens it uses, then the preview.
         let raw = code.components(separatedBy: "\n")
         let viewEnd = try #require(raw.firstIndex(of: "}"))
         let tokens = try #require(raw.firstIndex(of: "enum DesignTokens {"))
@@ -470,11 +414,6 @@ struct SwiftUIExportTests {
         #expect(row < padding && padding < frame && frame < background)
     }
 
-    /// The canvas places a free container's children from its frame's corner, padding or not, and a sketched card holds
-    /// what it takes where it is on the screen, so close round it. Its code pads each side only as far in as what it holds
-    /// is from that side, and spaces its rows no wider than they are, so that what it holds sits on its background where
-    /// the canvas draws it (plan 5's final review, B2). Here an outline 6 pt round `CardReadingTests`' title and body, 10 pt
-    /// apart.
     @Test func aFreeCardDrawnCloseRoundItsContentsHoldsThemWhereTheyAre() throws {
         let title = Self.leaf(.title, "Title", frame: CGRect(x: 96, y: 120, width: 200, height: 40))
         let body = Self.leaf(.body, "Body", frame: CGRect(x: 20, y: 170, width: 353, height: 40))
@@ -486,7 +425,6 @@ struct SwiftUIExportTests {
         let card = try #require(content.screens[0].root.children.first)
         #expect(card.kind == .card && card.padding == LayerNode.Padding(all: 16))
         #expect(card.frame == CGRect(x: 14, y: 114, width: 365, height: 100))
-        // On the canvas the title is 6 pt down, and the body 6 pt in from each side and 4 pt up from the bottom.
         #expect(card.children.map(\.frame) == [CGRect(x: 82, y: 6, width: 200, height: 40), CGRect(x: 6, y: 56, width: 353, height: 40)])
 
         let code = Self.code(content)
@@ -497,14 +435,9 @@ struct SwiftUIExportTests {
             ".frame(width: 365, height: 100, alignment: .topLeading)",
             ".background(.background.secondary, in: .rect(cornerRadius: DesignTokens.cardRadius))",
         ])
-        // So the body starts 6 + 40 + 10 = 56 pt down, as on the canvas, and ends 4 pt inside the background.
         #expect(!Self.block(startingWith: "Text(\"Body\")", in: code).contains { $0.hasPrefix(".padding(.top") })
     }
 
-    /// A row, column or overlay that fits its width in a free container, holding something that fills across: the
-    /// engine offers it no width there, so what fills takes its own and the container hugs it, where SwiftUI would let
-    /// `.frame(maxWidth: .infinity)` stretch it over the room offered. So it is held to its width, as a grid that fits is
-    /// (plan 5 Task 11's third concern). Holding nothing that fills, it needs no frame.
     @Test func aStackThatFitsAFreeContainerKeepsItsWidthWhenWhatItHoldsFills() throws {
         func go() -> LayerNode { Self.leaf(.button, "Go", frame: CGRect(x: 0, y: 0, width: 80, height: 44)) }
         var column = Self.container(.group, Self.stack(.vertical, spacing: 12), [Self.leaf(.textField), go()], width: .fit)
@@ -540,14 +473,11 @@ struct SwiftUIExportTests {
             Self.text("Right", frame: CGRect(x: 200, y: 0, width: 150, height: 24)),
         ])
         let code = Self.code(Self.design(Self.stack(.vertical, spacing: 16), [group]))
-        // The root's stack holds one block: the group, read in reading order.
         let inner = Self.inside(startingWith: "VStack(alignment: .leading, spacing: DesignTokens.rhythm[2])", in: code)
         #expect(inner.first == "VStack(alignment: .leading, spacing: 16) {")
         #expect(inner.contains { $0.hasPrefix("HStack(alignment: .center, spacing:") })
         #expect(inner.last == ".frame(width: 353, height: 100, alignment: .topLeading)")
     }
-
-    // MARK: - Exact positions and column screens
 
     @Test func exactPositionsFlattenTheProfile() throws {
         let profile = try Self.fixture("design-profile")
@@ -582,8 +512,6 @@ struct SwiftUIExportTests {
         #expect(Self.lines(Self.code(desktop)).contains(".frame(maxWidth: DesignTokens.maxContentWidth)"))
         #expect(Self.lines(Generator.tokensFile(in: Generator.Context(desktop)).source).contains("static let maxContentWidth: CGFloat = 1080"))
 
-        // The column is held to its widest before the margin pads it, as the engine lays it out: 1080 across, centred,
-        // not 1080 less both margins (final review B-I2).
         let desktopRoot = Self.block(startingWith: "VStack(", in: Self.code(desktop))
         let desktopClose = try #require(desktopRoot.lastIndex(of: "}"))
         let modifiers = Array(desktopRoot[(desktopClose + 1)...])
@@ -595,8 +523,6 @@ struct SwiftUIExportTests {
         }
         #expect(modifiers.last == ".frame(maxHeight: .infinity, alignment: .top)")
     }
-
-    // MARK: - The tokens
 
     @Test func theTokensFileHoldsTheDesignsTokens() throws {
         var tokens = DesignTokens.standard
@@ -649,7 +575,6 @@ struct SwiftUIExportTests {
             ink.name = "Ink"
             return ink
         }
-        // Not laid out by the rules, which would move the drawings to the canvas.
         var content = Self.design([
             (Self.stack(.vertical, spacing: 16), [Self.text("Shown"), secret, hiddenRow, ink()]),
             (.free, [Self.text("Sketched", frame: CGRect(x: 20, y: 80, width: 200, height: 24)), hiddenFree, ink()]),
@@ -668,8 +593,6 @@ struct SwiftUIExportTests {
             #expect(files.map(\.name).filter { $0 != "DesignTokens.swift" } == ["Screen1.swift", "Screen2.swift"])
         }
     }
-
-    // MARK: - One screen's code, the files and their names
 
     @Test func oneScreensCodeCarriesItsTokensWhenItUsesThem() throws {
         let profile = try Self.fixture("design-profile")
@@ -740,9 +663,6 @@ struct SwiftUIExportTests {
         #expect(GenerateSwiftUICodeIntent.code(for: UUID(), in: profile) == nil)
     }
 
-    // MARK: - The structures fixture
-
-    /// Every screen's code in one text, each after a line naming its screen.
     private static func everyScreensCode(_ content: TreeContent, settings: CodeSettings) -> String {
         content.screens.indices
             .map { "// ----- \(content.screens[$0].name)\n" + code(content, screen: $0, settings: settings) }
@@ -797,20 +717,15 @@ struct SwiftUIExportTests {
         let lines = Self.lines(code)
         #expect(lines.contains { $0.hasPrefix("VStack(alignment: .leading, spacing:") })
         #expect(!code.contains("ZStack(alignment: .topLeading)"))
-        // The two buttons are one row: the first HStack holds both, and nothing else holds a button.
         let buttonRow = Self.inside(startingWith: "HStack(alignment: .center, spacing: 20)", in: code)
         #expect(buttonRow.filter { $0 == "Button {" }.count == 2)
         #expect(code.components(separatedBy: "Button {").count - 1 == 3)
-        // The laid-out row of a text and a toggle keeps its own stack, with the design's rhythm.
         #expect(lines.contains { $0.hasPrefix("HStack(alignment: .center, spacing: DesignTokens.rhythm[") })
-        // The free group's texts are items of the root's inference: the root's stack holds them directly,
-        // and no stack or overlay is opened between "Status" and "Tilted".
         let root = Self.inside(startingWith: "VStack(alignment: .leading, spacing: 16)", in: code)
         let status = try #require(root.firstIndex(of: "Text(\"Status\")"))
         let tilted = try #require(root.firstIndex(of: "Text(\"Tilted\")"))
         #expect(!root[status...tilted].contains { $0.hasPrefix("VStack(") || $0.hasPrefix("HStack(") || $0.hasPrefix("ZStack(") })
         #expect(code.contains(".rotationEffect(.degrees(15))"))
-        // The card's block is inferred inside its padding: the avatar and text row, then its padding and background.
         let cardStart = try #require(code.range(of: "// Profile card"))
         let card = Self.block(startingWith: "VStack(alignment: .leading, spacing: 16)", in: String(code[cardStart.lowerBound...]))
         let cardRow = try #require(card.firstIndex { $0.hasPrefix("HStack(alignment: .center, spacing: 16)") })
@@ -818,8 +733,6 @@ struct SwiftUIExportTests {
         let background = try #require(card.firstIndex { $0.hasPrefix(".background(DesignTokens.cardFill") })
         #expect(cardRow < padding && padding < background)
     }
-
-    // MARK: - Goldens
 
     @Test func theGoldensAreWhatIsWritten() throws {
         let profile = try Self.fixture("design-profile")

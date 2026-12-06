@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A screen holding a tab bar is written as a `TabView` (plan 4, Task 10, call 9): `Tab(_:systemImage:value:)` for each
-/// item, the screen's other content in the chosen tab, every other tab a `Text` of its title, in both layouts.
 @Suite struct TabViewCodeTests {
     private typealias Tests = SwiftUIExportTests
 
@@ -27,13 +25,11 @@ import Testing
         Tests.lines(Tests.code(content, settings: settings))
     }
 
-    /// The lines of the body, from its first.
     private static func body(_ lines: [String]) -> ArraySlice<String> {
         guard let start = lines.firstIndex(of: "var body: some View {") else { return [] }
         return lines[(start + 1)...]
     }
 
-    /// The lines inside the tab opened at `line`, to its closing brace.
     private static func tab(_ opening: String, in lines: [String]) -> [String] {
         guard let start = lines.firstIndex(of: opening) else { return [] }
         var depth = 0
@@ -57,8 +53,6 @@ import Testing
         #expect(!lines.contains { $0.contains("HStack(spacing: 0)") || $0.contains(".safeAreaInset") })
     }
 
-    /// Each tab's symbol is written as the canvas draws it (`SystemSymbol.resolve`): a loose name as the symbol it names,
-    /// one SF Symbols doesn't have as the placeholder.
     @Test func aTabsSymbolIsWrittenAsDrawn() {
         var bar = Tests.leaf(.tabBar)
         bar.set(.items, to: .items([PropertyItem(title: "Down", symbol: "arrow down"), PropertyItem(title: "Odd", symbol: "nope.nope")]))

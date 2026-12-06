@@ -4,10 +4,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Siri reads the tree (plan 6, Task 3): a design's snapshot holds its tree, Siri's elements are its leaves under the ids
-// they always had, a container is invisible to Siri, and Get Design Layout is read from the tree. What Get Design Layout
-// writes, and that every key it wrote before keeps its value, is `DesignLayoutTreeTests`' (Task 4).
-
 @Suite("Siri on the tree")
 @MainActor
 struct SiriOnTheTreeTests {
@@ -15,7 +11,6 @@ struct SiriOnTheTreeTests {
         try #require(DesignActions.snapshot(of: login.model))
     }
 
-    /// The entity whose id ends with a node's uuid.
     private func entity(_ node: UUID, in elements: [ElementEntity]) throws -> ElementEntity {
         try #require(elements.first { $0.id.hasSuffix(node.uuidString) })
     }
@@ -84,7 +79,6 @@ struct SiriOnTheTreeTests {
         let screen = try #require(try snapshot(login).screens.first { $0.screenID == login.screen })
 
         #expect(screen.elementCount == 5)
-        // Top to bottom, as today: the toggle's 320 comes before the label's 324 (F7).
         #expect(screen.summary == "title “Welcome”, text “About me”, body “Designing better experiences.”, toggle, text “Wi-Fi”")
     }
 
@@ -117,7 +111,6 @@ struct SiriOnTheTreeTests {
         })
         #expect(bounds(of: login.about) == CGRect(x: 36, y: 156, width: 200, height: 24))
 
-        // The box round its turned shape.
         model.store.update(login.card) { $0.rotation = 90 }
         let turned = try #require(bounds(of: login.about))
         #expect(close(turned, CGRect(x: 236.5, y: 59.5, width: 24, height: 200)), "\(turned)")
@@ -136,8 +129,6 @@ struct SiriOnTheTreeTests {
         #expect(read.elements.map(\.id) == open)
     }
 
-    /// The code layout is written as the option Update Canvas Settings takes, so that a shortcut can hand it back:
-    /// "stack" for the structure, as before the layout was renamed (plan 3's carry, the coordinator's ruling).
     @Test func theCodeLayoutIsWrittenAsItsOption() throws {
         let login = TreeFixture.loginWithACardAndARow()
         func written() throws -> String? {

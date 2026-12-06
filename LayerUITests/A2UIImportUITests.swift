@@ -1,14 +1,10 @@
 import UIKit
 import XCTest
 
-/// A2UI pasted from the add menu becomes a screen, and what wasn't brought in as it was written is said (plan 3,
-/// Task 10).
 @MainActor
 final class A2UIImportUITests: XCTestCase {
     private var app: XCUIApplication!
 
-    /// The official A2UI login form (LayerTests/Fixtures/A2UI/a2ui-scaffold-simple-login-form.json), written out here:
-    /// the fixtures are in the unit tests' bundle, not this one (F19). Its button has an action, which Layer never runs.
     private static let loginForm = #"""
         {"name":"Simple Login Form","messages":[
           {"version":"1.0","createSurface":{"surfaceId":"gallery-simple-login-form","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","sendDataModel":true}},
@@ -57,18 +53,14 @@ final class A2UIImportUITests: XCTestCase {
         let importA2UI = app.buttons["Import A2UI…"].firstMatch
         XCTAssertTrue(importA2UI.waitForExistence(timeout: 5), "the paperclip should offer Import A2UI…")
         importA2UI.tap()
-        // The one Files picker the paperclip has, opened for A2UI rather than for an image.
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Cancel"].waitForExistence(timeout: 5),
                       "Files should open to pick A2UI")
     }
-
-    // MARK: - Helpers
 
     private func openNewDesign() {
         app.launch()
         XCTAssertTrue(app.buttons["Browse"].firstMatch.waitForExistence(timeout: 45), "the document browser should appear at launch")
 
-        // The launch screen slides into place; its button can't be tapped until it settles.
         let buttons = app.buttons.matching(NSPredicate(format: "label == %@", "New Design"))
         sleep(2)
         var newDesign: XCUIElement?

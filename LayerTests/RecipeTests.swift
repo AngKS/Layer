@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Each kind's recipe as data (plan 2, Task 6, spec §3): its view type, its frames, what it binds, and the one reader
-/// both the canvas and the printer read a node's values through.
 @Suite struct RecipeTests {
     private typealias View = Recipe.ViewType
 
@@ -86,7 +84,6 @@ import Testing
         }
     }
 
-    /// The 16 showcase leaves and a progress bar whose value isn't a number.
     private static func leaves() -> [LayerNode] {
         var all = PropertyShowcase.leaves()
         var nan = all[13]
@@ -123,7 +120,6 @@ import Testing
             #expect(reading.points(.style(.cornerRadius)) == node.resolvedCornerRadius(tokens: .standard), Comment(rawValue: named))
             #expect(reading.weight(.style(.fontWeight)) == node.resolvedFontWeight, Comment(rawValue: named))
         }
-        // A symbol with none holds nothing, and its recipe falls back.
         let bare = RecipeReading(node: LayerNode(kind: .symbol), tokens: .standard)
         #expect(bare.text(.property(.symbol)) == nil)
     }

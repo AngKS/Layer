@@ -3,10 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// A block's values follow what its container holds, by whatever path it changes (the Layout section, voice's setLayout,
-// a delete or a duplicate): a gallery's columns are its grid's, its images and a stat row's stats are what it holds, so
-// the Format panel, the canvas picture and the file never tell an old number. Undo takes both back together.
-
 @MainActor
 @Suite struct BlockValuesTests {
     private static func board(_ block: BlockSpec) -> (model: AppModel, box: VoiceToolbox, handles: VoiceHandles, id: UUID) {
@@ -31,7 +27,6 @@ import Testing
 
     @Test func aGallerysColumnsFollowItsGridFromTheLayoutSection() async throws {
         let (model, _, _, id) = Self.board(Catalogue.imageGallery)
-        // As the Layout section's Columns field sets them.
         model.adjusting {
             model.store.update(id) {
                 if case .grid(var grid) = $0.resolvedLayout { grid.columns = 4; $0.layout = .grid(grid) }
@@ -46,8 +41,6 @@ import Testing
         #expect(Self.controls(model.store.node(id)) == ["Columns 3", "Images 6"])
     }
 
-    /// A grid of more columns than a gallery's Columns can say (2 to 4), or fewer, hides the control rather than show a
-    /// number its grid doesn't have; back within them, it shows again.
     @Test func aGallerysColumnsHideWhileItsGridIsOutsideThem() throws {
         let (model, _, _, id) = Self.board(Catalogue.imageGallery)
         func columns(_ count: Int) {
@@ -64,7 +57,6 @@ import Testing
         #expect(Self.controls(model.store.node(id)) == ["Columns 2", "Images 6"])
     }
 
-    /// A stat row's count is its columns, as its template places them: a stat deleted or duplicated changes both.
     @Test func aStatRowsColumnsFollowItsCount() throws {
         let (model, box, handles, id) = Self.board(Catalogue.statRow)
         func columns() -> Int? {
@@ -106,9 +98,6 @@ import Testing
         #expect(file?["count"] as? Double == 4)
     }
 
-    /// Keeping a design's block values writes only what changes: containers they leave as they were keep the very lists
-    /// of children the store's last version has, which is how the rules, the layout and the index know them unchanged
-    /// (`isShared(with:)`), with or without a block beside them.
     @Test func keepingValuesWritesNothingWhereNothingChanged() throws {
         func column(_ children: [LayerNode], kind: ElementKind = .group) -> LayerNode {
             var node = LayerNode(kind: kind)
@@ -122,7 +111,6 @@ import Testing
         root.keepBlockValuesInside()
         #expect(root.children.isShared(with: before.children))
 
-        // As the store applies the rules after a change beside them.
         var screen = TreeScreen(name: "Shared", origin: .zero, scale: 1, deviceID: nil)
         screen.root = before
         var kept = TreeContent()
@@ -138,7 +126,6 @@ import Testing
         #expect(now[1].children.isShared(with: was[1].children), "the stat row's")
     }
 
-    /// Voice names a block's value by its own block: a stat row's count is its stats, not a gallery's images.
     @Test func voiceNamesABlocksValueByItsBlock() throws {
         let (model, box, handles, id) = Self.board(Catalogue.statRow)
         box.guardsRepeats = true
@@ -150,12 +137,10 @@ import Testing
     }
 
     @Test func valuesFollowThatPathOnly() {
-        // A column made of a gallery keeps its values: they are hidden, not changed.
         var gallery = LayerNode.block(Catalogue.imageGallery, setting: [.columns: .number(2)])
         gallery.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 8))
         gallery.keepBlockValues()
         #expect(gallery.content[.columns] == .number(2) && gallery.content[.count] == nil)
-        // A count past its rule is kept to it.
         var full = LayerNode.block(Catalogue.imageGallery, setting: [.count: .number(24)])
         full.children += [LayerNode.standard(.image), LayerNode.standard(.image)]
         full.keepBlockValues()

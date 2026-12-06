@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// A grid of square images filling the width, its gaps the small rhythm step (spec §7). Its columns and how many
-    /// images it holds can be changed after it is placed.
     static let imageGallery: BlockSpec = BlockSpec(
         id: "imageGallery", name: "Image Gallery", symbol: "square.grid.3x3",
         writtenNames: ["image gallery", "gallery", "photo gallery", "photo grid", "image grid", "grid gallery"],

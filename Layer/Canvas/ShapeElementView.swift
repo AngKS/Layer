@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A polygon given in unit points (see `ShapeKind.polygon`), stretched over its frame.
 struct UnitPolygon: Shape {
     let points: [CGPoint]
 
@@ -12,7 +11,6 @@ struct UnitPolygon: Shape {
     }
 }
 
-/// A shape element: filled with its colour, or outlined in it.
 struct ShapeElementView: View {
     let kind: ShapeKind
     let color: Color
@@ -30,7 +28,6 @@ struct ShapeElementView: View {
             if isFilled {
                 polygon.fill(color)
             } else {
-                // Kept inside the frame, as an inset border would be.
                 polygon
                     .stroke(color, style: StrokeStyle(lineWidth: ShapeKind.outlineWidth, lineJoin: .round))
                     .padding(ShapeKind.outlineWidth / 2)

@@ -2,10 +2,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// What a node's content costs to compare, read, open and save, on the capped large design (49 screens of
-/// `StoreChangeBenchmarkTests.largeDesign`, 4,994 nodes), as a baseline for plan 1's keyed store of properties. It runs
-/// only when `LAYER_BENCHMARK` is set (`TEST_RUNNER_LAYER_BENCHMARK=1` on the `xcodebuild` command line) and prints a
-/// `BENCH properties <op> p50=<ms> p95=<ms>` line for each.
 @MainActor
 @Suite("Property store benchmark", .serialized, .enabled(if: ProcessInfo.processInfo.environment["LAYER_BENCHMARK"] != nil))
 struct PropertyStoreBenchmarkTests {
@@ -35,7 +31,6 @@ struct PropertyStoreBenchmarkTests {
         return tree.screens.flatMap { flatten($0.root) } + tree.canvas.flatMap(flatten)
     }
 
-    /// Two copies of the design, each decoded from its encoding: equal, and sharing no storage.
     private static func twoCopies() throws -> (TreeContent, TreeContent) {
         let tree = StoreChangeBenchmarkTests.largeDesign(screens: 49)
         let data = try TreeManifest.encode(tree, fileName: "Large")

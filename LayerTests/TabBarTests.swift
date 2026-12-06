@@ -5,9 +5,6 @@ import OrderedJSON
 import Testing
 @testable import Layer
 
-/// The tab bar (plan 4, Task 9): up to five tabs of a title and a symbol, written as `Home (house) / Search
-/// (magnifyingglass)`, edited as rows in the Format panel, `LayerTabBar` made from its properties, and added by Siri and
-/// voice.
 @Suite @MainActor struct TabBarTests {
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
@@ -33,7 +30,6 @@ import Testing
         PropertyItem(title: title, symbol: symbol)
     }
 
-    /// `leaf` in a column, exported: its lines, and its components as Foundation's JSON.
     private static func exported(_ leaf: LayerNode) throws -> (lines: String, components: [[String: Any]]) {
         let root = LayerNode.container(layout: .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .start)),
                                        children: [leaf])
@@ -73,7 +69,6 @@ import Testing
         #expect(spec.modelDescription
             == "A tab bar: up to five tabs, each a title and an SF Symbol, one chosen. It sits at the bottom of a screen.")
         #expect(!spec.isAskedForOnScreens && spec.runsAcross && spec.fillsWrittenWidth)
-        // The full screen prompt is told about it; the compact one isn't.
         #expect(spec.exposure == [.screenPrompt, .hostedVoice, .onDeviceVoice, .siri])
         for name in spec.writtenNames {
             #expect(LookWords.kind(named: name) == .tabBar, Comment(rawValue: name))
@@ -156,7 +151,6 @@ import Testing
         #expect(box.failures.isEmpty, "\(box.failures)")
     }
 
-    /// Voice names a tab bar's choice as the tab bar's own, not as the first kind's with a selection (a segmented control).
     @Test func voiceNamesTheChosenTab() throws {
         let (app, _) = VoiceFixture.undoableLogin()
         let handles = VoiceHandles()

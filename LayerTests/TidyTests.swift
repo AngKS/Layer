@@ -3,13 +3,9 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Voice's "tidy up" (spec §5, plan 5's call 10): the structure pass in its tidy mode over a screen's free root and its
-/// sketched free cards, every arrangeable thing new, what it builds laid out by the engine (plan 5, Task 10).
 @Suite
 @MainActor
 struct TidyTests {
-    // MARK: - Building
-
     private func node(_ kind: ElementKind, _ frame: CGRect) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.frame = frame
@@ -17,14 +13,12 @@ struct TidyTests {
         return node
     }
 
-    /// The login, as `VoiceFixture.login()` has it: a title, a button and an image on a free iPhone root.
     private func login() -> [LayerNode] {
         [node(.title, CGRect(x: 20, y: 75, width: 353, height: 41)),
          node(.button, CGRect(x: 20, y: 420, width: 353, height: 50)),
          node(.image, CGRect(x: 20, y: 500, width: 200, height: 200))]
     }
 
-    /// An iPhone screen whose root holds `children`, free unless `layout` says.
     private func screen(_ children: [LayerNode], layout: LayerNode.Layout? = nil) -> TreeScreen {
         var screen = TreeScreen(name: "Login", origin: .zero, scale: 1, deviceID: nil)
         screen.root.children = children
@@ -32,13 +26,10 @@ struct TidyTests {
         return screen
     }
 
-    /// An app showing one iPhone screen whose root holds `children` (free unless `layout` says), laid out as a file
-    /// read lays it out, with an undo history of its own.
     private func makeModel(_ children: [LayerNode], layout: LayerNode.Layout? = nil) -> (model: AppModel, screen: TreeScreen.ID, undo: UndoManager) {
         makeModel(screen(children, layout: layout))
     }
 
-    /// An app showing `screen`, laid out as a file read lays it out, with an undo history of its own.
     private func makeModel(_ screen: TreeScreen) -> (model: AppModel, screen: TreeScreen.ID, undo: UndoManager) {
         var tree = TreeContent()
         tree.screens = [screen]
@@ -53,8 +44,6 @@ struct TidyTests {
     private func root(of screen: TreeScreen.ID, in model: AppModel) throws -> LayerNode {
         try #require(model.store.treeScreen(screen)?.root)
     }
-
-    // MARK: - Tidying
 
     @Test func tidyingTheLoginMakesOneColumn() throws {
         let login = login()
@@ -100,7 +89,6 @@ struct TidyTests {
         #expect(root.children.first?.children.map(\.id) == login.map(\.id))
     }
 
-    /// One step: one undo takes the column away and puts the three back where they were.
     @Test func tidyingIsOneStep() throws {
         let (model, screen, undo) = makeModel(login())
         let before = model.store.content
@@ -110,8 +98,6 @@ struct TidyTests {
         #expect(!undo.canUndo)
     }
 
-    /// What voice's tidy builds grows as what the pass builds after a batch does (call 2): three fields on the margin
-    /// become a column, and a field drawn under it at the column's spacing is taken into it when its batch settles.
     @Test func aTidiedColumnTakesAFieldDrawnUnderIt() throws {
         let title = node(.title, CGRect(x: 20, y: 100, width: 353, height: 41))
         let name = node(.textField, CGRect(x: 20, y: 160, width: 353, height: 48))
@@ -137,8 +123,6 @@ struct TidyTests {
         #expect(root.children.first?.children.map(\.id) == [title.id, name.id, email.id, password.id])
     }
 
-    /// A card the person sketched, free, is tidied inside too: the three things it holds become its column, with the
-    /// card's padding.
     @Test func aSketchedCardIsTidiedInside() throws {
         var card = node(.card, CGRect(x: 20, y: 100, width: 353, height: 200))
         card.padding = LayerNode.Padding(all: 16)
@@ -156,9 +140,6 @@ struct TidyTests {
         #expect(tidied.children.map(\.id) == texts.map(\.id))
     }
 
-    /// A label beside a toggle, between a title and a button: one tidy builds the row, then the column that holds it, in
-    /// one change, each built on the one before it. The tree is the one building them a change each leaves, and it is
-    /// one step.
     @Test func aRowAndTheColumnHoldingItAreBuiltInOneChange() throws {
         let title = node(.title, CGRect(x: 20, y: 80, width: 353, height: 40))
         let label = node(.text, CGRect(x: 20, y: 139, width: 240, height: 24))
@@ -182,7 +163,6 @@ struct TidyTests {
         }
         #expect(down.axis == .vertical && across.axis == .horizontal)
 
-        // The same decisions built a change each, on a second app showing the same screen.
         let (each, eachScreen, _) = makeModel(drawn)
         let decisions = StructureInference.infer(in: try self.root(of: eachScreen, in: each), new: [], tokens: .standard,
                                                  mode: .tidy)
@@ -196,12 +176,6 @@ struct TidyTests {
         #expect(!undo.canUndo, "one step")
     }
 
-    // MARK: - What rides on a picture (plan 5's final review, A5)
-
-    /// A caption and a button laid on a photo stay on it, in the same place, when tidying moves the photo into its column,
-    /// and in front of the column, where the photo doesn't cover them (A2). Ported from the old tidy's
-    /// `aCaptionOnAnImageRidesWithIt`, retired under (o), with the title, photo and body on one margin, since the pass
-    /// builds only what lines up.
     @Test func aCaptionOnAPictureRidesWithIt() throws {
         let title = node(.title, CGRect(x: 20, y: 80, width: 353, height: 40))
         let photo = node(.image, CGRect(x: 20, y: 140, width: 353, height: 200))
@@ -223,8 +197,6 @@ struct TidyTests {
         }
     }
 
-    /// A label on a shape goes where the shape goes. Ported from the old tidy's `whatRidesOnAShapeStaysWithIt`, retired
-    /// under (o): the shape is no longer left out of the layout, so the label rides it instead.
     @Test func whatRidesOnAShapeStaysWithIt() throws {
         let title = node(.title, CGRect(x: 20, y: 90, width: 353, height: 40))
         let field = node(.textField, CGRect(x: 20, y: 150, width: 353, height: 48))
@@ -244,12 +216,6 @@ struct TidyTests {
                 == label.frame.offsetBy(dx: moved.minX - shape.frame.minX, dy: moved.minY - shape.frame.minY))
     }
 
-    // MARK: - A background (plan 5's final review, follow-up to A5)
-
-    /// A background that fills the screen is no host: nothing is laid on it, so the title, the field and the button on
-    /// top of it are tidied as usual and the background stays (ported from the old tidy's `aFullScreenBackgroundIsNotAHost`,
-    /// retired under (o), its assertions kept: the three are on the margin, the button as wide as the column). Holding
-    /// both neighbours of each gap, it lies under them, not between them.
     @Test func aFullScreenBackgroundIsNotAHost() throws {
         for kind in [ElementKind.shape, .image] {
             let background = node(kind, CGRect(x: 0, y: 0, width: 393, height: 852))
@@ -272,8 +238,6 @@ struct TidyTests {
         }
     }
 
-    /// A locked background that fills the screen is no obstacle: the rest is still tidied (ported from the old tidy's
-    /// `aLockedFullScreenBackgroundIsNotAnObstacle`, retired under (o), its assertions kept).
     @Test func aLockedFullScreenBackgroundIsNotAnObstacle() throws {
         var background = node(.image, CGRect(x: 0, y: 0, width: 393, height: 852))
         background.isLocked = true
@@ -291,8 +255,6 @@ struct TidyTests {
         #expect(model.store.placed(button.id)?.frame.minX == margin)
     }
 
-    /// What lies on a locked picture stays where it is, with the picture, while the rest is tidied. Ported from
-    /// the old tidy's `whatRidesOnALockedPictureStaysPut`, retired under (o), with the rest on one margin.
     @Test func whatRidesOnALockedPictureStaysPut() throws {
         let title = node(.title, CGRect(x: 20, y: 80, width: 353, height: 40))
         let field = node(.textField, CGRect(x: 20, y: 140, width: 353, height: 48))
@@ -309,9 +271,6 @@ struct TidyTests {
         #expect(model.store.placed(caption.id)?.frame == caption.frame)
     }
 
-    /// A caption that only strays over a picture's edge doesn't ride it, and stays where it was. Ported from the old tidy's
-    /// `anAccidentalOverlapIsStillSeparated`, retired under (o), as far as riding goes: tidying no longer moves what isn't
-    /// laid out, so it isn't moved off the picture either. Six tenths of it lie on the photo, short of nine.
     @Test func aCaptionHalfOverAPictureDoesNotRide() throws {
         let title = node(.title, CGRect(x: 20, y: 80, width: 353, height: 40))
         let photo = node(.image, CGRect(x: 20, y: 140, width: 353, height: 200))
@@ -327,12 +286,6 @@ struct TidyTests {
         #expect(model.store.placed(caption.id)?.frame == caption.frame)
     }
 
-    // MARK: - Its cost
-
-    /// Six hundred texts and images, 120 × 80 on a 140 × 100 lattice, each a few points off its place: Task 8 measured
-    /// the pass over them at 32.6 seconds. The whole tidy, the pass and building what it is sure of, takes under 300 ms
-    /// in the simulator, unoptimised, measured up to three times while it is over (F19), each on a fresh screen made
-    /// before the clock starts.
     @Test(.timeLimit(.minutes(1))) func tidyingSixHundredThingsIsQuick() throws {
         var seed: UInt64 = 7
         func offset() -> CGFloat {

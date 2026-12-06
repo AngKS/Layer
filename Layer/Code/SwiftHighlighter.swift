@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A small Swift tokenizer, enough to colour the code this app generates.
 enum SwiftHighlighter {
     enum Kind: Sendable, Equatable {
         case plain, keyword, type, string, number, method

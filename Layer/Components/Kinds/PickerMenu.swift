@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// Written inside `LabeledContent`, its picker's label hidden (plan 4, call 8): outside a `Form` a menu picker shows
-    /// only its value, where the canvas draws the label leading.
     static let pickerMenu = ComponentSpec(
         name: "Picker Menu", symbol: "chevron.up.chevron.down", promptName: "pickerMenu",
         writtenNames: ["picker menu", "picker", "menu picker", "dropdown", "pop-up button"],

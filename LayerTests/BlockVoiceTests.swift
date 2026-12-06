@@ -3,10 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Blocks and voice (spec §12): a hosted model is told every block `addElement` places, the on-device model only the
-// image gallery in its kind list; a placed block is one change, its live properties are set with look words, and voice
-// knows a block by its name.
-
 @MainActor
 @Suite struct BlockVoiceTests {
     private static func board() -> (model: AppModel, screen: TreeScreen.ID, box: VoiceToolbox, handles: VoiceHandles) {
@@ -60,13 +56,10 @@ import Testing
         #expect(now.children.count == 8)
         if case .grid(let grid) = now.resolvedLayout { #expect(grid.columns == 4) } else { Issue.record("not a grid") }
 
-        // Not live, or not a look a block has: a look as for any group.
         let plain = box.styleElement(element: handles.handle(forNode: gallery.id), look: "16:9")
         #expect(!plain.hasPrefix("Made the image gallery"), "\(plain)")
     }
 
-    /// A look with a block's words and others makes both, in one step: "blue, 8" gives the gallery 8 images and makes
-    /// every one blue, the new ones too, and says both. Words that mean nothing are said to be left out.
     @Test func aBlocksWordsAndOtherLooksAreBothMade() throws {
         let (model, screen, box, handles) = Self.board()
         _ = box.addElement(screen: handles.handle(forScreen: screen), kind: "gallery", text: nil, look: nil, relation: nil,
@@ -87,8 +80,6 @@ import Testing
         #expect(box.failures.isEmpty, "\(box.failures)")
     }
 
-    /// A count on its own is a whole number: "0.5" or "50%" isn't a gallery's images, so it neither shrinks the gallery
-    /// to one image nor takes untouched ones away.
     @Test func onlyAWholeNumberIsABareCount() throws {
         let block = Catalogue.imageGallery
         for word in ["0.5", "50%", "100%", "2.5"] {

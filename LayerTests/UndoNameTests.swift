@@ -4,8 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// The Edit menu, the keyboard's shortcuts and the undo HUD name what Undo and Redo take back:
-/// "Undo Move" rather than a plain "Undo" (audit C18, M22; Apple best practice 8.4).
 @MainActor
 @Suite("What Undo calls a step")
 struct UndoNameTests {
@@ -59,8 +57,6 @@ struct UndoNameTests {
         #expect(board.undo.undoActionName == "Rotate")
     }
 
-    /// A drag that two fingers' twist takes over is one step with the turn, named for both
-    /// (review m3): it used to keep "Move", and "Undo Move" took back the turn too.
     @Test(arguments: [false, true])
     func aDragATwistTakesOverIsAMoveAndRotate(groupedByEvent: Bool) {
         let board = Board()

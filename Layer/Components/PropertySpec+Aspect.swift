@@ -1,15 +1,11 @@
 import CoreGraphics
 import Foundation
 
-// The image's aspect (spec §4; plan 3, Task 7): a shape it keeps as its width changes. A property beyond the seven, held
-// in `content.others` and read and written as every property is.
-
 extension PropertyKey {
     static let aspect: PropertyKey = "aspect"
 }
 
 extension PropertySpec {
-    /// An image's shape (spec §4).
     static let aspect = PropertySpec(
         key: .aspect, type: .choice(["none", "square", "4:3", "16:9", "3:4"]), defaultValue: .text("none"),
         placeholder: nil, label: "Aspect", spokenName: "aspect ratio", outline: .lookWords([
@@ -21,7 +17,6 @@ extension PropertySpec {
         ])
     )
 
-    /// Width ÷ height for an aspect word: "square" 1, "4:3" 4/3, "16:9" 16/9, "3:4" 3/4; nil for "none" or any other.
     static func ratio(ofAspect word: String) -> CGFloat? {
         switch word {
         case "square": 1

@@ -27,7 +27,6 @@ extension Catalogue {
             .init(name: "child", source: .property(.text), form: .textChild),
             .init(name: "variant", source: .property(.buttonLook), form: .words(
                 ["filled": "primary", "bordered": "default", "plain": "borderless"], absent: "primary", otherwise: "bordered")),
-            // An inert event, never run: the importer knows it as its own (`A2UIImporter.layerActionName`).
             .init(name: "action", source: .fixed(.object(["event": .object(["name": .string("layer.none")])]))),
         ]),
         recipe: Recipe(

@@ -4,108 +4,51 @@ import CoreGraphics
 import Foundation
 import OrderedJSON
 
-/// What an A2UI import brings in: one screen for each surface whose root can be resolved, and a
-/// diagnostic for everything that couldn't be brought in as it was written.
 struct A2UIImport: Sendable {
     struct Screen: Sendable {
         var surfaceID: String
         var root: LayerNode
-        /// The screen's name and device, as Layer's export writes them in the surface's
-        /// `createSurface.metadata.extensions.layer`; nil when the surface doesn't say.
         var name: String?
         var deviceID: String?
     }
 
     var screens: [Screen] = []
     var diagnostics: [A2UIDiagnostic] = []
-    /// How many steps the import took through its graphs: each component whose references it read, each reference
-    /// it followed walking from a root, each child it considered making, and each step of a search for a button's
-    /// words. Each component is read once and each reference walked once, and the rest is charged to
-    /// `maximumChildRequests`, so this grows with the payload, never with how often a component is reached.
     var work = 0
 }
 
-/// Reads A2UI 1.0 into the tree (spec §6, "A2UI import"):
-/// 1. The text is decoded only through `decodeJSON`, and each message is parsed on its own with
-///    the SDK's `parseAll`, so one bad message doesn't stop the rest. Anything that isn't version
-///    1.0 is refused.
-/// 2. Each surface keeps its components by id, the last write of each winning, and its data model.
-/// 3. The graph is walked from `root` over the child slots `GraphTopologyValidator.extractReferences`
-///    finds. The walk collects every problem; the SDK's own validators stop at the first.
-/// 4. Each component the walk reached is validated, strictly, against its catalogue with
-///    `PayloadValidator`.
-/// 5. Components map to nodes (the spec's table), and Layer's own look in
-///    `@metadata.extensions.layer` wins over the mapping.
-/// 6. The tree is fixed as every generated tree is, with `TreeValidator.fixGenerated`.
-///
-/// What a payload can make it do is bounded, however it's written: its size (`maximumBytes`),
-/// nesting (`maximumJSONDepth`), data-model paths (`maximumPathSteps`, `maximumPathIndex`) and
-/// values (`maximumDataModelValues`), nodes (5,000 for the whole import, as for a design) and the
-/// children it considers (`maximumChildRequests`). Only components reached from a root are validated.
-///
-/// It is all plain values and the SDK's nonisolated, Sendable API, so it runs off the main actor.
-/// Nothing is ever run: there is no processor and no action handler here. Actions, function
-/// calls and checks stay inert data; each action and function call is reported.
 enum A2UIImporter {
-    /// The inert event Layer's own export gives a button. It isn't reported on import.
     static let layerActionName = "layer.none"
 
-    /// How deep a component graph is read below its root, as A2UI's own validator allows.
     static let maximumGraphDepth = 50
 
-    /// How deeply a payload's arrays and objects may nest. Decoding JSON goes one call deeper for
-    /// each level, and off the main actor a thread has little stack, so a payload nested past this
-    /// is refused before anything decodes it. Real A2UI stays far inside: the SDK refuses a
-    /// message nested deeper than 50.
     static let maximumJSONDepth = 64
 
-    /// How many steps a data-model path may take. Writing one goes a call deeper for each step.
     static let maximumPathSteps = 64
 
-    /// The farthest into a list a data-model path may reach. Writing a path grows each list it
-    /// passes through to the index it names, so one reaching further is skipped.
     static let maximumPathIndex = 1_000
 
-    /// How many values the data models of one import may hold in all, the lists that paths
-    /// grow counted too. Updates past it are skipped.
     static let maximumDataModelValues = 50_000
 
-    /// How many children one import considers making, across every container and template,
-    /// whether they're made or turned away, and how many steps its searches for buttons' words take.
-    /// A component reached many times over asks for its children each time; past this, what is
-    /// left isn't looked at.
     static let maximumChildRequests = 10 * TreeRules.maximumNodes
 
-    /// How many components one search for a button's words looks at.
     static let maximumWordSearch = 100
 
-    /// The most A2UI Layer reads at once: 16 MB, counted as the Files app counts them. Layer's own export of a screen
-    /// as full as a design can be, 4,999 texts of a line each, is about 5.9 MB, so this doesn't refuse what Layer
-    /// wrote. Anything larger, most likely a file picked or dropped by mistake, is refused before it is decoded, so it
-    /// can't hold the app's memory.
     static let maximumBytes = 16_000_000
 
-    /// What is said of A2UI larger than `maximumBytes`, which isn't read.
     static var tooLarge: A2UIDiagnostic {
         A2UIDiagnostic(reason: .parseFailed, message: "This is larger than \(maximumBytes / 1_000_000) MB, so it isn't read.")
     }
 
-    /// Nonisolated; never throws. One screen per surface that has a resolvable root, and no more
-    /// than 5,000 nodes in all, as a design holds.
     static func importJSON(_ data: Data) -> A2UIImport {
         importJSON(data, tokens: .standard, trustsLayerLook: true)
     }
 
-    /// Whether text is meant as A2UI JSON rather than an outline: once trimmed, it starts with `{` or `[`.
     static func looksLikeA2UI(_ text: String) -> Bool {
         guard let first = text.trimmingCharacters(in: .whitespacesAndNewlines).first else { return false }
         return first == "{" || first == "["
     }
 
-    /// `tokens` give the importer's starting spacings: each one that isn't 0 goes through `spacing(nearest:)`. With
-    /// `trustsLayerLook` false (a model's output), these are all ignored: every component's `@metadata.extensions.layer`,
-    /// `createSurface`'s `metadata.extensions.layer` (so the screen's name and deviceID are nil), and `LayerGrid`'s
-    /// `columnSpacing` and `rowSpacing`, which take the tokens' nearest-12 instead.
     static func importJSON(_ data: Data, tokens: DesignTokens, trustsLayerLook: Bool) -> A2UIImport {
         let (items, read) = guardedMessages(from: data)
         var diagnostics = read
@@ -132,35 +75,19 @@ enum A2UIImporter {
     }
 }
 
-// MARK: - Reading the messages
-
 extension A2UIImporter {
-    /// JSON as Layer reads A2UI text: decoded, nested too deep to decode safely, or not JSON.
     enum Reading: Sendable {
         case value(OrderedJSON.JSONValue)
         case tooDeep
         case notJSON
     }
 
-    /// The one way Layer decodes A2UI text, wherever it comes from (a file, a paste, a drop, a
-    /// line a model streams): JSON, decoded only once its nesting is known to be within
-    /// `maximumJSONDepth`. Decoding goes a call deeper for each level, and off the main actor a
-    /// thread has little stack, so nothing that reads A2UI decodes it any other way.
     static func decodeJSON(_ data: Data) -> Reading {
         guard !nests(data, deeperThan: maximumJSONDepth) else { return .tooDeep }
         guard let value = try? JSONDecoder().decode(OrderedJSON.JSONValue.self, from: data) else { return .notJSON }
         return .value(value)
     }
 
-    /// The A2UI messages in `data`, as JSON, each decoded as `decodeJSON` decodes: one message, an
-    /// array of them or an object holding `messages` (as the official examples are written); or
-    /// one message per line, as a model streams them. Read line by line, each line is checked on
-    /// its own, so a line nested too deep, or a stray bracket, costs only that line: it's skipped,
-    /// said so, and the lines round it are still read.
-    ///
-    /// Anything larger than `maximumBytes` is refused first, before anything decodes it, with one
-    /// diagnostic: every way A2UI comes in (Build Screen, a model's stream, a drop, a paste, Files)
-    /// comes through here.
     static func guardedMessages(from data: Data) -> (messages: [OrderedJSON.JSONValue], diagnostics: [A2UIDiagnostic]) {
         guard data.count <= maximumBytes else { return ([], [tooLarge]) }
         var diagnostics: [A2UIDiagnostic] = []
@@ -168,7 +95,6 @@ extension A2UIImporter {
         return (messages, diagnostics)
     }
 
-    /// Each message parsed on its own as A2UI 1.0, so one bad message doesn't stop the rest.
     fileprivate static func parse(_ items: [OrderedJSON.JSONValue], into diagnostics: inout [A2UIDiagnostic]) -> [AgentToRendererMessage] {
         var messages: [AgentToRendererMessage] = []
         for (index, item) in items.enumerated() {
@@ -187,7 +113,6 @@ extension A2UIImporter {
             do {
                 messages += try AgentToRendererMessage.parseAll(item, protocolVersion: .v10)
             } catch let error as A2UIValidationError {
-                // The SDK reads each message as the first of its batch.
                 let path = error.details.first.map { detail in
                     detail.path.hasPrefix("messages.0") ? place + detail.path.dropFirst("messages.0".count) : detail.path
                 }
@@ -199,8 +124,6 @@ extension A2UIImporter {
         return messages
     }
 
-    /// The messages as JSON (see `guardedMessages`). When the whole can't be read, as one value
-    /// or because it nests too deep counted end to end, it's read line by line.
     private static func items(in data: Data, into diagnostics: inout [A2UIDiagnostic]) -> [OrderedJSON.JSONValue] {
         let whole = decodeJSON(data)
         switch whole {
@@ -213,8 +136,6 @@ extension A2UIImporter {
         case .tooDeep, .notJSON:
             break
         }
-        // One message per line: lines end at a newline byte, which JSON never holds inside a
-        // string. Each line's nesting is counted from nothing, so no line adds to the next.
         var items: [OrderedJSON.JSONValue] = []
         var skipped: [A2UIDiagnostic] = []
         var anyTooDeep = false
@@ -238,7 +159,6 @@ extension A2UIImporter {
             diagnostics += skipped
             return items
         }
-        // Nothing in it could be read: one diagnostic says why.
         if case .tooDeep = whole {
             diagnostics.append(A2UIDiagnostic(
                 reason: .parseFailed,
@@ -251,10 +171,6 @@ extension A2UIImporter {
         return []
     }
 
-    /// Whether `data` opens more than `limit` arrays and objects inside one another, counted in
-    /// one pass over its bytes, outside strings, without decoding anything. A newline byte ends
-    /// any string, since JSON can't hold one inside a string, so a stray quote can't hide the
-    /// lines after it.
     private static func nests(_ data: Data, deeperThan limit: Int) -> Bool {
         var depth = 0
         var inString = false
@@ -290,15 +206,10 @@ extension A2UIImporter {
         return false
     }
 
-    /// Whether a data-model path takes more steps than Layer follows. It looks at no more of the
-    /// path than it needs to tell.
     fileprivate static func isTooLong(_ path: String) -> Bool {
         path.split(separator: "/", maxSplits: maximumPathSteps, omittingEmptySubsequences: true).count > maximumPathSteps
     }
 
-    /// How many values writing `path` could add by growing lists: each step that is a list index
-    /// (as the SDK reads one: digits, without a leading zero) can grow a list to it. Nil when a step
-    /// reaches past `maximumPathIndex`. The path is no more than `maximumPathSteps` long.
     fileprivate static func listGrowth(of path: String) -> Int? {
         var growth = 0
         for step in path.split(separator: "/", omittingEmptySubsequences: true)
@@ -309,7 +220,6 @@ extension A2UIImporter {
         return growth
     }
 
-    /// How many values a JSON value holds, itself included. It walks with a list, not recursion.
     fileprivate static func count(_ value: OrderedJSON.JSONValue) -> Int {
         var total = 0
         var pending = [value]
@@ -321,23 +231,15 @@ extension A2UIImporter {
     }
 }
 
-// MARK: - Surfaces
-
-/// A component as written: its properties by name, `id` and `component` among them.
 private typealias Component = [String: OrderedJSON.JSONValue]
 
-/// One surface as its messages leave it.
 private struct Surface {
     let id: String
     var catalogID: String?
     var wasCreated = false
-    /// By id: the last write of each wins.
     var components: [String: Component] = [:]
-    /// The ids in the order they were first written, so diagnostics come in a steady order.
     var order: [String] = []
-    /// Nil when no data model was sent.
     var dataModel: OrderedJSON.JSONValue?
-    /// The screen's name and device, from `createSurface.metadata.extensions.layer`.
     var name: String?
     var deviceID: String?
 
@@ -345,7 +247,6 @@ private struct Surface {
         self.id = id
     }
 
-    /// Keeps each component by its id. Two with one id in one message are reported; the later wins.
     mutating func write(_ written: [Component], in action: String, into diagnostics: inout [A2UIDiagnostic]) {
         var ids: Set<String> = []
         for (index, component) in written.enumerated() {
@@ -367,14 +268,11 @@ private struct Surface {
 }
 
 extension A2UIImporter {
-    /// Each surface the messages leave, in the order each was first named.
     fileprivate static func gather(_ messages: [AgentToRendererMessage], trustsLayerLook: Bool, into diagnostics: inout [A2UIDiagnostic]) -> [Surface] {
-        // A deleted surface leaves a gap, so the others keep their places in `index`.
         var surfaces: [Surface?] = []
         var index: [String: Int] = [:]
         var valuesLeft = maximumDataModelValues
 
-        /// The surface a message names. One no createSurface made first is made now, and reported.
         func surfaceIndex(_ id: String, for action: String) -> Int {
             if let found = index[id] { return found }
             diagnostics.append(A2UIDiagnostic(
@@ -389,8 +287,6 @@ extension A2UIImporter {
             return surfaces.count - 1
         }
 
-        /// Whether the data models have room for `values` more. Once one doesn't fit, nothing
-        /// more is written, and that is said once.
         func fits(_ values: Int, at path: String) -> Bool {
             guard values > valuesLeft else {
                 valuesLeft -= values
@@ -429,7 +325,6 @@ extension A2UIImporter {
                     surfaces[found]?.write(components, in: "createSurface", into: &diagnostics)
                 }
                 if let model = create.dataModel, fits(1 + model.values.map(count).reduce(0, +), at: "createSurface.dataModel") {
-                    // As JSON, so it reads as `updateDataModel` leaves it.
                     if let encoded = try? JSONEncoder().encode(model), case .value(let value) = decodeJSON(encoded) {
                         surfaces[found]?.dataModel = value
                     }
@@ -472,11 +367,6 @@ extension A2UIImporter {
     }
 }
 
-// MARK: - Building a screen
-
-/// The spacings an import starts from, which A2UI doesn't give: steps of the design's rhythm, the standard's by
-/// default. A screen root's sections are 24 apart (nearest the tokens' rhythm), as the outline spaces them; a
-/// section's lines, and a grid's cells, 12; and what is in a card, a list, or a row of a mark and its label, 8.
 private struct Rhythm {
     let screen: CGFloat
     let section: CGFloat
@@ -491,23 +381,17 @@ private struct Rhythm {
     }
 }
 
-/// Where a component is built: how deep in the graph below root, under which components, in
-/// which template item, and along which axis its parent stacks it.
 private struct Place {
     var depth = 0
     var ancestors: [String] = []
-    /// The data-model pointer of the template item being built; empty outside templates.
     var scope = ""
-    /// Set only when the parent is a row or column, where a child's `weight` means something.
     var axis: LayerNode.Axis?
 
-    /// Where a child of `id` is built.
     func inside(_ id: String, axis: LayerNode.Axis? = nil) -> Place {
         Place(depth: depth + 1, ancestors: ancestors + [id], scope: scope, axis: axis)
     }
 }
 
-/// A component waiting to be built, and where; `parent` and `field` say what holds it.
 private struct Request {
     var id: String
     var parent: String?
@@ -515,7 +399,6 @@ private struct Request {
     var place: Place
 }
 
-/// A container being built: its node, and the requests for its children, `next` the first not yet made.
 private struct OpenContainer {
     var node: LayerNode
     var id: String
@@ -525,49 +408,32 @@ private struct OpenContainer {
     var next = 0
 }
 
-/// What starting a request makes.
 private enum Start {
     case node(LayerNode)
     case container(OpenContainer)
-    /// Another component stands in for it, as a modal's trigger does.
     case instead(Request)
     case nothing
 }
 
-/// Builds one surface's screen: walks its graph, checks the components it reaches, maps them to
-/// nodes and fixes them.
 private struct ScreenBuilder {
-    /// What is left of the import's limits: the nodes it may still make, and the children it may
-    /// still consider.
     struct Budget {
         var nodes: Int
         var childRequests: Int
-        /// Whether running out of children to consider has been said, which is said once an import.
         var saidChildRequestsAreSpent = false
     }
 
     let surface: Surface
     private(set) var diagnostics: [A2UIDiagnostic] = []
-    /// What the import has left once this screen is built.
     private(set) var budget: Budget
-    /// The steps this screen took through its graph: see `A2UIImport.work`.
     private(set) var work = 0
 
-    /// The catalogue each component is read against, by id, found as the walk reaches it.
     private var catalogs: [String: AnyCatalog] = [:]
-    /// The component each node was made from, by node, for the fixes' diagnostics.
     private var componentOfNode: [UUID: String] = [:]
     private var madeNodes = 0
-    /// How many nodes so far have each key, so a key met again is numbered (see `make`).
     private var keysMade: [String: Int] = [:]
-    /// Each diagnostic given so far, so a template's items don't repeat them.
     private var given: Set<String> = []
-    /// The tab bars a foreign `Tabs` makes, which join the screen's root once it is made.
     private var tabBars: [LayerNode] = []
-    /// Each component's references, by id, read the first time they're asked for.
     private var referencesOf: [String: [GraphTopologyValidator.Reference]] = [:]
-    /// The Text a button's words come from, by the id of the button's child: looked for once for each child, however
-    /// many buttons share it or however often one is reached. Nil when there is none.
     private var wordsBelow: [String: String?] = [:]
 
     private static let strict = ValidationConfig(protocolVersion: .v10)
@@ -577,13 +443,11 @@ private struct ScreenBuilder {
 
     private static let containerTypes: Set<String> = ["Column", "Row", "List", "LayerGrid", "LayerOverlay", "LayerFree"]
 
-    /// A caption's colour: iOS's secondary label as it shows on white.
     private static let secondaryText = RGBColor(hex: 0x8A8A8E)
 
     private let rhythm: Rhythm
     private let tokens: DesignTokens
     private let trustsLayerLook: Bool
-    /// The nodes whose Layer look carried a `style`: their text keeps its alignment.
     private var styledByLayerLook: Set<UUID> = []
 
     init(surface: Surface, budget: Budget, tokens: DesignTokens, trustsLayerLook: Bool) {
@@ -606,16 +470,12 @@ private struct ScreenBuilder {
         var root = screenRoot(mapped, isScreen: rootType == "Column" || rootType == "LayerFree")
         root.children += tabBars
         fix(&root)
-        // Other renderers' text takes its container's alignment; Layer's own keeps the style its look carried, none
-        // included, so a Layer design exported and imported is as it was (plan 3, call 11).
         root.alignTextWithContainers(leaving: styledByLayerLook)
-        // A block's fixed sizes, which a laid-out child's component doesn't carry (spec §9).
         root.keepBlockSizes(tokens: tokens)
         budget.nodes -= Self.count(root)
         return root
     }
 
-    /// How many nodes a tree holds.
     private static func count(_ root: LayerNode) -> Int {
         var total = 0
         var pending = [root]
@@ -631,9 +491,6 @@ private struct ScreenBuilder {
         diagnostics.append(A2UIDiagnostic(reason: reason, componentID: id, path: path, message: message))
     }
 
-    // MARK: Catalogues and validation
-
-    /// The catalogue a component is read against, found the first time it's asked for.
     private mutating func catalog(of id: String) -> AnyCatalog? {
         if let known = catalogs[id] { return known }
         guard let component = surface.components[id] else { return nil }
@@ -642,8 +499,6 @@ private struct ScreenBuilder {
         return found
     }
 
-    /// Validates each component the walk reached against its catalogue, strictly. One nothing
-    /// reaches isn't imported, so it isn't validated: it's only said to be unreachable.
     private mutating func check(_ reached: Set<String>) {
         for id in surface.order where reached.contains(id) {
             guard let component = surface.components[id], let catalog = catalog(of: id) else { continue }
@@ -664,9 +519,6 @@ private struct ScreenBuilder {
         }
     }
 
-    /// Whether a component is read against the Basic Catalog rather than Layer's, which holds
-    /// the Basic Catalog's components too. One naming no catalogue, or one Layer doesn't know,
-    /// is reported and read with Layer's.
     private mutating func readsAsBasic(_ component: Component, id: String) -> Bool {
         let named = component["@catalogId"]?.stringValue ?? surface.catalogID
         if named == LayerCatalog.basicID { return true }
@@ -679,11 +531,6 @@ private struct ScreenBuilder {
         return false
     }
 
-    // MARK: The graph
-
-    /// Walks every child slot from root, each component once, and reports each reference to a
-    /// component that isn't there, each one back to an ancestor, and each component nothing
-    /// reaches. Returns the components it reached.
     private mutating func walk() -> Set<String> {
         var open: Set<String> = ["root"]
         var done: Set<String> = []
@@ -714,7 +561,6 @@ private struct ScreenBuilder {
         return done
     }
 
-    /// The ids a component holds in its child slots, in a steady order. Read once for each component.
     private mutating func references(of id: String) -> [GraphTopologyValidator.Reference] {
         if let known = referencesOf[id] { return known }
         guard let component = surface.components[id] else { return [] }
@@ -723,7 +569,6 @@ private struct ScreenBuilder {
         if let type = component["component"]?.stringValue, let schema = catalog(of: id)?.components[type]?.schema.jsonValue {
             found = GraphTopologyValidator.extractReferences(from: component, schema: schema)
         } else {
-            // Unknown, so there's no schema to say where its children are: the Basic Catalog's names.
             var plain: [GraphTopologyValidator.Reference] = []
             if let child = component["child"]?.stringValue { plain.append((child, "child")) }
             for (index, item) in (component["children"]?.arrayValue ?? []).enumerated() {
@@ -734,8 +579,6 @@ private struct ScreenBuilder {
             }
             found = plain
         }
-        // A component's properties come in no steady order, but the references in each come in
-        // the order they're written: so by property, and in each as written.
         let properties: [Substring] = found.map { reference in reference.field.prefix { $0 != "[" && $0 != "." } }
         let order = found.indices.sorted { a, b in
             properties[a] != properties[b] ? properties[a] < properties[b] : a < b
@@ -749,11 +592,6 @@ private struct ScreenBuilder {
         report(.cycle, id, field, "It holds \(ancestor), which already holds it, so that reference is cut.")
     }
 
-    // MARK: Mapping
-
-    /// The component `id`, if it can be built at `place`: it's there, it isn't one of its own
-    /// ancestors, it's no more than 50 below root, its catalogue knows it, and the import's node
-    /// limit isn't passed. Each reason it can't is reported once, here or in the walk or the check.
     private mutating func admit(_ id: String, from parent: String?, field: String?, at place: Place) -> Component? {
         guard let component = surface.components[id] else { return nil }
         if place.ancestors.contains(id) {
@@ -765,28 +603,22 @@ private struct ScreenBuilder {
             return nil
         }
         guard let type = component["component"]?.stringValue, catalogs[id]?.components[type] != nil else { return nil }
-        // One past the limit is made, so the fixes cut it and say so.
         guard madeNodes <= budget.nodes else { return nil }
         return component
     }
 
-    /// How many of the `count` children component `id` asks for the import may still consider.
-    /// Once it may consider no more, that's said once, and nothing more is asked for.
     private mutating func considered(_ count: Int, by id: String) -> Int {
         let allowed = spend(count, by: id)
         work += allowed
         return allowed
     }
 
-    /// Whether a search for button `id`'s words may take one more step. Each step it takes is charged to the
-    /// children the import may consider, so all its searches together take no more steps than that, and counted.
     private mutating func mayLookFurther(for id: String) -> Bool {
         guard spend(1, by: id) == 1 else { return false }
         work += 1
         return true
     }
 
-    /// Takes up to `count` from what the import may still consider, and says once when that's spent.
     private mutating func spend(_ count: Int, by id: String) -> Int {
         let allowed = min(count, max(0, budget.childRequests))
         budget.childRequests -= allowed
@@ -798,8 +630,6 @@ private struct ScreenBuilder {
         return allowed
     }
 
-    /// The tree from component `id` down. It's built with a stack of open containers rather than
-    /// by recursion, so no graph, however deep, and no build of the app can run out of stack.
     private mutating func tree(from id: String) -> LayerNode? {
         var open: [OpenContainer] = []
         var built: LayerNode?
@@ -829,15 +659,10 @@ private struct ScreenBuilder {
         return built
     }
 
-    /// What one request makes: a finished leaf, a container whose children are still to come,
-    /// another component that stands in for it, or nothing.
     private mutating func start(_ request: Request) -> Start {
         let id = request.id, place = request.place
         guard let component = admit(id, from: request.parent, field: request.field, at: place) else { return .nothing }
         let type = component["component"]?.stringValue ?? ""
-        // A component whose trusted Layer look names a kind written as this component, by a mapping that doesn't read
-        // foreign ones, is read by that kind's mapping before any other reading: a ChoicePicker Layer wrote for a
-        // segmented control is one again. Every other kind is read as before, and takes its kind from the look.
         if let kind = trustedKind(of: component), let mapping = kind.spec.a2ui, mapping.component == type, !mapping.readsForeign {
             var node = mapped(kind, mapping, id, component, at: place)
             finish(&node, id, component, at: place)
@@ -846,15 +671,12 @@ private struct ScreenBuilder {
         switch type {
         case _ where Self.containerTypes.contains(type):
             var node = make(.group, id, at: place)
-            // A screen's root column is spaced as the outline spaces one, and a column in it as a section.
             node.layout = layout(of: id, component, spacing: place.depth == 0 && type == "Column" ? rhythm.screen : rhythm.section)
             let requests = childRequests(of: id, component, at: place.inside(id, axis: node.layout?.stackAxis))
             return .container(OpenContainer(node: node, id: id, component: component, place: place, requests: requests))
         case "Card":
             return .container(card(id, component, at: place))
         case "Tabs":
-            // The first tab's content, and a tab bar of the tabs' titles at most five, pinned last on the screen's root
-            // (spec §9): kept aside until the root is made.
             let tabs = component["tabs"]?.arrayValue ?? []
             let titles = tabs.enumerated().compactMap { index, tab in
                 string(tab.objectValue?["title"], of: id, field: "tabs[\(index)].title", at: place)
@@ -884,11 +706,7 @@ private struct ScreenBuilder {
         }
     }
 
-    /// The node for a component that holds no others in Layer: everything but containers,
-    /// cards, tabs and modals. Nil for a type nothing here maps.
     private mutating func leaf(_ id: String, _ component: Component, type: String, at place: Place) -> LayerNode? {
-        // Layer's own leaves are read by their kind's mapping alone, and so are the Basic components a kind is written
-        // as whole: a Slider.
         if LayerCatalog.componentNames.contains(type) || Self.basicReadByMapping.contains(type),
            let kind = Catalogue.kind(forA2UIComponent: type, variant: nil), let mapping = kind.spec.a2ui {
             return mapped(kind, mapping, id, component, at: place)
@@ -898,7 +716,6 @@ private struct ScreenBuilder {
         case "Text":
             node = text(id, component, at: place)
         case "Image":
-            // An icon is a symbol; any other variant is the kind the catalogue writes with it, or an image.
             let variant = component["variant"]?.stringValue
             node = make(variant == "icon" ? .symbol : Catalogue.kind(forA2UIComponent: type, variant: variant) ?? .image, id, at: place)
             if node.kind == .symbol { node.content.symbol = "photo" }
@@ -933,17 +750,14 @@ private struct ScreenBuilder {
                 ?? ElementKind.textField.placeholder
             report(.nearestKind, id, nil, "Layer has no date or time picker, so it's a text field.")
         default:
-            // Known to its catalogue but to nothing above: no such component today.
             report(.unknownComponent, id, "component", "Layer has no node for the component \(type), so it isn't imported.")
             return nil
         }
         return node
     }
 
-    /// The Basic components a kind's mapping reads whole, foreign or not.
     private static let basicReadByMapping: Set<String> = ["Slider"]
 
-    /// The kind Layer's look names for `component`, when Layer's look is trusted; nil otherwise, or when it names none.
     private func trustedKind(of component: Component) -> ElementKind? {
         guard trustsLayerLook,
               let kind = component["@metadata"]?.objectValue?["extensions"]?.objectValue?["layer"]?.objectValue?["kind"]?.stringValue
@@ -951,9 +765,6 @@ private struct ScreenBuilder {
         return ElementKind(rawValue: kind)
     }
 
-    /// A component of Layer's own, read by its kind's mapping alone. Each field goes through the reader for its
-    /// property's type, binding-aware as the Basic components' fields are, and is kept by the property's rule. A field
-    /// that is absent, or can't be read, leaves its property unset; an empty name leaves the node unnamed.
     private mutating func mapped(_ kind: ElementKind, _ mapping: A2UIMapping, _ id: String, _ component: Component,
                                  at place: Place) -> LayerNode {
         var node = make(kind, id, at: place)
@@ -966,21 +777,18 @@ private struct ScreenBuilder {
             case .property(let key):
                 guard let property = kind.spec.property(key) else { continue }
                 if case .chosen = field.form {
-                    // The value is an option's value: its position among the options, else the index it says.
                     guard let value = chosen(component[field.name], among: component["options"], of: id, field: field.name,
                                              at: place).flatMap(property.kept) else { continue }
                     node.content[key] = value
                     continue
                 }
                 if case .part(_, let name, let words) = field.form {
-                    // A part is read by its id from its own child component; one left out is none.
                     guard let value = part(of: id, key: key, field: name, words: words, as: property, at: place)
                         .flatMap(property.kept) else { continue }
                     node.content[key] = value
                     continue
                 }
                 if case .steps(let minimum, let maximum) = field.form {
-                    // Divisions of the range read so far: its step is the range over them.
                     guard let divisions = number(component[field.name], of: id, field: field.name, at: place),
                           divisions.isFinite, divisions >= 1,
                           let low = kind.spec.property(minimum).flatMap(node.content.value(of:)),
@@ -1000,9 +808,6 @@ private struct ScreenBuilder {
         return node
     }
 
-    /// A `.part`'s value, from the child component `<id>_<key>`: a symbol from its icon name, a choice its words read
-    /// back, words as written. A choice left out is its first word the part never writes (a list row's "none"); any
-    /// other part left out is nil.
     private mutating func part(of id: String, key: PropertyKey, field: String, words: [String: String],
                                as property: PropertySpec, at place: Place) -> PropertyValue? {
         let partID = id + "_" + key.rawValue
@@ -1021,8 +826,6 @@ private struct ScreenBuilder {
         }
     }
 
-    /// The position a `ChoicePicker`'s value chooses: the first option whose value it is, else the index it is written
-    /// as. Nil when it names none.
     private mutating func chosen(_ written: OrderedJSON.JSONValue?, among options: OrderedJSON.JSONValue?, of id: String,
                                  field: String, at place: Place) -> PropertyValue? {
         guard let value = strings(written, of: id, field: field, at: place)?.first else { return nil }
@@ -1031,7 +834,6 @@ private struct ScreenBuilder {
         return Int(value).map { .number(Double($0)) }
     }
 
-    /// A field's value for `property`, read in `form` and kept by the property's rule; nil when there is none.
     private mutating func read(_ written: OrderedJSON.JSONValue?, as property: PropertySpec, in form: A2UIMapping.Form,
                                of id: String, field: String, at place: Place) -> PropertyValue? {
         let value: PropertyValue?
@@ -1045,13 +847,11 @@ private struct ScreenBuilder {
         case .shape:
             value = string(written, of: id, field: field, at: place).flatMap(ShapeKind.init(rawValue:)).map(PropertyValue.shape)
         case .choice:
-            // A word in the component's words is ours by the form; one not among them, or none, is its `otherwise`.
             let word = string(written, of: id, field: field, at: place)
             value = (form.ours(forTheirs: word) ?? word).map(PropertyValue.text)
         case .image:
             value = nil
         case .texts:
-            // Options: each one's label, binding-aware.
             guard case .options = form else { value = nil; break }
             let options = self.value(written, of: id, field: field, at: place)?.arrayValue ?? []
             let labels = options.enumerated().compactMap { index, option in
@@ -1059,13 +859,11 @@ private struct ScreenBuilder {
             }
             value = .texts(labels)
         case .index:
-            // A whole number; one chosen among options is read with them in `mapped`.
             guard case .integer = form else { value = nil; break }
             value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
         case .number:
             value = number(written, of: id, field: field, at: place).map(PropertyValue.number)
         case .items:
-            // Each item's title and symbol, binding-aware; one without a title is left out.
             guard case .items = form else { value = nil; break }
             let items = self.value(written, of: id, field: field, at: place)?.arrayValue ?? []
             value = .items(items.enumerated().compactMap { index, item in
@@ -1079,13 +877,6 @@ private struct ScreenBuilder {
         return value.flatMap(property.kept)
     }
 
-    /// A new node of `kind` made from component `id`, at its kind's starting size, keyed so that
-    /// every node's key is its own and the same file always gives the same keys: the id, with
-    /// `/` and `part` for a further node made from the same component, and `@` and the item's
-    /// pointer inside a template. The id is escaped (`~0` `~`, `~1` `/`, `~2` `@`, `~3` `#`), and
-    /// the pointer too but for its slashes, so none of those marks can come from either. A key
-    /// already made, as for a component two parents share, is numbered from the second time on
-    /// in reading order: `line`, `line#2`, `line#3`.
     private mutating func make(_ kind: ElementKind, _ id: String, part: String? = nil, at place: Place) -> LayerNode {
         var node = LayerNode(kind: kind)
         (node.width, node.height) = NaturalSize.defaultSizing(for: kind)
@@ -1101,8 +892,6 @@ private struct ScreenBuilder {
         return node
     }
 
-    /// What every component's node gets last: its kind's starting size if Layer's look names
-    /// another kind, its weight in a row or column, its accessibility label, then Layer's look.
     private mutating func finish(_ node: inout LayerNode, _ id: String, _ component: Component, at place: Place) {
         let look = self.look(of: id, component)
         if let kind = look.kind, kind != node.kind {
@@ -1125,15 +914,12 @@ private struct ScreenBuilder {
         look.apply(to: &node)
     }
 
-    /// `text` with the marks a key is built with escaped, as a JSON pointer escapes `~` and `/`.
     private static func escaped(_ text: String, keepingSlashes: Bool) -> String {
         var escaped = text.replacingOccurrences(of: "~", with: "~0")
         if !keepingSlashes { escaped = escaped.replacingOccurrences(of: "/", with: "~1") }
         return escaped.replacingOccurrences(of: "@", with: "~2").replacingOccurrences(of: "#", with: "~3")
     }
 
-    /// How a row, column, list, grid, overlay or free group lays out its children. A2UI gives
-    /// a row or column no spacing, so it gets `spacing`, from Layer's rhythm.
     private mutating func layout(of id: String, _ component: Component, spacing: CGFloat) -> LayerNode.Layout {
         switch component["component"]?.stringValue {
         case "LayerGrid":
@@ -1176,8 +962,6 @@ private struct ScreenBuilder {
         }
     }
 
-    /// What a container's `children` ask for: its list of ids, or its template once for each
-    /// item of the data model's list.
     private mutating func childRequests(of id: String, _ component: Component, at place: Place) -> [Request] {
         if let template = component["children"]?.objectValue {
             return repeated(template["componentId"]?.stringValue, over: template["path"]?.stringValue, of: id, at: place)
@@ -1188,8 +972,6 @@ private struct ScreenBuilder {
         }
     }
 
-    /// A template's component once for each item of the data-model list at `path`, each reading
-    /// relative paths inside its item. Without that list it's built once, and reported.
     private mutating func repeated(_ item: String?, over path: String?, of id: String, at place: Place) -> [Request] {
         guard let item, let path else { return [] }
         let pointer = Self.pointer(path, in: place.scope)
@@ -1198,7 +980,6 @@ private struct ScreenBuilder {
             report(.template, id, "children", "Its children repeat over a path more than \(A2UIImporter.maximumPathSteps) steps long, so one is shown.")
             count = 1
         } else if let list = surface.dataModel?[pointer]?.arrayValue {
-            // Each item makes a node at least, so no more are asked for than can be kept.
             count = min(list.count, max(0, budget.nodes) + 1)
         } else {
             let why = surface.dataModel == nil ? "no data model was sent" : "the data model has no list there"
@@ -1212,9 +993,6 @@ private struct ScreenBuilder {
         }
     }
 
-    /// A card, with a card's padding. A card holding a row, column, list, grid, overlay or free
-    /// group becomes that container as a card: one node with its layout and its children. A card
-    /// holding anything else stacks it.
     private mutating func card(_ id: String, _ component: Component, at place: Place) -> OpenContainer {
         var card = make(.card, id, at: place)
         card.padding = LayerNode.Padding(all: rhythm.cardPadding)
@@ -1232,8 +1010,6 @@ private struct ScreenBuilder {
         return OpenContainer(node: card, id: id, component: component, place: place, requests: requests)
     }
 
-    /// A title when its Markdown is a `#` or `##` heading, body when it runs past one line,
-    /// else text; a caption in the secondary text colour. Markdown's markers are taken out.
     private mutating func text(_ id: String, _ component: Component, at place: Place) -> LayerNode {
         let written = string(component["text"], of: id, field: "text", at: place).map(Markdown.init)
         let kind: ElementKind
@@ -1250,8 +1026,6 @@ private struct ScreenBuilder {
         return node
     }
 
-    /// A button: filled, bordered or plain for primary, default and borderless, saying its
-    /// child's text. A button showing only an icon is that icon's symbol.
     private mutating func button(_ id: String, _ component: Component, at place: Place) -> LayerNode {
         if let action = component["action"],
            action.objectValue?["event"]?.objectValue?["name"]?.stringValue != A2UIImporter.layerActionName {
@@ -1275,12 +1049,10 @@ private struct ScreenBuilder {
         return button
     }
 
-    /// How a button's variant is read as its look: by its mapping's words, a word not among them `otherwise`.
     private static let buttonLook: A2UIMapping.Form? = ElementKind.button.spec.a2ui?.fields.first {
         if case .property(.buttonLook) = $0.source { true } else { false }
     }?.form
 
-    /// What a button says: its child's text, or else the first text inside its child.
     private mutating func words(of childID: String?, _ child: Component?, in id: String, at place: Place) -> String? {
         guard let childID, let child else { return nil }
         if child["component"]?.stringValue == "Text" {
@@ -1294,15 +1066,10 @@ private struct ScreenBuilder {
             textID = firstText(below: childID, for: id)
             wordsBelow[childID] = textID
         }
-        // Read where this button is, which in a template's item may bind to that item's data.
         guard let textID, let text = surface.components[textID] else { return nil }
         return string(text["text"], of: textID, field: "text", at: place).map { Markdown($0).words }
     }
 
-    /// The first Text breadth first through what `childID` holds, each component once. It looks at no more than
-    /// `maximumWordSearch` components, and each component it looks at and each reference it follows is a step
-    /// charged to the import's children (`mayLookFurther`), so no payload can make the searches of all its buttons
-    /// cost more than those.
     private mutating func firstText(below childID: String, for id: String) -> String? {
         var queue = [childID]
         var seen: Set<String> = [childID]
@@ -1313,7 +1080,6 @@ private struct ScreenBuilder {
             guard let component = surface.components[current] else { continue }
             if component["component"]?.stringValue == "Text" { return current }
             for reference in references(of: current) {
-                // Only as many as will be looked at are queued.
                 guard queue.count < A2UIImporter.maximumWordSearch, mayLookFurther(for: id) else { break }
                 if seen.insert(reference.referenceID).inserted { queue.append(reference.referenceID) }
             }
@@ -1321,8 +1087,6 @@ private struct ScreenBuilder {
         return nil
     }
 
-    /// The SF Symbol for an Icon's `name`, one of the catalogue's names or one bound to the data
-    /// model. An SVG path can't be drawn, so it's the placeholder.
     private mutating func iconSymbol(_ component: Component, id: String, at place: Place) -> String {
         if component["name"]?.objectValue?["svgPath"] != nil {
             report(.nearestKind, id, "name", "Layer draws SF Symbols, not SVG paths, so this icon is a placeholder.")
@@ -1331,8 +1095,6 @@ private struct ScreenBuilder {
         return string(component["name"], of: id, field: "name", at: place).map(A2UIIcons.symbol(for:)) ?? SystemSymbol.placeholder
     }
 
-    /// A checkbox and its label, as a row. Layer's own checkbox, which its export writes as a
-    /// CheckBox, comes back as the single node its look names.
     private mutating func checkBox(_ id: String, _ component: Component, at place: Place) -> LayerNode {
         let isOn = bool(component["value"], of: id, field: "value", at: place) ?? false
         if let kind = look(of: id, component).kind, kind != .group, kind != .card {
@@ -1350,8 +1112,6 @@ private struct ScreenBuilder {
         return row
     }
 
-    /// A column of radio buttons, or of checkboxes when several can be chosen, each in a row
-    /// with its label; the picker's own label above them.
     private mutating func choicePicker(_ id: String, _ component: Component, at place: Place) -> LayerNode {
         let mark: ElementKind = component["variant"]?.stringValue == "multipleSelection" ? .checkbox : .radio
         let chosen = Set(strings(component["value"], of: id, field: "value", at: place) ?? [])
@@ -1377,11 +1137,6 @@ private struct ScreenBuilder {
         return column
     }
 
-    // MARK: Values
-
-    /// A dynamic value as it stands: a literal as written, or a binding read from the data model.
-    /// Nil for a binding the data model can't answer and for a function call, which is never
-    /// run; each is reported.
     private mutating func value(_ written: OrderedJSON.JSONValue?, of id: String, field: String, at place: Place) -> OrderedJSON.JSONValue? {
         guard let written, let fields = written.objectValue else { return written }
         if let path = fields["@path"]?.stringValue {
@@ -1439,7 +1194,6 @@ private struct ScreenBuilder {
         return found?.arrayValue?.compactMap(\.stringValue) ?? found?.stringValue.map { [$0] }
     }
 
-    /// A data-model path as a pointer from the model's root: a relative path reads inside the template item.
     private static func pointer(_ path: String, in scope: String) -> String {
         path.hasPrefix("/") ? path : "\(scope)/\(path)"
     }
@@ -1448,10 +1202,6 @@ private struct ScreenBuilder {
         text?.isEmpty == false ? text : nil
     }
 
-    // MARK: Layer's look
-
-    /// Layer's own look from a component's `@metadata.extensions.layer`. Each key that can't be
-    /// read is reported and left out; the rest still apply.
     private mutating func look(of id: String, _ component: Component) -> LayerLook {
         guard trustsLayerLook else { return LayerLook() }
         guard let written = component["@metadata"]?.objectValue?["extensions"]?.objectValue?["layer"] else { return LayerLook() }
@@ -1481,12 +1231,6 @@ private struct ScreenBuilder {
         return look
     }
 
-    // MARK: The screen root and the fixes
-
-    /// A root Column is the screen root, as is a root LayerFree, which is how Layer writes a free
-    /// screen, its children placed by their frames in Layer's look. Anything else is held in a
-    /// column that is the screen root, spaced 24 as the outline spaces one. Either way it's a
-    /// group with no padding: TreeRules writes a screen root's padding.
     private func screenRoot(_ mapped: LayerNode, isScreen: Bool) -> LayerNode {
         var root = mapped
         if !isScreen {
@@ -1501,8 +1245,6 @@ private struct ScreenBuilder {
         return root
     }
 
-    /// Fixes the tree as generated trees are fixed, keeping it to the nodes the import has left,
-    /// and reports each fix against its component.
     private mutating func fix(_ root: inout LayerNode) {
         for issue in TreeValidator.fixGenerated(&root, keepingAtMost: budget.nodes) {
             let id = issue.node.flatMap { componentOfNode[$0] }
@@ -1528,11 +1270,6 @@ private struct ScreenBuilder {
     }
 }
 
-// MARK: - Layer's look
-
-/// Layer's own look for a node, from a component's `@metadata.extensions.layer`. Each key has the
-/// shape `LayerNode` is saved in (`LayerNode+Coding.swift`), so Layer's export can write the
-/// same; each one present wins over what the component maps to.
 private struct LayerLook {
     var kind: ElementKind?
     var frame: CGRect?
@@ -1544,13 +1281,9 @@ private struct LayerLook {
     var name: String?
     var padding: LayerNode.Padding?
     var layout: LayerNode.Layout?
-    /// Held at the bottom of its screen; the rules keep it only on a screen root's own child.
     var pin: LayerNode.Pin?
-    /// The block a container was placed as (spec §9): it is marked as that block again, its key the import's with the
-    /// block's mark as its last step, so that each node's key stays its own. One this build doesn't know is passed over.
     var block: BlockSpec?
 
-    /// Everything but the kind, which is given first, since it decides the starting size.
     func apply(to node: inout LayerNode) {
         if let width { node.width = width }
         if let height { node.height = height }
@@ -1573,7 +1306,6 @@ private struct LayerLook {
         return try? JSONDecoder().decode(type, from: data)
     }
 
-    /// `[x, y, width, height]`. `[[x, y], [width, height]]`, as a design saves a frame, is read too.
     struct Frame: Decodable {
         var rect: CGRect
 
@@ -1586,8 +1318,6 @@ private struct LayerLook {
         }
     }
 
-    /// A node's properties under the keys, and with the defaults, a design saves them with
-    /// (`LayerNode.Content(properties:)`). One that can't be read drops them all.
     struct Properties: Decodable {
         var content: LayerNode.Content
 
@@ -1597,10 +1327,8 @@ private struct LayerLook {
     }
 }
 
-/// Text as A2UI writes it, in a subset of Markdown: its words with the markers taken out.
 private struct Markdown {
     var words: String
-    /// A `#` or `##` heading on one line.
     var isHeading: Bool
 
     init(_ text: String) {
@@ -1612,20 +1340,17 @@ private struct Markdown {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// One line without its heading or quote marker, emphasis, code marks or link addresses.
     private static func plain(_ line: String) -> String {
         line.replacing(#/^\s{0,3}#{1,6}\s+/#, with: "")
             .replacing(#/^\s{0,3}>\s?/#, with: "")
             .replacing(#/\[([^\]]*)\]\([^)]*\)/#) { $0.output.1 }
             .replacing(#/\*\*|__|~~|`/#, with: "")
             .replacing(#/\*(\S[^*]*?)\*/#) { $0.output.1 }
-            // An underscore inside a word, as in snake_case, isn't emphasis.
             .replacing(#/(^|[^\p{L}\p{N}_])_(\S[^_]*?)_(?=$|[^\p{L}\p{N}_])/#) { $0.output.1 + $0.output.2 }
     }
 }
 
 private extension LayerNode.Layout {
-    /// The axis of a row or column; nil for grids, overlays and free groups.
     var stackAxis: LayerNode.Axis? {
         if case .stack(let stack) = self { return stack.axis }
         return nil

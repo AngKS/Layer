@@ -41,7 +41,6 @@ struct VoiceScreenLayoutTests {
         #expect(id("a web page") == "macbook-air")
         #expect(id("website") == "macbook-air")
         #expect(id("watch") == nil)
-        // A family's word keeps the design's own device of that family.
         let mini = DeviceFrame.all.first { $0.id == "ipad-mini" }!
         #expect(id("iPad", mini) == "ipad-mini")
         #expect(id("phone", mini) == "iphone")
@@ -52,8 +51,6 @@ struct VoiceScreenLayoutTests {
         #expect(VoiceTools.step(for: "changeScreenDevice") == "Changing the device…")
     }
 
-    /// The structure pass in its tidy mode (plan 5's call 10, fallout p): the login's title, button and image become one
-    /// column, the rhythm's 32 apart from the median gap of 167, kept where the title is.
     @Test func tidyingLaysTheScreenOutAsOneUndoStep() throws {
         let bench = bench()
         let undo = try #require(bench.app.store.undoManager)
@@ -70,7 +67,6 @@ struct VoiceScreenLayoutTests {
         #expect(bench.app.store.content == before)
     }
 
-    /// Pointed at an element, "this screen" is the screen it is on, with or without its handle.
     @Test func thisScreenIsTheOnePointedAt() throws {
         let bench = bench()
         bench.app.store.addFreeScreen([], name: "Screen 2", origin: CGPoint(x: 9000, y: 9000), scale: 0.6)
@@ -82,8 +78,6 @@ struct VoiceScreenLayoutTests {
         #expect(bench.box.tidyScreen(screen: "E99") == "There is no E99.")
     }
 
-    /// Each thing follows where it was put (plan 5's call 9, fallout p): the title and the button span the column, so
-    /// they scale with the screen's width, and the image keeps its leading inset.
     @Test func changingTheDeviceReflowsTheScreen() throws {
         let bench = bench()
         let store = bench.app.store
@@ -97,14 +91,12 @@ struct VoiceScreenLayoutTests {
         #expect(frames() == [CGRect(x: 42, y: 75, width: 737, height: 41),
                              CGRect(x: 42, y: 420, width: 737, height: 50),
                              CGRect(x: 20, y: 500, width: 200, height: 200)])
-        // Back to an iPhone is no device at all, as the Siri action keeps it, and everything is where it was.
         #expect(bench.box.changeScreenDevice(screen: "S1", device: "iPhone").hasPrefix("Made S1 an iPhone screen"))
         #expect(store.treeScreen(bench.screen)?.deviceID == nil)
         #expect(frames() == before)
         #expect(bench.box.changeScreenDevice(screen: "S1", device: "watch").hasPrefix("I can make it"))
     }
 
-    /// A button stood on end keeps its angle and its size on an iPad, and stays on the screen.
     @Test func aTurnedElementKeepsItsAngleAndSizeOnANewDevice() throws {
         let bench = bench()
         let store = bench.app.store

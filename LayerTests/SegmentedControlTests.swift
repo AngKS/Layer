@@ -3,10 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The segmented control (plan 4, Task 4): its catalogue entry, a new one's defaults, and its segments and choice read
-/// from an outline line and written back as words.
 @Suite struct SegmentedControlTests {
-    /// The leaf an outline line reads as.
     private static func read(_ line: String) -> LayerNode? {
         func firstLeaf(in node: LayerNode) -> LayerNode? {
             if !node.isContainer { return node }

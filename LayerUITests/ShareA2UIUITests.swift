@@ -1,6 +1,5 @@
 import XCTest
 
-/// The share menu offers the selected screen's A2UI.
 @MainActor
 final class ShareA2UIUITests: XCTestCase {
     func testTheShareMenuOffersTheScreensA2UI() {
@@ -11,7 +10,6 @@ final class ShareA2UIUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Browse"].firstMatch.waitForExistence(timeout: 45), "the document browser should appear at launch")
 
-        // The launch screen slides into place; its button can't be tapped until it settles.
         let buttons = app.buttons.matching(NSPredicate(format: "label == %@", "New Design"))
         sleep(2)
         var newDesign: XCUIElement?
@@ -23,7 +21,6 @@ final class ShareA2UIUITests: XCTestCase {
         newDesign?.tap()
         XCTAssertTrue(control(app, "Draw").waitForExistence(timeout: 20), "creating a design should open its canvas")
 
-        // A screen from the library's wireframes.
         control(app, "Library").tap()
         let tab = app.buttons["Wireframes"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "the library should open")

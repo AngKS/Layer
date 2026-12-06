@@ -1,16 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Voice's structure tools (plan 6, Task 8): what the popover's Group as, the Format panel's Layout section, Ungroup and
-/// the Layers panel's reordering do by hand, by voice. Each goes through the same store verb as its control does, in
-/// the command's one step (`forCommand`). A container is called by its kind word, as the Layers panel calls it: group,
-/// row, column, grid, overlay or card.
 extension VoiceToolbox {
-    // MARK: groupElements
-
-    /// Wraps the things named in a new container, as the popover's Group as does (`DesignStore.group(_:as:)`): a row's,
-    /// column's or grid's spacing and alignment come from how they stand now, the first of them keeps its place, and the
-    /// new container is selected. Two or more, sharing one parent; a card may hold one.
     func groupElements(elements: String, as shape: String) -> String {
         forCommand {
             guard let model else { return gone }
@@ -35,7 +26,6 @@ extension VoiceToolbox {
                 return failed("\(handle(of: found[0])) and \(handle(of: other)) aren't in the same place, so they can't be grouped.")
             }
             let listed = Self.listed(found.map { handle(of: $0) })
-            // Refused for what Group refuses besides: all of a free group as a group, or past the tree's limits.
             guard let together = CanvasSelection(found.map { .element($0.ref) }), let made = store.group(together, as: kind) else {
                 return failed("\(listed) can't be put in a new \(kind.rawValue).")
             }
@@ -44,7 +34,6 @@ extension VoiceToolbox {
         }
     }
 
-    /// The shape some words name: group, row, column, grid or card, a plural or an article round it tolerated.
     static func groupShape(named words: String) -> GroupShape? {
         let said = words.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
         for word in said {
@@ -55,15 +44,6 @@ extension VoiceToolbox {
         return nil
     }
 
-    // MARK: setLayout
-
-    /// Changes how a container, or a screen's root, lays out what it holds, as the Format panel's Layout section does:
-    /// the layout's kind through `LayoutChoice` (a row, column or grid made from a free one takes the layout Group as
-    /// would give what it holds, and what it holds is fixed at its size in reading order; one made free keeps every
-    /// frame), then a grid's columns, the alignment and the spacing the words give. A screen can be free or a column.
-    ///
-    /// A layout or a spacing this command has changed on it already is left as it is, and the rest is made: "space the
-    /// row out more" raised the spacing up to nine times on LM Studio, each time to a new number (`repeated(_:on:)`).
     func setLayout(target: String, layout: String?, spacing: String?) -> String {
         forCommand {
             guard let model else { return gone }
@@ -106,10 +86,8 @@ extension VoiceToolbox {
                 guard let read = LayoutWords.points(spacingWords) else { return failed("I didn't understand the spacing.") }
                 gap = read
             }
-            // The layout is changed by a kind, a grid's columns or an edge; words that give only a spacing are a spacing.
             let isShaped = asked.choice != nil || asked.columns != nil || !asked.edges.isEmpty
             let changing = Set<Property>((isShaped ? [.layout] : []) + (gap == nil ? [] : [.spacing]))
-            // A spacing may be taken back the other way once, from the one it had.
             let spacingWas: CGFloat? = switch holder.resolvedLayout {
             case .stack(let stack): stack.spacing
             case .grid(let grid): grid.columnSpacing
@@ -123,7 +101,6 @@ extension VoiceToolbox {
                 if repeats.contains(.spacing) { gap = nil }
             }
             let current = holder.resolvedLayout
-            // Only a number for a grid, with no other kind named: a grid of that many.
             let choice = asked.choice ?? (asked.columns != nil && LayoutChoice(current) != .grid ? .grid : nil)
             if isScreen, let choice, !LayoutChoice.choices(forScreenRoot: true).contains(choice) {
                 let word = choice.title.lowercased()
@@ -160,11 +137,6 @@ extension VoiceToolbox {
         }
     }
 
-    // MARK: ungroup
-
-    /// Takes a container apart, as Ungroup does (`DesignStore.ungroup(_:)`): what it held goes into its slot, each where
-    /// it is on the screen, and is selected. Taking apart a row, column or grid the structure pass made declines what it
-    /// held, so the pass never puts it back (plan 5, call 11).
     func ungroup(element: String) -> String {
         forCommand {
             guard let model else { return gone }
@@ -179,7 +151,6 @@ extension VoiceToolbox {
                 }
                 let held = found.node.children.map(\.id)
                 let members = model.store.ungroup(found.ref)
-                // An empty one is taken away, and there is nothing to select.
                 guard let first = held.first else { return done("Took \(handle) apart. It held nothing.") }
                 guard let members else { return failed("\(handle) couldn't be taken apart.") }
                 reveal(.element(NodeRef(host: found.ref.host, node: first)), in: model)
@@ -189,14 +160,6 @@ extension VoiceToolbox {
         }
     }
 
-    // MARK: reorder
-
-    /// Puts a thing before or after another among those they share a parent with, as the Layers panel does: in a row,
-    /// column or grid that is its place in the layout; in a free parent or an overlay, its place front to back, and
-    /// nothing moves, so there it is said to be put behind or in front, never moved. A side, such as "above", is refused
-    /// there: the person asked for a place, which a new order wouldn't give. In a free parent the refusal points at
-    /// `placeElement`; in an overlay, which places what it holds and so sends `placeElement` back here, at what can be
-    /// done instead, a new order or taking it out first. This is how a laid-out child is moved (call 8).
     func reorder(element: String, position: String, target: String) -> String {
         forCommand {
             guard let model else { return gone }
@@ -216,7 +179,6 @@ extension VoiceToolbox {
             }
             guard !moving.placed.isLocked else { return failed("\(handle) is locked.") }
             let by = self.handle(of: other)
-            // Where the order is only which is in front, before is behind and after is in front.
             let isInOrder = Self.laysOutInOrder(parent, in: store)
             let said = isInOrder ? side : (isBefore ? "behind" : "in front of")
             if !isInOrder, let spoken = Self.side(in: position) {
@@ -240,10 +202,6 @@ extension VoiceToolbox {
         }
     }
 
-    /// Why a thing an overlay holds isn't put by another it holds, `spoken` (above, below, left of or right of) it, and
-    /// what can be done instead: `placeElement` refuses an overlay's child, so it isn't named. Its order puts it behind
-    /// or in front; taking it out of the overlay first lets it go anywhere. Under a screen's root that is an overlay,
-    /// which has no free top to take it out to, the root is made free instead.
     private func overlaidLine(_ handle: String, _ by: String, _ spoken: String, _ overlay: Placer) -> String {
         let line = "\(handle) and \(by) are in the overlay \(overlay.handle), which puts them in one place, so their order is only which is in front: before or after puts \(handle) behind or in front of \(by)."
         guard overlay.canTakeOut else {
@@ -253,8 +211,6 @@ extension VoiceToolbox {
         return line + " To put \(handle) \(spoken) \(by), take it out of \(overlay.handle) first: call moveElement with takeOut yes and where it goes."
     }
 
-    /// Whether some words say before (true) or after (false): "above" and "left of" are before, "below" and "right of"
-    /// after. Nil for anything else, or for words that say both.
     static func isBefore(_ words: String) -> Bool? {
         let said = Set(words.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted))
         let before = !said.isDisjoint(with: ["before", "above", "left"])
@@ -262,8 +218,6 @@ extension VoiceToolbox {
         return before == after ? nil : before
     }
 
-    /// The side some position words name, as `placeElement` says it: above, below, left of or right of. Nil for "before"
-    /// and "after", which name an order.
     static func side(in words: String) -> String? {
         let said = Set(words.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted))
         if said.contains("above") { return "above" }
@@ -273,8 +227,6 @@ extension VoiceToolbox {
         return nil
     }
 
-    /// Whether a parent places what it holds in its order: a row, column or grid. A free parent's order, and an
-    /// overlay's, is only which is in front.
     private static func laysOutInOrder(_ parent: NodeParent, in store: DesignStore) -> Bool {
         let layout: LayerNode.Layout? = switch parent {
         case .node(let id): store.node(id)?.resolvedLayout
@@ -287,7 +239,6 @@ extension VoiceToolbox {
         }
     }
 
-    /// What a parent holds, back to front: a container's children, a screen's root's, or the open canvas's.
     private static func children(of parent: NodeParent, in store: DesignStore) -> [LayerNode] {
         switch parent {
         case .node(let id): store.node(id)?.children ?? []
@@ -296,9 +247,6 @@ extension VoiceToolbox {
         }
     }
 
-    // MARK: In words
-
-    /// Handles as a list is said: `E1`, `E1 and E2`, `E1, E2 and E3`.
     static func listed(_ handles: [String]) -> String {
         guard let last = handles.last else { return "" }
         guard handles.count > 1 else { return last }
@@ -306,8 +254,6 @@ extension VoiceToolbox {
     }
 }
 
-/// What a person's layout words ask for (`setLayout`): a kind, a grid's columns, the edges to line things up by, and a
-/// spacing written among them, as the canvas picture writes one (`row, spacing 12`).
 struct LayoutWords {
     enum Edge { case left, right, top, bottom, centre, stretched }
 
@@ -318,23 +264,16 @@ struct LayoutWords {
 
     init() {}
 
-    /// Nil for a word that isn't one of these, or for two kinds named at once.
-    ///
-    /// A number is a spacing when "spacing" or "gap" is said beside it ("spacing 16", "16 spacing"), and a grid's count
-    /// when "column" or "columns" follows it ("2 column grid", "3 columns") or a grid is named ("grid of 3"). A number
-    /// that is neither is refused, rather than taken for a grid's count: "row 16" is no grid of 12.
     init?(_ written: String) {
         let words = written.lowercased().matches(of: /-?[0-9]+(?:\.[0-9]+)?|[a-z]+/).map { String($0.output) }
         let filler: Set<String> = ["a", "an", "the", "of", "with", "and", "in", "to", "it", "columns", "layout", "aligned",
                                    "align", "alignment", "pt", "points"]
-        // A number not yet known to be a spacing or a grid's count.
         var pending: String?
         var index = 0
         while index < words.count {
             let word = words[index]
             index += 1
             if ["spacing", "gap", "spaced"].contains(word) {
-                // The number after it, or else the one before it: a spacing with no number is no spacing.
                 let number: String
                 if index < words.count, Self.isNumber(words[index]) {
                     number = words[index]
@@ -357,7 +296,6 @@ struct LayoutWords {
                     continue
                 }
                 if let earlier = pending {
-                    // Two numbers: the first counts a grid named before it, and the second waits for its "spacing".
                     guard choice == .grid, columns == nil, let count = Self.count(earlier) else { return nil }
                     columns = count
                 }
@@ -400,14 +338,11 @@ struct LayoutWords {
         Double(word) != nil || numberWords[word] != nil
     }
 
-    /// A grid's count of columns as written: a whole number of one or more, in figures or words.
     private static func count(_ word: String) -> Int? {
         guard let count = Int(word) ?? numberWords[word], count >= 1 else { return nil }
         return count
     }
 
-    /// A spacing as written: points, such as `16` or `16pt`, from 0 up to a screen's largest side, 4,000; nil for anything
-    /// else, such as `-4` or `lots`.
     static func points(_ written: String) -> CGFloat? {
         var text = written.lowercased().trimmingCharacters(in: .whitespaces)
         for unit in ["points", "point", "pts", "pt"] where text.hasSuffix(unit) {
@@ -418,8 +353,6 @@ struct LayoutWords {
         return CGFloat(value)
     }
 
-    /// `layout` with the columns and edges asked for: nil where they don't fit it, such as columns for a row, or the left
-    /// edge for a row, which lines things up by its top, middle or bottom.
     func applied(to layout: LayerNode.Layout) -> LayerNode.Layout? {
         switch layout {
         case .free:
@@ -447,8 +380,6 @@ struct LayoutWords {
         }
     }
 
-    /// A grid's or overlay's alignment with the edges asked for: left, right and top, bottom on their own axes, and
-    /// centred on whichever axis no other edge was named for. Nil for stretched, or two edges on one axis.
     private func aligned(_ alignment: LayerNode.Alignment) -> LayerNode.Alignment? {
         guard !edges.contains(.stretched) else { return nil }
         let across = edges.intersection([.left, .right])

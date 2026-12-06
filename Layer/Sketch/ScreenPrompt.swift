@@ -1,34 +1,12 @@
 import Foundation
 
-/// What a model is told when it writes a whole screen (`ScreenGenerator`), put together
-/// from parts so each can be changed, measured and overridden on its own:
-///
-/// - **grammar**: how a screen is written down, with the kinds, their looks and the blocks read from the catalogue
-///   entries told to the prompt (`Exposure`), each described by its entry with a line it reads back from, so a new
-///   kind or block reaches the prompt without anyone editing it;
-/// - **rules**: what makes a written screen good: one job, one primary action, real
-///   words, colour left to the design, a shape that fits the job, with the rule each told kind and block gives for
-///   when it fits (`screenRule`). They follow the anti-"AI look" rules Hallmark uses for web pages, turned into
-///   wireframe terms;
-/// - **examples**: one or two short screens chosen to suit the description, so the
-///   model isn't anchored on a sign-in form whatever it is asked for;
-/// - **the board**: what the design's other screens say, so a new one matches their
-///   words and voice.
-///
-/// The on-device model has a small context, so it gets the compact rules, one example and only the kinds and blocks
-/// told to it (`Exposure.compactScreenPrompt`); a hosted model gets all of it.
 enum ScreenPrompt {
     enum Room: Sendable {
-        /// The on-device model: little room.
         case compact
-        /// A hosted model: room for everything.
         case full
 
-        /// Whom a catalogue entry is told to when it is in this room's prompt.
         var audience: Exposure { self == .compact ? .compactScreenPrompt : .screenPrompt }
     }
-
-    // MARK: Instructions
 
     static func instructions(_ room: Room, for description: String) -> String {
         let examples = examples(for: description, count: room == .compact ? 1 : 2)
@@ -36,7 +14,6 @@ enum ScreenPrompt {
         let heading = examples.count == 1
             ? "An example of the form. Write your own content; don't copy it:"
             : "Examples of the form, one screen each. Write your own content; don't copy them:"
-        // Rules last: a small model follows best what it read most recently.
         return [
             "You design phone app screens for a wireframing tool. Given a description of a screen, write it down.",
             grammar(room),
@@ -45,9 +22,6 @@ enum ScreenPrompt {
         ].joined(separator: "\n\n")
     }
 
-    /// How a screen is written down: the outline `Outline.parse` reads, with the kinds and blocks told to `room`.
-    /// Shown with real lines rather than a `kind: words` template, which the on-device model measurably copied word
-    /// for word.
     static func grammar(_ room: Room) -> String {
         let kindLines: [String] = [
             "Kinds: \(kindNames(room).joined(separator: ", ")). Use only the kinds the screen needs.",
@@ -79,31 +53,23 @@ enum ScreenPrompt {
         return PromptOverrides.text(.screenGrammar, default: parts.compactMap { $0 }.joined(separator: "\n\n"))
     }
 
-    /// How a block is written, before the blocks told to the room.
     private static let blockForm = """
         Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, \
         indented two spaces, lines that give its parts their words, in order:
         """
 
-    /// The kinds a screen can be written with in `room`: those told to it (`Room.audience`) that go on screens, in the
-    /// catalogue's order, so a kind joins a prompt only when its entry says so.
     static func kinds(_ room: Room) -> [ElementKind] {
         Catalogue.kinds(exposedTo: room.audience).filter { $0.spec.belongsOnScreens && !$0.spec.writtenNames.isEmpty }
     }
 
-    /// The first word each of `room`'s kinds goes by.
     static func kindNames(_ room: Room) -> [String] {
         kinds(room).map { $0.spec.writtenNames[0] }
     }
 
-    /// The blocks told to `room`, in the catalogue's order.
     static func blocks(_ room: Room) -> [BlockSpec] {
         Catalogue.blocks(exposedTo: room.audience)
     }
 
-    // MARK: Looks
-
-    /// What a kind's words are when they name an SF Symbol: a symbol's.
     private static func symbolWords(_ room: Room) -> [String] {
         let named = kinds(room)
             .filter { $0.spec.property($0.spec.wordsKey)?.type == .symbol }
@@ -112,9 +78,6 @@ enum ScreenPrompt {
         return ["- For \(listed(named.map(withArticle))), the words are an SF Symbol name, such as bell or gearshape."]
     }
 
-    /// The look words `room`'s kinds are read with: each property written as words of its own or as a percentage, in
-    /// the catalogue's order, all its words, for the one kind that has it (`filled, bordered or plain for a button`) or
-    /// for none when several do (`on or off`); then how any text looks.
     static func looks(_ room: Room) -> String {
         let told = kinds(room)
         var seen: Set<PropertyKey> = []
@@ -136,11 +99,6 @@ enum ScreenPrompt {
             .joined(separator: "; ")
     }
 
-    // MARK: Hints
-
-    /// What a kind its entry describes is, and a line it reads back from (`sampleLine`): `- slider: a number set by
-    /// dragging its knob between a minimum and a maximum, such as slider [value 0.5, from 0 to 1]`. Nil for a kind
-    /// with no description, whose words and looks the grammar already tells.
     static func hint(_ kind: ElementKind) -> String? {
         let spec = kind.spec
         guard let description = spec.modelDescription else { return nil }
@@ -148,8 +106,6 @@ enum ScreenPrompt {
                     sample: sampleLine(kind))
     }
 
-    /// What a block is, a line that opens it (`sampleLine`), and the kinds of the lines under it that give its parts
-    /// their words, in order: `- profile header: what a profile opens with: …; under it: title, body, button, button`.
     static func hint(_ block: BlockSpec) -> String {
         let under = block.template(LayerNode.Content(), .standard).leaves
             .filter { $0.kind.spec.hasWords }
@@ -160,13 +116,10 @@ enum ScreenPrompt {
         return line
     }
 
-    /// `- <name>: <what it is>, such as <sample>` (`what(_:names:)`), the sample left out when it is the name alone.
     private static func hint(name: String, names: [String], description: String, sample: String) -> String {
         "- \(name): \(what(description, names: names))" + (sample == name ? "" : ", such as \(sample)")
     }
 
-    /// A model description as a prompt's list tells it after a name: without a closing full stop or an opening that
-    /// only names it again by one of `names` (`A slider: `), and starting in lower case.
     static func what(_ description: String, names: [String]) -> String {
         var what = description.trimmingCharacters(in: .whitespaces)
         if what.hasSuffix(".") { what.removeLast() }
@@ -180,8 +133,6 @@ enum ScreenPrompt {
         return what.prefix(1).lowercased() + what.dropFirst()
     }
 
-    /// The line a prompt shows `kind` with: its first written name, its words and its look as the outline reads them,
-    /// holding its sample (`sample(_:)`). Every pattern a property is written in shows, its value or its default.
     static func sampleLine(_ kind: ElementKind) -> String {
         let node = sample(kind)
         var line = kind.spec.writtenNames[0]
@@ -194,8 +145,6 @@ enum ScreenPrompt {
         return line
     }
 
-    /// A node of `kind` as a prompt shows it: its placeholders, the values its entry gives a sample
-    /// (`ComponentSpec.sample`), and each list's second word chosen, so that a choice's form shows.
     static func sample(_ kind: ElementKind) -> LayerNode {
         let spec = kind.spec
         var node = LayerNode(kind: kind)
@@ -209,14 +158,10 @@ enum ScreenPrompt {
         return node
     }
 
-    /// The line that opens `block` as a prompt shows it: its first written name and the look words of its values as
-    /// placed with none given (`BlockSpec.lookWords(for:)`): `image gallery [3 columns, 6 images]`.
     static func sampleLine(_ block: BlockSpec) -> String {
         let look = block.lookWords(for: LayerNode.Content())
         return block.writtenNames[0] + (look.isEmpty ? "" : " [\(look.joined(separator: ", "))]")
     }
-
-    // MARK: Rules
 
     static func rules(_ room: Room) -> String {
         let kindRules = kinds(room).compactMap(\.spec.screenRule)
@@ -267,26 +212,16 @@ enum ScreenPrompt {
         }
     }
 
-    // MARK: Words
-
-    /// `a, b or c`.
     private static func listed(_ words: [String]) -> String {
         guard let last = words.last else { return "" }
         guard words.count > 1 else { return last }
         return words.dropLast().joined(separator: ", ") + " or " + last
     }
 
-    /// `a button`, `an image`.
     private static func withArticle(_ name: String) -> String {
         ("aeiou".contains(name.prefix(1).lowercased()) ? "an " : "a ") + name
     }
 
-    // MARK: The request
-
-    /// The message sent for a screen: its description and, for a hosted model when the
-    /// board has other screens, what they say. The on-device model isn't told the board:
-    /// given it, it wrote the other screens out again in place of the one asked for (a
-    /// calligraphy webpage came back as the board's trip planner, natively and on the iPad).
     static func request(_ description: String, board: String?, room: Room) -> String {
         guard room == .full, let board = board?.trimmingCharacters(in: .whitespacesAndNewlines), !board.isEmpty else { return description }
         let limit = 2000
@@ -298,18 +233,12 @@ enum ScreenPrompt {
             """
     }
 
-    // MARK: Examples
-
     struct Example: Sendable, Equatable {
         var name: String
-        /// Words in a description that make this example a good fit.
         var keywords: [String]
         var lines: String
     }
 
-    /// The examples that suit `description` best, the best first. A description that
-    /// suits none gets the first few of the library, which deliberately don't start with
-    /// a sign-in form.
     static func examples(for description: String, count: Int) -> [Example] {
         let lowered = description.lowercased()
         let scored = library.enumerated().map { index, example in
@@ -356,8 +285,6 @@ enum ScreenPrompt {
         Example(
             name: "profile",
             keywords: ["profile", "user", "bio", "follower", "member", "person", "contact"],
-            // Written with its blocks (spec §10): the profile header's lines give its parts their words, and the
-            // gallery is written as the prompts' block hints show it.
             lines: """
                 profile header:
                   title: Maya Okafor
@@ -390,7 +317,6 @@ enum ScreenPrompt {
         Example(
             name: "empty",
             keywords: ["empty", "no ", "nothing", "onboarding", "welcome", "intro", "get started", "permission", "success", "done"],
-            // Written as an empty state (spec §10), its lines giving the block's parts their words.
             lines: """
                 empty state:
                   symbol: tray

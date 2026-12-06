@@ -4,13 +4,6 @@ import UIKit
 import XCTest
 @testable import Layer
 
-/// Measured workouts for a few hot paths. `measure` reports wall-clock time per
-/// iteration, which is what `xcodebuild test` prints to the log; compare the numbers
-/// printed before and after a change to this file's neighbours in `Layer/`.
-
-/// `DesignIndexer.designChanged` is called every time a design's content changes, which
-/// includes every frame of a drag, not just when it ends. It must stay cheap however often
-/// it is called in a burst.
 @MainActor
 final class DesignIndexerPerformanceTests: XCTestCase {
     func testManyChangesInARowAreCheapToSchedule() {
@@ -26,11 +19,8 @@ final class DesignIndexerPerformanceTests: XCTestCase {
     }
 }
 
-/// Saving a design writes its design file every time, even when only the design's
-/// screens and elements changed and the ink was left untouched. That should be cheap.
 @MainActor
 final class DesignFilePerformanceTests: XCTestCase {
-    /// A drawing substantial enough that re-encoding it every save would show up.
     private func heavyDrawing(strokeCount: Int = 60) -> PKDrawing {
         let strokes = (0..<strokeCount).map { index in
             let rect = CGRect(x: CGFloat(index % 10) * 40, y: CGFloat(index / 10) * 60, width: 320, height: 40)
@@ -56,9 +46,6 @@ final class DesignFilePerformanceTests: XCTestCase {
     }
 }
 
-/// While a Magic Pen stroke is being drawn, `InkCanvas.Coordinator` is told the sketch
-/// changed on every touch event. Only the stroke still being drawn should have to be
-/// turned into points again; strokes already finished shouldn't be redone on every touch.
 @MainActor
 final class InkCanvasPerformanceTests: XCTestCase {
     private func stroke(_ points: [CGPoint], key: Double) -> PKStroke {
@@ -92,11 +79,8 @@ final class InkCanvasPerformanceTests: XCTestCase {
     }
 }
 
-/// Wave 3: the ink on a busy board. Each workout is a hot path that ran on the main
-/// thread at the display's rate.
 @MainActor
 final class InkBoardPerformanceTests: XCTestCase {
-    /// `count` strokes in a band at `origin`, each a wave of about 80 points.
     private func strokes(_ count: Int, at origin: CGPoint, firstKey: Double) -> [PKStroke] {
         (0..<count).map { index in
             let rect = CGRect(x: origin.x + CGFloat(index % 5) * 30, y: origin.y + CGFloat(index / 5) * 12, width: 160, height: 10)
@@ -108,7 +92,6 @@ final class InkBoardPerformanceTests: XCTestCase {
         }
     }
 
-    /// A board of 30 drawings of 40 strokes each, 1200 strokes in all.
     private func board() -> TreeContent {
         var content = TreeContent()
         for index in 0..<30 {
@@ -120,8 +103,6 @@ final class InkBoardPerformanceTests: XCTestCase {
         return content
     }
 
-    /// One drawing dragged across a busy board: every frame the ink canvas is given the
-    /// design's drawings again (I5).
     func testDraggingOneDrawingAmongManyRedoesOnlyThatOne() {
         var content = board()
         var sync = DrawingSync()
@@ -135,8 +116,6 @@ final class InkBoardPerformanceTests: XCTestCase {
         }
     }
 
-    /// A big drawing selected while the canvas pans: the selection's summary is worked out
-    /// every frame (I4).
     func testCountingTheStrokesOfASelectedDrawingEveryFrame() {
         let drawing = LayerNode.drawing(strokes(400, at: .zero, firstKey: 0))!
         var total = 0
@@ -146,7 +125,6 @@ final class InkBoardPerformanceTests: XCTestCase {
         XCTAssertEqual(total % 400, 0)
     }
 
-    /// The Pencil hovering over a busy board, at its rate of 120 a second (M1).
     func testHoveringOverABusyBoard() {
         let model = AppModel(document: LayerDocument())
         let coordinator = InkCanvas.Coordinator(model: model)
@@ -162,7 +140,6 @@ final class InkBoardPerformanceTests: XCTestCase {
         }
     }
 
-    /// One more stroke on a drawing that already has many (M6).
     func testAddingAStrokeToABigDrawing() {
         let model = AppModel(document: LayerDocument())
         let coordinator = InkCanvas.Coordinator(model: model)
@@ -183,8 +160,6 @@ final class InkBoardPerformanceTests: XCTestCase {
     }
 }
 
-
-/// Typing in the library's search field: every keystroke searches the whole library (C-M2).
 @MainActor
 final class LibrarySearchPerformanceTests: XCTestCase {
     static let typed = ["s", "se", "set", "sett", "setti", "settin", "setting", "settings", "settings ", "settings s",
@@ -192,7 +167,6 @@ final class LibrarySearchPerformanceTests: XCTestCase {
                         "m", "ma", "mac", "h", "he", "hea", "heart", "cloud.sun.rain", "t", "to", "tog", "toggle",
                         "a", "ar", "arr", "arro", "arrow", "checkout flow with coupons"]
 
-    /// One keystroke's search, as the library works it out.
     func testOneSearchEachKeystroke() {
         measure {
             for search in Self.typed { _ = AssetLibrary.searchEverywhere(search) }

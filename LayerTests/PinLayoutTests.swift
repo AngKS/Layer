@@ -3,14 +3,10 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Pinned children laid out on both kinds of root (plan 3, Task 2). On iPhone screens, 393 × 852 with safe areas of 59
-// and 34 and a margin of 20, a column root's content box is (20, 79, 353, 719), and its bottom is 798.
-
 @MainActor
 @Suite struct PinLayoutTests {
     private static let bottom: CGFloat = 798
 
-    /// A node as generation makes one: its words, and its kind's starting sizing.
     private static func generated(_ kind: ElementKind, _ words: String = "", pinned: Bool = false) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.content.text = words
@@ -19,7 +15,6 @@ import Testing
         return node
     }
 
-    /// A button that fills across and fits down.
     private static func button(_ words: String, pinned: Bool = true) -> LayerNode {
         var node = generated(.button, words, pinned: pinned)
         (node.width, node.height) = (LayerNode.Sizing(.fill(weight: 1)), LayerNode.Sizing(.fit))
@@ -60,8 +55,6 @@ import Testing
     private static func isFinite(_ rect: CGRect) -> Bool {
         rect.origin.x.isFinite && rect.origin.y.isFinite && rect.width.isFinite && rect.height.isFinite
     }
-
-    // MARK: - A column screen
 
     @Test func aPinnedChildSitsAtTheBottomOfAColumnScreen() throws {
         let title = Self.generated(.title, "Checkout"), pay = Self.button("Pay")
@@ -107,8 +100,6 @@ import Testing
         #expect(button.minX == desktop.padding.leading)
         #expect(button.width == box)
     }
-
-    // MARK: - A free screen
 
     @Test func aPinnedChildOnAFreeRootSitsAboveTheBottom() throws {
         let image = Self.fixed(.image, CGRect(x: 20, y: 100, width: 353, height: 200))

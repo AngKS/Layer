@@ -1,11 +1,5 @@
 import SwiftUI
 
-/// "Did you mean…": a small pill under an element the Magic Pen made from a sketch that
-/// could as well have been something else. Tapping it makes the element that instead.
-/// Left alone it goes after a few seconds, so it never has to be answered.
-///
-/// Once no such pill is up, the structure pass's offer shows the same way, under the things
-/// it would line up: "Make a row?" (plan 5, call 12). One pill at a time.
 struct SuggestionPill: View {
     @Environment(AppModel.self) private var model
     @State private var size = CGSize(width: 220, height: 36)
@@ -72,8 +66,6 @@ struct SuggestionPill: View {
         .transition(.opacity.combined(with: .scale(scale: 0.9)))
     }
 
-    /// Centred under the element, or over it when there is no room below, and kept
-    /// inside the view.
     private func position(below rect: CGRect) -> CGPoint {
         let view = model.canvasSize
         let gap: CGFloat = 10
@@ -96,7 +88,6 @@ private extension StructureInference.Structure.Kind {
         }
     }
 
-    /// What VoiceOver says the offer does.
     var hint: String {
         switch self {
         case .row: String(localized: "Lays these out as a row")

@@ -3,13 +3,9 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The tree's test builders and the design Tasks 3–8 share (plan 6, Task 1), and what Siri and voice both need, written
-/// once before the lanes are cut (F13): where a new leaf goes, what a new leaf is, the drag rule for a frame in host
-/// points, and a design's own device found by its name.
 @MainActor
 @Suite("Tree builders")
 struct TreeBuildersTests {
-    /// An undo history of its own for `store`, starting empty.
     @discardableResult
     private func giveUndo(to store: DesignStore) -> UndoManager {
         let undo = UndoManager()
@@ -17,8 +13,6 @@ struct TreeBuildersTests {
         store.undoManager = undo
         return undo
     }
-
-    // MARK: Leaves and containers
 
     @Test func aLeafIsFixedAndKeepsItsKindsOwnTint() {
         let leaf = LayerNode.leaf(.text, frame: CGRect(x: 20, y: 80, width: 200, height: 24), text: "Hi")
@@ -34,8 +28,6 @@ struct TreeBuildersTests {
         #expect(row.padding == LayerNode.Padding(all: 8))
         #expect(row.children.map(\.id) == [leaf.id])
     }
-
-    // MARK: Screens
 
     @Test func aFreeScreenHoldsWhatItWasGiven() throws {
         let store = DesignStore()
@@ -80,8 +72,6 @@ struct TreeBuildersTests {
         #expect(store.ownFrame(id) == CGRect(x: 600, y: 100, width: 150, height: 150))
     }
 
-    // MARK: The fixture
-
     @Test func screenLeavesAreDepthFirst() {
         let login = TreeFixture.loginWithACardAndARow()
         let store = login.model.store
@@ -116,7 +106,6 @@ struct TreeBuildersTests {
         #expect(row.layout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .center)))
         #expect(row.width.mode == .fit && row.height.mode == .fit)
         #expect(store.ownFrame(login.row) == CGRect(x: 20, y: 320, width: 143, height: 31))
-        // Centred in the row it is 3.5 down, and the engine puts a laid-out frame on whole points (F7).
         #expect(store.ownFrame(login.label) == CGRect(x: 20, y: 324, width: 80, height: 24))
         #expect(store.ownFrame(login.toggle) == CGRect(x: 112, y: 320, width: 51, height: 31))
         #expect(store.node(login.toggle)?.content.isOn == true)
@@ -132,12 +121,9 @@ struct TreeBuildersTests {
         #expect(!login.undo.canUndo)
     }
 
-    // MARK: Where a new leaf goes, and what it is
-
     @Test func aNewElementGoesWhereItWentBefore() throws {
         let store = DesignStore()
         let screen = store.addFreeScreen([.leaf(.title, frame: CGRect(x: 20, y: 80, width: 228, height: 40), text: "Welcome")])
-        // What `DesignActions.frameForNewElement` gave for a button on this screen, recorded before it moved (F16).
         let recorded = CGRect(x: 20, y: 136, width: 353, height: 50)
 
         let frame = try #require(store.newElementFrame(.button, on: screen))
@@ -147,7 +133,6 @@ struct TreeBuildersTests {
         #expect(store.newElementFrame(.button, on: UUID()) == nil)
     }
 
-    /// F28: a card padded below its last leaf keeps its padding; the new leaf goes below the card whole.
     @Test func aNewElementGoesBelowACardWhole() throws {
         let store = DesignStore()
         let text = LayerNode.leaf(.text, frame: CGRect(x: 16, y: 16, width: 200, height: 44), text: "Ends at 140")
@@ -177,14 +162,11 @@ struct TreeBuildersTests {
         #expect(LayerNode.standard(.button).id != button.id)
     }
 
-    // MARK: The drag rule for a frame in host points
-
     @Test func aHostFrameFollowsTheDragRule() throws {
         let login = TreeFixture.loginWithACardAndARow()
         let store = login.model.store, undo = login.undo
         let before = store.tree
 
-        // In the free card: placed where asked, still in the card.
         #expect(store.move(login.about, toHostFrame: CGRect(x: 60, y: 160, width: 200, height: 24)) == .placed)
         #expect(store.ownFrame(login.about) == CGRect(x: 60, y: 160, width: 200, height: 24))
         #expect(store.parent(of: login.about) == .node(login.card))
@@ -192,7 +174,6 @@ struct TreeBuildersTests {
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // Out of the row, where nothing lays it out: on top of the screen's root, fixed both ways.
         #expect(store.move(login.label, toHostFrame: CGRect(x: 40, y: 600, width: 80, height: 24)) == .takenOut)
         #expect(store.treeScreen(login.screen)?.root.children.last?.id == login.label)
         #expect(store.ownFrame(login.label) == CGRect(x: 40, y: 600, width: 80, height: 24))
@@ -203,14 +184,12 @@ struct TreeBuildersTests {
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // Its centre before the label's middle, inside the row: the row's first.
         #expect(store.move(login.toggle, toHostFrame: CGRect(x: 10, y: 320, width: 51, height: 31)) == .reordered)
         #expect(store.children(of: .node(login.row))?.map(\.id) == [login.toggle, login.label])
         undo.undo()
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // A size alone: that axis fixed, and it stays in the row.
         #expect(store.move(login.label, toHostFrame: CGRect(x: 20, y: 324, width: 120, height: 24), size: true) == .resized)
         #expect(store.parent(of: login.label) == .node(login.row))
         #expect(store.node(login.label)?.frame.width == 120)
@@ -219,7 +198,6 @@ struct TreeBuildersTests {
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // Into a slot with a new size: reordered, the size fixed on the axis that changed, as one step.
         #expect(store.move(login.toggle, toHostFrame: CGRect(x: 10, y: 320, width: 60, height: 31)) == .reordered)
         #expect(store.children(of: .node(login.row))?.map(\.id) == [login.toggle, login.label])
         let widened = try #require(store.node(login.toggle))
@@ -230,7 +208,6 @@ struct TreeBuildersTests {
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // Its own slot with a new size, given as a frame rather than a size alone: resized, still where it was.
         #expect(store.move(login.label, toHostFrame: CGRect(x: 20, y: 324, width: 100, height: 24)) == .resized)
         #expect(store.children(of: .node(login.row))?.map(\.id) == [login.label, login.toggle])
         #expect(store.node(login.label)?.frame.width == 100)
@@ -239,12 +216,10 @@ struct TreeBuildersTests {
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // Where it already is: nothing, and no step.
         #expect(store.move(login.label, toHostFrame: CGRect(x: 20, y: 324, width: 80, height: 24)) == .unchanged)
         #expect(store.tree == before)
         #expect(!undo.canUndo)
 
-        // On a column screen, off the screen: the root lays it out and can't take it freely (F15).
         let column = DesignStore()
         let one = LayerNode.leaf(.text, frame: CGRect(x: 0, y: 0, width: 100, height: 24), text: "One")
         let two = LayerNode.leaf(.text, frame: CGRect(x: 0, y: 0, width: 100, height: 24), text: "Two")
@@ -256,8 +231,6 @@ struct TreeBuildersTests {
         #expect(!columnUndo.canUndo)
     }
 
-    // MARK: Devices
-
     @Test func aCustomDeviceIsFoundByItsName() {
         let store = DesignStore()
         let kiosk = store.addCustomDevice(.custom(name: "Kiosk", size: CGSize(width: 1080, height: 1920), family: .other))
@@ -266,14 +239,9 @@ struct TreeBuildersTests {
         #expect(settings.customDevice(named: " kiosk ")?.id == kiosk)
         #expect(settings.customDevice(named: "Kiosk")?.name == "Kiosk")
         #expect(settings.customDevice(named: "Wall") == nil)
-        // A built-in isn't one of the design's own.
         #expect(settings.customDevice(named: "iPhone") == nil)
     }
 
-    // MARK: The sketch path
-
-    /// A sketch read on its screen adds a leaf of the kind there, and one off every screen adds nothing (F12). Its bridge
-    /// to plan 5's wrapper, which gave the same frame on a twin store, went with the wrapper (plan 6, Task 11, clause (s)).
     @Test func sketchedAddsALeafOnItsScreen() throws {
         let store = DesignStore()
         let screen = store.addFreeScreen([])

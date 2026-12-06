@@ -5,13 +5,6 @@ import Testing
 import UIKit
 @testable import Layer
 
-/// The tree drawn: each screen's root through recursive node views, the open canvas's nodes at their scale, and the
-/// board's picture through the same views. Ported from plan 3's `CardDrawingTests`, whose cases that asserted
-/// the screen drawing's own data retired with it under clause (l): `aScreensCardsComeWithItsView` beside
-/// `aCardDrawsItsLookUnderWhatItHolds` (a card drawn under what it holds, in order),
-/// `nestedCardsComeOutermostFirstAndHiddenOnesNot` beside `hiddenNodesAreNotDrawnAndNothingClips` and
-/// `aChildIsDrawnFrameThenTurnThenOffsetInItsParent`, and `laidOutLeavesAreMarked` beside
-/// `laidOutTextIsDrawnWholeAndTopAligned`.
 @MainActor @Suite struct NodeViewTests {
     static let red = 0xFF0000
 
@@ -22,7 +15,6 @@ import UIKit
         return node
     }
 
-    /// A filled red square-cornered rectangle.
     private static func square(_ frame: CGRect) -> LayerNode {
         var square = node(.shape, frame)
         square.content.shape = .rectangle
@@ -39,7 +31,6 @@ import UIKit
         return screen
     }
 
-    /// The screen as the canvas draws it, without its name, in a picture `width` wide, or as wide as the screen.
     private static func picture(of screen: TreeScreen, tokens: DesignTokens = .standard, width: CGFloat? = nil) throws -> Picture {
         let device = screen.device
         let view = ScreenView(screen: screen, device: device, tokens: tokens, showsName: false)
@@ -47,19 +38,14 @@ import UIKit
         return try Picture(of: view)
     }
 
-    // MARK: Drawn where the tree puts it
-
     @Test func aChildIsDrawnFrameThenTurnThenOffsetInItsParent() throws {
         var g = Self.node(.group, CGRect(x: 100, y: 100, width: 200, height: 100), [Self.square(CGRect(x: 0, y: 0, width: 20, height: 20))])
         g.rotation = 90
         var card = Self.node(.card, CGRect(x: 100, y: 400, width: 200, height: 40))
         card.rotation = 90
         let picture = try Self.picture(of: Self.screen([g, card]))
-        // The square's centre, 10 in from G's corner, is (-90, -40) from G's centre (200, 150); turned a quarter
-        // clockwise that is (40, -90).
         #expect(picture.shows(Self.red, at: 240, 60), "\(picture.pixel(240, 60))")
         #expect(!picture.shows(Self.red, at: 110, 110), "drawn unturned: \(picture.pixel(110, 110))")
-        // A card's look turns with it: upright about its centre (200, 420) it runs from y 320 to 520.
         #expect(picture.shows(0xF2F2F7, at: 200, 330), "\(picture.pixel(200, 330))")
         #expect(picture.shows(0xFFFFFF, at: 110, 420), "drawn unturned: \(picture.pixel(110, 420))")
     }
@@ -114,8 +100,6 @@ import UIKit
         #expect(!picture.shows(Self.red, at: 125, 125), "drawn at its own size: \(picture.pixel(125, 125))")
     }
 
-    // MARK: Drawn as it looks
-
     @Test func laidOutTextIsDrawnWholeAndTopAligned() throws {
         #expect(ElementView.textFit(for: .title, isLaidOut: true)
             == ElementView.TextFit(lineLimit: nil, shrinks: false, vertical: .top))
@@ -128,7 +112,6 @@ import UIKit
                 == ElementView.textFit(for: kind, isLaidOut: false), "\(kind)")
         }
 
-        // A column's title is drawn at the top of its frame, a free root's in its middle.
         var title = Self.node(.title, CGRect(x: 20, y: 200, width: 300, height: 200))
         title.content.text = "Hello"
         let laidOut = try Self.picture(of: Self.screen([title], layout: .stack(.init(axis: .vertical))))
@@ -158,8 +141,6 @@ import UIKit
         }
     }
 
-    /// The Magic Pen's titles drawn small, as usual and large (32, 40 and 48 tall) are drawn at Title 2's, the design's
-    /// title and Large Title's sizes: 22, 28 and 34. Each carries the size it isn't given by the tokens as its own.
     @Test func aSketchedTitleIsDrawnAtTheSizeItWasDrawn() throws {
         let (store, ids) = sketchedTitles()
         let tree = store.tree
@@ -175,7 +156,6 @@ import UIKit
         #expect(heights[0] > 0 && heights[0] < heights[1] && heights[1] < heights[2], "the titles' ink, top to bottom: \(heights)")
     }
 
-    /// F7: what a container is called where it has no name of its own.
     @Test func aContainerIsNamedByWhatItIs() {
         func group(_ layout: LayerNode.Layout?) -> LayerNode {
             var group = LayerNode(kind: .group)
@@ -201,8 +181,6 @@ import UIKit
         #expect(card.displayName == "Card", "a name of spaces alone is none")
     }
 
-    // MARK: The board's picture
-
     @Test func theBoardSnapshotDrawsTheTree() throws {
         let model = AppModel(document: LayerDocument())
         let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: CGPoint(x: 100, y: 100), scale: 0.5)))
@@ -222,12 +200,9 @@ import UIKit
 }
 
 extension HostedWindowSuites {
-    /// One edit draws again only the node views on its path: the node changed and the containers above it. The
-    /// rest of the screen's views are compared by value and left as they were.
     @MainActor
     @Suite("Node views drawn again on an edit", .serialized)
     struct NodeViewWorkTests {
-        /// A free root holding G, which holds B and C, and 40 lines.
         @MainActor
         private struct Board {
             let store: DesignStore
@@ -265,7 +240,6 @@ extension HostedWindowSuites {
             }
         }
 
-        /// The board's screen as the canvas draws it, from the store.
         private struct Shown: View {
             let store: DesignStore
 
@@ -282,14 +256,11 @@ extension HostedWindowSuites {
             ids.reduce(0) { $0 + CanvasWork.nodeViewsBuilt(of: $1) }
         }
 
-        /// Lets SwiftUI catch up with what has changed.
         private func settle(_ view: UIView, for duration: Duration = .milliseconds(100)) async throws {
             try await Task.sleep(for: duration)
             view.layoutIfNeeded()
         }
 
-        /// Edits B now and then until an edit draws none of the lines again. For a while after a window first
-        /// shows, SwiftUI builds every view on every update whatever it is given (see `LayersPanelWorkTests`).
         private func waitForViewsToSettle(_ board: Board, view: UIView) async throws {
             for step in 0..<40 {
                 let before = built(board.lines)
@@ -305,15 +276,12 @@ extension HostedWindowSuites {
             let window = try await testWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 1000))
             let host = UIHostingController(rootView: Shown(store: board.store).environment(ImageLibrary()))
             window.rootViewController = host
-            // Shown without being made key, as `CanvasTargetsWorkTests` shows its window.
             window.isHidden = false
             defer { window.isHidden = true }
             func everyLineIsDrawn() -> Bool { board.lines.allSatisfy { CanvasWork.nodeViewsBuilt(of: $0) >= 1 } }
             for _ in 0..<20 where !everyLineIsDrawn() { try await settle(host.view) }
             #expect(everyLineIsDrawn(), "every line is drawn as the screen shows")
 
-            // Measured again, up to three times, while something outside has SwiftUI building every view whatever
-            // it is given. Views as they were were all built on every edit each time, so they can't pass by a retry.
             let path = [board.root, board.g, board.c]
             var rose = Int.max
             var linesRose = [Int](repeating: Int.max, count: board.lines.count)

@@ -7,8 +7,6 @@ import UIKit
 
 private final class BundleMarker {}
 
-/// The canvas drawing recipes (plan 2, Task 8): `RecipeView` draws each view type as the stand-in `ElementView` drew,
-/// and `ElementView` draws through it. `RecipeGoldenTests` holds every kind's pixels to what they were.
 @MainActor
 @Suite struct RecipeViewTests {
     @Test func everyKindDrawsAtAnySizeWithoutTrapping() {
@@ -43,7 +41,6 @@ private final class BundleMarker {}
         }
     }
 
-    /// An image's size and every channel of every pixel, through a PNG as the goldens were kept.
     private static func pixels(of image: CGImage) throws -> (width: Int, height: Int, bytes: [UInt8]) {
         let png = try #require(UIImage(cgImage: image).pngData())
         let kept = try #require(UIImage(data: png)?.cgImage)

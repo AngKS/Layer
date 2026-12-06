@@ -3,12 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The outline and the canvas picture on properties (plan 1, Task 6): an outline line's words fill the kind's words
-// property, the picture tells each node's words and property looks from the same tables, and what the picture writes the
-// outline reads back.
-
 @Suite @MainActor struct PropertyOutlineTests {
-    /// The picture of `leaves` on a screen, and of `loose` on the canvas, as the property goldens capture it.
     private static func picture(of leaves: [LayerNode], loose: [LayerNode] = []) -> CanvasPicture {
         let model = AppModel(document: LayerDocument())
         model.store.addFreeScreen(leaves, name: "Showcase")
@@ -16,7 +11,6 @@ import Testing
         return CanvasPicture.capture(from: model, handles: VoiceHandles())
     }
 
-    /// The first leaf in `node`, depth first.
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
         for child in node.children {
@@ -25,7 +19,6 @@ import Testing
         return nil
     }
 
-    /// The leaf an outline line reads as.
     private static func read(_ line: String) -> LayerNode? {
         firstLeaf(in: Outline.parse(line, isComplete: true))
     }

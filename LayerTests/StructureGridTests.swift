@@ -3,11 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The structure pass's grids, a new card's column, the structures it made growing as more is drawn, and tidying
-/// (plan 5, Task 6). The parent is a free iPhone root, the images are `.fixed` and new unless the test says otherwise.
 @Suite struct StructureGridTests {
-    // MARK: - Building
-
     private func node(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.frame = CGRect(x: x, y: y, width: width, height: height)
@@ -23,19 +19,16 @@ import Testing
         node(.text, x, y, width, height)
     }
 
-    /// The four cells of `fourBoxesMakeATwoColumnGrid`.
     private func fourBoxes() -> [LayerNode] {
         [image(30, 300), image(203, 300), image(30, 436), image(203, 436)]
     }
 
-    /// A free iPhone root holding `children`.
     private func root(_ children: [LayerNode]) -> LayerNode {
         var root = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil).root
         root.children = children
         return root
     }
 
-    /// A card sketched at (20, 100, 353, 200), free, padded by the card padding, holding `children`.
     private func card(_ children: [LayerNode]) -> LayerNode {
         var card = node(.card, 20, 100, 353, 200)
         card.padding = LayerNode.Padding(all: 16)
@@ -46,7 +39,6 @@ import Testing
 
     private let iPhone = CGRect(x: 0, y: 0, width: 393, height: 852)
 
-    /// The pass over `parent`, with every child new unless `new` says which are.
     private func infer(_ parent: LayerNode, new: [LayerNode]? = nil, grows: [UUID] = [],
                        mode: StructureInference.Mode = .sketch) -> [StructureInference.Decision] {
         StructureInference.infer(in: parent, new: Set((new ?? parent.children).map(\.id)), grows: Set(grows),
@@ -68,14 +60,11 @@ import Testing
         if case .grid = structure(decision)?.kind { true } else { false }
     }
 
-    /// Where a member sits in the parent's space once the structure is built.
     private func frame(of id: UUID, in structure: StructureInference.Structure) -> CGRect? {
         guard let member = structure.container.children.first(where: { $0.id == id }) else { return nil }
         return member.frame.offsetBy(dx: structure.container.frame.minX, dy: structure.container.frame.minY)
     }
 
-    /// The root with the first structure the pass finds among `nodes` built in it, as the pass (or an accepted
-    /// offer) builds it, and that structure's container.
     private func built(_ nodes: [LayerNode], beside others: [LayerNode] = []) throws -> (root: LayerNode, container: LayerNode) {
         let parent = root(nodes + others)
         let made = try #require(structure(infer(parent, new: nodes).first))
@@ -83,8 +72,6 @@ import Testing
         let container = try #require(root.children.first { $0.id == made.container.id })
         return (root, container)
     }
-
-    // MARK: - Grids
 
     @Test func fourBoxesMakeATwoColumnGrid() throws {
         let boxes = fourBoxes()
@@ -150,8 +137,6 @@ import Testing
     }
 
     @Test func aGrownStructureMustHoldAllOfIt() throws {
-        // A text and a button the pass made a row of; a tall image beside the button is too tall for the text's row,
-        // so the only row it could make holds the button and not the text.
         let a = text(20, 100), b = node(.button, 132, 92, 100, 40)
         let made = try built([a, b])
         let row = made.container
@@ -186,21 +171,17 @@ import Testing
         #expect(grown.confidence == 1)
         #expect(grown.movement == 0)
 
-        // The same fifth beside a grid that may not grow is no grid: the grid isn't one to read as its members.
         #expect(!infer(parent, new: [fifth]).contains(where: isGrid))
     }
 
     @Test func gridNearMisses() {
         let boxes = fourBoxes()
-        // Cell sizes 30% apart.
         var wide = boxes
         wide[3] = image(203, 436, 208, 120)
         #expect(!infer(root(wide)).contains(where: isGrid))
-        // A column edge 6 pt off.
         var off = boxes
         off[3] = image(209, 436)
         #expect(!infer(root(off)).contains(where: isGrid))
-        // Two images in one cell's place.
         #expect(!infer(root(boxes + [image(206, 440, 150, 110)])).contains(where: isGrid))
     }
 
@@ -219,8 +200,6 @@ import Testing
         #expect(built.children.map(\.frame) == grid.container.children.map(\.frame))
         #expect(built.layout == grid.container.layout && built.frame == grid.container.frame)
     }
-
-    // MARK: - A new card's inside
 
     @Test func threeThingsInANewCardBecomeItsColumn() throws {
         let texts = [text(16, 16, 200, 24), text(16, 56, 200, 24), text(16, 96, 200, 24)]
@@ -255,15 +234,12 @@ import Testing
     }
 
     @Test func aCardsPaddingIsJudgedByHowFarItMovesThings() throws {
-        // Both insets 6 pt off: the card's 16 on both sides moves every text hypot(6, 6) ≈ 8.49 pt, so the insets as
-        // drawn are kept, and they move nothing.
         let off = [text(22, 22, 200, 24), text(22, 62, 200, 24), text(22, 102, 200, 24)]
         let drawn = try #require(applied(infer(card(off)).first))
         #expect(drawn.kind == .cardColumn)
         #expect(drawn.container.padding == LayerNode.Padding(top: 22, leading: 22, bottom: 16, trailing: 16))
         #expect(drawn.movement == 0)
 
-        // Both 4 pt off: the card's 16 moves each hypot(4, 4) ≈ 5.66 pt, within 8, so it is kept.
         let near = [text(20, 20, 200, 24), text(20, 60, 200, 24), text(20, 100, 200, 24)]
         let padded = try #require(applied(infer(card(near)).first))
         #expect(padded.container.padding == LayerNode.Padding(all: 16))
@@ -274,8 +250,6 @@ import Testing
         #expect(infer(card([text(16, 16, 200, 24), text(16, 56, 200, 24)])).isEmpty)
         #expect(infer(card([text(16, 16), text(128, 16)])).isEmpty, "a new card's inside is a column or nothing")
     }
-
-    // MARK: - Tidying
 
     private func login() -> [LayerNode] {
         [node(.title, 20, 75, 353, 41), node(.button, 20, 420, 353, 50), image(20, 500, 200, 200)]
@@ -311,10 +285,6 @@ import Testing
         #expect(result.children[1] == locked, "a root child, unchanged")
     }
 
-    // MARK: - Bounds on the grid search (plan 5, Task 10)
-
-    /// Two rows of fourteen: a grid holds twelve columns at most, the tree's limit, so the last two columns are a grid of
-    /// their own.
     @Test func aGridHasTwelveColumnsAtMost() {
         let cells = (0..<28).map { image(20 + CGFloat($0 % 14) * 24, 300 + CGFloat($0 / 14) * 34, 20, 30) }
         let columns = infer(root(cells)).compactMap { decision -> Int? in
@@ -323,8 +293,6 @@ import Testing
         #expect(columns == [12, 2])
     }
 
-    /// A hundred images on a clean 10 × 10 lattice: among more than 64 things the grid search goes a band at a time, so
-    /// each grid lies within a band of four rows, and together they still hold all hundred.
     @Test func aLargeContainerIsSearchedForGridsInBands() {
         let cells = (0..<100).map { image(20 + CGFloat($0 % 10) * 40, 20 + CGFloat($0 / 10) * 40, 30, 30) }
         let grids = infer(root(cells), mode: .tidy).compactMap(structure).filter {
@@ -333,8 +301,6 @@ import Testing
         #expect(grids.map(\.members.count) == [40, 40, 20])
         #expect(Set(grids.flatMap(\.members)) == Set(cells.map(\.id)))
     }
-
-    // MARK: - A row the pass built, inside a column
 
     @Test func aPassBuiltRowInAColumnStillGrowsWithItsText() throws {
         let title = node(.title, 20, 80, 353, 40), label = node(.text, 20, 139, 240, 24)
@@ -349,7 +315,6 @@ import Testing
         let withRow = try #require(StructureInference.applying(row, to: parent))
         var built = try #require(StructureInference.applying(column, to: withRow))
         #expect(built.children[0].children[1].width.mode == .fit && built.children[0].children[1].height.mode == .fixed)
-        // The label's text lengthens, and it fits it.
         built.children[0].children[1].children[0].width = LayerNode.Sizing(.fit)
         built.children[0].children[1].children[0].content.text = "Turn on notifications for every new message"
         var diagnostics: [LayoutDiagnostic] = []

@@ -1,11 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Voice's canvas tools: showing a screen or a thing, panning and zooming the view. They change the view, never the
-/// design.
 extension VoiceToolbox {
-    // MARK: The canvas
-
     func show(target: String) -> String {
         guard let model else { return gone }
         let word = target.lowercased().trimmingCharacters(in: .whitespaces)
@@ -13,10 +9,7 @@ extension VoiceToolbox {
             model.ink?.zoomToFit()
             return done("Showing everything.")
         }
-        // "Down a bit" has nothing to show: it is the view that moves.
         if Self.pan(named: target) != nil { return pan(direction: target) }
-        // A screen's handle is answered as a screen's: one that names nothing is reported
-        // as the screen it would be, and a screen a change isn't for is refused.
         if VoiceHandles.tidied(target)?.hasPrefix("S") == true {
             switch find(screen: target) {
             case .success(let screen):
@@ -28,8 +21,6 @@ extension VoiceToolbox {
         }
         switch find(element: target) {
         case .success(let found):
-            // Asked for, the view moves even in a change for one screen; the screen stays
-            // selected.
             DesignActions.reveal(.element(found.ref), in: model, selecting: scope == nil)
             return done("Showing \(Self.describe(found.node)).")
         case .failure(let refusal):
@@ -37,8 +28,6 @@ extension VoiceToolbox {
         }
     }
 
-    /// Moves the view up, down, left or right by most of what is in it, or by half of
-    /// that for "a bit".
     func pan(direction: String) -> String {
         guard let model else { return gone }
         guard let pan = Self.pan(named: direction) else {
@@ -75,9 +64,6 @@ extension VoiceToolbox {
         }
     }
 
-    /// The way to pan that some words ask for, and how far, as a share of what is in
-    /// view: "down" is most of a view, "down a bit" half of that. Nil for anything that
-    /// isn't only a direction: a handle, or a name with "left" in it.
     static func pan(named target: String) -> (name: String, shift: CGVector)? {
         let said = target.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
         let little: Set<String> = ["bit", "little", "slightly", "touch"]
@@ -98,7 +84,6 @@ extension VoiceToolbox {
         return (isLittle ? "\(way) a little" : way, shift)
     }
 
-    /// Where the middle of the view goes when it is panned by a share of itself.
     static func centre(of visible: CGRect, panned shift: CGVector) -> CGPoint {
         CGPoint(x: visible.midX + shift.dx * visible.width, y: visible.midY + shift.dy * visible.height)
     }

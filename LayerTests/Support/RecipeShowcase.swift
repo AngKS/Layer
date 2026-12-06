@@ -4,24 +4,19 @@ import SwiftUI
 import UIKit
 @testable import Layer
 
-/// Every kind in about fifty variants, drawn and written, for the recipe goldens (plan 2, Task 1). Later tasks read the
-/// same variants, so what they hold must not change: the goldens in `Goldens/` were recorded from them.
 enum RecipeShowcase {
     struct Variant {
-        /// Unique; the picture is `canvas-<name>.png`.
         var name: String
         var node: LayerNode
         var isLaidOut = false
         var tokens = DesignTokens.standard
     }
 
-    /// The six places a variant is written, in order.
     static let writerPlaces = ["inferred filling", "inferred centred", "inferred inset", "positioned",
                                "laid out fitting", "laid out framed"]
 
     private static func id(_ n: Int) -> UUID { PropertyShowcase.id(1000 + n) }
 
-    /// The table in the plan, in order: the 16 showcase leaves, then each change, then plan 4's kinds.
     @MainActor static func variants() -> [Variant] {
         let leaves = PropertyShowcase.leaves()
         let names = ["title", "body", "image", "button-bordered", "textField", "divider", "symbol", "text-trailing",
@@ -100,17 +95,14 @@ enum RecipeShowcase {
         drawing.frame = CGRect(x: 20, y: 60, width: 200, height: 100)
         drawing.isLocked = false
         add("drawing", node: drawing)
-        // Plan 4's kinds: each showcase leaf, then a new one of its kind at its size.
         for leaf in ComponentShowcase.leaves() {
             add(leaf.kind.rawValue, node: leaf)
             var standard = LayerNode.standard(leaf.kind)
             standard.frame.origin = CGPoint(x: 20, y: 60)
             add("\(leaf.kind.rawValue)-standard", node: standard)
-            // A list row with nothing but its words.
             if leaf.kind == .listRow {
                 add("listRow-plain", node: standard) { $0.set(.accessory, to: .text("none")) }
             }
-            // A tab bar holding as many tabs as it can.
             if leaf.kind == .tabBar {
                 add("tabBar-five", node: standard) {
                     $0.set(.items, to: .items(["Home", "Search", "Inbox", "Saved", "Me"].map {
@@ -125,8 +117,6 @@ enum RecipeShowcase {
 
     @MainActor private static var made: (library: ImageLibrary, picture: UUID)?
 
-    /// An image library holding one 4 x 4 red picture, made with `ImageLibrary.add(ImageImport.prepare(_:)!)`. The same
-    /// library every time, so a variant can name its picture.
     @MainActor static func library() -> (library: ImageLibrary, picture: UUID) {
         if let made { return made }
         let size = CGSize(width: 4, height: 4)
@@ -142,7 +132,6 @@ enum RecipeShowcase {
         return (library, picture)
     }
 
-    /// The variant's lines from the writer `place` names, its rotation the node's.
     static func written(_ variant: Variant, in place: String) -> [String] {
         let node = variant.node
         func leaf(_ frame: CGRect) -> SwiftUICodeGenerator.Leaf {
@@ -165,7 +154,6 @@ enum RecipeShowcase {
         }
     }
 
-    /// The variant drawn by `ElementView`, framed to its size, at scale 2, with `library()`.
     @MainActor static func picture(of variant: Variant) throws -> CGImage {
         let size = variant.node.frame.size
         let view = ElementView(node: variant.node, isLaidOut: variant.isLaidOut, tokens: variant.tokens)

@@ -2,17 +2,11 @@ import CoreGraphics
 import Foundation
 @testable import Layer
 
-/// One of every kind that holds something, each holding something, for the property goldens (plan 1, Task 1). Later
-/// tasks read the same design, so what it holds and where must not change: the goldens in `Goldens/` were recorded
-/// from it.
 enum PropertyShowcase {
-    /// `00000000-0000-0000-0000-` and `n` as 12 digits.
     static func id(_ n: Int) -> UUID {
         UUID(uuidString: "00000000-0000-0000-0000-" + String(format: "%012d", n))!
     }
 
-    /// The 16 leaves in order, fixed sizing, each at its frame: (20, 60 + 48 x (n - 1)) at 200 x 40, except the
-    /// sticky note (the ninth) at (500, 0) at 150 x 150.
     static func leaves() -> [LayerNode] {
         func frame(_ n: Int) -> CGRect {
             n == 9 ? CGRect(x: 500, y: 0, width: 150, height: 150)
@@ -38,7 +32,6 @@ enum PropertyShowcase {
         ]
     }
 
-    /// A column (spacing 12, start) of `leaves()`, each sized to fit.
     static func root() -> LayerNode {
         let fitting: [LayerNode] = leaves().map {
             var leaf = $0
@@ -50,7 +43,6 @@ enum PropertyShowcase {
                           id: id(100))
     }
 
-    /// The screen "Showcase" on an iPhone, its free root holding every leaf but the sticky note, which is on the canvas.
     static func design() -> TreeContent {
         var all = leaves()
         let note = all.remove(at: 8)

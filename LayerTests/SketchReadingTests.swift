@@ -8,7 +8,6 @@ private func observe(_ paths: [[CGPoint]]) -> SketchObservation? {
     SketchAnalyzer.observe(SketchSamples.strokes(paths))
 }
 
-/// A request for a sketch drawn on a screen at `local`, or on the open canvas when nil.
 private func request(_ paths: [[CGPoint]], local: CGRect? = nil, existing: [ExistingElement] = []) throws -> SketchRequest {
     SketchRequest(
         observation: try #require(observe(paths)),
@@ -19,7 +18,6 @@ private func request(_ paths: [[CGPoint]], local: CGRect? = nil, existing: [Exis
 
 private let existingTitle = ExistingElement(kind: .title, frame: CGRect(x: 82.5, y: 112, width: 228, height: 40))
 
-/// A wide box whose corners are rounder than a text field's and squarer than a pill's.
 private func roundedWideBox(at y: CGFloat) -> (rect: CGRect, paths: [[CGPoint]]) {
     let rect = CGRect(x: 30, y: y, width: 330, height: 56)
     return (rect, [SketchSamples.box(rect, radius: rect.height * 0.22)])
@@ -157,17 +155,11 @@ struct RuleInterpreterTests {
     @Test func shapesNearADividingLineAreCloseCallsBetweenItsTwoSides() throws {
         let box = roundedWideBox(at: 740)
         let betweenPillAndBox = try request(box.paths, local: box.rect)
-        // Ranked by score, not by which branch of the old switch happened to run first:
-        // this box's roundness sits just under `pillRoundness`, so textField narrowly
-        // outscores button, where the old `candidates` always listed button first
-        // regardless of which one the shape actually favoured.
         #expect(betweenPillAndBox.candidates == [.element(.textField), .element(.button)])
         #expect(rules.isCloseCall(betweenPillAndBox))
 
         let wideish = CGRect(x: 40, y: 200, width: 320, height: 175)
         let betweenWideAndBoxy = try request([SketchSamples.box(wideish, radius: 6)], local: wideish)
-        // Same reasoning: this box's ratio sits just past `wideRatio`, so textField
-        // narrowly outscores image.
         #expect(betweenWideAndBoxy.candidates == [.element(.textField), .element(.image)])
         #expect(rules.isCloseCall(betweenWideAndBoxy))
 
@@ -194,7 +186,6 @@ private actor CallCounter {
     func record() { count += 1 }
 }
 
-/// Answers nothing until it is cancelled.
 private struct HangingInterpreter: SketchInterpreter {
     func read(_ request: SketchRequest) async throws -> SketchReading {
         try await Task.sleep(for: .seconds(60))
@@ -207,7 +198,6 @@ private struct HangingInterpreter: SketchInterpreter {
     }
 }
 
-/// Answers after a short wait.
 private struct SlowInterpreter: SketchInterpreter {
     let answer: SketchReading
 
@@ -224,7 +214,6 @@ private struct SlowInterpreter: SketchInterpreter {
 
 private struct StubInterpreter: SketchInterpreter {
     let answer: SketchReading
-    /// The second choice it names alongside its answer, if any.
     var runnerUp: SketchReading? = nil
     let calls: CallCounter
 
@@ -284,7 +273,6 @@ struct SketchEngineTests {
     @Test func aProviderThatKeepsFailingIsLeftAloneForAWhile() async throws {
         let box = roundedWideBox(at: 740)
         let sketch = try request(box.paths, local: box.rect)
-        // A title is not one of this sketch's candidates, so each answer counts as a failure.
         let engine = engine(answering: .element(.title))
 
         for _ in 0..<SketchEngine.failuresBeforeResting {
@@ -294,7 +282,6 @@ struct SketchEngineTests {
         #expect(engine.isResting)
         #expect(engine.statusLine == "Stub isn't answering. Using built-in shape rules for now.")
 
-        // Further close calls are settled by the rules at once, without asking.
         #expect(await engine.read(sketch) == .element(.textField))
         #expect(await calls.count == SketchEngine.failuresBeforeResting)
     }
@@ -321,8 +308,6 @@ struct SketchEngineTests {
         #expect(engine.statusLine == "Apple Intelligence is turned off in Settings. Using built-in shape rules.")
     }
 
-    // MARK: What else a close call nearly was
-
     @Test func aCloseCallTheRulesSettleOffersTheirRunnerUp() async throws {
         let box = roundedWideBox(at: 740)
         let engine = engine(answering: .element(.button), readiness: .unavailable("Off"))
@@ -338,7 +323,6 @@ struct SketchEngineTests {
         #expect(outcome.alternative == .element(.textField))
     }
 
-    /// A box near both dividing lines at once: it could be an image, a button or a text field.
     private func threeWaySketch() throws -> SketchRequest {
         let rect = CGRect(x: 60, y: 300, width: 200, height: 100)
         let sketch = try request([SketchSamples.box(rect, radius: rect.height * 0.22)], local: rect)
@@ -349,7 +333,6 @@ struct SketchEngineTests {
     @Test func aProvidersOwnSecondChoiceIsTheAlternative() async throws {
         let sketch = try threeWaySketch()
         let ranked = sketch.scoredReadings.map(\.reading)
-        // The provider's second choice is the one the rules thought least likely.
         let outcome = await engine(answering: ranked[0], runnerUp: ranked[2]).outcome(for: sketch)
         #expect(outcome.reading == ranked[0])
         #expect(outcome.alternative == ranked[2])
@@ -362,10 +345,6 @@ struct SketchEngineTests {
         #expect(outcome.alternative == ranked[1])
     }
 
-    // MARK: Switching provider
-
-    /// A provider whose every request waits until it is cancelled, counting how often an
-    /// interpreter is made for it.
     private func hanging(_ name: String, made: CallCounter = CallCounter()) -> SketchProvider {
         SketchProvider(
             id: "\(name)-\(UUID().uuidString)", name: name, symbol: "sparkle", needsAPIKey: false,
@@ -377,10 +356,6 @@ struct SketchEngineTests {
         )
     }
 
-    /// The model changed while the last one's check was still waiting: the old check,
-    /// cancelled, used to be recorded as the new model failing, which rested it for two
-    /// minutes, and it let go of the new model's own check (G3). A cancellation isn't a
-    /// failure either (G12).
     @Test func aCheckCancelledBySwitchingModelDoesNotRestTheNextOne() async throws {
         let engine = SketchEngine(provider: hanging("Old"))
         engine.prepare()
@@ -390,18 +365,14 @@ struct SketchEngineTests {
         #expect(!engine.isResting)
         #expect(!engine.lastAttemptFailed)
         #expect(engine.statusLine == "New decides the close calls")
-        // The new model's check is still the one under way: preparing again doesn't start another.
         engine.prepare()
         try await Task.sleep(for: .milliseconds(50))
         #expect(await checks.count == 1)
     }
 
-    /// A close call asked of the old model that comes back wrong after the switch is the
-    /// old model's failure, not the new one's.
     @Test func aReadAnsweredAfterSwitchingModelIsNotCountedAgainstTheNextOne() async throws {
         let box = roundedWideBox(at: 740)
         let sketch = try request(box.paths, local: box.rect)
-        // A title is not one of this sketch's candidates, so its answer is a failure.
         let old = SketchProvider(
             id: "old-\(UUID().uuidString)", name: "Old", symbol: "sparkle", needsAPIKey: false,
             readiness: { .ready },
@@ -427,7 +398,6 @@ struct SketchEngineTests {
 @Suite("Naming boards")
 @MainActor
 struct BoardTitleTests {
-    /// A board of one phone screen, holding a title saying `text` when one is given, as the naming signatures take it.
     private func board(titled text: String?) -> TreeContent {
         var screen = TreeScreen(name: "Screen 1", origin: .zero, scale: 1, deviceID: nil)
         screen.root.layout = .free
@@ -467,8 +437,6 @@ struct SketchPromptTests {
     @Test func aCloseCallIsDescribedInWordsWithItsContextAndItsCandidates() throws {
         let box = roundedWideBox(at: 740)
         let text = SketchPrompt.describe(try request(box.paths, local: box.rect, existing: [existingTitle]))
-        // Candidates are named in ranked order now; see the comment on the matching
-        // assertion in `shapesNearADividingLineAreCloseCallsBetweenItsTwoSides`.
         #expect(text == "The sketch is a wide, flat closed outline with rounded corners, empty inside. "
             + "It is drawn on a phone screen, near the bottom. On the screen so far, top to bottom: title. "
             + "It could be: textField or button.")
@@ -545,9 +513,6 @@ struct AskedReadingTests {
     }
 }
 
-/// A stand-in for PencilKit's recognizer that reads a drawing as its number of strokes, and
-/// that, like any actor, lets another call in while it waits: a drawing handed over is
-/// taken in only after a pause.
 private actor CountingRecognizer: StrokeTextRecognizing {
     private var drawing = PKDrawing()
 
@@ -567,9 +532,6 @@ struct HandwritingRecognizerTests {
         (0..<count).map { index in [CGPoint(x: 0, y: index * 20), CGPoint(x: 40, y: index * 20)] }
     }
 
-    /// Two sketches read at once used to share the recognizer between taking in their
-    /// drawings and asking what they say, so one could be told the other's words (G1).
-    /// Each read is one turn of the recognizer now.
     @Test func sketchesReadTogetherEachGetTheirOwnWords() async {
         let reader = HandwritingRecognizer.Reader(recognizer: CountingRecognizer())
         for _ in 0..<5 {

@@ -6,8 +6,6 @@ import Testing
 @Suite struct LayoutEngineFreeTests {
     private let measure = TextMeasure.shared
 
-    // MARK: - Building trees
-
     private func shape(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, turned degrees: Double? = nil) -> LayerNode {
         var node = LayerNode(kind: .shape)
         node.frame = CGRect(x: x, y: y, width: width, height: height)
@@ -15,7 +13,6 @@ import Testing
         return node
     }
 
-    /// A free group sized to fit on both axes, as Group makes them.
     private func group(_ frame: CGRect, turned degrees: Double? = nil, children: [LayerNode]) -> LayerNode {
         var node = LayerNode(kind: .group)
         node.layout = .free
@@ -27,7 +24,6 @@ import Testing
         return node
     }
 
-    /// A free screen root, fixed at an iPhone's size.
     private func screen(_ children: [LayerNode]) -> LayerNode {
         var node = LayerNode(kind: .group)
         node.layout = .free
@@ -47,7 +43,6 @@ import Testing
 
     private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
 
-    /// Each visible leaf's centre in `node`'s parent's space, through every container's turn.
     private func leafCentres(_ node: LayerNode, into space: CGAffineTransform = .identity) -> [UUID: CGPoint] {
         guard node.isContainer else { return [node.id: centre(node.frame).applying(space)] }
         let inner = node.transformToParent.concatenating(space)
@@ -59,8 +54,6 @@ import Testing
     private func frames(in node: LayerNode) -> [CGRect] {
         node.children.flatMap { [$0.frame] + frames(in: $0) }
     }
-
-    // MARK: - Keeping and hugging
 
     @Test func aFreeContainerKeepsItsChildrensFrames() throws {
         let url = try #require(Bundle(for: BundleMarker.self).url(forResource: "design-sketch", withExtension: "json"))
@@ -106,7 +99,6 @@ import Testing
         let before = group(CGRect(x: 0, y: 0, width: 300, height: 300), children: [shape(10, 10, 100, 20, turned: 90)])
         let after = laidOut(before).node
 
-        // The box's edges are whole points, so a turn's rounding error doesn't widen it.
         #expect(after.frame.size == CGSize(width: 20, height: 100))
         let child = after.children[0]
         let shape = TurnedRect(rect: child.frame, degrees: 90).bounds
@@ -131,7 +123,6 @@ import Testing
             #expect(distance(was, now) < 0.001, "\(was) moved to \(now)")
         }
 
-        // The inner group's turned shape sits inside the outer group's box, which starts at 0.
         let hugged = laid.children[0]
         let shapes = hugged.children.map { TurnedRect(rect: $0.frame, degrees: $0.rotation ?? 0).bounds }
         let box = shapes.dropFirst().reduce(shapes[0]) { $0.union($1) }
@@ -139,7 +130,6 @@ import Testing
         #expect(box.maxX <= hugged.frame.width && box.maxY <= hugged.frame.height)
         #expect(hugged.frame.width - box.maxX < 1 && hugged.frame.height - box.maxY < 1)
 
-        // Hugging again changes nothing.
         #expect(laidOut(laid).node == laid)
     }
 
@@ -163,7 +153,6 @@ import Testing
         #expect(after.frame == CGRect(x: 52, y: 52, width: 56, height: 46))
         #expect(after.children.map(\.frame.origin) == [CGPoint(x: 8, y: 8), CGPoint(x: 38, y: 28)])
 
-        // With nothing visible, it fits its padding, and its children stay where they were.
         var hidden = shape(10, 10, 20, 20)
         hidden.isHidden = true
         var empty = group(CGRect(x: 50, y: 50, width: 999, height: 999), children: [hidden])
@@ -184,7 +173,6 @@ import Testing
         column.children = [shape(0, 0, 50, 40), hugging]
         let laid = laidOut(column).node
 
-        // The column places it; it moves only what it holds.
         #expect(laid.children[1].frame == CGRect(x: 0, y: 50, width: 40, height: 30))
         #expect(laid.children[1].children.map(\.frame.origin) == [CGPoint(x: 0, y: 0), CGPoint(x: 30, y: 20)])
     }
@@ -202,9 +190,6 @@ import Testing
         #expect([turn.a, turn.b, turn.c, turn.d, turn.tx, turn.ty].allSatisfy { $0.isFinite })
     }
 
-    // MARK: - Laying out only what changed
-
-    /// A column root holding three cards, each a column holding a body.
     private func columnOfThree() -> LayerNode {
         func card(_ text: String) -> LayerNode {
             var body = LayerNode(kind: .body)
@@ -227,7 +212,6 @@ import Testing
         return root
     }
 
-    /// A free screen holding three fitting free groups, each holding a body and a shape.
     private func freeScreenOfThree() -> LayerNode {
         func held(_ text: String, at y: CGFloat) -> LayerNode {
             var body = LayerNode(kind: .body)
@@ -240,7 +224,6 @@ import Testing
 
     @Test func anUnchangedSubtreeIsNotLaidOutAgain() {
         for root in [columnOfThree(), freeScreenOfThree()] {
-            // Counted for each container, since suites that run alongside lay out containers of their own.
             let ids = [root.id] + root.children.map(\.id)
             let first = ids.map(LayoutEngine.timesLaidOut)
             let laid = laidOut(root).node
@@ -252,11 +235,9 @@ import Testing
             let total = LayoutEngine.containersLaidOut
             let again = laidOut(edited, previous: laid).node
             let third = ids.map(LayoutEngine.timesLaidOut)
-            // The root and B; A and C are left as they were.
             #expect(zip(third, second).map(-) == [1, 0, 1, 0])
             #expect(LayoutEngine.containersLaidOut - total >= 2)
 
-            // What is left alone is what laying it all out again would give.
             #expect(again == laidOut(edited).node)
         }
     }
@@ -269,7 +250,6 @@ import Testing
         let stretched = laidOut(column).node
         #expect(stretched.children[0].frame == CGRect(x: 0, y: 0, width: 393, height: 30))
 
-        // Unchanged itself, but a free parent gives it the size it hugs.
         var freed = stretched
         freed.layout = .free
         let held = stretched.children[0].id
@@ -299,5 +279,4 @@ import Testing
     }
 }
 
-/// Something in the test bundle to find the bundle by.
 private final class BundleMarker {}

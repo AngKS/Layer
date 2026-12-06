@@ -5,13 +5,8 @@ import Testing
 import UIKit
 @testable import Layer
 
-/// Counter tests for the contained fixes of the 2026-11-23 performance review: each holds one
-/// piece of per-frame work to what a frame needs, as `CanvasDragWorkTests` does for the drag.
-/// They have no awaits, so that the counters they read are theirs alone.
 @MainActor
 struct PerformanceFixTests {
-    // MARK: Turn sessions (finding 1)
-
     @Test func aSelectedGroupFormsOneTurnSessionForAnyNumberOfReadsOfItsShape() throws {
         let board = OrderBoard()
         let g = board.group(board.b, board.d)
@@ -28,7 +23,6 @@ struct PerformanceFixTests {
         #expect(CanvasWork.turnSessionsFormed - formed <= 1, "formed \(CanvasWork.turnSessionsFormed - formed)")
         let before = try #require(shape)
 
-        // A change to the design is read as it is: one more session, and a new outline.
         let grown = CanvasWork.turnSessionsFormed
         board.store.update(board.b.node) { $0.frame.origin.x += 40 }
         let after = try #require(board.model.selectionShape)
@@ -49,7 +43,6 @@ struct PerformanceFixTests {
         #expect(CanvasWork.thingsListed - listed <= 2)
     }
 
-    /// What the outline and the turn are, read through the kept ones, against ones formed afresh.
     private func expectFresh(_ board: OrderBoard, _ label: String) {
         guard let selection = board.model.selection else { return }
         #expect(board.model.selectedThings == board.store.things(in: selection), "things, \(label)")
@@ -92,13 +85,11 @@ struct PerformanceFixTests {
         board.store.update(g.node) { $0.isLocked = false }
         #expect(board.model.canTurnSelection)
 
-        // A member added to the group and one taken out.
         board.store.move(board.a.node, to: .node(g.node))
         expectFresh(board, "member added")
         board.store.move(board.d.node, to: .screen(board.screen))
         expectFresh(board, "member taken out")
 
-        // Several things selected, and one of them changed.
         board.model.selection = CanvasSelection([.element(board.a), .element(board.c), .element(board.e)])
         expectFresh(board, "several")
         board.store.update(board.c.node) { $0.isLocked = true }
@@ -133,7 +124,6 @@ extension HostedWindowSuites {
             defer { window.isHidden = true }
             try await Task.sleep(for: .milliseconds(200))
 
-            // Counted for this board's screen alone: suites alongside write code for their own.
             let screen = board.screen
             let written = CodeWork.generated(for: screen)
             for step in 0..<30 {
@@ -154,8 +144,6 @@ extension PerformanceFixTests {
         let context = SwiftUICodeGenerator.Context(tree)
         let shared = SharedSwiftUICode(screen: screen, context: context, settings: settings)
 
-        // The counter is shared with suites that run alongside this one across an await, so it
-        // is the share menu's own test that holds the count to nothing.
         let data = try await shared.exported(as: .utf8PlainText)
         #expect(data == Data(SwiftUICodeGenerator.code(for: screen, in: context, settings: settings).utf8))
         let asString = try await "x".exported(as: .utf8PlainText)
@@ -163,11 +151,7 @@ extension PerformanceFixTests {
     }
 }
 
-// MARK: What can be touched (finding 3)
-
 extension PerformanceFixTests {
-    /// What `targetElements` was before: a group is a target when something in it shows, found
-    /// by walking its leaves, each looked up on its own.
     private func referenceTargets(_ store: DesignStore, entered: Set<UUID>) -> [NodeRef.Host: [UUID]] {
         let content = store.tree
         var found: [NodeRef.Host: [UUID]] = [:]
@@ -182,10 +166,6 @@ extension PerformanceFixTests {
         return found
     }
 
-    /// Whether a group has something showing is found from the first leaf showing in it, not by walking every leaf it
-    /// holds: one leaf for each of the three groups on top, the nested one's included, where its seven leaves were each
-    /// walked before (final review A1 m2: `TreeTargets` never records a leaf walk, so the count it read before was
-    /// nothing by construction).
     @Test func workingOutWhatCanBeTouchedWalksNoGroupsLeaves() {
         let board = OrderBoard()
         let inner = board.group(board.b, board.c)
@@ -213,8 +193,6 @@ extension PerformanceFixTests {
         }
         same("nothing hidden")
         same("outer gone into", entered: [outer.node])
-        // Per host as well: each host's targets, in order, are the reference walk's (final review A1 m2: the loop
-        // compared the targets with themselves, and ran once nothing on either host could be touched).
         let reference = referenceTargets(board.store, entered: [outer.node])
         for host in [NodeRef.Host.screen(board.screen), .canvas] {
             let per = board.store.treeTargets(entered: [outer.node]).refs(on: host).map(\.node)
@@ -241,8 +219,6 @@ extension PerformanceFixTests {
     }
 }
 
-// MARK: The window's hover recogniser (finding 9)
-
 extension HostedWindowSuites {
     @MainActor
     @Suite("The pencil bridge's window recogniser", .serialized)
@@ -255,11 +231,9 @@ extension HostedWindowSuites {
             window.isHidden = false
             defer { window.isHidden = true }
             func hovers() -> Int { (window.gestureRecognizers?.filter { $0 is UIHoverGestureRecognizer }.count ?? 0) - baseline }
-            /// Waits, up to two seconds, for the window to carry `count` of the bridge's recognisers.
             func settle(toward count: Int) async throws {
                 for _ in 0..<100 where hovers() != count { try await Task.sleep(for: .milliseconds(20)) }
             }
-            // Idle from the start: given time to be wrong, since a recogniser would come on first.
             try await Task.sleep(for: .milliseconds(150))
             #expect(hovers() == 0, "idle, the window has \(hovers()) hover recognisers of the bridge's")
 
@@ -282,8 +256,6 @@ extension HostedWindowSuites {
     }
 }
 
-// MARK: The zoom ruler's pieces (finding 8)
-
 extension PerformanceFixTests {
     @Test func aPencilMovingOverTheZoomControlMakesItsRulerOnce() {
         let scrubber = Scrubber()
@@ -296,7 +268,6 @@ extension PerformanceFixTests {
         #expect(ZoomWork.targetsMade - made == 1, "rulers made \(ZoomWork.targetsMade - made) for 100 moves")
         #expect(scrubber.hovered?.owner == .zoom && scrubber.hovered?.frame == frame)
 
-        // Moved, the control is found where it now is; and a hover on a panel field's is let go of.
         let moved = frame.offsetBy(dx: 20, dy: 0)
         ZoomStops.hover(scrubber, frame: moved) { ZoomStops.target(frame: moved, current: { 1 }, zoom: { _ in }) }
         #expect(scrubber.hovered?.frame == moved)
@@ -305,15 +276,12 @@ extension PerformanceFixTests {
         ZoomStops.hover(scrubber, frame: moved) { ZoomStops.target(frame: moved, current: { 1 }, zoom: { _ in }) }
         #expect(scrubber.hovered?.owner == .zoom)
 
-        // Each ruler made shares the set of marks.
         let before = ZoomWork.majorSetsBuilt
         for _ in 0..<50 { _ = ZoomStops.target(frame: frame, current: { 1 }, zoom: { _ in }) }
         #expect(ZoomWork.majorSetsBuilt - before == 0, "mark sets built \(ZoomWork.majorSetsBuilt - before) for 50 rulers")
         _ = sets
     }
 }
-
-// MARK: Deleting (finding 15)
 
 extension PerformanceFixTests {
     @Test func deletingAGroupStartsOneTaskForTheReadingLog() {

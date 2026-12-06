@@ -1,12 +1,6 @@
 import Foundation
 
-// A node's content as a keyed store. The seven values a node has always held keep their stored fields, so layout and a
-// node view's equality read them as they always have; any other key is held in `others`. By key, a value reads as the
-// file writes it: an empty text, on, and a field with nothing in it read as no value, and what that means is the
-// property's `defaultValue`.
-
 extension LayerNode.Content {
-    /// The seven fields, in `PropertyKey.slots` order.
     private enum Slot: Int, CaseIterable {
         case text, symbol, shape, imageID, isOn, value, buttonLook
 
@@ -26,7 +20,6 @@ extension LayerNode.Content {
         var key: PropertyKey { PropertyKey.slots[rawValue] }
     }
 
-    /// What `slot` holds, as the file writes it: the one rule for what is held.
     private func held(_ slot: Slot) -> PropertyValue? {
         switch slot {
         case .text: text.isEmpty ? nil : .text(text)
@@ -39,8 +32,6 @@ extension LayerNode.Content {
         }
     }
 
-    /// Sets `slot` to `newValue`; nil clears it (an empty text, on, nothing). A value of the wrong case, or a choice word the
-    /// field can't hold, leaves it as it is.
     private mutating func set(_ slot: Slot, to newValue: PropertyValue?) {
         switch (slot, newValue) {
         case (.text, nil): text = ""
@@ -61,8 +52,6 @@ extension LayerNode.Content {
         }
     }
 
-    /// The value held for `key`, nil when none is. Setting a slot writes its field; nil clears it (an empty text, on,
-    /// nil). A value of the wrong case for a slot, or a choice word its field can't hold, is ignored.
     subscript(key: PropertyKey) -> PropertyValue? {
         get {
             if let slot = Slot(key) { held(slot) } else { others[key] }
@@ -72,17 +61,14 @@ extension LayerNode.Content {
         }
     }
 
-    /// Every key holding a value: the slots in `PropertyKey.slots` order, then `others` by key.
     var heldKeys: [PropertyKey] {
         Slot.allCases.compactMap { held($0) == nil ? nil : $0.key } + others.keys.sorted()
     }
 
-    /// What `spec` reads as here: the value held, else its default.
     func value(of spec: PropertySpec) -> PropertyValue? {
         self[spec.key] ?? spec.defaultValue
     }
 
-    /// Each held value with its key, in `heldKeys` order.
     func forEachHeld(_ body: (PropertyKey, PropertyValue) throws -> Void) rethrows {
         for slot in Slot.allCases {
             if let value = held(slot) { try body(slot.key, value) }
@@ -94,10 +80,6 @@ extension LayerNode.Content {
 }
 
 extension LayerNode.Content {
-    /// Keeps `specs`' values to each other: bounds in order (swapped), each `within` number between them, each index
-    /// within its list (held, else default). A number or index that isn't finite is removed. A `within` number not held
-    /// whose default falls outside its bounds holds the bound it is kept to, so every surface reads the same number:
-    /// a new stepper "from 5 to 10" has value 5 to the canvas and the code, and to Get Design Layout and A2UI too.
     mutating func keepToEachOther(_ specs: [PropertySpec]) {
         for spec in specs {
             switch spec.type {
@@ -130,9 +112,6 @@ extension LayerNode.Content {
         }
     }
 
-    /// Sets `key` among `specs`, kept by its rule, then to the others: a bound set past the other moves the other to
-    /// meet it; a `.text` word for an index is the position of that word in its list, ignoring case. False, and nothing
-    /// changes, when `specs` has no such key or the value can't be kept.
     @discardableResult mutating func set(_ key: PropertyKey, to value: PropertyValue?, among specs: [PropertySpec]) -> Bool {
         guard let property = specs.first(where: { $0.key == key }) else { return false }
         guard var value else {
@@ -163,21 +142,17 @@ extension LayerNode.Content {
         return true
     }
 
-    /// Stores `value` for `key`: a property beyond the seven set to its default is cleared instead, so that `none` is
-    /// never written (plan 3, call 13).
     private mutating func store(_ value: PropertyValue, for key: PropertyKey, among specs: [PropertySpec]) {
         let isDefault = specs.first { $0.key == key }?.defaultValue == value
         self[key] = isDefault && !PropertyKey.slots.contains(key) ? nil : value
     }
 
-    /// The number `key` reads as among `specs`: held, else its default; nil for none, or one that isn't finite.
     private func number(_ key: PropertyKey, among specs: [PropertySpec]) -> Double? {
         let value = self[key] ?? specs.first { $0.key == key }?.defaultValue
         guard case .number(let amount)? = value, amount.isFinite else { return nil }
         return amount
     }
 
-    /// The words of the list `key` reads as among `specs`, held else default: a list's words, or its items' titles.
     func words(_ key: PropertyKey, among specs: [PropertySpec]) -> [String] {
         switch self[key] ?? specs.first(where: { $0.key == key })?.defaultValue {
         case .texts(let words)?: words
@@ -192,27 +167,16 @@ extension LayerNode.Content {
 }
 
 extension LayerNode {
-    /// Sets a property the node's kind has, kept by its rule (`PropertySpec.kept`) and to its others
-    /// (`Content.set(_:to:among:)`); leaves a key the kind doesn't have alone, and a value the rule can't keep (not a
-    /// number, a word that isn't one of its words). Nil clears it, and so does a property beyond the seven set to its
-    /// default, so that `none` is never written (plan 3, call 13). Whether it set anything.
     @discardableResult mutating func set(_ key: PropertyKey, to value: PropertyValue?) -> Bool {
         content.set(key, to: value, among: kind.spec.properties)
     }
 }
 
 extension LayerNode {
-    /// The rule `key` is held to here: its block's property when this is a block's container, else its kind's, else the
-    /// first the catalogue declares (`Catalogue.anyProperty`), so a value left where nothing has the property is still
-    /// held to its key's rule. A stat row's count is its 2 to 4 stats, not a gallery's 1 to 24 images. Nil for a key
-    /// nothing declares.
     func propertySpec(_ key: PropertyKey) -> PropertySpec? {
         block?.property(key)?.spec ?? kind.spec.property(key) ?? Catalogue.anyProperty(key)
     }
 
-    /// The words its words key holds (`ComponentSpec.wordsKey`), as the outline and the canvas picture write them:
-    /// its text, or a symbol's name; a list's words as `PropertySpec.words(for:)` writes them, held else its default;
-    /// "" when none.
     var writtenWords: String {
         let spec = kind.spec
         if let property = spec.property(spec.wordsKey) {
@@ -226,8 +190,6 @@ extension LayerNode {
         if case .text(let words)? = content[spec.wordsKey] { return words } else { return "" }
     }
 
-    /// Sets its words key from `words` (`PropertySpec.value(fromWords:replacing:)`), kept to its other properties.
-    /// False when it has no words property, or nothing is left.
     @discardableResult mutating func setWords(_ words: String) -> Bool {
         let spec = kind.spec
         guard let property = spec.property(spec.wordsKey),

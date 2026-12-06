@@ -4,8 +4,6 @@ import Testing
 @testable import Layer
 
 @Suite struct TreeRulesTests {
-    // MARK: - Building designs
-
     private static func node(_ kind: ElementKind, _ frame: CGRect, turned degrees: Double? = nil,
                              children: [LayerNode] = []) -> LayerNode {
         var node = LayerNode(kind: kind)
@@ -15,7 +13,6 @@ import Testing
         return node
     }
 
-    /// A node as generation makes one: its words, and its kind's starting sizing.
     private static func generated(_ kind: ElementKind, _ words: String = "") -> LayerNode {
         var node = LayerNode(kind: kind)
         node.content.text = words
@@ -23,7 +20,6 @@ import Testing
         return node
     }
 
-    /// A free group sized to fit, as Group makes one.
     private static func group(_ frame: CGRect, turned degrees: Double? = nil, _ children: [LayerNode]) -> LayerNode {
         var group = node(.group, frame, turned: degrees, children: children)
         group.layout = .free
@@ -32,7 +28,6 @@ import Testing
         return group
     }
 
-    /// A group that lays its children out, sized to fit.
     private static func laidOut(_ layout: LayerNode.Layout, _ children: [LayerNode]) -> LayerNode {
         var group = node(.group, .zero, children: children)
         group.layout = layout
@@ -72,14 +67,10 @@ import Testing
         return [node.id] + node.children.flatMap(containers)
     }
 
-    // MARK: - Structure
-
     @Test func aDrawingInsideAContainerGoesToTheCanvasWhereItWas() throws {
-        // In a turned card on a screen drawn at half size.
         let onScreen = Self.node(.drawing, CGRect(x: 20, y: 30, width: 80, height: 40), turned: 10)
         let body = Self.node(.body, CGRect(x: 16, y: 80, width: 100, height: 20))
         let card = Self.node(.card, CGRect(x: 40, y: 200, width: 200, height: 120), turned: 30, children: [onScreen, body])
-        // In a turned card on the canvas drawn at twice its size.
         let onCanvas = Self.node(.drawing, CGRect(x: 10, y: 10, width: 50, height: 50))
         var canvasCard = Self.node(.card, CGRect(x: 300, y: 400, width: 200, height: 200), turned: -20, children: [onCanvas])
         canvasCard.scale = 2
@@ -93,7 +84,6 @@ import Testing
             #expect(entry.host == .canvas)
             #expect(entry.depth == 0)
             let lifted = try #require(now.node(drawing.id, in: after))
-            // A screen's drawing takes the screen's scale, a canvas node's its top-level node's.
             #expect(lifted.scale == scale)
             #expect(lifted.frame.size == drawing.frame.size)
             let old = try #require(was.canvasShape(of: drawing.id, in: before))
@@ -102,7 +92,6 @@ import Testing
             #expect(abs(old.rect.width - new.rect.width) < 0.001 && abs(old.rect.height - new.rect.height) < 0.001)
             #expect(abs(old.degrees - new.degrees) < 0.001)
         }
-        // The cards keep everything else, where it was.
         #expect(after.screens[0].root.children.map(\.id) == [card.id])
         #expect(after.screens[0].root.children[0].children == [body])
         #expect(after.canvas.map(\.id) == [canvasCard.id, onScreen.id, onCanvas.id])
@@ -112,7 +101,6 @@ import Testing
     @Test func aStickyNoteOnAScreenGoesToTheCanvas() throws {
         let note = Self.node(.stickyNote, CGRect(x: 20, y: 40, width: 150, height: 150))
         let button = Self.node(.button, CGRect(x: 20, y: 700, width: 353, height: 50))
-        // One on the canvas stays, even inside a group there.
         let staying = Self.node(.stickyNote, CGRect(x: 0, y: 0, width: 150, height: 150))
         let shape = Self.node(.shape, CGRect(x: 200, y: 0, width: 100, height: 100))
         let canvasGroup = Self.group(CGRect(x: 0, y: 0, width: 300, height: 150), [staying, shape])
@@ -122,7 +110,6 @@ import Testing
         let after = Self.applied(before)
         #expect(after.screens[0].root.children == [button])
         let lifted = try #require(after.canvas.first { $0.id == note.id })
-        // In the canvas's points, with the screen's scale: the same size in its own points.
         #expect(lifted.scale == 0.5)
         #expect(lifted.frame == CGRect(x: 2020, y: 40, width: 150, height: 150))
         #expect(TreeIndex(after).canvasShape(of: note.id, in: after)?.rect == CGRect(x: 1010, y: 20, width: 75, height: 75))
@@ -131,11 +118,8 @@ import Testing
 
     @Test func anEmptyFreeGroupGoesButEmptyLaidOutGroupsAndCardsStay() {
         let emptyGroup = Self.group(CGRect(x: 20, y: 100, width: 50, height: 50), [])
-        // Left empty once the group inside it has gone, so it goes too.
         let holdingAnEmptyGroup = Self.group(CGRect(x: 20, y: 200, width: 50, height: 50),
                                              [Self.group(CGRect(x: 0, y: 0, width: 10, height: 10), [])])
-        // A group that lays its children out stays with none, as a card does (Ruling: empty
-        // laid-out groups), even once an empty free group inside it has gone.
         let emptyColumn = Self.laidOut(Self.column, [])
         let emptyRow = Self.laidOut(Self.row, [Self.group(CGRect(x: 0, y: 0, width: 10, height: 10), [])])
         let emptyGrid = Self.laidOut(.grid(LayerNode.Grid(columns: 2)), [])
@@ -157,9 +141,7 @@ import Testing
             == [emptyColumn.id, emptyRow.id, emptyGrid.id, emptyOverlay.id, emptyCard.id, button.id])
         #expect(after.screens[0].root.children[1].children.isEmpty)
         #expect(after.canvas.map(\.id) == [onCanvasCard.id, onCanvasRow.id])
-        // A screen's root is never taken away, however empty.
         #expect(after.screens[1].root.id == emptyScreen.root.id)
-        // Applying again changes nothing.
         #expect(Self.applied(after, after: after) == after)
     }
 
@@ -171,7 +153,6 @@ import Testing
         let after = Self.applied(Self.design(screens: [Self.screen([turned, undone])]))
         let children = after.screens[0].root.children
         #expect(children.map(\.id) == [child.id, upright.id])
-        // From 0 up to 360, and nothing when upright, as `Rotation.kept` keeps an element's angle.
         #expect(children[0].rotation.map { abs($0 - 10) < 0.000_1 } == true, "\(String(describing: children[0].rotation))")
         #expect(children[1].rotation == nil)
     }
@@ -198,8 +179,6 @@ import Testing
         #expect(root.children[1].isHidden)
         #expect(!root.children[1].isLocked)
 
-        // A group of one inside another: both go. On the canvas's top level, the child takes
-        // the group's scale with its place.
         let shape = Self.node(.shape, CGRect(x: 5, y: 5, width: 40, height: 40))
         var outer = Self.group(CGRect(x: 100, y: 100, width: 60, height: 60), turned: 90,
                                [Self.group(CGRect(x: 10, y: 10, width: 50, height: 50), [shape])])
@@ -223,7 +202,6 @@ import Testing
             Self.node(.card, CGRect(x: 20, y: 400, width: 200, height: 100),
                       children: [Self.node(.body, CGRect(x: 16, y: 16, width: 100, height: 20))]),
         ]
-        // Beside them, a free group of one dissolves.
         let alone = Self.node(.shape, CGRect(x: 0, y: 0, width: 40, height: 40))
         let freeGroup = Self.group(CGRect(x: 20, y: 600, width: 40, height: 40), [alone])
         let after = Self.applied(Self.design(screens: [Self.screen(kept + [freeGroup])]))
@@ -235,13 +213,10 @@ import Testing
 
     @Test func whatThisBuildCantReadKeepsItsPlace() {
         let unread = JSONValue.object(["kind": .string("hologram")])
-        // A card holding a drawing, something from a newer Layer, and a text.
         let drawing = Self.node(.drawing, CGRect(x: 0, y: 0, width: 40, height: 40))
         let body = Self.node(.body, CGRect(x: 16, y: 60, width: 100, height: 20))
         var card = Self.node(.card, CGRect(x: 20, y: 100, width: 200, height: 100), children: [drawing, body])
         card.unreadChildren = [LayerNode.UnreadChild(index: 1, raw: unread)]
-        // A group holding nothing it can read isn't empty, and one holding one thing it can read
-        // and one it can't isn't a group of one.
         var unreadOnly = Self.group(CGRect(x: 20, y: 300, width: 50, height: 50), [])
         unreadOnly.unreadChildren = [LayerNode.UnreadChild(index: 0, raw: unread)]
         var oneOfEach = Self.group(CGRect(x: 20, y: 400, width: 50, height: 50),
@@ -251,7 +226,6 @@ import Testing
         let after = Self.applied(Self.design(screens: [Self.screen([card, unreadOnly, oneOfEach])]))
         let children = after.screens[0].root.children
         #expect(children.map(\.id) == [card.id, unreadOnly.id, oneOfEach.id])
-        // With the drawing gone, what it can't read comes first, before the text, as it did.
         #expect(children[0].children == [body])
         #expect(children[0].unreadChildren == [LayerNode.UnreadChild(index: 0, raw: unread)])
         #expect(children[1].unreadChildren == unreadOnly.unreadChildren)
@@ -274,11 +248,9 @@ import Testing
         #expect(root.frame == CGRect(x: 0, y: 0, width: 820, height: 1180))
         #expect(root.width == LayerNode.Sizing(.fixed) && root.height == LayerNode.Sizing(.fixed))
         #expect(root.rotation == nil)
-        // A free root leaves its children where they were put, so nothing insets it.
         #expect(root.padding == LayerNode.Padding())
         #expect(root.children == screen.root.children)
 
-        // Given another device, it takes that one's size.
         var moved = after
         moved.screens[0].deviceID = "iphone"
         let again = Self.applied(moved, after: after)
@@ -304,7 +276,6 @@ import Testing
         #expect(first.frame.minX == 20)
         #expect(first.frame.maxX == phone.size.width - 20)
 
-        // On a desktop, the column is at most 1080 wide, in the middle.
         let desktop = DeviceFrame.named("macbook-air")
         let wide = Self.applied(Self.design(screens: [
             Self.screen(device: desktop.id, layout: Self.column, [Self.generated(.body, "A paragraph as wide as it is let be.")]),
@@ -316,9 +287,6 @@ import Testing
         #expect(paragraph.minY == desktop.safeTop + 48)
     }
 
-    // MARK: - Layout
-
-    /// A column screen of `rows` rows, each of a text, a body, a toggle and a divider.
     private static func listScreen(rows: Int) -> TreeScreen {
         let items = (0..<rows).map { index in
             var item = laidOut(row, [generated(.text, "Label \(index)"), generated(.body, "What setting \(index) does"),
@@ -332,7 +300,6 @@ import Testing
     @Test func onlyScreensThatChangedAreLaidOut() throws {
         let first = Self.applied(Self.design(screens: [Self.listScreen(rows: 3), Self.listScreen(rows: 3)]))
         let a = first.screens[0].root, b = first.screens[1].root
-        // Counted for each container, since suites that run alongside lay out containers of their own.
         let ids = Self.containers(in: a) + Self.containers(in: b)
         #expect(ids.count == 8)
         let before = ids.map(LayoutEngine.timesLaidOut)
@@ -342,11 +309,9 @@ import Testing
         edited.screens[0].root.children[1].children[0].content.text = "The second label"
         let after = Self.applied(edited, after: first)
         let laid = zip(ids.map(LayoutEngine.timesLaidOut), before).map(-)
-        // A's root and its second row; A's other rows and all of B are left as they were.
         #expect(laid == [1, 0, 1, 0, 0, 0, 0, 0])
         #expect(LayoutEngine.containersLaidOut - total >= 2)
         #expect(after.screens[1] == first.screens[1])
-        // What is left alone is what laying it all out again would give.
         #expect(after == Self.applied(edited))
     }
 
@@ -367,7 +332,6 @@ import Testing
         #expect(Self.applied(once, after: once) == once)
         #expect(Self.applied(once) == once)
 
-        // Turned, it keeps its top-left corner where it was, as the same row does in a free screen.
         let turned = fittingRow(turned: 30)
         let onCanvas = Self.applied(Self.design(canvas: [turned]))
         let onScreen = Self.applied(Self.design(screens: [Self.screen([turned])]))
@@ -375,8 +339,6 @@ import Testing
         #expect(onCanvas.canvas[0].frame == onScreen.screens[0].root.children[0].frame)
     }
 
-    /// A screen in a column, a free one turned and scaled, and canvas containers, each with
-    /// something the rules change.
     private static func messyDesign() -> TreeContent {
         var card = node(.card, .zero, children: [generated(.body, "Inside a card"),
                                                  node(.drawing, CGRect(x: 0, y: 0, width: 30, height: 30))])
@@ -409,11 +371,8 @@ import Testing
     @Test func applyingTwiceChangesNothing() {
         let messy = Self.messyDesign()
         let once = Self.applied(messy)
-        // The rules had work to do.
         #expect(once != messy)
-        // Two drawings and a sticky note have come to the canvas.
         #expect(once.canvas.count == 5)
-        // Once more, after itself or from nothing, changes nothing.
         #expect(Self.applied(once, after: once) == once)
         #expect(Self.applied(once) == once)
     }
@@ -439,15 +398,10 @@ import Testing
         }
         print("TreeRules, one text edit on a screen of 100 nodes in 25 rows: p50 \(milliseconds(p50)) ms, p95 \(milliseconds(p95)) ms")
         print("BENCH rules edit p50=\(milliseconds(p50)) p95=\(milliseconds(p95))")
-        // Each edit was laid out: the row it is in, every time.
         #expect(LayoutEngine.timesLaidOut(edited) - laidOutBefore == 50)
         #expect(p95 < .milliseconds(16))
     }
 
-    // MARK: - A change to a design that follows the rules
-
-    /// The changes `lookingOnlyAtWhatChangedGivesWhatLookingAtEverythingGives` makes to `messyDesign` once it follows
-    /// the rules, each for the structure passes or the layout to find something to do, or nothing.
     private static func changes() -> [(String, (inout TreeContent) -> Void)] { [
         ("a text edited on a column screen", { $0.screens[0].root.children[0].content.text += " and more words than before" }),
         ("a drawing put on a free screen", { $0.screens[1].root.children.append(node(.drawing, CGRect(x: 10, y: 10, width: 40, height: 40))) }),
@@ -479,8 +433,6 @@ import Testing
         ("nothing", { _ in }),
     ] }
 
-    /// For a change to a design that follows every rule, laid out in full, looking only at what changed
-    /// (`apply(to:after:kept:)`, as the store applies the rules) gives what looking at everything gives.
     @Test func lookingOnlyAtWhatChangedGivesWhatLookingAtEverythingGives() {
         let kept = Self.applied(Self.messyDesign())
         #expect(Self.applied(kept) == kept, "the design follows the rules")
@@ -495,8 +447,6 @@ import Testing
         }
     }
 
-    /// A store whose design follows the rules keeps it so through a run of changes, undo and redo among them, each
-    /// looking only at what it changed: laying the whole design out again changes nothing after any of them.
     @MainActor
     @Test func aStoresDesignFollowsTheRulesInFullAfterEveryChange() throws {
         let store = DesignStore(content: Self.applied(Self.messyDesign()))
@@ -537,9 +487,6 @@ import Testing
         #expect(checked == 12)
     }
 
-    /// A free root's pinned children are stacked a rhythm step apart (`Pinning.spacingOnAFreeRoot`, as the code writes
-    /// them): a change to the rhythm alone, which measures nothing, still moves them, through the store as when the
-    /// rules look at everything.
     @MainActor
     @Test func aRhythmChangeRestacksAFreeRootsPins() throws {
         var first = Self.node(.button, CGRect(x: 20, y: 600, width: 353, height: 50))
@@ -559,9 +506,6 @@ import Testing
     }
 
     #if DEBUG
-    /// A look changed through the store, a fill, a radius or a shadow, lays nothing out: the screen it is on, laid out
-    /// alike, has the frames the engine would give it (sweep item 4). Counted for each container, since suites that
-    /// run alongside lay out containers of their own.
     @MainActor
     @Test func aLookChangedThroughTheStoreLaysNothingOut() throws {
         let store = DesignStore(content: Self.applied(Self.design(screens: [Self.listScreen(rows: 3), Self.listScreen(rows: 3)])))
@@ -578,9 +522,6 @@ import Testing
         #expect(zip(containers.map(LayoutEngine.timesLaidOut), before).map(-) == containers.map { _ in 0 })
     }
 
-    /// A design token a scrub changes lays out only what it measures (sweep item 5): a card's radius or the rhythm lays
-    /// nothing out, and the title's size only the screen that holds a title, from scratch as before. Counted for each
-    /// container.
     @MainActor
     @Test func aTokenChangedLaysOutOnlyWhatItMeasures() throws {
         let titled = Self.screen(origin: CGPoint(x: 600, y: 0), layout: Self.column, [

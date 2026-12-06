@@ -16,13 +16,9 @@ import UIKit
         "a2ui-user-profile",
     ]
 
-    /// What an official example may be told: what Layer can't run, can't read without data, or
-    /// has no exact kind for. Never a broken graph or an invalid component.
     private static let reasonsInExamples: Set<A2UIDiagnostic.Reason> = [
         .binding, .template, .actionNotRun, .functionNotRun, .nearestKind,
     ]
-
-    // MARK: - The official examples
 
     @Test(arguments: officialExamples)
     func theOfficialExamplesImport(_ name: String) throws {
@@ -61,9 +57,6 @@ import UIKit
         #expect(actions.first?.path == "action")
     }
 
-    // MARK: - The mapping
-
-    /// Every Basic Catalog component, each a child of the root, with what it needs.
     private static let everyBasicComponent = """
         {"id":"root","component":"Column","children":["text","image","icon","video","audio","row","column",
           "list","card","tabs","modal","divider","button","field","check","choice","slider","date"]},
@@ -99,7 +92,6 @@ import UIKit
         """
 
     @Test func everyBasicComponentMapsToItsRow() throws {
-        // The surface really does hold all 18.
         let written = try JSONSerialization.jsonObject(with: Data("[\(Self.everyBasicComponent)]".utf8)) as? [[String: Any]]
         let types = Set((written ?? []).compactMap { $0["component"] as? String })
         #expect(types == Set(BasicCatalog.makeCatalog(version: .v10).components.keys))
@@ -125,7 +117,6 @@ import UIKit
             ("ChoicePicker", "group(column)[group(row)[radio,text],group(row)[radio,text]]"),
             ("Slider", "slider"),
             ("DateTimeInput", "textField"),
-            // Clause m: a foreign Tabs gains a tab bar of its titles, pinned last on the screen's root (spec §9).
             ("Tabs' bar", "tabBar"),
         ]
         #expect(root.children.count == rows.count)
@@ -155,7 +146,6 @@ import UIKit
         let nearest = Set(result.diagnostics.filter { $0.reason == .nearestKind }.compactMap(\.componentID))
         #expect(nearest.isSuperset(of: ["video", "audio", "list", "tabs", "modal", "date"]))
         #expect(!nearest.contains("slider"))
-        // The modal's content and the second tab aren't imported, but they are reached.
         #expect(!result.diagnostics.contains { $0.reason == .unreachable })
         #expect(Set(result.diagnostics.filter { $0.reason == .actionNotRun }.compactMap(\.componentID)) == ["modal_trigger", "button"])
     }
@@ -201,7 +191,6 @@ import UIKit
             """
         let result = A2UIImporter.importJSON(surface(components))
         let root = try #require(result.screens.first?.root)
-        // A card isn't a column, so the screen root is a column holding it.
         #expect(shape(root) == "group(column)[card(column)[text,text]]")
         #expect(root.source?.key == nil)
         let card = root.child(0)
@@ -225,7 +214,6 @@ import UIKit
             """
         let result = A2UIImporter.importJSON(surface(components, catalog: LayerCatalog.id))
         let root = try #require(result.screens.first?.root)
-        // The free group is the screen root itself: no column is added round it.
         #expect(shape(root) == "group(free)[text,button]")
         #expect(root.source?.key == "root")
         #expect(root.padding == LayerNode.Padding())
@@ -277,7 +265,6 @@ import UIKit
         #expect(text.style.tint == RGBColor(red: 1, green: 0, blue: 0))
         #expect(text.content.text == "Hi there")
         #expect(text.accessibility?.label == "Greeting")
-        // Layer's own checkbox comes back as one checkbox, not a row with a label.
         #expect(shape(root.child(1)) == "checkbox")
         #expect(root.child(1).content.isOn == false)
         #expect(result.diagnostics.isEmpty, "\(result.diagnostics)")
@@ -294,8 +281,6 @@ import UIKit
         #expect(badResult.diagnostics.map(\.reason) == [.invalidComponent])
         #expect(badResult.diagnostics.first?.path == "@metadata.extensions.layer.width")
     }
-
-    // MARK: - Malformed input
 
     @Test func aMissingVersionIsRejected() {
         for message in [
@@ -372,7 +357,6 @@ import UIKit
     }
 
     @Test func aGraphDeeperThan50StopsThere() throws {
-        // root holds c1, which holds c2, and so on to c59.
         let components = (0..<60).map { index in
             let id = index == 0 ? "root" : "c\(index)"
             let children = index < 59 ? #"["c\#(index + 1)"]"# : "[]"
@@ -380,7 +364,6 @@ import UIKit
         }.joined(separator: ",")
         let result = A2UIImporter.importJSON(surface(components))
         let root = try #require(result.screens.first?.root)
-        // root and c1 to c50 come in: 51 nodes, no deeper than 50 from the root, then lifted to 32 or less.
         #expect(all(root).count == 51)
         #expect(depth(root) <= TreeRules.maximumDepth)
         let tooDeep = result.diagnostics.filter { $0.reason == .tooDeep }
@@ -389,7 +372,6 @@ import UIKit
     }
 
     @Test func aGraphThatMultipliesStopsAt5000Nodes() throws {
-        // Each level holds the next twice, so the tree it describes has more than a billion nodes.
         let components = (0..<30).map { index in
             let id = index == 0 ? "root" : "level\(index)"
             return #"{"id":"\#(id)","component":"Column","children":["level\#(index + 1)","level\#(index + 1)"]}"#
@@ -401,9 +383,6 @@ import UIKit
     }
 
     @Test func aDeeplyNestedPayloadIsRefusedNotCrashed() async throws {
-        // Each is read off the main actor, where a thread's stack is small. Foundation reads JSON
-        // up to 512 deep, and decoding 450 deep runs such a thread out of stack, so anything past
-        // Layer's limit is refused before anything decodes it.
         func arrays(_ depth: Int) -> Data {
             Data((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8)
         }
@@ -418,7 +397,6 @@ import UIKit
             #expect(result.diagnostics.first?.path == nil)
         }
 
-        // The limit is 64: 64 deep is decoded (and isn't a message), 65 deep is refused unread.
         let inside = await Task.detached { A2UIImporter.importJSON(arrays(A2UIImporter.maximumJSONDepth)) }.value
         #expect(inside.diagnostics.map(\.reason) == [.parseFailed])
         #expect(inside.diagnostics.first?.path == "messages[0]")
@@ -426,7 +404,6 @@ import UIKit
         #expect(past.diagnostics.map(\.reason) == [.parseFailed])
         #expect(past.diagnostics.first?.path == nil)
 
-        // Brackets inside a string aren't nesting, nor is an escaped quote the string's end.
         let brackets = String(repeating: "[{", count: 500)
         let text = surface(#"{"id":"root","component":"Column","children":["t"]},{"id":"t","component":"Text","text":"say \"\#(brackets)\\"}"#)
         let read = await Task.detached { A2UIImporter.importJSON(text) }.value
@@ -434,11 +411,8 @@ import UIKit
         #expect(read.diagnostics.isEmpty, "\(read.diagnostics)")
     }
 
-    /// A payload larger than Layer reads A2UI is refused before anything decodes it, however it would read: a byte past
-    /// the cap makes no screen and says why, and at the cap it is read (final review B-I1).
     @Test func aPayloadPastTheByteCapIsRefusedUnread() async throws {
         let login = try fixture("a2ui-scaffold-simple-login-form")
-        // The login form and then spaces, which JSON passes over: whole, it reads as the form.
         func padded(to count: Int) -> Data { login + Data(repeating: UInt8(ascii: " "), count: count - login.count) }
         let past = padded(to: A2UIImporter.maximumBytes + 1), at = padded(to: A2UIImporter.maximumBytes)
 
@@ -452,9 +426,6 @@ import UIKit
         #expect(read.screens.count == 1)
     }
 
-    /// Layer's own A2UI of a design as full as a design can be is well inside the cap, so the cap doesn't refuse what
-    /// Layer wrote. The file grows by the same for each node, so a tenth of the nodes is measured and counted ten
-    /// times: 4,999 texts of a line each, pretty-printed as Share writes them, came to about 5.9 MB.
     @Test func layersOwnExportOfAFullDesignIsWellInsideTheByteCap() throws {
         var screen = TreeScreen(name: "Full", origin: .zero, scale: 1, deviceID: nil)
         screen.root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 12))
@@ -472,16 +443,12 @@ import UIKit
     }
 
     @Test func aStrayQuoteCantHideADeepLine() async throws {
-        // Line 1 opens a string it never closes; line 2 is valid JSON 450 deep, which decoding on
-        // its own would run a thread out of stack. A string can't run past a newline, so line 2's
-        // nesting still counts, and each line is checked again before it is decoded on its own.
         let deep = String(repeating: "[", count: 450) + String(repeating: "]", count: 450)
         let payload = Data(("{\"a\":\"\n" + deep + "\n").utf8)
         let result = await Task.detached { A2UIImporter.importJSON(payload) }.value
         #expect(result.screens.isEmpty)
         #expect(result.diagnostics.map(\.reason) == [.parseFailed])
 
-        // Lines that are each fine still read as messages, a stray quote and all.
         let lines = Data("""
             {"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"\(Self.basic)"}}
             {"a":"
@@ -504,7 +471,6 @@ import UIKit
             return Data(written.utf8)
         }
 
-        // 5,000 steps: neither written nor read, each said so.
         let long = messages(path: String(repeating: "/a", count: 5_000))
         let capped = await Task.detached { A2UIImporter.importJSON(long) }.value
         let text = try #require(capped.screens.first?.root.child(0))
@@ -513,7 +479,6 @@ import UIKit
         #expect(capped.diagnostics.contains { $0.componentID == nil && $0.path == "updateDataModel.path" })
         #expect(capped.diagnostics.contains { $0.componentID == "name" && $0.path == "text" })
 
-        // 64 steps, the most a path may take, are written and read.
         let longest = messages(path: String(repeating: "/a", count: A2UIImporter.maximumPathSteps))
         let kept = await Task.detached { A2UIImporter.importJSON(longest) }.value
         #expect(kept.screens.first?.root.child(0).content.text == "Deep")
@@ -533,7 +498,6 @@ import UIKit
         #expect(read.diagnostics.map(\.reason) == [.parseFailed])
         #expect(read.diagnostics.first?.path == "line 2")
 
-        // Stray opening braces, each on its own line, don't add up against the lines after them.
         let strays = Array(repeating: "{", count: A2UIImporter.maximumJSONDepth + 6).joined(separator: "\n")
         let afterStrays = Data((strays + "\n" + good).utf8)
         let streamed = await Task.detached { A2UIImporter.importJSON(afterStrays) }.value
@@ -543,7 +507,6 @@ import UIKit
     }
 
     @Test func everyA2UIReadGoesThroughTheGuard() async throws {
-        // The guarded reader other code uses to read A2UI text, a line at a time or whole.
         let deep = Data((String(repeating: "[", count: 450) + String(repeating: "]", count: 450)).utf8)
         let deepRead = await Task.detached { A2UIImporter.decodeJSON(deep) }.value
         guard case .tooDeep = deepRead else {
@@ -573,7 +536,6 @@ import UIKit
     }
 
     @Test func importedRootsKeepTheOutlinesRhythm() throws {
-        // Ruling M3: a screen's root column is spaced 24, as the outline's is; a column in it 12.
         let components = """
             {"id":"root","component":"Column","children":["section"]},
             {"id":"section","component":"Column","children":["a","b"]},
@@ -584,7 +546,6 @@ import UIKit
         #expect(stack(root)?.spacing == 24)
         #expect(stack(root.child(0))?.spacing == 12)
 
-        // A root that isn't a column is held in one spaced the same.
         let row = #"{"id":"root","component":"Row","children":["a"]},{"id":"a","component":"Text","text":"A"}"#
         let wrapped = try #require(A2UIImporter.importJSON(surface(row)).screens.first?.root)
         #expect(stack(wrapped)?.spacing == 24)
@@ -592,7 +553,6 @@ import UIKit
     }
 
     @Test func everyNodesKeyIsItsOwn() throws {
-        // A Divider two parents share, a Text whose id is a CheckBox's part, and an id with an @.
         let components = """
             {"id":"root","component":"Column","children":["line","a","a/box","line","b@x","row"]},
             {"id":"line","component":"Divider"},
@@ -604,14 +564,12 @@ import UIKit
         let root = try #require(A2UIImporter.importJSON(surface(components)).screens.first?.root)
         let keys = all(root).compactMap { $0.source?.key }
         #expect(Set(keys).count == keys.count, "\(keys)")
-        // A shared component keeps its id the first time it's met in reading order; later ones are numbered.
         #expect(root.child(0).source?.key == "line")
         #expect(root.child(3).source?.key == "line#2")
         #expect(root.child(5).child(0).source?.key == "line#3")
         #expect(root.child(1).children.map { $0.source?.key } == ["a/box", "a/label"])
         #expect(root.child(2).source?.key == "a~1box")
         #expect(root.child(4).source?.key == "b~2x")
-        // The same file gives the same keys.
         let again = try #require(A2UIImporter.importJSON(surface(components)).screens.first?.root)
         #expect(all(again).compactMap { $0.source?.key } == keys)
     }
@@ -628,7 +586,6 @@ import UIKit
             return Data(([start] + updates).joined(separator: "\n").utf8)
         }
 
-        // An index past 1,000 would grow an array to it, so the update is skipped and said so.
         let indexed = stream(bound: "/x/1000", [update("/x/1000", #""Kept""#), update("/y/1001", "1"),
                                                 update("/z/10000/10000/10000/10000", "1")])
         let read = await Task.detached { A2UIImporter.importJSON(indexed) }.value
@@ -636,7 +593,6 @@ import UIKit
         #expect(read.diagnostics.filter { $0.reason == .binding && $0.path == "updateDataModel.path" }.count == 2,
                 "\(read.diagnostics)")
 
-        // Past 50,000 values in all, the updates left are skipped, said once.
         let thousand = "[" + (0..<1_000).map(String.init).joined(separator: ",") + "]"
         let many = stream(bound: "/last", (0..<60).map { update("/list\($0)", thousand) } + [update("/last", #""Late""#)])
         let bounded = await Task.detached { A2UIImporter.importJSON(many) }.value
@@ -646,8 +602,6 @@ import UIKit
     }
 
     @Test func hugeNumbersInAFileAreBroughtIntoRange() throws {
-        // Schema-valid, and every number finite: but laid out as written, the grid's third cell
-        // and the frame's far edge are infinite, and the design couldn't be saved.
         let components = """
             {"id":"root","component":"Column","children":["grid","free"]},
             {"id":"grid","component":"LayerGrid","children":["a","b","c"],"columns":3,"columnSpacing":1e308,"rowSpacing":1e308},
@@ -672,7 +626,6 @@ import UIKit
             == CGRect(x: LayoutEngine.maximumLength, y: 0, width: LayoutEngine.maximumLength, height: 10))
         #expect(result.diagnostics.contains { $0.reason == .invalidComponent && $0.componentID == "grid" })
 
-        // On a screen, laid out by the rules, every frame is finite and the design can be saved.
         var content = TreeContent()
         content.screens = [TreeScreen(name: "Imported", origin: .zero, scale: 1, deviceID: nil, root: root)]
         TreeRules.apply(to: &content, after: nil)
@@ -682,7 +635,6 @@ import UIKit
     }
 
     @Test func surfacesShareOneNodeLimit() throws {
-        // Three surfaces, each a tree of 4,095 nodes: one import keeps 5,000 nodes in all.
         func lines(_ surfaceID: String) -> String {
             let components = (0..<11).map { index in
                 let id = index == 0 ? "root" : "level\(index)"
@@ -699,15 +651,11 @@ import UIKit
         #expect(result.diagnostics.count == 2, "\(result.diagnostics)")
     }
 
-    /// The work an import does, counted by the import itself: each component's references are read once, each
-    /// reference is followed once by the walk, and each child or search step is charged to `maximumChildRequests`.
     private static func workBound(components: Int, references: Int) -> Int {
         components + references + A2UIImporter.maximumChildRequests
     }
 
     @Test func aButtonsWordsAreLookedForOnceForEachChild() throws {
-        // 500 buttons share one child: a row of 60 icons and then the words. Looked for afresh for each button,
-        // each component's references read again each time, that was 500 searches of 62 components.
         let buttons = (0..<500).map { "b\($0)" }
         let icons = (0..<60).map { "i\($0)" }
         func list(_ ids: [String]) -> String { ids.map { "\"\($0)\"" }.joined(separator: ",") }
@@ -722,17 +670,12 @@ import UIKit
         let root = try #require(result.screens.first?.root)
         #expect(root.children.count == buttons.count)
         #expect(root.children.allSatisfy { $0.kind == .button && $0.content.text == "Go" })
-        // Every component read once, every reference followed once, every child considered once, and one search.
         let read = 3 + icons.count + buttons.count
         let followed = buttons.count + (icons.count + 1) + buttons.count
         #expect(result.work <= read + followed + buttons.count + 2 * 100, "\(result.work)")
     }
 
     @Test func aFanOutsWorkIsBounded() async throws {
-        // A column reached 4,096 times over, each time holding 1,000 references: half to nothing,
-        // half back up to an ancestor. Each is turned away, but each costs work, so an import
-        // considers no more than `maximumChildRequests` children in all. Bounded by the work the import
-        // counts, not by the clock, which a loaded machine stretches (this was aFanOutPayloadIsReadQuickly).
         let levels = 12
         var components = (0..<levels).map { index in
             let id = index == 0 ? "root" : "level\(index)"
@@ -743,7 +686,6 @@ import UIKit
 
         let payload = surface(components.joined(separator: ","))
 
-        // Off the main actor, where an import runs.
         let result = await Task.detached { A2UIImporter.importJSON(payload) }.value
 
         #expect(result.screens.count == 1)
@@ -752,9 +694,6 @@ import UIKit
     }
 
     @Test func buttonsWordsSearchesAreChargedToTheImportsChildren() throws {
-        // 400 buttons, each with a child of its own that holds one column of 200 empty columns and then the words.
-        // Each search looks at 100 components and finds no words, so in all they would look at more than
-        // `maximumChildRequests` allows.
         let count = 400
         let empties = (0..<200).map { "e\($0)" }
         func list(_ ids: [String]) -> String { ids.map { "\"\($0)\"" }.joined(separator: ",") }
@@ -791,7 +730,6 @@ import UIKit
         #expect(result.diagnostics.first?.reason == .unresolved)
         #expect(result.diagnostics.first?.path == "updateComponents.surfaceId")
 
-        // With no catalogue named anywhere, each component says so, and still comes in.
         let bare = Data("""
             {"version":"1.0","updateComponents":{"surfaceId":"bare","components":[
               {"id":"root","component":"Column","children":["t"]},
@@ -812,8 +750,6 @@ import UIKit
         #expect(result.diagnostics.isEmpty, "\(result.diagnostics)")
     }
 
-    // MARK: - Data
-
     @Test func bindingsReadTheDataModelElsePlaceholders() throws {
         let components = """
             {"id":"root","component":"Column","children":["name"]},
@@ -823,7 +759,6 @@ import UIKit
         #expect(bound.screens.first?.root.child(0).content.text == "Ada")
         #expect(bound.diagnostics.isEmpty, "\(bound.diagnostics)")
 
-        // updateDataModel works as well as createSurface's data model.
         var messages = String(decoding: surface(components), as: UTF8.self)
         messages.removeLast()
         messages += #",{"version":"1.0","updateDataModel":{"surfaceId":"s","path":"/user","value":{"name":"Grace"}}}]"#
@@ -847,12 +782,10 @@ import UIKit
         #expect(rows.map { $0.children.map(\.content.text) } == [
             ["Apple", "- Qty:", "10"], ["Banana", "- Qty:", "5"], ["Cherry", "- Qty:", "20"],
         ])
-        // Each item's nodes have keys of their own.
         let keys = rows.flatMap { all($0) }.compactMap { $0.source?.key }
         #expect(Set(keys).count == keys.count)
         #expect(!result.diagnostics.contains { $0.reason == .template || $0.reason == .binding })
 
-        // Without the data model: one item, said so.
         let file = try JSONSerialization.jsonObject(with: try fixture("a2ui-child-list-template")) as? [String: Any]
         var messages = try #require(file?["messages"] as? [[String: Any]])
         #expect(messages.removeLast()["updateDataModel"] != nil)
@@ -862,12 +795,7 @@ import UIKit
         #expect(alone.diagnostics.contains { $0.reason == .template && $0.componentID == "item_list" })
     }
 
-    // MARK: - Nothing is run
-
     @Test func actionsAndFunctionsAreNeverRun() {
-        // Nothing here can run anything: the importer has no action handler and no processor.
-        //   grep -n "MessageProcessor\|ActionHandling\|outboundListener" Layer/A2UI/A2UIImporter.swift
-        // finds nothing. This test only asserts what is reported.
         let data = Data("""
             [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"\(Self.basic)"}},
              {"version":"1.0","updateComponents":{"surfaceId":"s","components":[
@@ -888,8 +816,6 @@ import UIKit
         #expect(functions.count == 2)
     }
 
-    // MARK: - Icons and isolation
-
     @Test func iconNamesBecomeSymbolsThatExist() throws {
         let schema = try #require(BasicCatalog.makeCatalog(version: .v10).components["Icon"]?.schema.jsonValue)
         let names = try #require(schema["/properties/name/oneOf/0/enum"]?.arrayValue).compactMap(\.stringValue)
@@ -900,13 +826,10 @@ import UIKit
             #expect(symbol != SystemSymbol.placeholder, "\(name)")
             #expect(UIImage(systemName: symbol) != nil, "\(name) → \(symbol)")
         }
-        // A name not in the table falls back to Layer's own reading of symbol names.
         #expect(A2UIIcons.symbol(for: "star.fill") == "star.fill")
         #expect(A2UIIcons.symbol(for: "xyzzy plugh") == SystemSymbol.placeholder)
     }
 
-    /// What a model means by an icon's name (2026-11-26): A2UI's names are themselves, as are their spellings with
-    /// other capitals, underscores, hyphens or spaces; any other name is Layer's own symbol by that name.
     @Test func aModelsIconNameIsReadAsItMeantIt() {
         for name in A2UIIcons.symbols.keys {
             #expect(A2UIIcons.meant(byIconNamed: name) == .icon(name))
@@ -928,15 +851,11 @@ import UIKit
         #expect(result.screens.first?.root.child(0).kind == .card)
     }
 
-    // MARK: - Helpers
-
     private func fixture(_ name: String) throws -> Data {
         let url = try #require(Bundle(for: ImportBundleMarker.self).url(forResource: name, withExtension: "json"))
         return try Data(contentsOf: url)
     }
 
-    /// createSurface naming a catalogue (the Basic Catalog unless given), with a data model when
-    /// given, then one updateComponents holding `components`: as one array of messages.
     private func surface(_ components: String, catalog: String = basic, dataModel: String? = nil) -> Data {
         let model = dataModel.map { #","dataModel":\#($0)"# } ?? ""
         return Data("""
@@ -945,7 +864,6 @@ import UIKit
             """.utf8)
     }
 
-    /// A tree as kinds and layouts: `group(column)[title,group(row)[avatar,text]]`.
     private func shape(_ node: LayerNode) -> String {
         guard node.isContainer else { return node.kind.rawValue }
         let layout: String
@@ -975,7 +893,6 @@ import UIKit
 private final class ImportBundleMarker {}
 
 private extension LayerNode {
-    /// The child at an index, or an empty placeholder, so a wrong tree fails its expectations and doesn't trap.
     func child(_ index: Int) -> LayerNode {
         children.indices.contains(index) ? children[index] : LayerNode(kind: .shape)
     }

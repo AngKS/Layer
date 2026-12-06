@@ -2,18 +2,13 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Look words on properties (plan 1, Task 5): each property's words come from the catalogue, set it only on a kind that
-// has it, and are written back from a node in its kind's order; voice names a changed property by its spoken name.
-
 @Suite struct PropertyLookWordsTests {
-    /// `kind`'s standard node with `word` applied as a look.
     private static func applying(_ word: String, to node: LayerNode) -> LayerNode {
         var node = node
         LookWords.look(from: [word]).apply(to: &node)
         return node
     }
 
-    /// `kind`'s standard node, starting from the opposite of what each word sets, so a word that sets nothing fails.
     private static func starting(_ kind: ElementKind, isOn: Bool? = nil, buttonLook: ButtonLook? = nil,
                                  value: Double? = nil) -> LayerNode {
         var node = LayerNode.standard(kind)
@@ -64,7 +59,6 @@ import Testing
     }
 
     @Test func theWordsComeFromTheCatalogue() {
-        // Plan 4's list row adds chevron, disclosure, no chevron and no accessory; plan 3's image aspect adds seven.
         #expect(LookWords.propertyWordTable.count == 29)
         #expect(LookWords.percentKeys == [.value])
     }
@@ -97,8 +91,6 @@ import Testing
         #expect(said == ["text alignment", "on or off setting", "value", "button style", "shadow"])
     }
 
-    /// Pattern values are set bounds first, the lower before the upper, then each list before a choice that points into
-    /// it, whatever their keys: `options A / B, selected B` chooses B however the keys sort (call 7).
     @Test func aListIsSetBeforeTheChoiceInIt() {
         let zones = PropertySpec.texts("zones", default: ["North"], maximum: 4, label: "Zones", spokenName: "zones",
                                        outline: .named("zones"))

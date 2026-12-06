@@ -4,9 +4,6 @@ import SwiftUI
 import Testing
 @testable import Layer
 
-/// What writing a design's code and drawing every kind cost, measured before recipes (plan 2, Task 1) and again at the
-/// plan's end. It runs only when `LAYER_BENCHMARK` is set (`TEST_RUNNER_LAYER_BENCHMARK=1` on the `xcodebuild` command
-/// line) and prints `BENCH recipes <what> p50=<ms> p95=<ms>` lines.
 @MainActor
 @Suite("Recipe benchmark", .serialized, .enabled(if: ProcessInfo.processInfo.environment["LAYER_BENCHMARK"] != nil))
 struct RecipeBenchmarkTests {
@@ -14,7 +11,6 @@ struct RecipeBenchmarkTests {
         Double(duration.components.seconds) * 1e3 + Double(duration.components.attoseconds) / 1e15
     }
 
-    /// `warmUps` untimed runs, then `runs` timed ones, printed as a BENCH line.
     private static func measure(_ name: String, warmUps: Int, runs: Int, _ operation: () -> Void) {
         for _ in 0..<warmUps { operation() }
         var times: [Double] = []
@@ -41,7 +37,6 @@ struct RecipeBenchmarkTests {
     }
 
     @Test func drawingEveryKind() throws {
-        // The showcase's 15 screen leaves six times over: 90 leaves, fresh ids, in a free group.
         let leaves = PropertyShowcase.leaves().filter { $0.kind != .stickyNote }
         var children: [LayerNode] = []
         for copy in 0..<6 {

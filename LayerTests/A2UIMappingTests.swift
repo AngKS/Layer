@@ -3,13 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The A2UI mapping (plan 1, Task 8): each kind's A2UI component and fields come from its catalogue entry. The exporter
-// writes every leaf from it, the importer reads Layer's own components by it alone, and Layer's look carries a node's
-// properties as the file does.
-
 @Suite struct A2UIMappingTests {
-    // MARK: The mapping
-
     @Test func everyLeafKindIsMappedInLayersCatalogue() {
         let basic = Set(BasicCatalog.makeCatalog(version: .v10).components.keys)
         for kind in ElementKind.allCases {
@@ -40,10 +34,7 @@ import Testing
         #expect(value == .object(["event": .object(["name": .string(A2UIImporter.layerActionName)])]))
     }
 
-    // MARK: Export and import
-
     @Test func everyMappedPropertyComesBackFromItsComponent() throws {
-        // The export with Layer's look kept but for each node's content, so what comes back is what the mapping carries.
         let lines = A2UIExporter.jsonLines(for: PropertyShowcase.root(), surfaceID: "showcase")
         var messages: [Any] = []
         for line in lines.split(separator: "\n") {
@@ -141,8 +132,6 @@ import Testing
         }
     }
 
-    // MARK: Layer's look
-
     @Test func layersLookHoldsWhatTheFileHolds() throws {
         for leaf in PropertyShowcase.leaves() {
             let file = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(leaf)) as? [String: Any])
@@ -151,9 +140,6 @@ import Testing
         }
     }
 
-    // MARK: Helpers
-
-    /// createSurface naming Layer's catalogue, then one updateComponents holding `components`.
     private static func surface(_ components: String) -> Data {
         Data("""
             [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"\(LayerCatalog.id)"}},
@@ -161,7 +147,6 @@ import Testing
             """.utf8)
     }
 
-    /// The node made from component `id`, anywhere under `root`.
     private static func node(_ id: String, in root: LayerNode) throws -> LayerNode {
         func find(_ node: LayerNode) -> LayerNode? {
             node.source?.key == id ? node : node.children.lazy.compactMap(find).first
@@ -169,12 +154,10 @@ import Testing
         return try #require(find(root), "no node for \(id)")
     }
 
-    /// The id the exporter gives `node`'s component: "n_" and its UUID in lower-case hex.
     private static func componentID(of node: LayerNode) -> String {
         "n_" + node.id.uuidString.replacingOccurrences(of: "-", with: "").lowercased()
     }
 
-    /// `component` without `@metadata.extensions.layer.content`.
     private static func withoutContent(_ component: [String: Any]) -> [String: Any] {
         guard var metadata = component["@metadata"] as? [String: Any],
               var extensions = metadata["extensions"] as? [String: Any],

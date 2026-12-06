@@ -23,7 +23,6 @@ private func leaf(_ kind: ElementKind, _ frame: CGRect) -> LayerNode {
 
 private func suggestion(for id: UUID, on screen: TreeScreen.ID, kind: ElementKind) throws -> KindSuggestion {
     let observation = try #require(SketchAnalyzer.observe(SketchSamples.strokes([SketchSamples.box(fieldSketch, radius: 10)])))
-    // Its own rect is wrong on purpose: the node remembers where it was drawn.
     return KindSuggestion(ref: NodeRef(host: .screen(screen), node: id), kind: kind, sketch: .zero,
                           observation: observation)
 }
@@ -153,8 +152,6 @@ struct DidYouMeanTests {
         #expect(model.store.placed(second.id)?.frame == second.frame)
     }
 
-    /// The filled button a card holds is given back, and is still the screen's main action: the card, a button now, is
-    /// the outlined one beside it, and the screen doesn't show two filled buttons (plan 5 Task 7, m2).
     @Test func aCardHoldingAFilledButtonBecomesAnOutlinedOne() throws {
         let (model, screen, _) = makeModel()
         let filled = leaf(.button, CGRect(x: 40, y: 310, width: 300, height: 50))
@@ -242,10 +239,6 @@ struct DidYouMeanTests {
         #expect(corrected == "button")
     }
 
-    /// The scripted demo the close call's UI test runs (`-LayerDemo screen,closeCall`) reads its own sketches. Left to
-    /// Convert After a Pause, it read nothing once that was off: the setting is remembered between launches, and the UI
-    /// tests' `convert()` turns it on and off again, so after one of them the demo's screen stayed ink and no "Did you
-    /// mean" came.
     @Test func theCloseCallDemoIsReadWithConvertAfterAPauseOff() async throws {
         let suite = "LayerTests.DidYouMeanTests.closeCallDemo"
         let settings = try #require(UserDefaults(suiteName: suite))

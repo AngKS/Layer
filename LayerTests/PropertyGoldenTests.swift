@@ -3,15 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// What the app writes, exports and says for every kind, pinned before the component catalogue's properties replace
-// how a node holds what it holds (plan 1). A version 4 design is written as the same bytes after as before; every kind
-// exports to A2UI as the same lines; and the canvas picture says the same of every kind. The records were made from
-// 01a3027's code, with `PropertyShowcase` (one of every kind) and four of the designs in `Fixtures/Designs`.
-//
-// To record again on purpose, run this suite with the environment variable TEST_RUNNER_LAYER_RECORD_PROPERTIES set to
-// a folder on this Mac, then copy what it writes into `Goldens/` (the `encoded-*` files into `Goldens/Encoded/`).
-// When LAYER_RECORD_PROPERTIES is set, each test writes its file and returns.
-
 private final class BundleMarker {}
 
 @Suite("Properties pinned")
@@ -36,8 +27,6 @@ struct PropertyGoldenTests {
         return true
     }
 
-    /// The exporter's lines with each object's keys in sorted order: the order it writes them in is not the same from one
-    /// run to the next, so the record and the comparison both read each line as JSON and write it again sorted.
     private static func sorted(_ lines: String) throws -> String {
         try lines.split(separator: "\n").map { line in
             let object = try JSONSerialization.jsonObject(with: Data(line.utf8))

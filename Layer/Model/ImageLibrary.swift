@@ -2,8 +2,6 @@ import ImageIO
 import Observation
 import UIKit
 
-/// Turns a picked image file into what a design keeps: a copy no larger than it needs to
-/// be, which keeps design files a reasonable size.
 enum ImageImport {
     struct Prepared: Sendable {
         var data: Data
@@ -12,10 +10,7 @@ enum ImageImport {
 
     static let longestSide: CGFloat = 2048
 
-    /// Reads PNG, JPEG or HEIC data. Pictures with transparency are kept as PNG, others
-    /// as JPEG. Returns nil if the data isn't a picture.
     static func prepare(_ data: Data) -> Prepared? {
-        // Scaled down as it is decoded, so a large photo is never held at full size.
         guard let cgImage = downsampled(data, longestSide: longestSide) else { return nil }
         let image = UIImage(cgImage: cgImage)
         let hasAlpha: Bool = switch cgImage.alphaInfo {
@@ -26,8 +21,6 @@ enum ImageImport {
         return Prepared(data: encoded, image: image)
     }
 
-    /// Decodes image data no larger than `longestSide` pixels along its longer edge, the
-    /// right way up, without decoding it at full size first.
     nonisolated static func downsampled(_ data: Data, longestSide: CGFloat) -> CGImage? {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, sourceOptions) else { return nil }
@@ -41,20 +34,13 @@ enum ImageImport {
     }
 }
 
-/// The pictures attached to a design. They are kept as the image data saved in the file and
-/// decoded when first drawn, at no more than the size they can be shown at. Decoded pictures
-/// are a cache: the system empties it when memory runs short, and pictures nothing shows
-/// any more are let go once the board has been left alone.
 @MainActor @Observable
 final class ImageLibrary {
-    /// How large a picture is decoded: enough for the largest it is drawn at full zoom
-    /// with text kept sharp.
     static let decodedLongestSide: CGFloat = 1600
 
     @ObservationIgnored private var data: [UUID: Data] = [:]
     @ObservationIgnored private let decoded = NSCache<NSUUID, UIImage>()
     @ObservationIgnored private var decodedIDs: Set<UUID> = []
-    /// Changes when a picture is added, so views showing a new picture draw it.
     private var revision = 0
 
     init(_ saved: [String: Data] = [:]) {
@@ -83,8 +69,6 @@ final class ImageLibrary {
         return id
     }
 
-    /// Lets go of decoded pictures that nothing on the board shows. Their data stays, so
-    /// undoing a deletion brings the picture back.
     func keepDecoded(_ shown: Set<UUID>) {
         for id in decodedIDs.subtracting(shown) {
             decoded.removeObject(forKey: id as NSUUID)

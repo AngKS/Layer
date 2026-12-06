@@ -7,9 +7,6 @@ private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: C
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: kind.placeholder, tint: Theme.accent)
 }
 
-/// Two phone screens side by side, each drawn at half size: A at (100, 50) and B at
-/// (400, 50), later than A and so drawn over it. A holds a button, whose middle is at
-/// (180, 210) on the canvas, and a title.
 @MainActor
 private struct TwoScreens {
     let model: AppModel
@@ -39,12 +36,10 @@ private struct TwoScreens {
         model.store.undoManager = undo
     }
 
-    /// Where `ref`'s element is now: the same element, wherever it lives.
     func now(_ ref: NodeRef) -> NodeRef? {
         store.ref(of: ref.node)
     }
 
-    /// The button as it is on B, if it is there.
     var buttonOnB: NodeRef { NodeRef(host: .screen(b), node: button.node) }
 
     func canvasFrame(_ ref: NodeRef) -> CGRect? {
@@ -52,9 +47,6 @@ private struct TwoScreens {
     }
 }
 
-/// A finger's drag of one element, as `SelectionLayer`'s gesture makes it: the element's
-/// frame, placement and rule are those the view had when the touch began, and SwiftUI
-/// goes on calling the same closure until the view is drawn again.
 @MainActor
 private struct Touch {
     let ref: NodeRef
@@ -74,27 +66,20 @@ private struct Touch {
         self.findsNewHome = findsNewHome
     }
 
-    /// The finger has moved `dx` across the glass since it landed.
     func move(_ board: TwoScreens, by dx: CGFloat) {
         board.drags.moveNode(ref, by: CGSize(width: dx, height: 0), startingAt: start, findsNewHome: findsNewHome, owner: owner, model: board.model) { placed in
             board.drags.moveRule(for: placed, model: board.model)
         }
     }
 
-    /// Its `onEnded`.
     func lift(_ board: TwoScreens) {
         board.drags.dropElement(ref, findsNewHome: findsNewHome, owner: owner, model: board.model)
     }
 }
 
-/// A drag that ends some way other than its finger lifting still lands on whatever it lies
-/// over, in its own step, as a drop does. It used to end where it was without being given
-/// to the screen under it: dragged from A onto B, the button stayed A's, drawn by A under B,
-/// where it vanished, and was still moved with A and written into A's code (audit C4).
 @MainActor
 @Suite("A drag cut short lands where it lies")
 struct CanvasDragLandingTests {
-    /// The button dragged 300 points across the glass: from A onto B.
     private func dragOntoB(_ board: TwoScreens, owner: CanvasDrags.Owner = .init()) -> Touch {
         let touch = Touch(board.button, on: board, at: CGPoint(x: 180, y: 210), owner: owner)
         touch.move(board, by: 150)
@@ -102,8 +87,6 @@ struct CanvasDragLandingTests {
         return touch
     }
 
-    /// The button lies over B, and belongs to it, the drag is over, and the drag is the one
-    /// step it was: undone, the board is as it was before.
     private func expectLandedOnB(_ board: TwoScreens, from before: TreeContent, mark: Int, _ source: SourceLocation = #_sourceLocation) {
         let frame = board.canvasFrame(board.button) ?? .null
         #expect(board.store.canvasFrame(ofScreen: board.b)?.contains(CGPoint(x: frame.midX, y: frame.midY)) == true, "the button lies over B", sourceLocation: source)
@@ -114,8 +97,6 @@ struct CanvasDragLandingTests {
         #expect(board.store.tree == before, "one undo puts the button back on A where it was", sourceLocation: source)
     }
 
-    /// SwiftUI cancels the drag: its gesture state resets without `onEnded`, or its view
-    /// goes. If `onEnded` comes after all, it lands nothing again.
     @Test(arguments: [false, true])
     func aDragSwiftUICancelsLandsWhereItLies(thenItsEndComesLate: Bool) {
         let board = TwoScreens()
@@ -139,7 +120,6 @@ struct CanvasDragLandingTests {
         let touch = dragOntoB(board)
 
         board.model.tool = .draw
-        // SwiftUI goes on reporting the drag until the finger lifts: it is left alone.
         touch.move(board, by: 360)
         touch.lift(board)
         expectLandedOnB(board, from: before, mark: mark)
@@ -155,8 +135,6 @@ struct CanvasDragLandingTests {
         #expect(TreeIndex(saved)[board.button.node]?.host == .screen(board.b), "the design is saved with the button on B")
     }
 
-    /// Draw on: the Pencil lands on what a finger is dragging, which lets go of it, and the
-    /// drag's area goes from under the finger. The selection stays let go of.
     @Test func thePencilLandingOnADraggedElementLandsItWhereItLies() throws {
         let board = TwoScreens()
         board.model.tool = .draw
@@ -172,7 +150,6 @@ struct CanvasDragLandingTests {
         expectLandedOnB(board, from: before, mark: mark)
     }
 
-    /// A spoken command locks what a finger is dragging: the drag ends there.
     @Test func aDragEndedByALockLandsWhereItLies() async {
         let board = TwoScreens()
         let mark = board.store.historyMark
@@ -187,9 +164,6 @@ struct CanvasDragLandingTests {
         #expect(board.store.historyMark == mark + 2)
     }
 
-    /// Two fingers twist the button the first was dragging. The twist cuts the drag short:
-    /// the button lands on B as it does, in the turn's step, and goes on turning there.
-    /// What SwiftUI still reports of the drag lands nothing.
     @Test func aDragCutShortByATwistLandsWhereItLiesAndTheTurnGoesOn() throws {
         let board = TwoScreens()
         let before = board.store.tree
@@ -208,8 +182,6 @@ struct CanvasDragLandingTests {
         expectLandedOnB(board, from: before, mark: mark)
     }
 
-    /// The knob is held while a finger drags: the drag is cut short, and the turn goes on
-    /// with the button where it landed.
     @Test func aDragCutShortWhileTheKnobTurnsLeavesTheTurnGoingOn() throws {
         let board = TwoScreens()
         let touch = dragOntoB(board)
@@ -223,14 +195,11 @@ struct CanvasDragLandingTests {
         board.model.endTurn()
     }
 
-    /// A new touch on the same view means the drag before it ended without a word. What it
-    /// moved lands then, unless the new touch goes on moving it: that lands when it ends.
     @Test func aNewTouchOnTheSameViewLandsTheDragBefore() {
         let board = TwoScreens()
         let owner = CanvasDrags.Owner()
         _ = dragOntoB(board, owner: owner)
 
-        // The selected element's drag area, now carrying the title.
         let next = Touch(board.title, on: board, at: CGPoint(x: 150, y: 80), owner: owner)
         next.move(board, by: 10)
         #expect(board.store.placed(board.buttonOnB) != nil, "the button lands on B")
@@ -245,7 +214,6 @@ struct CanvasDragLandingTests {
         let first = Touch(board.button, on: board, at: CGPoint(x: 180, y: 210), owner: owner)
         first.move(board, by: 150)
 
-        // The view drawn again since, as the button lay then: still on A.
         let next = Touch(board.button, on: board, at: CGPoint(x: 260, y: 210), owner: owner)
         next.move(board, by: 10)
         next.move(board, by: 150)
@@ -255,8 +223,6 @@ struct CanvasDragLandingTests {
         #expect(board.model.selection == .element(board.buttonOnB))
     }
 
-    /// Several things dragged together, cut short: each lands on what it lies over, and the
-    /// selection goes on naming them.
     @Test func severalThingsWhoseDragIsCutShortLandWhereTheyLie() throws {
         let board = TwoScreens()
         let note = board.store.addOnCanvas(element(.stickyNote, 600, 600, 100, 100), scale: 1)
@@ -279,7 +245,6 @@ struct CanvasDragLandingTests {
         #expect(board.store.tree == afterNote)
     }
 
-    /// A handle's drag resizes: cut short, it lands nothing, as its drop doesn't.
     @Test func aResizeCutShortStaysWithItsScreen() {
         let board = TwoScreens()
         let touch = Touch(board.button, on: board, at: CGPoint(x: 210, y: 220), findsNewHome: false)
@@ -289,11 +254,8 @@ struct CanvasDragLandingTests {
         #expect(!board.store.isEditing)
     }
 
-    /// Several things landed by a drag cut short keep their stacking: they used to land in
-    /// the order a dictionary gave them, and each landed on top of the one before (review I1).
     @Test func severalThingsLandedByADragCutShortKeepTheirStacking() throws {
         let board = TwoScreens()
-        // Six labels overlapping on A, each over the one before it.
         let labels = board.store.add((0..<6).map { index in
             element(.body, 60 + CGFloat(index) * 4, 500 + CGFloat(index) * 4, 120, 40)
         }, onScreen: board.a)
@@ -310,8 +272,6 @@ struct CanvasDragLandingTests {
         #expect(order(board.b) == ids, "on B as they were stacked on A")
     }
 
-    /// A drag ended by its view's gesture being cancelled is over: what SwiftUI still reports
-    /// of that touch neither starts it again nor moves anything.
     @Test func aCancelledDragIsntStartedAgainByWhatSwiftUIStillReports() {
         let board = TwoScreens()
         let touch = dragOntoB(board)
@@ -322,8 +282,6 @@ struct CanvasDragLandingTests {
         #expect(board.store.placed(board.buttonOnB)?.frame == landed)
     }
 
-    /// The same for a drag ended because what it moves was locked meanwhile: a later frame
-    /// used to start a drag of the locked element and move it.
     @Test func aDragEndedByALockIsntStartedAgainByItsLaterFrames() async {
         let board = TwoScreens()
         let touch = dragOntoB(board)
@@ -336,9 +294,6 @@ struct CanvasDragLandingTests {
     }
 }
 
-// MARK: - Drags in rows, columns and grids
-
-/// A thing fixed at `width` × `height`, as a row's children are.
 private func fixed(_ kind: ElementKind = .text, _ text: String, _ frame: CGRect) -> LayerNode {
     var node = LayerNode(kind: kind)
     node.content.text = text
@@ -346,7 +301,6 @@ private func fixed(_ kind: ElementKind = .text, _ text: String, _ frame: CGRect)
     return node
 }
 
-/// A container sized to fit on both axes.
 private func holding(_ layout: LayerNode.Layout?, at origin: CGPoint, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: .group)
     node.layout = layout
@@ -361,10 +315,6 @@ private func rowLayout(spacing: CGFloat = 20) -> LayerNode.Layout {
     .stack(LayerNode.Stack(axis: .horizontal, spacing: spacing))
 }
 
-/// Plan 4 Task 4's row: at (20, 100) on a free iPhone root at the canvas's origin, drawn at its own size so that its
-/// points are the canvas's, and the view showing the canvas unscrolled and unzoomed. It holds a, b and c, each 80 × 40
-/// and fixed, at x 0, 100 and 200. `more` goes on the root after it, and `canvas` on the open canvas. With a `root`
-/// layout, the root lays them out instead.
 @MainActor
 private struct RowBoard {
     let model: AppModel
@@ -404,23 +354,18 @@ private struct RowBoard {
 
     var rootChildren: [UUID] { store.treeScreen(screen)?.root.children.map(\.id) ?? [] }
 
-    /// Where a thing's middle is on the canvas, and in the view.
     func centre(_ id: UUID) -> CGPoint { store.placed(id)?.canvasShape.centre ?? .zero }
 
-    /// One frame of a finger on `id`'s target, `translation` across the glass since it landed at `start`, as the
-    /// canvas drives it: with node values.
     func drag(_ id: UUID, by translation: CGSize, from start: CGPoint, owner: CanvasDrags.Owner) {
         guard let ref = store.ref(of: id) else { return }
         drags.moveOnTarget(ref, by: translation, startingAt: start, owner: owner, model: model)
     }
 
-    /// The finger on `id`'s target lifts.
     func drop(_ id: UUID, from start: CGPoint, owner: CanvasDrags.Owner) {
         guard let ref = store.ref(of: id) else { return }
         drags.dropOnTarget(ref, startingAt: start, owner: owner, model: model)
     }
 
-    /// A drag of `id` from its middle straight to `point` on the canvas, in a few frames, then its drop.
     func drag(_ id: UUID, to point: CGPoint) {
         let start = centre(id), owner = CanvasDrags.Owner()
         for step in 1...4 {
@@ -431,20 +376,14 @@ private struct RowBoard {
     }
 }
 
-/// A drag in a row, column or grid (plan 4, call 3): the thing is lifted, an insertion line shows where it would go, and
-/// nothing is written until the drop, which reorders it, takes it out where it was let go, or moves it into the row
-/// under the finger. A free thing is placed as today, and joins a row, column or grid whose line shows as it is let go.
 @MainActor
 @Suite("Drags in rows, columns and grids")
 struct LayoutDragTests {
-    /// F11: a lift writes nothing, so its frames change no version. Its check that they lowered nothing went with the
-    /// flat list (plan 6, Task 11, clause (s)).
     @Test func draggingARowChildWritesNothingUntilTheDrop() throws {
         let board = RowBoard()
         let (written, version) = (ListWork.elementsWritten, board.store.contentVersion)
         let start = board.centre(board.b), owner = CanvasDrags.Owner()
         var targets: [TreeDrop.Target?] = []
-        // Right along the row past c, then down out of it: 60 frames.
         for k in 1...30 {
             board.drag(board.b, by: CGSize(width: CGFloat(k) * 4, height: 0), from: start, owner: owner)
             if k == 30 { targets.append(board.drags.lift?.target) }
@@ -461,7 +400,6 @@ struct LayoutDragTests {
         #expect(board.drags.lift?.start == CGRect(x: 120, y: 100, width: 80, height: 40))
         #expect(board.drags.lift?.translation == CGSize(width: 120, height: 120))
         #expect(board.drags.dropTarget == board.drags.lift?.target)
-        // Past c: the end of the row, the line half a gap beyond c. Then below the row: placed freely on the screen.
         #expect(targets == [.insert(into: .node(board.row), at: 2, line: TurnedRect(rect: CGRect(x: 309, y: 100, width: 2, height: 40), degrees: 0)),
                             .free(on: .screen(board.screen))])
         board.drop(board.b, from: start, owner: owner)
@@ -501,7 +439,6 @@ struct LayoutDragTests {
         let other = holding(rowLayout(), at: CGPoint(x: 20, y: 300), ["D", "E"].map { fixed(.text, $0, CGRect(x: 0, y: 0, width: 80, height: 40)) })
         let board = RowBoard([other])
         let (d, e) = (other.children[0].id, other.children[1].id)
-        // The gap between d (0 to 80) and e (100 to 180) in the other row, which is at (20, 300).
         board.drag(board.b, to: CGPoint(x: 20 + 90, y: 320))
 
         #expect(board.children(of: other.id) == [d, board.b, e])
@@ -509,8 +446,6 @@ struct LayoutDragTests {
         #expect(board.store.parent(of: board.b) == .node(other.id))
     }
 
-    /// A text on screen A, whose root is free, dropped over screen B, a column, between B's second and third things:
-    /// it joins B's column there.
     @Test func aFreeThingDroppedOnAColumnScreenJoinsItAtTheLine() throws {
         let board = TwoScreens()
         let rootB = try #require(board.store.treeScreen(board.b)?.root.id)
@@ -540,8 +475,6 @@ struct LayoutDragTests {
         #expect(board.model.selection == .element(NodeRef(host: .screen(board.b), node: title)))
     }
 
-    /// A free thing dropped on a free screen lands on top there, as it always has: where it was let go on the canvas,
-    /// at its own size.
     @Test func aFreeThingDroppedOnAFreeScreenIsRehostedAsToday() throws {
         let board = TwoScreens()
         let button = board.button.node
@@ -562,7 +495,6 @@ struct LayoutDragTests {
         #expect(after.canvasShape.centre == CGPoint(x: start.x + 300, y: start.y))
     }
 
-    /// A member of a free group dragged out of the group's box stays in the group, whose box grows round it.
     @Test func aMemberDraggedOutOfItsFreeGroupsBoxStaysInIt() throws {
         let p = fixed(.text, "P", CGRect(x: 0, y: 0, width: 80, height: 40))
         let q = fixed(.text, "Q", CGRect(x: 100, y: 0, width: 80, height: 40))
@@ -607,7 +539,6 @@ struct LayoutDragTests {
         #expect(board.children(of: board.row) == [board.a, board.b, board.c])
     }
 
-    /// F12: a lift SwiftUI cancels lands as its drop would, in the slot its line showed.
     @Test func aLiftCutShortLandsAsADropWould() {
         let board = RowBoard()
         let mark = board.store.historyMark
@@ -626,8 +557,6 @@ struct LayoutDragTests {
         #expect(board.store.historyMark == mark + 1, "its late end lands nothing again")
     }
 
-    /// F23: a thing in an overlay nudged and let go over the overlay stays where it was in it. Dragged outside, it is
-    /// taken out.
     @Test func aNudgeInsideAnOverlayChangesNothing() throws {
         let back = fixed(.text, "Back", CGRect(x: 0, y: 0, width: 200, height: 100))
         let front = fixed(.text, "Front", CGRect(x: 50, y: 30, width: 100, height: 40))
@@ -648,8 +577,6 @@ struct LayoutDragTests {
         #expect(board.children(of: overlay.id) == [back.id])
     }
 
-    /// F15: a drop the store refuses, here into a row taken away while the finger was down, leaves the thing where
-    /// it was, and the drag is a step that changes nothing.
     @Test func aDropTheStoreRefusesLeavesItWhereItWas() throws {
         let other = holding(rowLayout(), at: CGPoint(x: 20, y: 300), ["D", "E"].map { fixed(.text, $0, CGRect(x: 0, y: 0, width: 80, height: 40)) })
         let board = RowBoard([other])
@@ -670,8 +597,6 @@ struct LayoutDragTests {
         #expect(!board.store.isEditing)
     }
 
-    /// A container in a row, dragged with other things, is taken out of the row where it is let go, as a thing that
-    /// isn't a container is (My call 20; plan 4 Task 4's carry). It goes whole, what it holds riding in it.
     @Test func aContainerInARowDraggedWithOtherThingsIsTakenOut() throws {
         var card = LayerNode(kind: .card)
         card.frame = CGRect(x: 0, y: 0, width: 100, height: 60)
@@ -700,8 +625,6 @@ struct LayoutDragTests {
         #expect(board.store.historyMark == mark + 1, "the drag is one step")
     }
 
-    /// F13: a screen dragged snaps among the tree's screens and writes the tree. Its check that its frames lowered
-    /// nothing went with the flat list (plan 6, Task 11, clause (s)).
     @Test func aScreenDragReadsTheTree() throws {
         let board = RowBoard()
         let owner = CanvasDrags.Owner()
@@ -716,16 +639,12 @@ struct LayoutDragTests {
         #expect(!board.store.isEditing)
     }
 
-    /// A member of a free group in a column, nudged or moved within the group's box, stays in the group, placed freely
-    /// there, and no line shows; let go outside the box as it was when the drag began, it joins the column at the
-    /// line (spec §10, "Moving something in a free container"; fix round 1, I3).
     @Test func aFreeGroupInAColumnKeepsItsMemberUntilItIsLetGoOutsideItsBox() throws {
         let p = fixed(.text, "P", CGRect(x: 0, y: 0, width: 80, height: 40))
         let q = fixed(.text, "Q", CGRect(x: 100, y: 0, width: 80, height: 40))
         let group = holding(nil, at: .zero, [p, q])
         let board = RowBoard([group], root: .stack(LayerNode.Stack(axis: .vertical, spacing: 12)))
         try #require(board.store.parent(of: group.id) == .screen(board.screen))
-        // Q's edges line up with b's in the row above: a nudge this small would snap back.
         board.store.updateCanvas { $0.snapsToGuides = false }
 
         for (dx, what) in [(3.0, "a 3 pt nudge"), (-40.0, "a move within the box")] {
@@ -738,15 +657,11 @@ struct LayoutDragTests {
             #expect(board.centre(q.id) == CGPoint(x: start.x + dx, y: start.y), "\(what) places it where it was let go")
         }
 
-        // Below the group's box: the column under the finger takes it.
         let start = board.centre(q.id)
         board.drag(q.id, to: CGPoint(x: start.x, y: start.y + 150))
         #expect(board.store.parent(of: q.id) == .screen(board.screen))
     }
 
-    /// A member of a free group on the open canvas, lying over a column screen, nudged within the group's box, stays
-    /// in the group on the canvas: it isn't given to the screen under it. Let go outside the box, the column under the
-    /// finger takes it (fix round 2, N2).
     @Test func aFreeCanvasGroupOverAScreenKeepsItsMemberInItsBox() throws {
         let p = fixed(.text, "P", CGRect(x: 0, y: 0, width: 80, height: 40))
         let q = fixed(.text, "Q", CGRect(x: 100, y: 0, width: 80, height: 40))
@@ -770,8 +685,6 @@ struct LayoutDragTests {
         #expect(board.store.parent(of: q.id) == .screen(board.screen))
     }
 
-    /// Carried from plan 2: a container is taken out of a row as a leaf is. Its target's drag moves it as what is
-    /// selected moves, and on its own it is lifted, then let go where it lands; dropped freely on a row, it joins it.
     @Test func aContainerIsLiftedTakenOutAndMovedInAsAThingIs() throws {
         let inner = holding(rowLayout(spacing: 0), at: .zero, ["P", "Q"].map { fixed(.text, $0, CGRect(x: 0, y: 0, width: 40, height: 40)) })
         let other = holding(rowLayout(), at: CGPoint(x: 20, y: 300), [inner, fixed(.text, "D", CGRect(x: 0, y: 0, width: 80, height: 40))])
@@ -791,15 +704,10 @@ struct LayoutDragTests {
         #expect(out.frame == CGRect(x: 20, y: 500, width: 80, height: 40))
         #expect(out.width.mode == .fixed && out.height.mode == .fixed)
 
-        // Placed freely now, it joins the row whose line shows as it is let go: between a and b.
         board.drag(inner.id, to: CGPoint(x: 20 + 90, y: 120))
         #expect(board.children(of: board.row) == [board.a, inner.id, board.b, board.c])
     }
 
-    /// Carried from plan 2, with the controller's ruling (fix round 1, I4): a thing moved into a group drawn at another
-    /// scale keeps its own size, as every move between scales does. Dropped into a row on the open canvas drawn at half
-    /// size, it joins it where the line showed; moved into a free group drawn at half size, its middle stays where it
-    /// was let go.
     @Test func aCanvasThingMovedIntoAGroupDrawnAtAnotherScaleKeepsItsOwnSize() throws {
         var line = holding(rowLayout(), at: CGPoint(x: 1200, y: 200), ["P", "Q"].map { fixed(.text, $0, CGRect(x: 0, y: 0, width: 80, height: 40)) })
         line.scale = 0.5
@@ -811,7 +719,6 @@ struct LayoutDragTests {
         let board = RowBoard(canvas: [line, loose, t, u])
         let (p, q) = (line.children[0].id, line.children[1].id)
 
-        // The gap between P (0 to 80) and Q (100 to 180), in the row's own points at (1200, 200), drawn at half size.
         board.drag(t.id, to: CGPoint(x: (1200 + 90) * 0.5, y: (200 + 20) * 0.5))
 
         #expect(board.children(of: line.id) == [p, t.id, q])
@@ -819,7 +726,6 @@ struct LayoutDragTests {
         #expect(joined.scale == nil)
         #expect(joined.frame.size == CGSize(width: 100, height: 20), "its own size")
 
-        // Into the free group: where it was let go, at its own size.
         let middle = board.centre(u.id)
         #expect(board.store.move(u.id, to: .node(loose.id)))
         #expect(board.store.node(u.id)?.frame.size == CGSize(width: 100, height: 20), "its own size")

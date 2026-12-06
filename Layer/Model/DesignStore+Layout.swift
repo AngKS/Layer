@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// What the Format panel's layout picker offers: how a container places what it holds.
 enum LayoutChoice: String, CaseIterable, Sendable {
     case free, row, column, grid, overlay
 
@@ -24,16 +23,10 @@ enum LayoutChoice: String, CaseIterable, Sendable {
         }
     }
 
-    /// What a container can be: a screen's root is free or a column, and nothing else.
     static func choices(forScreenRoot: Bool) -> [LayoutChoice] {
         forScreenRoot ? [.free, .column] : allCases
     }
 
-    /// The layout this choice makes of a container now laid out as `current`, holding `children`.
-    /// - Row and column keep a stack's spacing, alignment and justify, and turn its axis.
-    /// - From anything else, a row, column or grid takes the layout Group as would give `children`: a grid already a
-    ///   grid keeps its columns and spacing.
-    /// - An overlay is centred; one already an overlay keeps its alignment.
     func layout(from current: LayerNode.Layout, children: [LayerNode], rhythm: [CGFloat]) -> LayerNode.Layout {
         switch self {
         case .free:
@@ -55,7 +48,6 @@ enum LayoutChoice: String, CaseIterable, Sendable {
     }
 }
 
-/// How a laid-out child takes its size along one axis.
 enum SizingChoice: String, CaseIterable, Sendable {
     case fit, fill, fixed
 
@@ -77,9 +69,6 @@ enum SizingChoice: String, CaseIterable, Sendable {
 }
 
 extension DesignStore {
-    /// Spacing, alignment, justify, columns and axis of a laid-out container or a screen's root, as `body` changes them,
-    /// in one change. Spacing that isn't a number or is below 0 reads as 0, and columns are kept to 1–12. A free layout
-    /// stays free: the choice of layout is `setLayout`'s.
     func updateLayout(_ id: UUID, _ body: (inout LayerNode.Layout) -> Void) {
         guard let current = node(id), current.isContainer, current.resolvedLayout != .free else { return }
         var layout = current.resolvedLayout
@@ -89,7 +78,6 @@ extension DesignStore {
         update(id) { $0.layout = layout }
     }
 
-    /// A container's padding; a side that isn't a number or is below 0 reads as 0.
     func setPadding(_ id: UUID, _ padding: LayerNode.Padding) {
         func side(_ value: CGFloat) -> CGFloat { value.isFinite && value > 0 ? value : 0 }
         guard let current = node(id), current.isContainer else { return }
@@ -99,8 +87,6 @@ extension DesignStore {
         update(id) { $0.padding = clean }
     }
 
-    /// One axis of a thing a row, column, grid or overlay lays out: fit to what it holds, fill the room (weight 1), or
-    /// fixed at `points`, at its size now when nil. Points that aren't a number, or are below 1, leave its size as it is.
     func setSizing(_ id: UUID, axis: LayerNode.Axis, _ choice: SizingChoice, points: CGFloat? = nil) {
         guard ref(of: id) != nil else { return }
         update(id) { node in
@@ -138,9 +124,6 @@ extension DesignStore {
 }
 
 extension AppModel {
-    /// Changes those of `ids` that `applies` to, in the Format panel's own edit (see `adjusting`): the nodes a field was
-    /// showing, even if it is set once the selection has moved on. With `unlockedOnly`, only those that aren't locked,
-    /// by themselves or by a container above them.
     func changeNodes(_ ids: [UUID], unlockedOnly: Bool = false, where applies: (LayerNode) -> Bool, _ body: (inout LayerNode) -> Void) {
         adjusting {
             for id in ids {
@@ -152,7 +135,6 @@ extension AppModel {
 }
 
 extension LayerNode {
-    /// The fill a card shows: its own, or the design's card fill until it is reset (the tokens' look).
     func shownFill(tokens: DesignTokens) -> RGBColor {
         style.tint ?? (kind == .card ? tokens.card.fill : kind.spec.tint)
     }

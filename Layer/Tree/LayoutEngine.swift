@@ -2,38 +2,21 @@ import CoreGraphics
 import Foundation
 import os
 
-/// The room offered to a node on each axis. Nil on an axis means "take your ideal size".
 struct ProposedSize: Equatable, Sendable {
     var width: CGFloat?
     var height: CGFloat?
 }
 
-/// Something the layout engine noticed and left alone: it reports, it never corrects.
 struct LayoutDiagnostic: Equatable, Sendable {
-    /// Only what the engine alone knows. Clipping and small controls are the validator's.
     enum Kind: Equatable, Sendable { case overflow, textTooWide }
     var node: UUID
     var kind: Kind
 }
 
-/// Lays out the semantic tree's rows, columns, grids and overlays, with fit, fill and fixed
-/// sizing. It is pure and deterministic: the same tree always gets the same frames. No UIKit
-/// and no SwiftUI, so it builds on macOS and runs off the main actor.
-///
-/// Settle, measure, then place. What a free container decides on its own is settled first,
-/// inside out (see `settle`). Then rows, columns, grids and overlays measure and place, top
-/// down. A width always settles before its height, because a text's height depends on the
-/// width it wraps to. Bad numbers (non-finite or negative) read as 0, or as no limit for a
-/// minimum or maximum; numbers far too large to be a design's read as the largest that can be
-/// (see `maximumLength`), so no frame it writes is ever non-finite.
 enum LayoutEngine {
-    /// The farthest any position reaches from its parent's origin, and the largest size, in points.
     static let maximumLength: CGFloat = 1_000_000
-    /// The largest padding or spacing, in points.
     static let maximumGap: CGFloat = 10_000
 
-    /// The size `node` takes for `proposal`: fixed sizes, natural sizes, or (containers) content plus padding. Text
-    /// is measured at the size `tokens` give it, as it is drawn (`NaturalSize.fontSize(of:tokens:)`).
     static func size(of node: LayerNode, proposal: ProposedSize, measure: TextMeasure,
                      tokens: DesignTokens = .standard) -> CGSize {
         var node = node
@@ -43,33 +26,17 @@ enum LayoutEngine {
         return CGSize(width: finite(width), height: finite(height))
     }
 
-    /// Places `node`'s children for `node.frame.size`, recursively, writing their frames.
-    ///
-    /// A `.free` container leaves its children's frames as they are, except that a container
-    /// sized to fit takes the size of what it holds (see `settle`). A free root sized to fit
-    /// does too, moving so that nothing it holds moves.
-    ///
-    /// `previous` is `node` as it was last laid out. A container that is the same as its same-id
-    /// one there, at the same size, is left as it is with everything inside it. So diagnostics
-    /// come only from the containers laid out this time. Text is measured at the size `tokens` give it; laid out with
-    /// other tokens than `previous` was, `previous` is no guide (`TreeRules` passes none then).
     static func layOut(_ node: inout LayerNode, previous: LayerNode?, measure: TextMeasure,
                        tokens: DesignTokens = .standard, diagnostics: inout [LayoutDiagnostic]) {
         settle(&node, previous: previous, placedByParent: false, measure: measure, tokens: tokens)
         place(&node, previous: previous, measure: measure, tokens: tokens, diagnostics: &diagnostics)
     }
 
-    /// Settles what free containers decide on their own, inside out, before anything is placed.
-    /// A free container sized to fit hugs what it holds (see `hug`), and a row, column, grid or
-    /// overlay sized to fit in a free container takes its fitting size there. Neither depends on
-    /// the room a parent offers, so a row or column measuring a free child later only reads it.
-    /// `placedByParent` is true under a row, column, grid or overlay, which will write its frame.
     private static func settle(_ node: inout LayerNode, previous: LayerNode?, placedByParent: Bool,
                                measure: TextMeasure, tokens: DesignTokens) {
         guard node.isContainer else { return }
         let free = node.resolvedLayout == .free
         if !isUnchanged(node, since: previous) {
-            // In a free container, an image keeps its shape: its height is its width ÷ its aspect (plan 3, call 1).
             if free {
                 for index in node.children.indices where !node.children[index].isContainer && !node.children[index].isHidden
                     && !node.children[index].content.others.isEmpty {
@@ -77,7 +44,6 @@ enum LayoutEngine {
                 }
             }
             let earlier = sameIDContainers(in: previous)
-            // Hidden children, and what is inside them, are left as they are.
             for index in node.children.indices where node.children[index].isContainer && !node.children[index].isHidden {
                 settle(&node.children[index], previous: earlier[node.children[index].id], placedByParent: !free,
                        measure: measure, tokens: tokens)
@@ -86,20 +52,15 @@ enum LayoutEngine {
                 }
             }
         }
-        // Even unchanged inside, a free container takes the size it hugs, which is the size its
-        // place gives it: under a new free parent, a frame a column stretched gives way to it.
         if free { hug(&node, movingItsFrame: !placedByParent) }
     }
 
-    /// Places children, top down, once everything is settled. A free container's children are
-    /// already where they go, so it only passes on down.
     private static func place(_ node: inout LayerNode, previous: LayerNode?, measure: TextMeasure, tokens: DesignTokens,
                               diagnostics: inout [LayoutDiagnostic]) {
         guard node.isContainer, !isUnchanged(node, since: previous) else { return }
         #if DEBUG
         countLaidOut(node.id)
         #endif
-        // Hidden children take no space, and what is inside them is left as it is.
         let visible = node.children.indices.filter { !node.children[$0].isHidden }
         let earlier = sameIDContainers(in: previous)
         let kids = visible.map { node.children[$0] }
@@ -131,9 +92,6 @@ enum LayoutEngine {
         }
     }
 
-    // MARK: - Sizes
-
-    /// A node's width for the width offered to it (nil = its ideal).
     private static func width(of node: LayerNode, offered: CGFloat?, measure: TextMeasure, tokens: DesignTokens) -> CGFloat {
         switch (node.width.mode, offered) {
         case (.fixed, _): clean(node.frame.size.width)
@@ -142,8 +100,6 @@ enum LayoutEngine {
         }
     }
 
-    /// A node's height once its width has settled. An image with an aspect is its width ÷ the aspect, whatever its
-    /// height's sizing says (plan 3, call 1), within its minimum and maximum.
     private static func height(of node: LayerNode, width: CGFloat, offered: CGFloat?, measure: TextMeasure,
                                tokens: DesignTokens) -> CGFloat {
         if let ratio = node.aspectRatio { return clamped(width > 0 && width.isFinite ? width / ratio : 0, node.height) }
@@ -154,8 +110,6 @@ enum LayoutEngine {
         }
     }
 
-    /// A leaf's natural width, or a container's content plus padding, at the offered width.
-    /// A leaf offered no room at all takes its ideal size, as `TextMeasure` reads a zero width.
     private static func fittingWidth(of node: LayerNode, offered: CGFloat?, measure: TextMeasure,
                                      tokens: DesignTokens) -> CGFloat {
         guard node.isContainer else {
@@ -168,7 +122,6 @@ enum LayoutEngine {
             + padding.leading + padding.trailing
     }
 
-    /// A leaf's natural height, or a container's content plus padding, at a settled width.
     private static func fittingHeight(of node: LayerNode, width: CGFloat, measure: TextMeasure,
                                       tokens: DesignTokens) -> CGFloat {
         guard node.isContainer else {
@@ -180,9 +133,6 @@ enum LayoutEngine {
             + padding.top + padding.bottom
     }
 
-    /// How wide a container's content is when it fits it. This asks only for widths (a free
-    /// container's children are settled, so it only reads their frames), so measuring a deep tree
-    /// never measures a subtree twice over for each level above it.
     private static func contentWidth(_ kids: [LayerNode], _ layout: LayerNode.Layout, offered: CGFloat?,
                                      measure: TextMeasure, tokens: DesignTokens) -> CGFloat {
         guard !kids.isEmpty else { return 0 }
@@ -193,8 +143,6 @@ enum LayoutEngine {
             let widths = Self.widths(of: kids, in: stack, box: offered, stretching: false, measure: measure, tokens: tokens)
             return stack.axis == .vertical ? widths.max() ?? 0 : widths.reduce(0, +) + gaps(stack.spacing, kids.count)
         case .grid(let grid):
-            // Equal columns share the width offered. With none, every column, empty ones included,
-            // is as wide as the widest child, so placing at this width gives each child its cell.
             if let offered { return offered }
             let columns = columnCount(grid)
             let widest = kids.map { width(of: $0, offered: nil, measure: measure, tokens: tokens) }.max() ?? 0
@@ -204,7 +152,6 @@ enum LayoutEngine {
         }
     }
 
-    /// How tall a container's content is when it fits it, at a settled content width.
     private static func contentHeight(_ kids: [LayerNode], _ layout: LayerNode.Layout, width: CGFloat,
                                       measure: TextMeasure, tokens: DesignTokens) -> CGFloat {
         guard !kids.isEmpty else { return 0 }
@@ -223,8 +170,6 @@ enum LayoutEngine {
         }
     }
 
-    /// Each child's size in a stack whose content box is `width` wide and `height` high (nil
-    /// while the stack is fitting its content, when nothing stretches to a height).
     private static func stackSizes(_ kids: [LayerNode], _ stack: LayerNode.Stack, width: CGFloat, height: CGFloat?,
                                    measure: TextMeasure, tokens: DesignTokens) -> [CGSize] {
         let widths = Self.widths(of: kids, in: stack, box: width, stretching: true, measure: measure, tokens: tokens)
@@ -232,9 +177,6 @@ enum LayoutEngine {
         return zip(widths, heights).map { CGSize(width: $0, height: $1) }
     }
 
-    /// Each child's size in a grid whose content box is `width` wide. Filling children take the
-    /// column's width (and, when placed, the row's height); the rest their fixed or natural size
-    /// at the column's width.
     private static func gridSizes(_ kids: [LayerNode], _ grid: LayerNode.Grid, width: CGFloat,
                                   measure: TextMeasure, tokens: DesignTokens) -> [CGSize] {
         let column = columnWidth(grid, width)
@@ -245,7 +187,6 @@ enum LayoutEngine {
         }
     }
 
-    /// Each child's size in an overlay whose content box is `width` wide and `height` high (nil while fitting).
     private static func overlaySizes(_ kids: [LayerNode], width: CGFloat, height: CGFloat?,
                                      measure: TextMeasure, tokens: DesignTokens) -> [CGSize] {
         kids.map { kid in
@@ -255,9 +196,6 @@ enum LayoutEngine {
         }
     }
 
-    /// Children's widths in a stack whose content is `box` wide (nil = ideal). `stretching` is
-    /// false while a column works out how wide it is, so `.fill` alignment doesn't make it greedy.
-    /// A stretch leaves a kind with a shape of its own at its size (`NaturalSize.keepsItsShape`).
     private static func widths(of kids: [LayerNode], in stack: LayerNode.Stack, box: CGFloat?, stretching: Bool,
                                measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
         guard stack.axis == .vertical else {
@@ -275,11 +213,9 @@ enum LayoutEngine {
         }
     }
 
-    /// Children's heights, at their settled widths, in a stack whose content is `box` high.
     private static func heights(of kids: [LayerNode], widths: [CGFloat], in stack: LayerNode.Stack, box: CGFloat?,
                                 measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
         guard stack.axis == .horizontal else {
-            // A fitting height is the same whatever room is offered: it depends on the width alone.
             return mainSizes(of: kids, sizing: heightSizing(of:), room: box, spacing: stack.spacing,
                              takesTheRoomOffered: { _ in false }) { index, offered in
                 height(of: kids[index], width: widths[index], offered: offered, measure: measure, tokens: tokens)
@@ -295,21 +231,10 @@ enum LayoutEngine {
         }
     }
 
-    /// Whether a node fitting its width takes some of the width offered, rather than one size
-    /// whatever it's offered: a container, or a leaf whose natural width is the width offered.
     private static func takesTheWidthOffered(_ node: LayerNode) -> Bool {
         node.isContainer || NaturalSize.takesTheWidthOffered(node.kind)
     }
 
-    /// Sizes along a stack's axis, sharing the room as SwiftUI's stacks share it. Fixed children
-    /// take their size, and so do fitting children whose size doesn't depend on the room offered.
-    /// The other fitting children share what is left after the spacing: smallest ideal size first,
-    /// each is offered an equal share of what is left and takes what it uses, so a long label
-    /// beside a toggle wraps in the room the toggle leaves rather than pushing it out, and two long
-    /// labels share a row about half and half. Filling children then share what is left by weight,
-    /// each clamped; a share cut by a maximum stays unused. With no room known (the stack is
-    /// fitting its content), every child takes its ideal size. Nothing is offered less than room
-    /// that is there, so a stack overflows only when what it holds can't fit.
     private static func mainSizes(of kids: [LayerNode], sizing: (LayerNode) -> LayerNode.Sizing, room: CGFloat?,
                                   spacing: CGFloat, takesTheRoomOffered: (Int) -> Bool,
                                   size: (Int, CGFloat?) -> CGFloat) -> [CGFloat] {
@@ -339,14 +264,11 @@ enum LayoutEngine {
         return sizes.map { $0 ?? 0 }
     }
 
-    // MARK: - Placing
-
     private struct Placement {
         var frames: [CGRect]
         var overflows: Bool
     }
 
-    /// Where a container's children go: its frame's size, inset by its padding, in its own space.
     private static func contentBox(of node: LayerNode) -> CGRect {
         let padding = cleaned(node.padding)
         return CGRect(
@@ -363,7 +285,6 @@ enum LayoutEngine {
         let room = vertical ? box.height : box.width
         let spacing = gap(stack.spacing)
         let needed = along.reduce(0, +) + gaps(spacing, kids.count)
-        // Justify spreads leftover room only when no child fills it.
         let fills = kids.contains { (vertical ? heightSizing(of: $0) : $0.width).mode.fills }
         let (lead, gap) = distribution(stack.justify, leftover: fills ? 0 : max(0, room - needed), count: kids.count,
                                        spacing: spacing)
@@ -382,10 +303,6 @@ enum LayoutEngine {
         return Placement(frames: frames, overflows: needed > room + slack)
     }
 
-    /// A column holding pinned children (after the rules, only a screen's root): they sit at the bottom of its content
-    /// box, stacked upward in their order the last lowest, each at its fitting height (one that fills its height fits),
-    /// across as the column places any child. The others are laid out as a column lays them out, in the room above,
-    /// one spacing clear of the pins: justify and fill share only that room (spec §8; plan 3, Task 2).
     private static func placeColumnWithPins(_ kids: [LayerNode], _ stack: LayerNode.Stack, in box: CGRect,
                                             measure: TextMeasure, tokens: DesignTokens) -> Placement {
         let pinnedIndices = kids.indices.filter { kids[$0].pin != nil }
@@ -448,7 +365,6 @@ enum LayoutEngine {
         return Placement(frames: frames, overflows: overflows)
     }
 
-    /// Where the first child starts and the gap after each, for leftover room spread by `justify`.
     private static func distribution(_ justify: LayerNode.Justify, leftover: CGFloat, count: Int,
                                      spacing: CGFloat) -> (lead: CGFloat, gap: CGFloat) {
         let count = CGFloat(count)
@@ -478,13 +394,7 @@ enum LayoutEngine {
         }
     }
 
-    /// Whether a text leaf holds a word wider than the width its words wrap to, which Core Text
-    /// can only break mid-word. `TextMeasure` never measures wider than the width offered, so
-    /// when the text is wider than that on one line, its widest word is measured on its own
-    /// (once for each text: see `TextMeasure.widestWord`, which keeps the words out of the cache
-    /// of texts the layout measures).
     private static func hasWordTooWide(_ node: LayerNode, measure: TextMeasure, tokens: DesignTokens) -> Bool {
-        // How far in its words sit, from its kind's entry; a kind with none has no words to check.
         guard let wordsInset = node.kind.spec.wordsInset else { return false }
         let inset = 2 * wordsInset
         let text = node.content.text
@@ -495,10 +405,6 @@ enum LayoutEngine {
         return measure.widestWord(in: text, fontSize: fontSize, weight: weight) > width + slack
     }
 
-    // MARK: - Free containers
-
-    /// In a free parent, a row, column, grid or overlay sized to fit takes its fitting size on that
-    /// axis. Its top-left corner stays where it is, turned or not. Nil when its frame stays as it is.
     private static func fittedInFreeParent(_ node: LayerNode, measure: TextMeasure, tokens: DesignTokens) -> CGRect? {
         let fitsWidth = node.width.mode == .fit, fitsHeight = node.height.mode == .fit
         guard node.isContainer, node.resolvedLayout != .free, fitsWidth || fitsHeight else { return nil }
@@ -509,11 +415,6 @@ enum LayoutEngine {
         return reframed(node, size: CGSize(width: width, height: height), shift: .zero)
     }
 
-    /// A free container sized to fit hugs its visible children's turned shapes. On each axis that
-    /// fits, it takes their box plus its padding, and everything it holds, hidden children too,
-    /// moves so that the box starts inside the padding. With nothing visible it fits its padding,
-    /// and nothing moves. Unless a laid-out parent will place it, its frame then moves so that
-    /// each child stays where it was in the parent's space, turned or not.
     private static func hug(_ node: inout LayerNode, movingItsFrame: Bool) {
         let fitsWidth = node.width.mode == .fit, fitsHeight = node.height.mode == .fit
         guard fitsWidth || fitsHeight else { return }
@@ -538,9 +439,6 @@ enum LayoutEngine {
         if movingItsFrame, let frame = reframed(node, size: size, shift: shift) { node.frame = frame }
     }
 
-    /// `node`'s frame at `size` once what it holds has moved by `shift`, placed so that nothing it
-    /// holds moves in its parent's space: the point that was at -shift is its new top-left
-    /// corner, wherever its turn puts that. Nil when neither changes, so a turned frame doesn't creep.
     private static func reframed(_ node: LayerNode, size: CGSize, shift: CGVector) -> CGRect? {
         guard size != node.frame.size || shift != .zero else { return nil }
         let corner = CGPoint(x: -shift.dx, y: -shift.dy).applying(node.transformToParent)
@@ -550,8 +448,6 @@ enum LayoutEngine {
         return CGRect(x: finite(corner.x - offset.x), y: finite(corner.y - offset.y), width: size.width, height: size.height)
     }
 
-    /// The box round children's turned shapes, out to whole points, or nil when there are none.
-    /// A thousandth of a point is a turn's rounding error, not a reason to take a whole point more.
     private static func shapesBox(of kids: [LayerNode]) -> CGRect? {
         guard !kids.isEmpty else { return nil }
         var minX = CGFloat.infinity, minY = CGFloat.infinity, maxX = -CGFloat.infinity, maxY = -CGFloat.infinity
@@ -571,10 +467,6 @@ enum LayoutEngine {
 
     private static let roundingError: CGFloat = 0.001
 
-    // MARK: - Laying out only what changed
-
-    /// Whether a container is as it was when it was last laid out, at the same size. Where it
-    /// sits makes no difference to what is inside it.
     private static func isUnchanged(_ node: LayerNode, since previous: LayerNode?) -> Bool {
         guard let previous, node.frame.size == previous.frame.size else { return false }
         var placed = node
@@ -582,10 +474,6 @@ enum LayoutEngine {
         return placed == previous
     }
 
-    /// Whether the engine lays `a` and `b` out alike: they differ, if at all, only in what it never reads, a look (a fill,
-    /// a corner radius, a shadow, a text's colour), a name, a lock or a sketch's intent, and not in an id, a kind, a
-    /// frame, an angle, a layout, a padding, a sizing, a hide, a pin, words or their font, a property beyond the seven (an image's aspect), at any depth. Laid out with the same
-    /// tokens, each gives the other's frames, so a node laid out as it is needs no layout when it becomes the other.
     static func laysOutAlike(_ a: LayerNode, _ b: LayerNode) -> Bool {
         guard a.id == b.id, a.kind == b.kind, a.frame == b.frame, a.rotation == b.rotation, a.layout == b.layout,
               a.padding == b.padding, a.width == b.width, a.height == b.height, a.isHidden == b.isHidden,
@@ -595,17 +483,11 @@ enum LayoutEngine {
         return a.children.isShared(with: b.children) || zip(a.children, b.children).allSatisfy { laysOutAlike($0, $1) }
     }
 
-    /// The containers among `previous`'s children, by id, so each can be found as it was last laid
-    /// out. A hidden one wasn't: what is inside a hidden child is left as it is, so it may have
-    /// changed since it was last laid out without being laid out again. Shown again, it is laid
-    /// out in full, as a first layout would.
     private static func sameIDContainers(in previous: LayerNode?) -> [UUID: LayerNode] {
         guard let previous else { return [:] }
         return Dictionary(previous.children.lazy.filter { $0.isContainer && !$0.isHidden }.map { ($0.id, $0) },
                           uniquingKeysWith: { first, _ in first })
     }
-
-    // MARK: - Grids
 
     private static func columnCount(_ grid: LayerNode.Grid) -> Int { min(12, max(1, grid.columns)) }
 
@@ -620,13 +502,8 @@ enum LayoutEngine {
         }
     }
 
-    // MARK: - Numbers
-
-    /// Half a point is rounding, not overflow.
     private static let slack: CGFloat = 0.5
 
-    /// Frames are whole points, snapped edge by edge so that neighbours that touch still touch.
-    /// Drawings keep theirs exact. Anything non-finite is written as 0.
     private static func written(_ frame: CGRect, for node: LayerNode) -> CGRect {
         let x = finite(frame.origin.x), y = finite(frame.origin.y)
         let width = finite(frame.size.width), height = finite(frame.size.height)
@@ -636,31 +513,24 @@ enum LayoutEngine {
                       width: max(0, finite(snap(x + width) - left)), height: max(0, finite(snap(y + height) - top)))
     }
 
-    /// Rounds half up, so a run of edges shifts as one.
     private static func snap(_ value: CGFloat) -> CGFloat { (value + 0.5).rounded(.down) }
 
-    /// A position as the engine reads and writes it: non-finite is 0, and it's never farther than `maximumLength`.
     private static func finite(_ value: CGFloat) -> CGFloat {
         value.isFinite ? min(max(value, -maximumLength), maximumLength) : 0
     }
 
-    /// A length as the engine reads it: non-finite or negative is 0, and it's never more than `maximumLength`.
     private static func clean(_ value: CGFloat) -> CGFloat { value.isFinite && value > 0 ? min(value, maximumLength) : 0 }
 
-    /// A padding or spacing as the engine reads it: a length, never more than `maximumGap`.
     private static func gap(_ value: CGFloat) -> CGFloat { min(clean(value), maximumGap) }
 
-    /// An offered length: non-finite is no offer (the ideal size), negative is 0.
     private static func offer(_ value: CGFloat?) -> CGFloat? {
         value.flatMap { $0.isFinite ? min(max(0, $0), maximumLength) : nil }
     }
 
-    /// A minimum or maximum: non-finite or negative is no limit.
     private static func limit(_ value: CGFloat?) -> CGFloat? {
         value.flatMap { $0.isFinite && $0 >= 0 ? min($0, maximumLength) : nil }
     }
 
-    /// Within the sizing's maximum, then its minimum (a minimum above the maximum wins).
     private static func clamped(_ value: CGFloat, _ sizing: LayerNode.Sizing) -> CGFloat {
         var value = value
         if let maximum = limit(sizing.maximum) { value = min(value, maximum) }
@@ -668,14 +538,11 @@ enum LayoutEngine {
         return value
     }
 
-    /// How a child's height is sized, as the engine reads it: an image with an aspect is fixed by it, its minimum and
-    /// maximum kept, so nothing stretches or fills it down (plan 3, Task 7).
     private static func heightSizing(of node: LayerNode) -> LayerNode.Sizing {
         guard node.aspectRatio != nil else { return node.height }
         return LayerNode.Sizing(.fixed, minimum: node.height.minimum, maximum: node.height.maximum)
     }
 
-    /// A filling child's weight; a bad one is 0, and so takes no share.
     private static func weight(of sizing: LayerNode.Sizing) -> CGFloat {
         guard case .fill(let weight) = sizing.mode else { return 0 }
         return clean(weight)
@@ -699,12 +566,8 @@ private extension LayerNode.Sizing.Mode {
 
 #if DEBUG
 extension LayoutEngine {
-    /// Containers laid out, rather than left as they were, since launch. Counted under a lock,
-    /// since layouts run on any thread.
     static var containersLaidOut: Int { work.withLock { $0.total } }
 
-    /// How many times the container with this id has been laid out. Tests count this way,
-    /// because suites that run alongside lay out containers of their own.
     static func timesLaidOut(_ id: UUID) -> Int { work.withLock { $0.byContainer[id] ?? 0 } }
 
     fileprivate static func countLaidOut(_ id: UUID) {

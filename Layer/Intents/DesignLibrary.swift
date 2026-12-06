@@ -1,37 +1,23 @@
 import Foundation
 import os
 
-/// One design as Siri, Shortcuts and Spotlight see it: where it is and what it holds.
 struct DesignSummary: Sendable {
     let id: String
     let url: URL
     let title: String
     let modified: Date?
-    /// Empty when the file couldn't be read, or, in the list of every design, when iCloud
-    /// hasn't downloaded it to this iPad. A design this version refuses to open has no summary.
     let content: TreeContent
-    /// False for a design listed by its name alone, which iCloud hasn't downloaded: its
-    /// content wasn't read, rather than empty.
     var isRead = true
 }
 
-/// Finds Layer's designs on disk and reads them, for the system features that work with
-/// designs that aren't open: Siri, Shortcuts and Spotlight.
-///
-/// A design is known by an identifier that survives relaunches and app updates: its path
-/// inside Layer's iCloud folder or its Documents folder, or its full path anywhere else.
 enum DesignLibrary {
     struct Roots: Sendable {
-        /// Layer's folder in iCloud Drive, when signed in to iCloud.
         var cloud: URL?
-        /// On My iPad › Layer.
         var local: URL
     }
 
     private static let cachedRoots = OSAllocatedUnfairLock<Roots?>(initialState: nil)
 
-    /// Where designs are kept. Asking for the iCloud folder talks to another process the
-    /// first time, so the first call is best made off the main thread; `prepare()` does that.
     nonisolated static var roots: Roots {
         if let roots = cachedRoots.withLock({ $0 }) { return roots }
         let cloud = FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appendingPathComponent("Documents")
@@ -41,7 +27,6 @@ enum DesignLibrary {
         return roots
     }
 
-    /// Looks up the folders off the main thread, so later calls are quick.
     static func prepare() {
         DispatchQueue.global(qos: .utility).async { _ = roots }
     }
@@ -82,10 +67,6 @@ enum DesignLibrary {
         return String(path.dropFirst(base.count))
     }
 
-    /// Reads one design, coordinating with iCloud and any app writing it. Nil for a design
-    /// this version can't open, one saved by an earlier or a newer version or one whose
-    /// design file can't be read at all: it is skipped, rather than listed as empty, and
-    /// Spotlight lets it go. Reads the disk.
     nonisolated static func read(_ url: URL) -> DesignSummary? {
         let name = url.deletingPathExtension().lastPathComponent
         let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
@@ -103,8 +84,6 @@ enum DesignLibrary {
         return DesignSummary(id: id(for: url), url: url, title: content.title ?? name, modified: modified, content: content)
     }
 
-    /// Whether a design can be read without downloading it: it isn't in iCloud, or this
-    /// iPad has its latest version. Reads the disk.
     nonisolated static func isDownloaded(_ url: URL) -> Bool {
         guard let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
               values.isUbiquitousItem == true
@@ -112,12 +91,6 @@ enum DesignLibrary {
         return values.ubiquitousItemDownloadingStatus == .current
     }
 
-    /// One design as the list of every design has it. A design iCloud hasn't downloaded to
-    /// this iPad is listed by its file's name alone: a coordinated read would download it,
-    /// its pictures and ink included, and wait for that, and the list is made at every
-    /// launch and for many of Siri's questions. A design unchanged since it was last read
-    /// isn't read again. Nil for a design this version refuses to open, as `read` has it.
-    /// Reads the disk.
     nonisolated static func listed(_ url: URL, isDownloaded: (URL) -> Bool = isDownloaded) -> DesignSummary? {
         guard isDownloaded(url) else { return byName(url, modified: modified(of: url)) }
         let stamp = Stamp(of: url)
@@ -127,8 +100,6 @@ enum DesignLibrary {
         return summary
     }
 
-    /// When a design and, in a package, its design file were last changed: what says a
-    /// design read before is still as it was read.
     private struct Stamp: Equatable, Sendable {
         let package: Date
         let design: Date?
@@ -141,10 +112,8 @@ enum DesignLibrary {
         }
     }
 
-    /// What each design read for the list was found to be, a refused one included.
     private static let listedSummaries = OSAllocatedUnfairLock<[URL: (stamp: Stamp, summary: DesignSummary?)]>(initialState: [:])
 
-    /// A design listed by its name alone, without reading it.
     private nonisolated static func byName(_ url: URL, modified: Date?) -> DesignSummary {
         DesignSummary(id: id(for: url), url: url, title: url.deletingPathExtension().lastPathComponent, modified: modified, content: TreeContent(), isRead: false)
     }
@@ -153,9 +122,6 @@ enum DesignLibrary {
         try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
-    /// The design a hidden iCloud placeholder, `.Name.layer.icloud`, stands for: how iCloud
-    /// Drive has kept a file it hasn't downloaded, beside keeping it under its own name
-    /// with no contents. Nil for anything else.
     private nonisolated static func design(heldBy placeholder: URL) -> URL? {
         let name = placeholder.lastPathComponent
         let suffix = ".layer.icloud"
@@ -163,17 +129,10 @@ enum DesignLibrary {
         return placeholder.deletingLastPathComponent().appendingPathComponent(String(name.dropFirst().dropLast(".icloud".count)))
     }
 
-    /// Every design in some folders, and which of them could be looked through.
     struct Listing: Sendable {
         var designs: [DesignSummary]
-        /// The folders that were looked through. A design in one that couldn't be, iCloud's
-        /// when it can't be reached, may still be there.
         var folders: [URL]
 
-        /// Whether a design that isn't in `designs` is known to have gone: it would have
-        /// been in a folder that was looked through, or it is outside Layer's folders, as a
-        /// design opened from elsewhere is, which Siri couldn't open anyway. A design in a
-        /// folder that couldn't be found or looked through may still be there.
         func hasGone(_ id: String) -> Bool {
             if id.hasPrefix(DesignLibrary.filePrefix) { return true }
             guard let url = DesignLibrary.url(for: id) else { return false }
@@ -182,10 +141,6 @@ enum DesignLibrary {
         }
     }
 
-    /// Every design in `folders`, newest first, each as `listed` has it. A design iCloud
-    /// keeps here only as a hidden placeholder is listed by its name, like one it keeps
-    /// under its own name with no contents. A design this version refuses to open is left
-    /// out. Hidden folders, iCloud's trash among them, aren't looked in. Reads the disk.
     nonisolated static func list(in folders: [URL], isDownloaded: (URL) -> Bool = isDownloaded) -> Listing {
         let keys: [URLResourceKey] = [.contentModificationDateKey, .isDirectoryKey, .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
         var looked: [URL] = []
@@ -206,8 +161,6 @@ enum DesignLibrary {
                     if found[key] == nil { refused.insert(key) }
                     present.insert(url)
                 } else if let design = design(heldBy: url) {
-                    // The design itself wins over a placeholder for it, should both be there,
-                    // even when it is refused.
                     let key = design.standardizedFileURL.path
                     if found[key] == nil, !refused.contains(key) { found[key] = byName(design, modified: modified(of: url)) }
                 } else if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
@@ -215,7 +168,6 @@ enum DesignLibrary {
                 }
             }
         }
-        // Designs that have gone from the folders looked through are forgotten.
         let listedNow = present
         let lookedIn = looked.map { $0.standardizedFileURL.path + "/" }
         listedSummaries.withLock {
@@ -227,14 +179,10 @@ enum DesignLibrary {
         return Listing(designs: designs, folders: looked)
     }
 
-    /// Every design in Layer's iCloud and On My iPad folders, newest first, listed off the
-    /// main thread.
     static func all() async -> [DesignSummary] {
         await everything().designs
     }
 
-    /// Every design in Layer's folders, and which of the folders could be looked through,
-    /// listed off the main thread.
     static func everything() async -> Listing {
         await Task.detached(priority: .userInitiated) {
             let roots = roots
@@ -242,7 +190,6 @@ enum DesignLibrary {
         }.value
     }
 
-    /// One design, read off the main thread. Nil when there is no such file, or it is refused.
     static func summary(for id: String) async -> DesignSummary? {
         guard let url = url(for: id) else { return nil }
         return await Task.detached(priority: .userInitiated) { () -> DesignSummary? in

@@ -1,10 +1,5 @@
 import Foundation
 
-/// The SF Symbols the library's Icons tab offers, grouped the way people look for them.
-/// Any other symbol can still be placed by typing its exact name: see `AssetLibrary`.
-///
-/// iOS has no way to list every SF Symbol, so this is a hand-picked set of the ones that
-/// turn up in app wireframes. A test checks that every name here is a real symbol.
 enum SymbolCatalog {
     struct Category: Identifiable, Sendable {
         let name: String
@@ -66,7 +61,6 @@ enum SymbolCatalog {
         ]),
     ]
 
-    /// The categories narrowed to symbols whose names contain every word of the search.
     static func matching(_ search: String) -> [Category] {
         let words = search.lowercased().split(whereSeparator: { $0 == " " || $0 == "." }).map(String.init)
         guard !words.isEmpty else { return categories }

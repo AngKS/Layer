@@ -111,6 +111,4 @@ struct TreeContentTests {
     }
 }
 
-/// Just something in the `Layer` module/test bundle to resolve from, to find this test
-/// bundle's `Bundle`.
 private final class BundleMarker {}

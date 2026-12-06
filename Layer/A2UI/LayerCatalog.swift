@@ -4,31 +4,19 @@ import A2UIJSON
 import BasicCatalog
 import JSONSchema
 
-/// Layer's A2UI catalogue, used only where designs are imported and exported as A2UI 1.0.
-///
-/// It is the Basic Catalog 1.0, which every A2UI renderer can show, with Layer's own components
-/// added for what the Basic Catalog has none for: grids, overlays, free placement, toggles,
-/// radio buttons, progress bars, symbols and shapes. Other renderers can't show those, so a
-/// Basic component is used wherever one fits. Layer's own look travels in each component's
-/// `@metadata.extensions.layer`, which needs nothing here: the validator checks metadata itself.
 enum LayerCatalog {
     static let id = "urn:layer:a2ui:catalog:1"
 
-    /// The Basic Catalog 1.0's id, which the official examples and other agents name.
     static var basicID: String { BasicCatalog.catalogURI(version: .v10) }
 
     static let componentNames = ["LayerGrid", "LayerOverlay", "LayerFree", "LayerToggle",
                                  "LayerRadio", "LayerProgress", "LayerSymbol", "LayerShape", "LayerStepper",
                                  "LayerTabBar"]
 
-    /// The Basic Catalog 1.0 with Layer's components added; built once, Sendable.
     static let catalog: AnyCatalog = {
         let basic = BasicCatalog.makeCatalog(version: .v10)
         let kept = basic.components.keys.map { DerivedCatalogEntry<AnyComponentAPI>.keep($0) }
         do {
-            // Every Basic component and function is kept, so anything the Basic Catalog accepts
-            // is accepted here too. The functions are there to be validated, never called: this
-            // shared Basic Catalog has no URL handler, so even its openUrl can't open anything.
             return try basic.derive(id: id, components: kept + layerComponents.map { .add($0) })
         } catch {
             preconditionFailure("Layer's A2UI catalogue can't be built: \(error)")
@@ -80,11 +68,6 @@ enum LayerCatalog {
         component(for: .tabBar),
     ]
 
-    /// A Layer component's schema made from `kind`'s mapping and properties (plan 4, call 15): each field's JSON type
-    /// from its form and property type (text a DynamicString, a number a DynamicNumber, one that can't be 0 or less, a
-    /// step, a number above 0, an index an integer from 0, a list an array of at most its maximum), described by the
-    /// property's `modelDescription`; the component described by the kind's. Only `component` is required: every
-    /// property has a default.
     static func component(for kind: ElementKind) -> AnyComponentAPI {
         let name = kind.spec.a2ui?.component ?? kind.rawValue
         do {
@@ -97,7 +80,6 @@ enum LayerCatalog {
         }
     }
 
-    /// `component(for:)`'s schema as JSON.
     static func schema(for kind: ElementKind) -> [String: Any] {
         let spec = kind.spec
         var properties: [String: Any] = [
@@ -120,7 +102,6 @@ enum LayerCatalog {
         return schema
     }
 
-    /// A property's JSON type in a Layer component.
     private static func fieldSchema(_ property: PropertySpec) -> [String: Any] {
         switch property.type {
         case .text, .symbol, .choice:
@@ -147,9 +128,6 @@ enum LayerCatalog {
         }
     }
 
-    /// A flat component schema: `component` names it, `weight` is taken as by every Basic
-    /// component, and any other property is refused. `id` and the `@` mixins are checked by the
-    /// validator itself, so they aren't declared.
     private static func component(
         _ name: String, _ description: String, required: [String], properties: String
     ) -> AnyComponentAPI {
@@ -174,8 +152,6 @@ enum LayerCatalog {
         }
     }
 
-    /// A type from the A2UI 1.0 common types. Child slots must be declared through these, or
-    /// `GraphTopologyValidator.extractReferences` won't find the children.
     private static func ref(_ name: String) -> String {
         A2UICommonSchema.v10URI(for: name)
     }

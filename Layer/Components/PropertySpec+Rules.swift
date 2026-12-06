@@ -1,15 +1,6 @@
 import Foundation
 
-// What a property's value is kept as, and when it is bad: the rules the validator holds every held value to, and that
-// look words and the Format panel set values by.
-
 extension PropertySpec {
-    /// `value` brought into this property's rule; nil when it can't be: the wrong case, a fraction that isn't finite, a
-    /// choice word not among its words. A fraction is clamped to 0...1.
-    ///
-    /// A list's words are trimmed, empty ones dropped and the rest cut to its maximum; an item's empty symbol is
-    /// `TabSymbols.fallback`. A list left empty is nil. A number is clamped to its range, and an index rounded to a
-    /// whole number from 0; one that isn't finite is nil.
     func kept(_ value: PropertyValue) -> PropertyValue? {
         switch (type, value) {
         case (.text, .text), (.symbol, .text), (.bool, .bool), (.shape, .shape), (.image, .image):
@@ -40,9 +31,6 @@ extension PropertySpec {
         }
     }
 
-    /// Whether `value` is a number outside this property's rule: a fraction that isn't finite or is outside 0...1, a
-    /// number outside its range or not finite, an index below 0 or not finite. The validator reports it as
-    /// `.badGeometry`.
     func isBad(_ value: PropertyValue) -> Bool {
         switch (type, value) {
         case (.fraction, .number(let amount)): !(amount >= 0 && amount <= 1)

@@ -11,7 +11,6 @@ private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: C
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: kind.placeholder, tint: Theme.accent)
 }
 
-/// A loop drawn round an area, corner to corner.
 private func loop(round rect: CGRect) -> [CGPoint] {
     [
         CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
@@ -26,8 +25,6 @@ private func inkStroke(_ points: [CGPoint]) -> PKStroke {
     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: controls, creationDate: InkGeometry.newStrokeDate()))
 }
 
-/// A board with a screen at (100, 50), drawn at half size, that holds a title, some body
-/// text and a button, and a sticky note on the open canvas beside it.
 @MainActor
 private struct Board {
     let model: AppModel
@@ -54,7 +51,6 @@ private struct Board {
         let placed = nodes.map { NodeRef(host: .screen(screenID), node: $0.id) }
         (title, body, button) = (placed[0], placed[1], placed[2])
         note = store.addOnCanvas(element(.stickyNote, 500, 100, 140, 130), scale: 1)
-        // Building the board is not something these tests undo.
         undo.groupsByEvent = false
         model.store.undoManager = undo
     }
@@ -136,13 +132,11 @@ struct LiningUpTests {
         for alignment in ElementLayout.Alignment.allCases {
             #expect(ElementLayout.aligned(frames, alignment).map(\.size) == frames.map(\.size))
         }
-        // Across leaves the height of each where it was, and the other way about.
         #expect(ElementLayout.aligned(frames, .left).map(\.minY) == frames.map(\.minY))
         #expect(ElementLayout.aligned(frames, .top).map(\.minX) == frames.map(\.minX))
     }
 
     @Test func framesAreSpacedEvenlyBetweenTheFirstAndTheLast() {
-        // Given out of order: the middle one is the one that moves.
         let row = [
             CGRect(x: 90, y: 0, width: 10, height: 10),
             CGRect(x: 15, y: 30, width: 10, height: 10),
@@ -163,7 +157,6 @@ struct LiningUpTests {
             CGRect(x: 180, y: 0, width: 20, height: 10),
         ]
         let spread = ElementLayout.distributed(row, .horizontal)
-        // 200 across, 100 of it frames: a gap of 50 either side of the middle one.
         #expect(spread.map(\.minX) == [0, 70, 180])
     }
 
@@ -183,7 +176,6 @@ struct EnclosureTests {
     }
 
     @Test func aLoopThatBendsBackOnItselfLeavesOutTheHollow() {
-        // An L: the top-right quarter of the square is outside it.
         let bend = [
             CGPoint(x: 0, y: 0), CGPoint(x: 50, y: 0), CGPoint(x: 50, y: 50),
             CGPoint(x: 100, y: 50), CGPoint(x: 100, y: 100), CGPoint(x: 0, y: 100),
@@ -213,7 +205,6 @@ struct EnclosureTests {
 struct PickedByALoopTests {
     @Test func aLoopPicksTheElementsItGoesRound() {
         let board = Board()
-        // Round the title and the body text, well short of the button.
         let area = board.canvasFrame(board.title).union(board.canvasFrame(board.body)).insetBy(dx: -6, dy: -6)
         #expect(Set(board.store.things(enclosedBy: loop(round: area))) == [.element(board.title), .element(board.body)])
     }
@@ -231,14 +222,12 @@ struct PickedByALoopTests {
         let board = Board()
         let frame = try #require(board.store.canvasFrame(ofScreen: board.screen)).insetBy(dx: -10, dy: -10)
         #expect(board.store.things(enclosedBy: loop(round: frame)) == [.screen(board.screen)])
-        // With the note beside it in the loop too, both are picked.
         let both = frame.union(board.canvasFrame(board.note)).insetBy(dx: -10, dy: -10)
         #expect(Set(board.store.things(enclosedBy: loop(round: both))) == [.screen(board.screen), .element(board.note)])
     }
 
     @Test func aLoopInsideAScreenPicksItsElementsAndNotTheScreen() throws {
         let board = Board()
-        // Most of the screen, but not all of it: its three elements.
         let frame = try #require(board.store.canvasFrame(ofScreen: board.screen)).insetBy(dx: 10, dy: 30)
         #expect(Set(board.store.things(enclosedBy: loop(round: frame))) == [.element(board.title), .element(board.body), .element(board.button)])
     }
@@ -253,21 +242,17 @@ struct PickedByALoopTests {
 
     @Test func aDrawingIsPickedByItsInkAndNotByTheBoxRoundIt() throws {
         let board = Board()
-        // An L, down the left side and along the bottom of a 200-point square, well away
-        // from everything else.
         let down = (0...20).map { CGPoint(x: 1000, y: 1000 + CGFloat($0) * 10) }
         let along = (1...20).map { CGPoint(x: 1000 + CGFloat($0) * 10, y: 1200) }
         let corner = try #require(LayerNode.drawing([inkStroke(down + along)]))
         let drawing = board.store.addOnCanvas(corner, scale: 1)
 
-        // A band along the L holds all its ink, and a fifth of the box round it.
         let band = [
             CGPoint(x: 990, y: 990), CGPoint(x: 1010, y: 990), CGPoint(x: 1010, y: 1190),
             CGPoint(x: 1210, y: 1190), CGPoint(x: 1210, y: 1210), CGPoint(x: 990, y: 1210),
         ]
         #expect(board.store.things(enclosedBy: band) == [.element(drawing)])
 
-        // The rest of the box is most of it, and holds no ink at all.
         let hollow = loop(round: CGRect(x: 1040, y: 990, width: 170, height: 170))
         #expect(board.store.things(enclosedBy: hollow).isEmpty)
     }
@@ -278,7 +263,6 @@ struct SeveralThingsChangedTogetherTests {
     @Test func thingsOnAScreenAndOffItLineUpWithOneAnotherOnTheCanvas() throws {
         let board = Board()
         let selection = try #require(CanvasSelection([.element(board.title), .element(board.note)]))
-        // The title starts at 140 across the canvas, the note at 500.
         #expect(board.canvasFrame(board.title).minX == 140)
 
         board.store.align(selection, .left)
@@ -306,7 +290,6 @@ struct SeveralThingsChangedTogetherTests {
         board.store.update(board.button.node) { $0.isLocked = true }
         let selection = try #require(CanvasSelection([.element(board.title), .element(board.button)]))
         board.store.align(selection, .right)
-        // The button's right edge was the furthest right, and the title joins it there.
         #expect(board.store.placed(board.button)?.frame == CGRect(x: 28, y: 700, width: 337, height: 60))
         #expect(board.store.placed(board.title)?.frame.maxX == 365)
 
@@ -320,7 +303,6 @@ struct SeveralThingsChangedTogetherTests {
         board.store.update(board.title.node) { $0.isLocked = true }
         let selection = try #require(CanvasSelection([.element(board.title), .element(board.body), .element(board.button)]))
         board.store.align(selection, .left)
-        // The body joins the button at the edge furthest left. The title would too, but for its lock.
         #expect(board.store.placed(board.body)?.frame.minX == 28)
         #expect(board.store.placed(board.title)?.frame == CGRect(x: 80, y: 100, width: 228, height: 40))
     }
@@ -331,7 +313,6 @@ struct SeveralThingsChangedTogetherTests {
         let selection = try #require(CanvasSelection([.screen(board.screen), .screen(second)]))
         board.store.align(selection, .top)
         #expect(board.store.treeScreen(second)?.origin == CGPoint(x: 700, y: 50))
-        // What is on a screen goes with it, and keeps its place on it.
         #expect(board.store.placed(board.title)?.frame == CGRect(x: 80, y: 100, width: 228, height: 40))
     }
 
@@ -339,7 +320,6 @@ struct SeveralThingsChangedTogetherTests {
         let board = Board()
         let selection = try #require(CanvasSelection([.element(board.title), .element(board.body), .element(board.button)]))
         board.store.distribute(selection, .vertical)
-        // From 100 down to 760 with 160 points of elements: a gap of 250 above and below the body.
         #expect(board.store.placed(board.title)?.frame.minY == 100)
         #expect(board.store.placed(board.body)?.frame.minY == 390)
         #expect(board.store.placed(board.button)?.frame.minY == 700)
@@ -354,7 +334,6 @@ struct SeveralThingsChangedTogetherTests {
             origins[thing] = CGPoint(x: frame.minX + 31, y: frame.minY - 17)
         }
         board.store.position(origins)
-        // 31 canvas points is 62 of the half-size screen's own.
         #expect(board.store.placed(board.title)?.frame.origin == CGPoint(x: 142, y: 66))
         #expect(board.store.placed(board.body)?.frame.origin == CGPoint(x: 102, y: 166))
         #expect(board.store.placed(board.note)?.frame.origin == CGPoint(x: 531, y: 83))
@@ -402,7 +381,6 @@ struct SeveralThingsChangedTogetherTests {
     @Test func thingsMovedOffTheirScreenBelongToWhatTheyNowLieOn() throws {
         let board = Board()
         let selection = try #require(CanvasSelection([.element(board.title), .element(board.body)]))
-        // Out to the right of the screen, onto the open canvas.
         board.store.position([
             .element(board.title): CGPoint(x: 800, y: 300),
             .element(board.body): CGPoint(x: 800, y: 400),
@@ -425,7 +403,6 @@ struct SeveralThingsOnTheCanvasTests {
         let area = board.canvasFrame(board.title).union(board.canvasFrame(board.body)).insetBy(dx: -6, dy: -6)
         board.model.select(enclosedBy: loop(round: area))
         #expect(board.model.selection == CanvasSelection([.element(board.title), .element(board.body)]))
-        // No one of them is the selected element; together they are the selected elements.
         #expect(board.model.selectedNode == nil)
         #expect(board.model.selectedThings.compactMap { thing -> NodeRef? in
             if case .element(let ref) = thing { ref } else { nil }
@@ -444,7 +421,6 @@ struct SeveralThingsOnTheCanvasTests {
         board.model.selection = CanvasSelection([.element(board.title), .element(board.note)])
         let rect = try #require(board.model.selectionViewRect)
         let things = board.canvasFrame(board.title).union(board.canvasFrame(board.note))
-        // Together they turn by a knob below them, which the popover keeps clear of too.
         let knob = try #require(board.model.knobViewPoint)
         let reach = AppModel.knobTarget / 2
         #expect(rect == things.union(CGRect(x: knob.x - reach, y: knob.y - reach, width: AppModel.knobTarget, height: AppModel.knobTarget)))
@@ -453,14 +429,12 @@ struct SeveralThingsOnTheCanvasTests {
     @Test func tappingWhileAFingerRestsOnSomethingAddsToTheSelection() {
         let board = Board()
         board.model.tool = .select
-        // One finger rests on the title while another taps.
         board.model.restingFingers = { [CGPoint(x: board.canvasFrame(board.title).midX, y: board.canvasFrame(board.title).midY)] }
 
         board.model.pick(.element(board.body))
         #expect(board.model.selection == CanvasSelection([.element(board.title), .element(board.body)]))
         board.model.pick(.element(board.note))
         #expect(board.model.selection?.things.count == 3)
-        // Tapped again, a thing is let go of.
         board.model.pick(.element(board.body))
         #expect(board.model.selection == CanvasSelection([.element(board.title), .element(board.note)]))
     }
@@ -472,12 +446,10 @@ struct SeveralThingsOnTheCanvasTests {
         board.model.pick(.element(board.body))
         let both = CanvasSelection([.element(board.title), .element(board.body)])
 
-        // The finger lifts, which reaches the title as a tap.
         board.model.restingFingers = { [] }
         board.model.pick(.element(board.title))
         #expect(board.model.selection == both)
 
-        // A tap after that is a tap: on a selected thing, it takes it out.
         board.model.pick(.element(board.title))
         #expect(board.model.selection == .element(board.body))
     }
@@ -486,7 +458,6 @@ struct SeveralThingsOnTheCanvasTests {
         let board = Board()
         board.model.tool = .select
         board.model.selection = .element(board.title)
-        // Resting on an empty part of the screen.
         let screen = try #require(board.store.treeScreen(board.screen))
         board.model.restingFingers = { [screen.placement.canvasPoint(for: CGPoint(x: 200, y: 500))] }
         board.model.pick(.element(board.button))
@@ -500,13 +471,10 @@ struct SeveralThingsOnTheCanvasTests {
         #expect(board.model.selection == .several([.element(board.title), .element(board.body), .element(board.note)]))
     }
 
-    /// A finger on a panel over the canvas holds nothing on the canvas, even where the panel
-    /// lies over something: here the note, which a finger resting on the canvas would hold.
     @Test func aFingerRestingOnAPanelIsNotRestingOnTheCanvas() {
         let board = Board()
         board.model.selection = .element(board.title)
         board.model.chromeFrames["format"] = CGRect(x: 480, y: 80, width: 200, height: 200)
-        // The board's view shows the canvas unscrolled: canvas and view points agree.
         let note = board.canvasFrame(board.note)
         board.model.restingFingers = { [CGPoint(x: note.midX, y: note.midY)] }
         board.model.pick(.element(board.body))
@@ -518,7 +486,6 @@ struct SeveralThingsOnTheCanvasTests {
         board.model.selection = CanvasSelection([.element(board.title), .element(board.button), .element(board.note)])
         let red = RGBColor(hex: 0xFF0000)
         board.model.changeNodes(board.model.selectedLeafNodes.map(\.ref.node), where: \.hasFill) { $0.style.tint = red }
-        // A title has no fill of its own to colour.
         #expect(board.store.node(board.button.node)?.style.tint == red)
         #expect(board.store.node(board.note.node)?.style.tint == red)
         #expect(board.store.node(board.title.node)?.style.tint != red)
@@ -573,7 +540,6 @@ struct SeveralThingsOnTheCanvasTests {
         let board = Board()
         let title = board.canvasFrame(board.title), body = board.canvasFrame(board.body)
         let start = CGPoint(x: title.minX - 8, y: title.minY - 8)
-        // The view shows the canvas as it is: its points are the canvas's.
         board.model.boxDragged(from: start, to: CGPoint(x: title.maxX + 8, y: title.maxY + 8))
         #expect(board.model.selection == .element(board.title))
         #expect(board.model.sweep != nil)
@@ -605,9 +571,6 @@ struct SeveralThingsOnTheCanvasTests {
     }
 }
 
-/// A finger tap on a thing adds it to the selection, or takes it out if it is selected. Only
-/// a tap on empty space clears the selection, and a tap that only just misses something
-/// selected does nothing.
 @MainActor
 struct TapToAddTests {
     @Test func tapsAddOneAfterAnother() {
@@ -637,8 +600,6 @@ struct TapToAddTests {
         #expect(board.model.selection == nil)
     }
 
-    /// The point is on the screen, clear of every element and of the screen's own edge by
-    /// far more than a near miss.
     @Test func aScreensEmptyAreaClearsASelectionAndOtherwiseSelectsTheScreen() throws {
         let board = Board()
         let clock = TapClock(board.model)
@@ -651,14 +612,11 @@ struct TapToAddTests {
         clock.wait(1000)
         board.model.canvasTapped(at: point)
         #expect(board.model.selection == .screen(board.screen))
-        // Inside the selected screen, but away from the band along its outline.
         clock.wait(1000)
         board.model.canvasTapped(at: point)
         #expect(board.model.selection == nil)
     }
 
-    /// A quick second tap on a screen's empty area, after the first selected the screen, is a
-    /// double-tap, which never takes a thing out: the screen stays selected.
     @Test func aQuickSecondTapOnAScreenATapPickedKeepsIt() throws {
         let board = Board()
         let clock = TapClock(board.model)
@@ -668,7 +626,6 @@ struct TapToAddTests {
         clock.wait(100)
         board.model.canvasTapped(at: point)
         #expect(board.model.selection == .screen(board.screen))
-        // In Select, the selected screen's own area takes the tap, to the same end.
         board.model.tool = .select
         clock.wait(1000)
         board.model.selectionAreaTapped(at: point)
@@ -679,7 +636,6 @@ struct TapToAddTests {
         clock.wait(100)
         board.model.selectionAreaTapped(at: point)
         #expect(board.model.selection == .screen(board.screen))
-        // Later, it is a tap of its own, which lets go of the screen.
         clock.wait(500)
         board.model.selectionAreaTapped(at: point)
         #expect(board.model.selection == nil)
@@ -689,14 +645,11 @@ struct TapToAddTests {
         let board = Board()
         let both = CanvasSelection([.element(board.title), .element(board.body)])
         board.model.selection = both
-        // 4 points above the title, on the screen.
         let title = board.canvasFrame(board.title)
         board.model.canvasTapped(at: CGPoint(x: title.midX, y: title.minY - 4))
         #expect(board.model.selection == both)
     }
 
-    /// A finger resting on empty canvas, clear of the screen and the note, holds nothing: a
-    /// tap meanwhile is the same as a tap with no finger resting.
     @Test func aTapWithAFingerRestingFollowsTheTapRule() {
         let board = Board()
         board.model.restingFingers = { [CGPoint(x: 1100, y: 700)] }
@@ -732,10 +685,7 @@ struct TapToAddTests {
         #expect(board.model.selection == .several([.screen(board.screen), .element(board.note)]))
     }
 
-    /// Lifting, a finger that rested on a screen's empty area reaches it as a tap, which
-    /// isn't one: it neither clears what the taps built nor picks anything.
     @Test func liftingAFingerThatRestedOnAScreensEmptyAreaKeepsTheSelection() throws {
-        // Resting on the screen while the note, off it, is tapped: the screen is held.
         let board = Board()
         let resting = try #require(board.store.treeScreen(board.screen)).placement.canvasPoint(for: CGPoint(x: 200, y: 500))
         board.model.restingFingers = { [resting] }
@@ -746,7 +696,6 @@ struct TapToAddTests {
         board.model.canvasTapped(at: resting)
         #expect(board.model.selection == both)
 
-        // Resting there while the title, on it, is tapped: nothing is held.
         let other = Board()
         other.model.restingFingers = { [resting] }
         other.model.pick(.element(other.title))
@@ -756,8 +705,6 @@ struct TapToAddTests {
     }
 }
 
-/// Drags on the canvas, as `SelectionLayer`'s gestures drive them. SwiftUI doesn't call
-/// `onEnded` for a drag it cancels, so a drag has to end without it.
 @Suite("Dragging on the canvas")
 @MainActor
 struct CanvasDragTests {
@@ -767,8 +714,6 @@ struct CanvasDragTests {
         }
     }
 
-    /// The Pencil landing on what a finger drags takes the selection, and the drag's view
-    /// with it. The drag ends there, as one step, and the guides and spacing go.
     @Test func aDragWhoseViewGoesEndsThere() throws {
         let board = Board()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -790,8 +735,6 @@ struct CanvasDragTests {
         #expect(board.store.tree == before)
     }
 
-    /// Cancelled without a word, a drag used to leave its origin behind, and the next drag,
-    /// of anything, began from the first element's frame.
     @Test func theDragAfterOneThatWasCancelledMovesFromItsOwnPlace() throws {
         let board = Board()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -799,7 +742,6 @@ struct CanvasDragTests {
         let titleBefore = board.canvasFrame(board.title)
         let first = CanvasDrags.Owner()
         move(board, drags, board.title, by: 20, from: CGPoint(x: 1, y: 1), owner: first)
-        // SwiftUI cancels it: its gesture state resets without `onEnded`.
         drags.cancel(first, model: board.model)
 
         let noteBefore = board.canvasFrame(board.note)
@@ -809,7 +751,6 @@ struct CanvasDragTests {
         drags.dropElement(board.note, findsNewHome: true, owner: other, model: board.model)
         #expect(!board.store.isEditing)
 
-        // Two steps: the drag that was cut short, and this one.
         board.undo.undo()
         #expect(board.canvasFrame(board.note) == noteBefore)
         #expect(board.canvasFrame(board.title) != titleBefore)
@@ -817,8 +758,6 @@ struct CanvasDragTests {
         #expect(board.canvasFrame(board.title) == titleBefore)
     }
 
-    /// Two fingers on two elements at once: each frame of either used to end the other's
-    /// drag, and every frame was a step of its own. The second is left alone instead.
     @Test func aSecondFingerDoesNotTakeOverADragUnderWay() throws {
         let board = Board()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -840,9 +779,6 @@ struct CanvasDragTests {
         #expect(board.store.historyMark == mark + 1)
     }
 
-    /// A drag whose cancel was never heard is ended when what it moves is locked or taken
-    /// away, when the tool changes, and when the design closes: left live, it would stop
-    /// every other drag.
     @Test(arguments: ["lock", "delete", "tool", "close"])
     func aDragLeftLiveIsEnded(by event: String) async throws {
         let board = Board()
@@ -873,14 +809,10 @@ struct CanvasDragTests {
         let owner = CanvasDrags.Owner()
         let start = board.canvasFrame(board.note)
         move(board, drags, board.note, by: 20, from: CGPoint(x: 1, y: 1), owner: owner)
-        // The first touch was cancelled; the second begins where the note now is.
         move(board, drags, board.note, by: 5, from: CGPoint(x: 9, y: 9), owner: owner)
         #expect(board.canvasFrame(board.note) == start.offsetBy(dx: 25, dy: 0))
     }
 
-    /// The targets are drawn with the rule a drag will use. Read while they are drawn, the
-    /// viewport made them depend on where the canvas had scrolled, and every frame of a pan
-    /// drew them all again.
     @Test func aDragsRuleDoesNotDependOnWhereTheCanvasHasScrolled() throws {
         let board = Board()
         let drags = CanvasDrags()
@@ -896,9 +828,6 @@ struct CanvasDragTests {
     }
 }
 
-/// The Pencil on a control over the canvas is on the control, not on the element under it:
-/// with Draw on, landing on what a finger selected lets go of it, and the format sheet over
-/// it closed under the Pencil (C-I6).
 @Suite("The Pencil on controls over the canvas")
 @MainActor
 struct PencilOnChromeTests {
@@ -921,8 +850,6 @@ struct PencilOnChromeTests {
         #expect(!InkCanvas.Coordinator.isInAnotherPresentation(nil, than: container))
     }
 
-    /// The first touch of the Pencil turns Finger Draws off, so the board has settings of
-    /// its own.
     @Test func thePencilInASheetOverTheSelectionKeepsIt() throws {
         try withOwnSettings { settings in
             let board = Board(settings: settings)

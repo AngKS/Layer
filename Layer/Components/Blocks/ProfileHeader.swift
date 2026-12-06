@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// What a profile opens with (spec §7): a centred column of an 88 pt avatar, the name as a title, a short bio in the
-    /// secondary grey, and, unless it is asked for without them, a row of a filled and a bordered button.
     static let profileHeader: BlockSpec = BlockSpec(
         id: "profileHeader", name: "Profile Header", symbol: "person.crop.circle",
         writtenNames: ["profile header", "profile summary", "profile intro"],

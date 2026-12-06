@@ -4,7 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// A store holding `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoManager) {
     var tree = tree
@@ -16,7 +15,6 @@ private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoMa
     return (store, undo)
 }
 
-/// A text of a fixed size.
 private func leaf(_ width: CGFloat, _ height: CGFloat = 20, at origin: CGPoint = .zero) -> LayerNode {
     var node = LayerNode(kind: .text)
     node.frame = CGRect(origin: origin, size: CGSize(width: width, height: height))
@@ -24,7 +22,6 @@ private func leaf(_ width: CGFloat, _ height: CGFloat = 20, at origin: CGPoint =
     return node
 }
 
-/// A container sized to fit on both axes.
 private func container(_ layout: LayerNode.Layout?, at origin: CGPoint = .zero, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: .group)
     node.layout = layout
@@ -35,7 +32,6 @@ private func container(_ layout: LayerNode.Layout?, at origin: CGPoint = .zero, 
     return node
 }
 
-/// An iPhone screen with a free root, at `origin` on the canvas, drawn at `scale`.
 private func screen(_ children: [LayerNode], at origin: CGPoint = .zero, scale: CGFloat = 1) -> TreeScreen {
     var screen = TreeScreen(name: "Screen", origin: origin, scale: scale, deviceID: nil)
     screen.root.children = children
@@ -57,9 +53,6 @@ private func isNear(_ a: CGPoint, _ b: CGPoint, within tolerance: CGFloat) -> Bo
     abs(a.x - b.x) <= tolerance && abs(a.y - b.y) <= tolerance
 }
 
-/// Order, hosts, moving, resizing and turning on the tree: a row or another laid-out container
-/// moves, lands, resizes and turns as one piece, its children laid out in it, and the order of a
-/// parent's children is written with each drawing keeping its index (plan 2, Task 11).
 @Suite("Order, hosts and moves on the tree")
 @MainActor
 struct TreePlaceTests {
@@ -95,20 +88,17 @@ struct TreePlaceTests {
         let screenID = try #require(store.tree.screens.first?.id)
         func ref(_ node: LayerNode) -> NodeRef { .init(host: .screen(screenID), node: node.id) }
 
-        // A row's children have one order, the row's own: the layout's, never stepped through by hand (My call 15).
         for arrangement in DesignStore.Arrangement.allCases {
             #expect(!store.canArrange(ref(b), arrangement))
         }
         store.arrange(.element(ref(b)), .forward)
         #expect(store.node(r.id)?.children.map(\.id) == [a.id, b.id, c.id])
 
-        // An overlay's children are stacked, so they are arranged as a free container's are.
         #expect(store.canArrange(ref(p), .forward))
         #expect(!store.canArrange(ref(q), .forward))
         store.arrange(.element(ref(p)), .forward)
         #expect(store.node(o.id)?.children.map(\.id) == [q.id, p.id])
 
-        // The row itself is one thing among the root's children.
         #expect(store.canArrange(ref(r), .front))
         store.arrange(.element(ref(r)), .front)
         #expect(store.tree.screens.first?.root.children.map(\.id) == [o.id, r.id])
@@ -164,7 +154,6 @@ struct TreePlaceTests {
         #expect(rowAfter.children.map(\.id) == [a.id, b.id], "the row keeps its children")
         #expect(store.parent(of: r.id) == .node(g.id))
         #expect(store.parent(of: a.id) == .node(r.id) && store.parent(of: b.id) == .node(r.id))
-        // Scaled as one piece, about the box, and fixed at its new size; what is in it is laid out again.
         #expect(rowAfter.frame.size == CGSize(width: 236, height: 40))
         #expect(rowAfter.width.mode == .fixed && rowAfter.height.mode == .fixed)
         #expect(rowAfter.children.map(\.frame.size) == rowBefore.children.map(\.frame.size))
@@ -197,7 +186,6 @@ struct TreePlaceTests {
 
     @Test func aRowDroppedOnAnotherScreenGoesWhole() throws {
         let things = [leaf(60), leaf(50), leaf(70)]
-        // Past the first screen's right edge, over the second, which is drawn at half size.
         let r = container(row(), at: CGPoint(x: 500, y: 100), things)
         let first = screen([r])
         let second = screen([], at: CGPoint(x: 480, y: 0), scale: 0.5)
@@ -239,13 +227,10 @@ struct TreePlaceTests {
         let a = note(at: 0), b = note(at: 200)
         let nodes = [first, a, second, b]
 
-        // The notes swapped, each drawing where it was.
         #expect(TreeEdit.reordered(nodes, to: [b.id, a.id]).map(\.id) == [first.id, b.id, second.id, a.id])
-        // An order that doesn't hold exactly what is there, the drawings aside, changes nothing.
         #expect(TreeEdit.reordered(nodes, to: [b.id]).map(\.id) == nodes.map(\.id))
         #expect(TreeEdit.reordered(nodes, to: [b.id, a.id, first.id]).map(\.id) == nodes.map(\.id))
 
-        // Arranged on the open canvas: a screen's things are no part of it, and the drawings keep their places.
         let onScreen = leaf(100, at: CGPoint(x: 20, y: 20))
         let (store, _) = makeStore(design([screen([onScreen], at: CGPoint(x: 1000, y: 0))], canvas: nodes))
         store.arrange(.element(.init(host: .canvas, node: a.id)), .front)
@@ -253,10 +238,6 @@ struct TreePlaceTests {
         #expect(store.tree.screens.first?.root.children.map(\.id) == [onScreen.id])
     }
 
-    // MARK: Beyond the brief's seven
-
-    /// The Layers panel's move out of a group on the open canvas: the group left with one note
-    /// dissolves into its slot, the note lands at the back, and the drawing keeps its index.
     @Test func aLayerMovedOutOfAGroupOnTheCanvasLeavesTheDrawingWhereItIs() throws {
         let drawing = try #require(LayerNode.drawing([OrderBoard.stroke(from: CGPoint(x: 0, y: 300), to: CGPoint(x: 40, y: 340))]))
         func note(at x: CGFloat) -> LayerNode {
@@ -280,8 +261,6 @@ struct TreePlaceTests {
         #expect(store.content == before)
     }
 
-    /// A container in a turned group moves across the canvas as far as it is asked, its distance
-    /// turned into the group's axes.
     @Test func aContainerInATurnedGroupMovesAsFarAsAsked() throws {
         let inner = container(nil, [leaf(60), leaf(50, at: CGPoint(x: 0, y: 40))])
         var outer = container(nil, at: CGPoint(x: 100, y: 200), [inner, leaf(80, at: CGPoint(x: 100, y: 0))])
@@ -299,8 +278,6 @@ struct TreePlaceTests {
         #expect(store.node(inner.id)?.children == children, "what is in it rides along")
     }
 
-    /// Siri's Move Element, on the screen it is on, moves a container by its own frame, and what
-    /// is in it goes with it.
     @Test func aContainerMovedOnItsOwnScreenGoesWhole() throws {
         let g = container(nil, at: CGPoint(x: 20, y: 100), [leaf(60), leaf(50, at: CGPoint(x: 80, y: 0))])
         let (store, _) = makeStore(design([screen([g])]))
@@ -315,8 +292,6 @@ struct TreePlaceTests {
         #expect(after.children == before.children)
     }
 
-    /// A row in a group turned with it is one rigid part: it goes round with the group, and what
-    /// is in it stays in it, laid out as it was.
     @Test func aRowInAGroupTurnedWithItStaysWhole() throws {
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
@@ -338,8 +313,6 @@ struct TreePlaceTests {
         #expect(model.store.node(g.id)?.rotation == 30)
     }
 
-    /// The rotation field's angle for a row alone turns it about its own middle, as one rigid part:
-    /// its frame stays, and what is in it goes round with it, laid out as it was.
     @Test func aRowGivenAnAngleInTheRotationFieldTurnsWhole() throws {
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
@@ -357,8 +330,6 @@ struct TreePlaceTests {
         #expect(model.store.parent(of: r.id) == .screen(added))
     }
 
-    /// The rotation field's angle for a group holding a row turns the group as one piece: the
-    /// row, a rigid part of it, stays in it, laid out as it was.
     @Test func aGroupHoldingARowGivenAnAngleInTheRotationFieldKeepsTheRowInIt() throws {
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)

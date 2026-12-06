@@ -4,7 +4,6 @@ import Testing
 import UIKit
 @testable import Layer
 
-/// A store holding `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeStore(_ tree: TreeContent) -> DesignStore {
     var tree = tree
@@ -59,7 +58,6 @@ private func lines(_ store: DesignStore, _ host: TreeIndex.Host, open: Set<UUID>
     LayerRows.lines(on: host, in: store.tree, index: store.index, open: open)
 }
 
-/// The Layers panel's rows, read from the tree (plan 4, Task 8).
 @MainActor
 @Suite("The rows of the Layers panel")
 struct LayerRowsTests {
@@ -135,8 +133,6 @@ struct LayerRowsTests {
         #expect(rows.map(\.name) == ["Group", "Card", "Overlay", "Grid", "Column", "Row"])
     }
 
-    // MARK: Dropping
-
     @MainActor
     private struct Board {
         let store: DesignStore
@@ -156,7 +152,6 @@ struct LayerRowsTests {
 
         var columnNames: [String] { store.node(col.id)?.children.compactMap(\.name) ?? [] }
 
-        /// Drops B above `row` in the column's list, or below its last row for nil, through the panel's own drop.
         @MainActor
         func dropB(above row: UUID?) {
             LayerRows.drop([b.id], in: .node(col.id), above: row, layoutOrder: true, store: store)
@@ -239,8 +234,6 @@ struct LayerRowsTests {
         #expect(lines(store, .canvas, open: []).map(\.id) == [note.id], "drawings are left out of the rows")
     }
 
-    /// Listing reads the tree and its index (F26). The check that it lowered nothing went with the flat list (plan 6,
-    /// Task 11, clause (s)).
     @Test func listingReadsTheTree() throws {
         let (a, b) = (leaf("A"), leaf("B"))
         let g = group(named: "G", [a, b])
@@ -255,9 +248,6 @@ struct LayerRowsTests {
         #expect(rows.map(\.name) == ["G", "B", "A3"])
     }
 
-    // MARK: Several rows at once
-
-    /// A column [x, y, z] and a free group [p, q, r] (shown r, q, p), with B and C loose beside them.
     @MainActor
     private struct Several {
         let store: DesignStore
@@ -285,7 +275,6 @@ struct LayerRowsTests {
         #expect(column.names(column.col) == ["x", "B", "C", "y", "z"])
 
         let free = Several()
-        // Shown r, B, C, q, p: above q.
         free.drop([free.b, free.c], into: free.free, above: free.q, layoutOrder: false)
         #expect(free.names(free.free) == ["p", "q", "C", "B", "r"])
     }
@@ -301,7 +290,6 @@ struct LayerRowsTests {
     }
 
     @Test func twoRowsDroppedWhereTheRowAboveOrBelowIsOneOfThemAreNotRefused() {
-        // Above z, with y (the row above z) dragged too.
         let column = Several()
         column.drop([column.x, column.y], into: column.col, above: column.z, layoutOrder: true)
         #expect(column.names(column.col) == ["x", "y", "z"])
@@ -309,12 +297,10 @@ struct LayerRowsTests {
         reversed.drop([reversed.y, reversed.x], into: reversed.col, above: reversed.z, layoutOrder: true)
         #expect(reversed.names(reversed.col) == ["y", "x", "z"], "they land in the order given")
 
-        // Above a row that is dragged: it is taken as the next row that stays.
         let onOne = Several()
         onOne.drop([onOne.x, onOne.z], into: onOne.col, above: onOne.x, layoutOrder: true)
         #expect(onOne.names(onOne.col) == ["x", "z", "y"])
 
-        // Free group, shown r, q, p: q and r dragged, dropped above q, taken as above p.
         let free = Several()
         free.drop([free.r, free.q], into: free.free, above: free.q, layoutOrder: false)
         #expect(free.names(free.free) == ["p", "q", "r"], "r above q, as dragged, above p")
@@ -326,7 +312,6 @@ struct LayerRowsTests {
         #expect(column.names(column.col) == ["x", "y", "z", "B", "C"])
 
         let free = Several()
-        // Shown r, q, p, B, C.
         free.drop([free.b, free.c], into: free.free, above: nil, layoutOrder: false)
         #expect(free.names(free.free) == ["C", "B", "p", "q", "r"])
     }

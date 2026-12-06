@@ -1,29 +1,18 @@
 import Testing
 @testable import Layer
 
-/// Each screen prompt's default wording, word for word, as it was measured. A wording change needs a harness run
-/// (`Tools/ScreenBenchmarkHarness/run.sh`), recorded in docs/benchmarks/screen-prompt.md, and then a new literal here.
 @Suite struct ScreenPromptWordingTests {
     private static let brief = "a settings screen for a podcast app"
 
-    /// The outline prompts: the compact one measured on the on-device model (plan 3, Task 12), and the full one. Since
-    /// the component catalogue's generation work (2026-12-01) their kinds, looks, hints, blocks and the kinds' and
-    /// blocks' rules come from the catalogue; that wording waits for its harness run, which the user deferred.
     @Test func theMeasuredOutlinePromptIsUnchanged() {
         #expect(ScreenPrompt.instructions(.compact, for: Self.brief) == Self.compact)
         #expect(ScreenPrompt.instructions(.full, for: Self.brief) == Self.full)
     }
 
-    /// The A2UI prompt a model is told when it writes A2UI, as measured on 2026-11-26: a component a message, one way to
-    /// write an icon, a control's label always, ids in words, only what shows counted, and a line closing only its own
-    /// component. A change to them changes this literal. The ChoicePicker and the components the catalogue gives it
-    /// (2026-12-01) await their harness run, which the user deferred.
     @Test func theA2UIPromptIsUnchanged() {
         #expect(A2UIPrompt.instructions(for: Self.brief) == Self.a2ui)
     }
 
-    /// Every example either prompt can show, word for word, with what picks it: a change to one changes a measured
-    /// prompt, so it needs a harness run too.
     @Test func theExamplesAreUnchanged() {
         #expect(ScreenPrompt.library.map(\.name) == Self.outlineExamples.map(\.name))
         for (example, pinned) in zip(ScreenPrompt.library, Self.outlineExamples) {

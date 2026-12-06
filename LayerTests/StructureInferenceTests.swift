@@ -3,11 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The structure pass's rows and columns (plan 5, Task 3). The parent is a free iPhone root, nodes are `.fixed` texts
-/// unless named, and every node is new unless the test says otherwise.
 @Suite struct StructureInferenceTests {
-    // MARK: - Building
-
     private func node(_ kind: ElementKind = .text, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.frame = CGRect(x: x, y: y, width: width, height: height)
@@ -21,14 +17,12 @@ import Testing
 
     private func field(_ y: CGFloat) -> LayerNode { node(.textField, 20, y, 353, 44) }
 
-    /// A free iPhone root holding `children`.
     private func root(_ children: [LayerNode]) -> LayerNode {
         var root = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil).root
         root.children = children
         return root
     }
 
-    /// The pass over `parent`, with every child new unless `new` says which are.
     private func infer(_ parent: LayerNode, new: [LayerNode]? = nil, tokens: DesignTokens = .standard,
                        mode: StructureInference.Mode = .sketch, depth: Int = 0) -> [StructureInference.Decision] {
         StructureInference.infer(in: parent, new: Set((new ?? parent.children).map(\.id)), tokens: tokens, mode: mode,
@@ -47,15 +41,12 @@ import Testing
         if case .stack(let stack) = structure.container.resolvedLayout { stack } else { nil }
     }
 
-    /// Where a member sits in the parent's space once the structure is built.
     private func frame(of id: UUID, in structure: StructureInference.Structure) -> CGRect? {
         guard let member = structure.container.children.first(where: { $0.id == id }) else { return nil }
         return member.frame.offsetBy(dx: structure.container.frame.minX, dy: structure.container.frame.minY)
     }
 
     private let iPhone = CGRect(x: 0, y: 0, width: 393, height: 852)
-
-    // MARK: - The bars
 
     @Test func decideFollowsTheBars() {
         typealias S = StructureInference
@@ -67,8 +58,6 @@ import Testing
         #expect(S.decide(confidence: 0.6, rhythmMove: 40, medianMove: 40, mode: .tidy) == .applyRhythm)
         #expect(S.decide(confidence: 0.49, rhythmMove: 0, medianMove: 0, mode: .tidy) == nil)
     }
-
-    // MARK: - Rows
 
     @Test func twoTextsSideBySideMakeARow() throws {
         let a = text(20, 100), b = text(132, 100)
@@ -153,20 +142,14 @@ import Testing
 
     @Test func rowNearMissesDontGroup() {
         let a = text(20, 100)
-        // A gap of 40.
         #expect(infer(root([a, text(160, 100)])).isEmpty)
-        // Heights of 20 and 50, centred on one line.
         #expect(infer(root([text(20, 100, 100, 20), text(132, 85, 100, 50)])).isEmpty)
-        // Centres 10 apart, and tops and bottoms too.
         #expect(infer(root([a, text(132, 110)])).isEmpty)
-        // A locked divider in the gap.
         var divider = node(.divider, 125, 100, 2, 24)
         divider.isLocked = true
         let b = text(132, 100)
         #expect(infer(root([a, divider, b]), new: [a, b]).isEmpty)
-        // Two established texts.
         #expect(infer(root([a, b]), new: []).isEmpty)
-        // A partner the pass may not take.
         var locked = b; locked.isLocked = true
         var hidden = b; hidden.isHidden = true
         var turned = b; turned.rotation = 10
@@ -178,13 +161,10 @@ import Testing
         for partner in [locked, hidden, turned, declined, persons] {
             #expect(infer(root([a, partner]), new: [a]).isEmpty, "\(partner.kind) locked \(partner.isLocked) hidden \(partner.isHidden)")
         }
-        // A partner farther than 48 from the neighbourhood isn't looked at.
         let far = root([a, text(169, 100)])
         #expect(infer(far, new: [a]).isEmpty)
         #expect(StructureInference.neighbourhoodSizes(of: far.id).last == 1)
     }
-
-    // MARK: - Columns
 
     @Test func threeAlignedFieldsMakeAColumn() throws {
         let fields = [field(200), field(260), field(320)]
@@ -245,15 +225,12 @@ import Testing
         #expect(stack(column)?.spacing == 16)
         #expect(column.container.frame == CGRect(x: 20, y: 80, width: 353, height: 153))
 
-        // Applied in order, the column holds the row.
         let withRow = try #require(StructureInference.applying(row, to: parent))
         let built = try #require(StructureInference.applying(column, to: withRow))
         #expect(built.children.map(\.id) == [column.container.id])
         #expect(built.children[0].children.map(\.id) == [title.id, row.container.id, button.id])
         #expect(built.children[0].children[1].children.map(\.id) == [label.id, toggle.id])
     }
-
-    // MARK: - Applying
 
     @Test func applyingBuildsInTheFrontmostSlot() throws {
         let x = text(20, 500), a = text(20, 100), y = text(20, 700), b = text(132, 100)
@@ -272,8 +249,6 @@ import Testing
         withoutB.children.removeAll { $0.id == b.id }
         #expect(StructureInference.applying(row, to: withoutB) == nil)
     }
-
-    // MARK: - What it looks at, and what it never does
 
     @Test func thePassLooksOnlyAtTheNeighbourhood() {
         var established: [LayerNode] = []
@@ -311,7 +286,6 @@ import Testing
 
     @Test func nothingIsBuiltPastDepth32() throws {
         let a = text(20, 100), b = text(132, 100)
-        // A free group at depth 31, inside 30 more, holds them at depth 32.
         var deepest = node(.group, 0, 0, 393, 852)
         deepest.children = [a, b]
         var chain = deepest

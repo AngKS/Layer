@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Each property held to its rule (plan 1, Task 4): what a value is kept as, when it is bad, and the validator looping over
-// a node's held values by those rules, a fraction kept from none to all whatever kind it is on.
-
 @Suite struct PropertyRulesTests {
     @Test func aFractionIsKeptBetweenNoneAndAll() {
         let progress = PropertySpec.progress
@@ -39,7 +36,6 @@ import Testing
         _ = TreeValidator.fixGenerated(&text)
         #expect(text.content.value == nil)
 
-        // A bad frame and a bad fraction on one node are one issue, not two.
         var both = LayerNode.leaf(.text, frame: CGRect(x: 0, y: 0, width: -5, height: 24), text: "Words", value: 5)
         #expect(TreeValidator.check(both, on: nil) == [TreeValidator.Issue(node: both.id, kind: .badGeometry)])
         #expect(TreeValidator.fixGenerated(&both) == [TreeValidator.Issue(node: both.id, kind: .badGeometry)])

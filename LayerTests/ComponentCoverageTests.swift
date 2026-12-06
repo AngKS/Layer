@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Every property type on every surface (plan 4, Task 11; spec Verification 3): a Format panel control, an outline form
-/// and a rule for each, the six kinds in the showcase and drawn by view types the hand-made recipes cover, told by Get
-/// Design Layout and described by their words.
 @Suite @MainActor struct ComponentCoverageTests {
     private static let newKinds: [ElementKind] = [.segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar]
 
@@ -29,12 +26,10 @@ import Testing
         }
     }
 
-    /// A view type's case, without what it holds.
     private static func caseName(_ view: Recipe.ViewType) -> String {
         String(String(describing: view).prefix { $0 != "(" })
     }
 
-    /// The view types of `step` and every part below it.
     private static func viewTypes(_ step: Recipe.Step) -> Set<String> {
         step.view.parts.reduce(into: [caseName(step.view)]) { $0.formUnion(viewTypes($1)) }
     }

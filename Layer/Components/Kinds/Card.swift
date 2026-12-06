@@ -4,7 +4,6 @@ extension Catalogue {
     static let card = ComponentSpec(
         name: "Card", symbol: "rectangle.inset.filled", promptName: "card",
         writtenNames: [],
-        // Made, never added: no one is told about it.
         exposure: [],
         isAskedForOnScreens: false,
         size: .fixed(.zero),

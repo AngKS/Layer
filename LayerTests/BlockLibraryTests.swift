@@ -3,13 +3,8 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Blocks in the Library and the Format panel (spec §11): a Blocks section lists them; dropping one places it with its
-// defaults where it lands in a column, centred on a free screen, pinned when it pins itself, or loose off every screen;
-// the panel shows a block's live properties, which change it as one run of the panel's changes.
-
 @MainActor
 @Suite struct BlockLibraryTests {
-    /// A model with a column screen at (100, 0) holding two sections, and a free screen at (700, 0), at zoom 1.
     private static func board() -> (model: AppModel, column: TreeScreen.ID, free: TreeScreen.ID) {
         let model = AppModel(document: LayerDocument())
         model.phoneLine = PhoneLine()
@@ -26,8 +21,6 @@ import Testing
     private static func root(_ id: TreeScreen.ID, in model: AppModel) throws -> LayerNode {
         try #require(model.store.tree.screens.first { $0.id == id }?.root)
     }
-
-    // MARK: - The Library
 
     @Test func theComponentsTabListsTheBlocksLast() throws {
         let components = AssetLibrary.matching("", in: .components)
@@ -54,7 +47,6 @@ import Testing
         if case .element(let ref)? = model.selection { #expect(ref.node == root.children[1].id) } else { Issue.record("selected") }
     }
 
-    /// What is hidden above where it lands doesn't move it: it goes after the last shown child above it.
     @Test func aBlockDroppedBelowAHiddenChildGoesWhereItLands() throws {
         let (model, column, _) = Self.board()
         var hidden = LayerNode.standard(.title)
@@ -95,8 +87,6 @@ import Testing
         #expect(loose.block?.id == "profileHeader")
         #expect(loose.children.count == 4)
     }
-
-    // MARK: - The Format panel
 
     @Test func thePanelShowsABlocksLivePropertiesOnly() {
         func controls(_ node: LayerNode) -> [BlockControl] { node.liveBlockProperties().compactMap(BlockControl.init) }

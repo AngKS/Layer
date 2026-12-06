@@ -3,21 +3,13 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// What the store passes over since the performance sweep, held to what the full path gives (the sweep's review,
-/// Minors 1, 3 and 5). The rules skip a screen or canvas node unchanged from the store's last version, and lay out
-/// nothing the engine would lay out alike (`LayoutEngine.laysOutAlike`); the index re-poses only what changed
-/// (`TreeIndex.refresh`). Each is a hand-kept copy of what the engine or the index reads, so each field either reads is
-/// changed here through the store, and every field of a node is classed, so that a new one fails until it is.
 @MainActor
 @Suite struct SkippedWorkTests {
-    // MARK: - A design with a field of every kind to change
-
     struct IDs {
         var free, column, row, label, toggle, body, group, square, tilted, card, cardTitle, cardText, chip, canvasRow,
             canvasGroup, heading, columnImage: UUID
     }
 
-    /// Words of a kind, fitting both ways, as generation makes them.
     private static func words(_ kind: ElementKind, _ text: String) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.content.text = text
@@ -41,9 +33,6 @@ import Testing
         return node
     }
 
-    /// A free iPhone screen holding a row (a fitting text, a toggle and a body), a free group of two shapes that fits
-    /// them, and a fixed-width card laying out a title and a text; an iPhone screen whose root is a column of a title and
-    /// a text; and on the canvas a row of a text and a shape, and a group at half size. Laid out by the rules in full.
     static func design() -> (content: TreeContent, ids: IDs) {
         let label = words(.text, "Wi-Fi network"), body = words(.body, "Shown")
         let toggle = fixed(.toggle, CGRect(x: 0, y: 0, width: 51, height: 31))
@@ -82,7 +71,6 @@ import Testing
                              heading: heading.id, columnImage: columnImage.id))
     }
 
-    /// Every node's frame, by id.
     private static func frames(_ tree: TreeContent) -> [UUID: CGRect] {
         var found: [UUID: CGRect] = [:]
         func visit(_ node: LayerNode) {
@@ -94,17 +82,12 @@ import Testing
         return found
     }
 
-    /// The design with the rules applied in full, as a file read lays it out.
     private static func laidOutInFull(_ tree: TreeContent) -> TreeContent {
         var tree = tree
         TreeRules.apply(to: &tree, after: nil)
         return tree
     }
 
-    // MARK: - Each field, changed through the store
-
-    /// A field the engine or the index reads, and a change to it through the store: whether the change moves
-    /// something, so that a skip that shouldn't have been taken would leave a frame the full layout doesn't.
     enum Field: String, CaseIterable, Sendable {
         case fontWeight, fontSize, words, kind, widthSizing, heightSizing, layoutSpacing, layoutAxis, padding, fixedFrame,
              angle, hidden, nestedScale, unreadChildren, canvasFontWeight, canvasScale, lock, passStructure, titleSize,
@@ -166,9 +149,6 @@ import Testing
         }
     }
 
-    /// Each field the engine or the index reads, changed through the store on a design that follows the rules: what the
-    /// store's incremental change gives is what laying the whole design out again gives, and its kept index is a fresh
-    /// build's. A change that lays something out moved a frame, so a layout the store wrongly passed over would show.
     @Test(arguments: Field.allCases)
     func aChangeToAFieldLayoutOrTheIndexReadsIsLaidOutAsInFull(_ field: Field) {
         let (content, ids) = Self.design()
@@ -187,10 +167,6 @@ import Testing
         }
     }
 
-    // MARK: - Every field classed
-
-    /// What a node's own fields, its look's and its content's, are to layout: read by the engine, so compared by
-    /// `LayoutEngine.laysOutAlike`; or never read by it.
     static let readByLayout: Set<String> = [
         "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
         "pin", "isHidden", "content.text", "content.others", "style.fontSize", "style.fontWeight",
@@ -202,13 +178,10 @@ import Testing
         "style.borderColor", "style.borderWidth", "style.hasShadow",
     ]
 
-    /// The same to the index: read where an entry is worked out (`TreeIndex.isPosedAlike`, the structure count's kind
-    /// and sketch, and the place in the tree), or not.
     static let readByTheIndex: Set<String> = [
         "id", "kind", "children", "frame", "rotation", "scale", "isLocked", "isHidden", "sketch",
     ]
 
-    /// `LayerNode`'s own fields, with its look's and content's as `style.<field>` and `content.<field>`.
     private static func fieldsOfANode() -> Set<String> {
         let own = Mirror(reflecting: LayerNode(kind: .text)).children.compactMap(\.label)
         let style = Mirror(reflecting: LayerNode.Style()).children.compactMap(\.label).map { "style.\($0)" }
@@ -220,10 +193,6 @@ import Testing
         Mirror(reflecting: value).children.compactMap(\.label)
     }
 
-    /// Every stored field of a node, its look and its content is classed, for layout and for the index. A field added to
-    /// any of them fails here until it is classed, and taught to `laysOutAlike`, or to the index, if either reads it.
-    /// The layout's own types are compared whole by their `==`, so a field added to one is compared already; they are
-    /// listed so that it is seen.
     @Test func everyFieldOfANodeIsClassedForLayoutAndTheIndex() {
         let fields = Self.fieldsOfANode()
         #expect(Self.readByLayout.isDisjoint(with: Self.layoutFree))
@@ -247,7 +216,6 @@ import Testing
         ], "the index reads only a sketch's decidedBy (LayerNode.isAStructureThePassMade)")
     }
 
-    /// A change to each classed field, from a node every one of them changes.
     private static func changes() -> [String: (inout LayerNode) -> Void] {
         [
             "id": { $0.id = UUID() },
@@ -293,8 +261,6 @@ import Testing
         ]
     }
 
-    /// `laysOutAlike` does what the classing says, field by field: a node changed in a field layout reads no longer
-    /// lays out alike, and one changed in a field it never reads still does, its children's included.
     @Test func laysOutAlikeComparesExactlyTheFieldsLayoutReads() {
         var base = Self.words(.text, "Words")
         base.frame = CGRect(x: 10, y: 10, width: 80, height: 24)
@@ -317,13 +283,8 @@ import Testing
         }
     }
 
-    // MARK: - A design read from a package
-
     #if DEBUG
-    /// A design written to a package and read back, as the app opens one, follows the rules in full from the start
-    /// (`DesignFile` lays it out on reading), so the store's skips apply in the app: a look changed lays nothing out.
     @Test func aDesignReadFromAPackageFollowsTheRulesSoALookLaysNothingOut() throws {
-        // Written as it was made, not laid out: the reading lays it out.
         var made = TreeContent()
         var screen = TreeScreen(name: "Settings", origin: .zero, scale: 1, deviceID: nil)
         screen.root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .fill))
@@ -359,12 +320,6 @@ import Testing
     }
     #endif
 
-    // MARK: - What was laid out ahead
-
-    /// A generator's writes and an A2UI import commit roots laid out off the main actor, which the rules trust (plan 3,
-    /// call 6). Through both, and through looks and words changed on what they made after, the design follows the rules
-    /// in full and the kept index is a fresh build's: a root they trusted was a full layout's, so the skips after it
-    /// pass over nothing that needed laying out.
     @Test func aGenerationAndAnImportLeaveTheDesignFollowingTheRules() async throws {
         let model = AppModel(document: LayerDocument())
         let undo = UndoManager()

@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A request for a sketch drawn on an iPhone screen at full size, so stroke and screen
-/// points agree.
 private func request(_ paths: [[CGPoint]], existing: [ExistingElement] = []) throws -> SketchRequest {
     let observation = try #require(SketchAnalyzer.observe(SketchSamples.strokes(paths)))
     return SketchRequest(observation: observation, placement: .onScreen(local: observation.bounds, existing: existing), strokes: paths)
@@ -14,7 +12,6 @@ private func reading(_ paths: [[CGPoint]]) throws -> SketchReading {
     RuleInterpreter().reading(for: try request(paths))
 }
 
-/// The leaf a sketch becomes, with what its inner marks say applied.
 private func element(from paths: [[CGPoint]]) throws -> LayerNode {
     let request = try request(paths)
     guard case .element(let kind) = RuleInterpreter().reading(for: request) else {
@@ -70,7 +67,6 @@ struct SmallControlTests {
         #expect(try reading([SketchSamples.box(tinySquare, radius: 4)]) == .element(.checkbox))
         #expect(try element(from: [SketchSamples.box(tinySquare, radius: 4)]).content.isOn == false)
         #expect(try element(from: [SketchSamples.box(tinySquare, radius: 4), SketchSamples.tick(tinySquare)]).content.isOn)
-        // A tiny square with an X is a checked box rather than an image.
         #expect(try element(from: [SketchSamples.box(tinySquare, radius: 4)] + SketchSamples.cross(tinySquare)).kind == .checkbox)
     }
 
@@ -136,7 +132,6 @@ struct SketchedLayoutTests {
         let secondNode = try #require(store.node(second.id))
         #expect(first.frame == CGRect(x: 20, y: 700, width: 170, height: 50))
         #expect(second.frame == CGRect(x: 203, y: 700, width: 170, height: 50))
-        // The second button on a screen is outlined.
         #expect(firstNode.resolvedButtonLook == .filled)
         #expect(secondNode.content.buttonLook == .bordered)
     }
@@ -150,7 +145,6 @@ struct SketchedLayoutTests {
         let (frame, alignment) = ElementLayout.sketched(.title, sketch: CGRect(x: 24, y: 120, width: 110, height: 36))
         #expect(frame == CGRect(x: 20, y: 120, width: 353, height: 40))
         #expect(alignment == .leading)
-        // Drawn in the middle, it stays centred.
         #expect(ElementLayout.sketched(.title, sketch: CGRect(x: 150, y: 112, width: 96, height: 40)).alignment == nil)
     }
 

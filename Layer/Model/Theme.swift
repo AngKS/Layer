@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// A plain sRGB colour that can cross actors and be written into generated code.
 struct RGBColor: Hashable, Codable, Sendable {
     var red: Double
     var green: Double
@@ -27,7 +26,6 @@ struct RGBColor: Hashable, Codable, Sendable {
 
     var color: Color { Color(red: red, green: green, blue: blue) }
 
-    /// The colour as web designers write it, such as `#CD6C57`.
     var hex: String {
         func byte(_ value: Double) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
         return String(format: "#%02X%02X%02X", byte(red), byte(green), byte(blue))
@@ -41,7 +39,6 @@ extension Color {
     }
 }
 
-/// Colours sampled from the reference demo.
 enum Theme {
     static let accent = RGBColor(hex: 0xCD6C57)
     static let inkTint = RGBColor(hex: 0x2B2A27)
@@ -64,7 +61,6 @@ enum Theme {
     static let bodyText = Color(hex: 0x8E8C86)
     static let fieldFill = Color(hex: 0xF1EFEA)
     static let dividerLine = Color(hex: 0xE2DFD8)
-    /// The ring of an unchecked checkbox or radio button.
     static let controlOutline = Color(hex: 0xB8B5AE)
 
     static let panel = Color(hex: 0xFBFAF5)

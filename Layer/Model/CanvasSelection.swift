@@ -1,18 +1,12 @@
 import Foundation
 
-/// What is selected on the canvas: one thing, or several at once. A drawing is an element
-/// like any other.
 enum CanvasSelection: Hashable, Sendable {
     case element(NodeRef)
     case screen(TreeScreen.ID)
-    /// Two or more elements and screens, each a single thing. Made with `init(_:)`.
     case several(Set<CanvasSelection>)
 }
 
 extension CanvasSelection {
-    /// The selection of some things: nil when there are none, and the thing itself when
-    /// there is one. An element whose own screen is among them is left out: it is on that
-    /// screen and goes wherever the screen goes.
     init?(_ things: some Sequence<CanvasSelection>) {
         var single = Set(things.flatMap(\.things))
         let screens = Set(single.compactMap { thing -> TreeScreen.ID? in
@@ -31,7 +25,6 @@ extension CanvasSelection {
         }
     }
 
-    /// The single things selected: one, or each of several.
     var things: Set<CanvasSelection> {
         if case .several(let things) = self { things } else { [self] }
     }
@@ -40,17 +33,14 @@ extension CanvasSelection {
         if case .several = self { true } else { false }
     }
 
-    /// Whether a single thing is selected, alone or among others.
     func contains(_ thing: CanvasSelection) -> Bool {
         self == thing || things.contains(thing)
     }
 
-    /// The selection with a thing added to it, or taken out if it is already there.
     func toggling(_ thing: CanvasSelection) -> CanvasSelection? {
         CanvasSelection(things.symmetricDifference(thing.things))
     }
 
-    /// The selection without a thing.
     func removing(_ thing: CanvasSelection) -> CanvasSelection? {
         CanvasSelection(things.subtracting(thing.things))
     }

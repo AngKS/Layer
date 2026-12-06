@@ -3,17 +3,12 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The tab bar's rules (plan 4, Task 10): on its screen's root, pinned and last, one to a screen. A second one asked for is
-// refused and the first selected; one a file, a model, an import or a paste brings joins the first up to five tabs. On
-// iPhone screens, 393 × 852, the bottom a pinned child sits on is 798.
-
 @MainActor
 @Suite struct TabBarRuleTests {
     private static func item(_ title: String, _ symbol: String) -> PropertyItem {
         PropertyItem(title: title, symbol: symbol)
     }
 
-    /// A tab bar of `items`, as generation makes one, at `frame` when given.
     private static func bar(_ items: [PropertyItem], frame: CGRect? = nil, pinned: Bool = false) -> LayerNode {
         var node = LayerNode(kind: .tabBar)
         (node.width, node.height) = NaturalSize.defaultSizing(for: .tabBar)
@@ -63,7 +58,6 @@ import Testing
         (node.kind == .tabBar ? [node] : []) + node.children.flatMap(bars(in:))
     }
 
-    /// A store holding `screen`, laid out, with an undo history of its own.
     private static func store(_ screen: TreeScreen) -> (store: DesignStore, undo: UndoManager) {
         var content = TreeContent()
         content.screens = [screen]
@@ -74,8 +68,6 @@ import Testing
         store.undoManager = undo
         return (store, undo)
     }
-
-    // MARK: - On the root, pinned and last
 
     @Test func aTabBarIsTheLastPinnedChildOfItsRoot() throws {
         let title = Self.generated(.title, "Feed"), bar = Self.bar(Self.homeAndSearch), pay = Self.generated(.button, "Pay", pinned: true)
@@ -113,7 +105,6 @@ import Testing
         #expect(Self.items(bars.first).map(\.title) == ["Home", "Search", "Inbox", "Me", "Saved"])
         #expect(root.children.last?.id == first.id && root.children.last?.pin == .bottom)
 
-        // Applying the rules again changes nothing.
         var content = TreeContent()
         content.screens = [Self.screen(layout: Self.column, [Self.generated(.title, "Hi"), first, second])]
         TreeRules.apply(to: &content, after: nil)
@@ -146,8 +137,6 @@ import Testing
         #expect(said.contains("It's a second tab bar, so its tabs join the first. Help didn't fit: a tab bar holds five."), "\(said)")
     }
 
-    // MARK: - Pinned for good
-
     @Test func aTabBarStaysPinned() throws {
         let (app, _) = VoiceFixture.undoableLogin()
         let handles = VoiceHandles()
@@ -177,8 +166,6 @@ import Testing
         #expect(content.canvas.first?.frame.origin == CGPoint(x: 100, y: 120))
     }
 
-    // MARK: - One to a screen
-
     @Test func askingForASecondTabBarSelectsTheFirst() throws {
         let (app, screenID) = VoiceFixture.undoableLogin()
         let handles = VoiceHandles()
@@ -194,7 +181,6 @@ import Testing
         #expect(Self.items(app.store.node(bar.id)) == Self.items(bar))
         #expect(app.selection == .element(NodeRef(host: .screen(screenID), node: bar.id)))
 
-        // The Library, over Screen 1.
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
         model.viewport = Viewport(offset: .zero, scale: 1)
@@ -210,16 +196,13 @@ import Testing
         #expect(model.selection == .element(NodeRef(host: .screen(screen.id), node: first.id)))
         #expect(model.addNotice == "Screen 1 already has a tab bar; change its items instead.")
 
-        // Siri.
         let refused = try #require(AddElementIntent.refusal(adding: .tabBar, to: screen.id, in: model))
         #expect(refused.ref == NodeRef(host: .screen(screen.id), node: first.id))
         #expect(refused.words == "Screen 1 already has a tab bar; change its items instead.")
-        // The intent returns the entity of what this points at (`DesignActions.entity(for:in:)`, which needs a saved design).
         #expect(model.store.placed(refused.ref)?.node.kind == .tabBar)
         #expect(AddElementIntent.refusal(adding: .button, to: screen.id, in: model) == nil)
     }
 
-    /// Siri's Duplicate refuses a screen's tab bar in the same words, and changes nothing; a loose bar is copied.
     @Test func siriDuplicateRefusesAScreensTabBar() throws {
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
@@ -238,9 +221,6 @@ import Testing
         #expect(model.store.tree == before)
     }
 
-    /// A screen's tab bar isn't copied where it is: the copy would join it at once and be gone. Voice and the app refuse
-    /// as they refuse a second one asked for, the bar selected; with other things selected, those are copied and it isn't.
-    /// A loose bar on the canvas is a draft, and is copied.
     @Test func duplicatingAScreensTabBarIsRefused() throws {
         let (app, screenID) = VoiceFixture.undoableLogin()
         let handles = VoiceHandles()
@@ -255,7 +235,6 @@ import Testing
         #expect(app.store.tree.screens[0].root.leaves.filter { $0.kind == .tabBar }.map(\.id) == [bar.id])
         #expect(app.selection == .element(NodeRef(host: .screen(screenID), node: bar.id)))
 
-        // The app's Duplicate.
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
         model.viewport = Viewport(offset: .zero, scale: 1)
@@ -270,7 +249,6 @@ import Testing
         #expect(model.selection == .element(barRef))
         #expect(model.addNotice == "Screen 1 already has a tab bar; change its items instead.")
 
-        // With a title: the title is copied, the bar isn't, and only what is there is selected.
         let title = LayerNode.standard(.title)
         #expect(model.store.add(title, to: .screen(screen.id)))
         model.selection = CanvasSelection([.element(barRef), .element(NodeRef(host: .screen(screen.id), node: title.id))])
@@ -286,7 +264,6 @@ import Testing
             Issue.record("the title's copy is selected, not \(String(describing: model.selection))")
         }
 
-        // A loose one.
         var loose = Self.bar(Self.homeAndSearch, frame: CGRect(x: 1500, y: 100, width: 353, height: 56))
         loose.scale = 1
         #expect(model.store.add(loose, to: .canvas))
@@ -322,8 +299,6 @@ import Testing
         #expect(root.children.last?.pin == .bottom)
         #expect(!root.children.contains { $0.kind == .group })
     }
-
-    // MARK: - A foreign Tabs
 
     @Test func aForeignTabsGivesItsFirstTabAndATabBar() throws {
         func imported(_ titles: [String]) throws -> (root: LayerNode, said: [String]) {

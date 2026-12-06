@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// How the screen being generated is getting on, floating at the bottom of the canvas:
-/// thinking, writing (with how many elements so far), then done (or how many parts of it
-/// couldn't be brought in, or still doesn't fit) or what went wrong.
 struct GenerationStatus: View {
     @Environment(AppModel.self) private var model
 
@@ -54,8 +51,6 @@ struct GenerationStatus: View {
         return generation.elementCount == 0 ? "Writing…" : "Writing… \(Self.elements(generation.elementCount))"
     }
 
-    /// What a finished generation says: how much it wrote, or, when some of what the model wrote
-    /// couldn't be brought in, how much that was.
     static func finishedText(_ generation: AppModel.ScreenGeneration) -> String {
         guard let report = generation.report else { return "Wrote \(elements(generation.elementCount))" }
         return "Finished. \(report)"

@@ -1,17 +1,10 @@
 import CoreGraphics
 
-/// What a shape element is drawn as. Shapes stretch to fill their frame, unlike symbols,
-/// which keep their proportions, so a rectangle can be any rectangle and an arrow any length.
-///
-/// The outline of every shape that isn't one of SwiftUI's own is a polygon in unit
-/// points, (0, 0) the top-left corner of the frame and (1, 1) the bottom-right. The canvas
-/// draws it and the code generator writes it out from the same points, so the two agree.
 enum ShapeKind: String, CaseIterable, Codable, Sendable {
     case rectangle, roundedRectangle, ellipse, capsule
     case triangle, diamond, hexagon, star
     case arrowRight, arrowLeft, arrowUp, arrowDown, doubleArrow
 
-    /// How thick an outlined shape's line is, in the element's own points.
     static let outlineWidth: CGFloat = 3
 
     var name: String {
@@ -32,7 +25,6 @@ enum ShapeKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Words that find it in a search, beyond its name.
     var keywords: [String] {
         switch self {
         case .rectangle: ["square", "box", "rect"]
@@ -48,7 +40,6 @@ enum ShapeKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The size a new one starts at, in screen points.
     var size: CGSize {
         switch self {
         case .arrowRight, .arrowLeft, .doubleArrow: CGSize(width: 120, height: 60)
@@ -59,10 +50,8 @@ enum ShapeKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The outline in unit points, or nil for SwiftUI's own shapes.
     var polygon: [CGPoint]? {
         func points(_ pairs: [(CGFloat, CGFloat)]) -> [CGPoint] { pairs.map { CGPoint(x: $0.0, y: $0.1) } }
-        // Pointing right: a shaft a third of the height, a head the last 40% of the length.
         let right = points([(0, 0.33), (0.6, 0.33), (0.6, 0), (1, 0.5), (0.6, 1), (0.6, 0.67), (0, 0.67)])
         switch self {
         case .rectangle, .roundedRectangle, .ellipse, .capsule:
@@ -77,8 +66,6 @@ enum ShapeKind: String, CaseIterable, Codable, Sendable {
             return (0..<10).map { index in
                 let angle = CGFloat(index) * .pi / 5 - .pi / 2
                 let radius: CGFloat = index.isMultiple(of: 2) ? 0.5 : 0.2
-                // Lowered a little, so the star sits in the middle of its frame by eye: its
-                // lowest points are short of the bottom edge.
                 return CGPoint(x: 0.5 + cos(angle) * radius, y: 0.55 + sin(angle) * radius)
             }
         case .arrowRight:
@@ -94,7 +81,6 @@ enum ShapeKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The polygon stretched over a frame of `size`.
     func polygon(in size: CGSize) -> [CGPoint]? {
         polygon?.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
     }

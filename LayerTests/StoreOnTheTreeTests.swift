@@ -21,7 +21,6 @@ private func buttonNode(_ frame: CGRect = CGRect(x: 20, y: 100, width: 200, heig
     .leaf(.button, frame: frame, text: "Go", tint: Theme.accent)
 }
 
-/// The store keeps the design as a tree: its rules run inside every change, undo and redo (plan 2, Task 7).
 @Suite("The store on the tree")
 @MainActor
 struct StoreOnTheTreeTests {
@@ -36,8 +35,6 @@ struct StoreOnTheTreeTests {
         #expect(root.children.map(\.kind) == [.button])
     }
 
-    /// A group and the one member pointed at it, made in one change: the rules at its end
-    /// dissolve the group, so the member is on the screen's root, and the change is one step.
     @Test func aGroupOfOneMadeInAChangeIsGoneByItsEnd() throws {
         let (store, undo) = makeStore()
         let screen = try #require(store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1)))
@@ -61,7 +58,6 @@ struct StoreOnTheTreeTests {
     }
 
     #if DEBUG
-    /// A leaf moved on one free screen lays out that screen's root once, and the other screen's not at all (F8).
     @Test func aLeafEditLaysOutOnlyItsScreen() throws {
         let (store, _) = makeStore()
         let a = try #require(store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1)))
@@ -78,9 +74,6 @@ struct StoreOnTheTreeTests {
     }
     #endif
 
-    /// A free group turned 30, moved 10 points right with `position`, comes back through undo as the
-    /// tree was before and goes again through redo as the tree was after, and its leaves stay where they
-    /// are in it (F24).
     @Test func undoAndRedoGoThroughTheTree() throws {
         var big = LayerNode(kind: .shape)
         big.frame = CGRect(x: 0, y: 0, width: 200, height: 100)

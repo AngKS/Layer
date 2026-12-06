@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The format panel's run of quick changes is one step, ended by a pause after its last change.
-/// What is done meanwhile that isn't the panel's own is a step of its own: it used to join
-/// the panel's step, so one Undo took back both (audit M14).
 @MainActor
 @Suite("The format panel's step")
 struct PanelStepTests {
@@ -28,7 +25,6 @@ struct PanelStepTests {
             (first, second) = (.init(host: .screen(screen), node: one.id), .init(host: .screen(screen), node: two.id))
             undo.groupsByEvent = false
             model.store.undoManager = undo
-            // The pause doesn't run out during a test unless it waits for it.
             model.adjustmentPause = .seconds(30)
         }
 
@@ -62,9 +58,6 @@ struct PanelStepTests {
         #expect(board.tint(of: board.first) == RGBColor(hex: 0xFF0000), "the first change is a step of its own")
     }
 
-    /// An action on several things in the pause is one step of its own: it used to be one
-    /// step per thing, since it neither joined the panel's step nor made one of its own
-    /// (review I2).
     @Test func duplicatingSeveralThingsRightAfterAColourChangeIsOneStep() {
         let board = Board()
         let things = CanvasSelection([.element(board.first), .element(board.second)])
@@ -97,7 +90,6 @@ struct PanelStepTests {
         #expect(board.tint(of: board.second) == RGBColor(hex: 0xFF0000), "with the colour")
     }
 
-    /// The panel's run of changes is still one step.
     @Test func aRunOfChangesInThePanelIsOneStep() {
         let board = Board()
         board.model.selection = .element(board.first)

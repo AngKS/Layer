@@ -6,14 +6,9 @@ import UIKit
 @testable import Layer
 
 extension HostedWindowSuites {
-    /// The canvas as a person uses it, with the Layers and Format panels open: a line dragged, a row's child lifted
-    /// and a screen dragged, each 60 frames, go where the finger takes them (plan 4, Task 12). The checks that none of
-    /// it lowered the design to the flat list went with the list (plan 6, Task 11, clause (s)).
     @MainActor
     @Suite("The canvas with every panel open", .serialized)
     struct CanvasNeverLowersTests {
-        /// A screen whose root is free, holding a card, a row of three and 40 lines of text; or, with
-        /// `linesAreDrawings`, the card and the row, and 40 drawings of one stroke each on the open canvas beside it.
         @MainActor
         private struct Board {
             let model: AppModel
@@ -69,7 +64,6 @@ extension HostedWindowSuites {
                 self.lines = lines.map(\.id)
             }
 
-            /// A pen stroke between two canvas points, made at a time of its own so that its key is too.
             static func stroke(from start: CGPoint, to end: CGPoint, index: Int) -> PKStroke {
                 let points = (0...10).map { step in
                     let t = CGFloat(step) / 10
@@ -82,19 +76,16 @@ extension HostedWindowSuites {
                 return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: made))
             }
 
-            /// Where a thing's middle is in the view, which is where a finger on it lands.
             func start(of id: UUID) -> CGPoint {
                 model.viewport.viewPoint(for: store.placed(id)?.canvasShape.centre ?? .zero)
             }
         }
 
-        /// Lets SwiftUI catch up with what has changed.
         private func settle(_ view: UIView, for duration: Duration = .milliseconds(100)) async throws {
             try await Task.sleep(for: duration)
             view.layoutIfNeeded()
         }
 
-        /// One frame of a drag, as touches come in: drawn, then a few milliseconds before the next.
         private func frame(_ view: UIView) async throws {
             view.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(4))
@@ -107,8 +98,6 @@ extension HostedWindowSuites {
             let window = try await testWindow(frame: CGRect(x: 0, y: 0, width: 1210, height: 834))
             let host = UIHostingController(rootView: CanvasScreen().environment(model).environment(model.images))
             window.rootViewController = host
-            // Shown without being made key, as `CanvasTargetsWorkTests` shows its window: taking the key window from
-            // another hosted suite's has SwiftUI building every view in that one.
             window.isHidden = false
             defer { window.isHidden = true }
             model.isLayersOpen = true
@@ -122,11 +111,8 @@ extension HostedWindowSuites {
             #expect(LayersPanelWork.rows(of: board.card) >= 1, "the Layers panel lists the card")
             #expect(model.isLayersOpen && model.isInspectorOpen, "both panels are open")
 
-            // A line dragged 60 frames, then let go.
             let line = try #require(board.store.ref(of: board.lines[5]))
             let lineStart = board.start(of: line.node)
-            // What the finger takes there: the line, or the drawing whose ink is on top within a finger's reach of it,
-            // which among drawings 18 points apart is the one above it.
             let taken = model.inkTarget(at: lineStart)?.node ?? line.node
             #expect(board.store.node(taken)?.kind == (linesAreDrawings ? .drawing : .text))
             let takenCentre = try #require(board.store.placed(taken)).canvasShape.centre
@@ -137,12 +123,10 @@ extension HostedWindowSuites {
             }
             drags.dropOnTarget(line, startingAt: lineStart, owner: lineOwner, model: model)
             try await settle(host.view)
-            // The frames moved what the finger took, a text or a drawing, 60 points across the glass (final review A1 m3).
             let takenMoved = try #require(board.store.placed(taken)).canvasShape.centre
             #expect(abs(takenMoved.x - takenCentre.x - 60 / model.zoomScale) <= 1, "it went across with the finger: \(takenCentre) to \(takenMoved)")
             #expect(abs(takenMoved.y - takenCentre.y) <= 1, "and no further down")
 
-            // A child of the row lifted 60 frames, along the row past its last child, and let go there.
             let child = try #require(board.store.ref(of: board.rowChildren[0]))
             let childStart = board.start(of: child.node)
             let childOwner = CanvasDrags.Owner()
@@ -156,7 +140,6 @@ extension HostedWindowSuites {
             #expect(board.store.node(board.row)?.children.map(\.id) == [board.rowChildren[1], board.rowChildren[2], board.rowChildren[0]],
                     "let go past the row's last child, it lands at the end")
 
-            // The screen dragged 60 frames by its name, then let go.
             let screenStart = model.viewport.viewPoint(for: try #require(board.store.treeScreen(board.screen)).origin)
             let screenOwner = CanvasDrags.Owner()
             for step in 1...60 {
@@ -173,10 +156,6 @@ extension HostedWindowSuites {
     }
 }
 
-/// What the popover and the panels ask of the selection, and what their taps do (Ungroup, Arrange, Align, Duplicate, a
-/// drop in the Layers panel, a frame added from the library), read and write the tree (plan 4, Task 12; the carries
-/// from Tasks 6 and 8, and fix round 1). The check that none of it lowered the design to the flat list went with the
-/// list (plan 6, Task 11, clause (s)).
 @MainActor
 @Suite("The selection's controls on the tree")
 struct ControlsLowerNothingTests {
@@ -204,7 +183,6 @@ struct ControlsLowerNothingTests {
         let store = model.store
         let cardRef = try #require(store.ref(of: card.id)), lineRef = try #require(store.ref(of: line.id))
 
-        // What the popover and the Format panel ask, the card selected, then the screen.
         model.selection = .element(cardRef)
         #expect(model.canUngroupSelection, "a card is taken apart as a group is")
         #expect(model.canArrangeSelection(.front))
@@ -215,8 +193,6 @@ struct ControlsLowerNothingTests {
         model.selection = .screen(screen.id)
         #expect(model.selectionViewRect != nil)
 
-        // Their taps: Send to Back, Align of one thing (a leaf, then a container, which goes whole), a row dropped into
-        // the group in Layers, Ungroup, a frame from the library, Duplicate of the screen.
         model.selection = .element(lineRef)
         model.arrangeSelection(.back)
         #expect(store.treeScreen(screen.id)?.root.children.first?.id == line.id, "sent to the back")
@@ -242,14 +218,6 @@ struct ControlsLowerNothingTests {
 }
 
 extension HostedWindowSuites {
-    /// What a drag frame costs with the canvas up and both panels open: nodes written, element targets built and node
-    /// views built, over 60 frames of a line, a free group of three lines and a row's child, for the benchmark doc's
-    /// "drag frame" row. It runs only when `LAYER_BENCHMARK` is set (`TEST_RUNNER_LAYER_BENCHMARK=1`), alone, so that no
-    /// other suite writes or builds views meanwhile, and prints a `BENCH drag <what> frames=60 writes=… targets=…
-    /// nodeViews=…` line for each. Targets and node views are summed over the board's own ids, as the counters' tests
-    /// sum them (F9); writes are read from the process-wide `ListWork.elementsWritten`, which only this suite adds to
-    /// as it runs alone. A second line for each, `BENCH drag <what> declineCheck changes=… p50=… p95=… asThePass …`,
-    /// times the store's decline check (plan 5, Task 9) on each frame's change, outside the frame's own count.
     @MainActor
     @Suite("Drag frame benchmark", .serialized, .enabled(if: ProcessInfo.processInfo.environment["LAYER_BENCHMARK"] != nil))
     struct DragFrameBenchmarkTests {
@@ -295,7 +263,6 @@ extension HostedWindowSuites {
             let drags = try #require(model.drags)
             func targets() -> Int { ids.reduce(0) { $0 + CanvasWork.targetsBuilt(of: $1) } }
             func nodeViews() -> Int { ids.reduce(0) { $0 + CanvasWork.nodeViewsBuilt(of: $1) } }
-            // For a while after a window first shows, SwiftUI builds every view on every update whatever it is given.
             try await settle(.seconds(2))
 
             for (what, id, step) in [("line", lines[5].id, CGSize(width: 1, height: 0)), ("group", group.id, CGSize(width: 1, height: 0)),
@@ -312,9 +279,6 @@ extension HostedWindowSuites {
                     let before = model.store.tree
                     drags.moveOnTarget(ref, by: CGSize(width: step.width * CGFloat(frame), height: 0), startingAt: start, owner: owner, model: model)
                     let after = model.store.tree
-                    // The decline check (plan 5, Task 9) runs once on each change a frame makes: timed here on the
-                    // frame's own trees, as they are and with the row and the group made the pass's; and as the store
-                    // runs it (sweep 1, item 6), told the hosts that hold a structure the pass made.
                     if after != before {
                         let passMade = (Self.madeByThePass([row.id, group.id], in: before), Self.madeByThePass([row.id, group.id], in: after))
                         checks.append(Self.timeDeclineCheck(from: before, to: after))
@@ -337,8 +301,6 @@ extension HostedWindowSuites {
             }
         }
 
-        /// How long the store's decline check takes over one change, in µs: `takenOutOfStructures`, which
-        /// `DesignStore.change` runs after every forward change, told `structures` as the store tells it.
         private static func timeDeclineCheck(from before: TreeContent, to after: TreeContent,
                                              structures: Set<TreeIndex.Host>? = nil) -> Double {
             let start = ContinuousClock.now
@@ -347,7 +309,6 @@ extension HostedWindowSuites {
             return Double(elapsed.components.seconds) * 1e6 + Double(elapsed.components.attoseconds) / 1e12
         }
 
-        /// The p50 and p95 of times in µs, as `p50=… p95=…`, or `none` when there are none.
         private static func microseconds(_ times: [Double]) -> String {
             guard !times.isEmpty else { return "none" }
             let sorted = times.sorted()
@@ -355,8 +316,6 @@ extension HostedWindowSuites {
                           sorted[Int((Double(sorted.count) * 0.95).rounded(.up)) - 1])
         }
 
-        /// `tree` with each of `ids`, a screen root's child, a container the structure pass made, so that the check
-        /// walks what it holds.
         private static func madeByThePass(_ ids: [UUID], in tree: TreeContent) -> TreeContent {
             var tree = tree
             for screen in tree.screens.indices {

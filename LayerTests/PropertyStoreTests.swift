@@ -2,11 +2,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// A node's content as a keyed store (plan 1, Task 3): the seven values a node has always held keep their fields and read
-// by key as the file writes them, any other key is held in `others`, every property is written as a flat key with
-// today's omissions, a value this build can't read keeps the node whole, and undo takes back one key at a time.
-
-/// Reads and writes only the properties it is given the types of, through the store's own coding.
 private struct Holder: Codable {
     static let types: [PropertyKey: PropertyType] = ["detail": .text, "amount": .fraction]
 
@@ -111,7 +106,6 @@ private struct Holder: Codable {
     }
 
     @Test func aKeyThisBuildDoesntKnowIsKeptAndWrittenBack() throws {
-        // A key no kind declares: plan 4's segments are known now.
         let node = try Self.node(#"{"id":"\#(UUID())","kind":"text","badges":["Day"]}"#)
         #expect(node.unknownKeys["badges"] == .array([.string("Day")]))
         #expect(try Self.json(node).contains(#""badges":["Day"]"#))

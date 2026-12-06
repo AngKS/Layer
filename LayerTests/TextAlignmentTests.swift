@@ -3,10 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Text aligned by its container (plan 3, Task 10; spec §8): text in a row, column, grid or overlay takes its
-// container's alignment when it is generated, imported or added, so a profile's bio sits on the leading edge like its
-// title. Sketched text and alignments set by hand keep theirs.
-
 @MainActor
 @Suite struct TextAlignmentTests {
     private static let basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -27,8 +23,6 @@ import Testing
         (node.width, node.height) = NaturalSize.defaultSizing(for: kind)
         return node
     }
-
-    // MARK: - The rule
 
     @Test func aContainerGivesItsTextAnAlignment() {
         let columns: [(LayerNode.CrossAlignment, TextAlignmentChoice)] = [
@@ -71,8 +65,6 @@ import Testing
         #expect(free.children[0].style.textAlignment == nil, "a free container's text is left as it is")
     }
 
-    // MARK: - Generated, imported and added
-
     @Test func anOutlinesTextIsAlignedByItsContainer() throws {
         let root = Outline.parse("title: Hi\nbody: Words\nbutton: Go", isComplete: true)
         let leaves = root.leaves
@@ -111,8 +103,6 @@ import Testing
         #expect(LayerNode.standard(.button, in: Self.column(.center)).style.textAlignment == nil)
         #expect(LayerNode.standard(.body, in: Self.container(.free)).style.textAlignment == nil)
     }
-
-    // MARK: - The user's screenshot (Verification 2)
 
     @Test func theScreenshotIsFixed() throws {
         let model = AppModel(document: LayerDocument())

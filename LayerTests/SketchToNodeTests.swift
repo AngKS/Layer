@@ -25,7 +25,6 @@ private func leaf(_ kind: ElementKind, _ frame: CGRect) -> LayerNode {
     return node
 }
 
-/// A row at (20, 300) on the screen, fitting what it holds: two buttons, each fixed at 100 × 44, 12 apart.
 private func rowOfTwoButtons() -> LayerNode {
     var row = LayerNode(kind: .group)
     row.layout = .stack(LayerNode.Stack(axis: .horizontal, spacing: 12))
@@ -37,7 +36,6 @@ private func rowOfTwoButtons() -> LayerNode {
     return row
 }
 
-/// An iPhone screen at the canvas's origin, at its own size, holding `children`: the tree with no store round it.
 private func screenHolding(_ children: [LayerNode]) -> TreeContent {
     var screen = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil)
     screen.root.children = children
@@ -46,10 +44,8 @@ private func screenHolding(_ children: [LayerNode]) -> TreeContent {
     return content
 }
 
-/// The box round a thing's turned shape, in its parent's space.
 private func shapeBox(_ node: LayerNode) -> CGRect { TreeEdit.shapesBox(of: [node]) ?? node.frame }
 
-/// A thing on a 20-point grid near the top of the screen, sometimes locked, hidden or turned.
 private func randomThing(_ random: inout SeededGenerator) -> LayerNode {
     let kind: ElementKind = Bool.random(using: &random) ? .text : .image
     let x = Int.random(in: 0..<15, using: &random), y = Int.random(in: 0..<15, using: &random)
@@ -61,10 +57,6 @@ private func randomThing(_ random: inout SeededGenerator) -> LayerNode {
     return node
 }
 
-/// What goes out of sight when `made`, a card, goes into `root` (a screen's root, its children back to front): each
-/// thing that was seen and is wholly hidden by one thing drawn over it after, and the card if it is. Each thing is
-/// drawn opaque, as the box round its shape, and a hidden thing isn't drawn. Several things that hide something only
-/// together are the accepted case, and aren't looked for.
 private func whatGoesOutOfSight(_ made: SketchedNode.Made, into root: LayerNode) -> [String] {
     let things = root.children
     let after = SketchedNode.inserting(made, into: root)
@@ -72,7 +64,6 @@ private func whatGoesOutOfSight(_ made: SketchedNode.Made, into root: LayerNode)
     let taken = Set(card.children.map(\.id))
     let place = Dictionary(uniqueKeysWithValues: things.enumerated().map { ($1.id, $0) })
 
-    // Drawn after, back to front, in the screen's points: the card, then what it holds, where the card is.
     var drawnAfter: [(id: UUID, box: CGRect)] = []
     for child in after.children where !child.isHidden {
         drawnAfter.append((child.id, child.id == card.id ? card.frame : shapeBox(child)))
@@ -94,7 +85,6 @@ private func whatGoesOutOfSight(_ made: SketchedNode.Made, into root: LayerNode)
     for (position, drawnThing) in drawnAfter.enumerated() {
         let over = drawnAfter[(position + 1)...]
         if drawnThing.id == card.id {
-            // What it holds is drawn on it, and hides none of it.
             if over.contains(where: { !taken.contains($0.id) && $0.box.contains(card.frame) }) {
                 wrong.append("the card")
             }
@@ -108,7 +98,6 @@ private func whatGoesOutOfSight(_ made: SketchedNode.Made, into root: LayerNode)
     return wrong
 }
 
-/// Whether some slot among `root`'s children would put `made`, a card, where nothing goes out of sight.
 private func someSlotKeepsEverythingInSight(_ made: SketchedNode.Made, in root: LayerNode) -> Bool {
     let slots = root.children.filter { !made.takes.contains($0.id) }.map { Optional($0.id) } + [nil]
     return slots.contains { behind in
@@ -118,7 +107,6 @@ private func someSlotKeepsEverythingInSight(_ made: SketchedNode.Made, in root: 
     }
 }
 
-/// Strokes as the Magic Pen hands them over, keyed 1, 2, … .
 private func strokes(_ script: String) throws -> [SketchStroke] {
     try StrokeScript.parse(script).enumerated().map { SketchStroke(key: Double($0.offset + 1), points: $0.element) }
 }
@@ -129,13 +117,10 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
     let undo = UndoManager()
     undo.groupsByEvent = false
     model.store.undoManager = undo
-    // No word is read out of the strokes: what they are is the shape's alone.
     model.engine.readHandwriting = { _ in nil }
     return (model, undo)
 }
 
-/// What a reading becomes on a screen (spec §5, plan 5's calls 6 to 8): a node where its sketch lands, laid out there,
-/// remembering its sketch.
 @Suite @MainActor struct SketchToNodeTests {
     @Test func aSketchedButtonIsANodeWithItsIntent() throws {
         let (store, screen, _) = makeStore()
@@ -149,7 +134,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(node.frame == ElementLayout.sketched(.button, sketch: sketch, on: .iPhone, among: []).frame)
         #expect(node.width.mode == .fixed && node.height.mode == .fixed)
         #expect(node.content.text == "Continue")
-        // No colour of its own: its kind's, the accent, is what it is drawn in.
         #expect(node.style.tint == nil)
         #expect(node.resolvedTint == Theme.accent)
         let intent = try #require(node.sketch)
@@ -172,7 +156,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
             #expect(store.node(id)?.style.tint == nil)
             #expect(store.node(id)?.resolvedTint == Theme.accent)
         }
-        // Exported as it would be with the accent written on each: the kind's own colour needs no saying.
         var given = store.tree
         given.screens[0].root.children = given.screens[0].root.children.map { node in
             var tinted = node
@@ -230,7 +213,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let laid = ElementLayout.sketched(.text, sketch: CGRect(x: 40, y: 40, width: 120, height: 24), on: standIn, among: held)
         #expect(store.node(id)?.frame == laid.frame)
         #expect(store.node(id)?.style.textAlignment == laid.alignment)
-        // What it remembers is in the screen's points, on the screen's device.
         #expect(store.node(id)?.sketch?.originalBounds == CGRect(x: 60, y: 140, width: 120, height: 24))
         #expect(try root(of: screen, in: store).children.map(\.id) == [card.id])
     }
@@ -242,7 +224,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         group.children = [leaf(.symbol, CGRect(x: 0, y: 0, width: 30, height: 30)), leaf(.symbol, CGRect(x: 0, y: 30, width: 30, height: 30))]
         #expect(store.add(group, to: .screen(screen)))
 
-        // A button drawn across the screen, its middle in the group: the group's 30 points are less than a button's margins.
         let id = try #require(store.addSketched(.button, from: CGRect(x: 100, y: 410, width: 200, height: 40),
                                                 confidence: 1, decidedBy: .rules))
 
@@ -257,7 +238,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let row = rowOfTwoButtons()
         #expect(store.add(row, to: .screen(screen)))
 
-        // Between the two buttons, whose middles are at 70 and 182 on the screen.
         let button = try #require(store.addSketched(.button, from: CGRect(x: 101, y: 304, width: 50, height: 36),
                                                     confidence: 1, decidedBy: .rules))
 
@@ -268,7 +248,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(added.frame.size == CGSize(width: 100, height: 44))
         #expect(added.sketch?.originalBounds == CGRect(x: 101, y: 304, width: 50, height: 36))
 
-        // A text, with no text in the row to match, takes the sizing a text starts with.
         let text = try #require(store.addSketched(.text, from: CGRect(x: 30, y: 310, width: 30, height: 24),
                                                   confidence: 1, decidedBy: .rules))
         #expect(store.node(row.id)?.children.first?.id == text)
@@ -280,7 +259,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
     @Test func aCardTakesWhatItEncloses() throws {
         let (store, screen, undo) = makeStore()
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
-        // Its last 4 points are past the card's drawn bottom: 60 of its 64 are inside.
         let body = leaf(.body, CGRect(x: 20, y: 160, width: 353, height: 64))
         #expect(store.add(title, to: .screen(screen)))
         #expect(store.add(body, to: .screen(screen)))
@@ -297,7 +275,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(made.children.map(\.id) == [title.id, body.id])
         #expect(store.placed(title.id)?.frame == title.frame)
         #expect(store.placed(body.id)?.frame == body.frame)
-        // The drawn box, grown to hold what it took.
         #expect(made.frame == CGRect(x: 10, y: 100, width: 373, height: 124))
         #expect(made.width.mode == .fixed && made.height.mode == .fixed)
         #expect(made.layout == nil)
@@ -318,7 +295,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let row = rowOfTwoButtons()
         #expect(store.add(row, to: .screen(screen)))
 
-        // Over the second button and past it, its centre in the row after that button's middle.
         let card = try #require(store.addSketched(.card, from: CGRect(x: 150, y: 296, width: 100, height: 52),
                                                   confidence: 0.95, decidedBy: .rules))
 
@@ -326,7 +302,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(laidOut.children.map(\.id) == [row.children[0].id, row.children[1].id, card])
         #expect(store.node(card)?.children.isEmpty == true)
         #expect(try root(of: screen, in: store).children.map(\.id) == [row.id])
-        // As drawn: the row places it, at its drawn size.
         #expect(store.node(card)?.frame.size == CGSize(width: 100, height: 52))
         #expect(store.node(card)?.width.mode == .fixed)
         #expect(store.node(card)?.height.mode == .fixed)
@@ -334,7 +309,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
 
     @Test func aCardInAColumnKeepsItsDrawnBox() throws {
         let (store, screen, _) = makeStore()
-        // A screen laid out as a column, as a generated one is, holding a title.
         store.updateTreeScreen(screen) { $0.root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 16)) }
         #expect(store.add(leaf(.title, CGRect(x: 0, y: 0, width: 393, height: 40)), to: .screen(screen)))
 
@@ -344,24 +318,17 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(card.height.mode == .fixed && card.width.mode == .fixed)
         #expect(card.frame.size == CGSize(width: 200, height: 120))
 
-        // Drawn across the screen, between its margins, it is as wide as the column.
         let across = try #require(store.addSketched(.card, from: CGRect(x: 25, y: 500, width: 345, height: 80),
                                                     confidence: 0.6, decidedBy: .rules))
         let wide = try #require(store.node(across))
         #expect(wide.sketch?.placement == .proportional)
         #expect(wide.width.mode == .fill(weight: 1))
         #expect(wide.height.mode == .fixed)
-        // The column on a screen lies inside the screen's margins.
         let column = DeviceFrame.iPhone.size.width - 2 * DeviceFrame.iPhone.margin
         #expect(wide.frame.size == CGSize(width: column, height: 80))
         #expect(try root(of: screen, in: store).children.map(\.id).suffix(2) == [empty, across])
     }
 
-    /// Call 6, as plan 5's final review ruled it (B1 and its follow-up) and plan 6's Task P5C: an outline round two fields
-    /// of a column the pass built on an iPhone makes a card holding both, in the column where they were. The card is the
-    /// person's own, so it has the design's card padding round them. It is the column's width, never wider, so its fields
-    /// are inset by its padding across; down, it grows by its padding. The fields before it don't move, the field after
-    /// it moves down by exactly that padding, nothing moves sideways, and nothing leaves the iPhone.
     @Test func aCardRoundTwoFieldsOfABuiltColumnTakesThemWhereTheyAre() async throws {
         let (model, undo) = makeModel()
         let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1))).id
@@ -374,12 +341,10 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let before = fields.map { model.store.placed($0.id)?.frame }
         let columnBefore = try #require(model.store.placed(column.id)?.frame)
 
-        // Round the second and third, 10 pt clear of them.
         let outline = try strokes("box 10 150 373 124 16")
         let drawn = try #require(SketchAnalyzer.observe(outline)).bounds
         model.sketchChanged(outline)
         model.convertNow()
-        // With no ink canvas here, the sketch is taken away by hand, as the canvas does once it is read.
         model.sketchChanged([])
         await model.waitForConversions()
 
@@ -389,21 +354,17 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(card.kind == .card)
         #expect(after.children.map(\.id) == [fields[0].id, card.id, fields[3].id])
         #expect(card.children.map(\.id) == [fields[1].id, fields[2].id])
-        // It holds them as the column did, padded as a card is: the column's width, and as tall as they are and its
-        // padding.
         let padding = DesignTokens.standard.card.padding
         #expect(card.layout == column.layout)
         #expect(card.padding == LayerNode.Padding(all: padding))
         #expect(card.width.mode == .fixed && card.height.mode == .fit)
         #expect(card.frame == CGRect(x: 0, y: 60, width: 353, height: 104 + 2 * padding))
-        // The fields it holds fill it, so they are narrower by its padding.
         #expect(card.children.map(\.width.mode) == [.fill(weight: 1), .fill(weight: 1)])
         let now = fields.map { model.store.placed($0.id)?.frame }
         #expect(now[0] == before[0])
         #expect(now[1] == CGRect(x: 20 + padding, y: 160 + padding, width: 353 - 2 * padding, height: 44))
         #expect(now[2] == CGRect(x: 20 + padding, y: 220 + padding, width: 353 - 2 * padding, height: 44))
         #expect(now[3] == before[3]?.offsetBy(dx: 0, dy: 2 * padding))
-        // Nothing moves sideways, and the column is as wide as it was.
         let columnNow = try #require(model.store.placed(column.id)?.frame)
         #expect(columnNow.minX == columnBefore.minX && columnNow.width == columnBefore.width)
         #expect(columnNow.height == columnBefore.height + 2 * padding)
@@ -416,9 +377,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(fields.map { model.store.placed($0.id)?.frame } == before)
     }
 
-    /// In a row, the card is a row of what it takes, at their slot, padded (B1 and its follow-up). It is as wide as they
-    /// were, so its padding narrows them and the button after it doesn't move; down, it grows by its padding, so the row
-    /// grows taller (plan 6's Task P5C).
     @Test func aCardRoundMembersOfARowHoldsThemAsTheRowDid() throws {
         let (store, screen, undo) = makeStore()
         var row = rowOfTwoButtons()
@@ -427,7 +385,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let buttons = row.children.map(\.id)
         let before = buttons.map { store.placed($0)?.frame }
 
-        // Round the first two, at (20, 300) and (132, 300) on the screen; the third is at (244, 300).
         let card = try #require(store.asOwnStep {
             store.addSketched(.card, from: CGRect(x: 12, y: 290, width: 228, height: 64), confidence: 0.95, decidedBy: .rules)
         })
@@ -440,7 +397,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(made.padding == LayerNode.Padding(all: padding))
         #expect(made.width.mode == .fixed && made.height.mode == .fit)
         #expect(made.frame == CGRect(x: 0, y: 0, width: 212, height: 44 + 2 * padding))
-        // The two buttons share the padding across, each narrower by half of it, and keep their height.
         let now = buttons.map { store.placed($0)?.frame }
         #expect(now[0] == CGRect(x: 20 + padding, y: 300 + padding, width: 100 - padding, height: 44))
         #expect(now[1] == CGRect(x: 20 + padding + 100 - padding + 12, y: 300 + padding, width: 100 - padding, height: 44))
@@ -452,10 +408,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(buttons.map { store.placed($0)?.frame } == before)
     }
 
-    /// No member is narrowed below 44 pt: where the card's whole padding across would do that, it is cut to what leaves
-    /// that, down to none (plan 6's Task P5C). Two 50-pt buttons in a row can give up 12 pt between them, so the card's
-    /// padding across is 6 a side; one 44-pt button alone in a column can give up nothing, so the card has none across.
-    /// Down, the padding is kept whole.
     @Test func aCardCutsItsPaddingAcrossSoThatNothingIsNarrowerThan44() throws {
         let (store, screen, _) = makeStore()
         var row = rowOfTwoButtons()
@@ -466,7 +418,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(store.add(row, to: .screen(screen)))
         let buttons = row.children.map(\.id)
 
-        // Round the first two, at (20, 300) and (82, 300) on the screen.
         let card = try #require(store.addSketched(.card, from: CGRect(x: 12, y: 290, width: 128, height: 64),
                                                   confidence: 0.95, decidedBy: .rules))
         let padding = DesignTokens.standard.card.padding
@@ -487,7 +438,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(store.add(column, to: .screen(screen)))
         let small = column.children[0].id
 
-        // Round the 44-pt button alone.
         let round = try #require(store.addSketched(.card, from: CGRect(x: 12, y: 492, width: 60, height: 60),
                                                    confidence: 0.95, decidedBy: .rules))
         let held = try #require(store.node(round))
@@ -497,10 +447,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(store.placed(small)?.frame == CGRect(x: 20, y: 500 + padding, width: 44, height: 44))
     }
 
-    /// A card round one cell of a grid takes it in its cell, padded (B1 and its follow-up). It is the cell's width, so no
-    /// column widens and its image is inset by its padding across; down, it grows by its padding, so the row below moves
-    /// down by exactly that, and nothing leaves the iPhone (plan 6's Task P5C). Round two cells, it would move each cell
-    /// after them back a cell, so it lands round the grid instead and goes behind it, and nothing moves.
     @Test func aCardTakesOneCellOfAGridAndLiesBehindTwo() throws {
         let (store, screen, _) = makeStore()
         var grid = LayerNode(kind: .group)
@@ -517,7 +463,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(before == [CGRect(x: 30, y: 300, width: 160, height: 120), CGRect(x: 202, y: 300, width: 160, height: 120),
                            CGRect(x: 30, y: 436, width: 160, height: 120), CGRect(x: 202, y: 436, width: 160, height: 120)])
 
-        // Round the second cell, at (202, 300) on the screen.
         let one = try #require(store.addSketched(.card, from: CGRect(x: 196, y: 294, width: 172, height: 132),
                                                  confidence: 0.95, decidedBy: .rules))
         #expect(store.node(grid.id)?.children.map(\.id) == [cells[0], one, cells[2], cells[3]])
@@ -526,8 +471,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(held.children.map(\.id) == [cells[1]])
         #expect(held.padding == LayerNode.Padding(all: padding))
         #expect(held.width.mode == .fixed && held.height.mode == .fit)
-        // Every cell: the first where it was, the card in the second's cell at its width, the image in it narrower by
-        // the padding, and the row below down by exactly the padding added.
         let card = try #require(store.placed(one)?.frame)
         #expect(card == CGRect(x: 202, y: 300, width: 160, height: 120 + 2 * padding))
         #expect(store.placed(cells[0])?.frame == before[0])
@@ -535,14 +478,12 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
                                                          height: 120))
         #expect(store.placed(cells[2])?.frame == before[2]?.offsetBy(dx: 0, dy: 2 * padding))
         #expect(store.placed(cells[3])?.frame == before[3]?.offsetBy(dx: 0, dy: 2 * padding))
-        // No column widens, and nothing leaves a 393-pt iPhone.
         let laidGrid = try #require(store.placed(grid.id)?.frame)
         #expect(laidGrid == CGRect(x: 30, y: 300, width: 332, height: 256 + 2 * padding))
         for frame in cells.compactMap({ store.placed($0)?.frame }) + [card, laidGrid] {
             #expect(frame.minX >= 0 && frame.maxX <= DeviceFrame.iPhone.size.width)
         }
 
-        // Round the first row: the first cell, and the card holding the second.
         let firstRow = try #require(store.placed(cells[0])?.frame).union(card)
         let laidOut = cells.map { store.placed($0)?.frame }
         let two = try #require(store.addSketched(.card, from: firstRow.insetBy(dx: -10, dy: -10),
@@ -553,8 +494,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(cells.map { store.placed($0)?.frame } == laidOut)
     }
 
-    /// What a card takes in a column is one unbroken run: round two fields with a locked one between them, it lands
-    /// round the column and goes behind it, and nothing moves (B1).
     @Test func aCardRoundALockedMemberOfAColumnLiesBehindIt() throws {
         let (store, screen, _) = makeStore()
         var column = LayerNode(kind: .group)
@@ -567,7 +506,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let fields = column.children.map(\.id)
         let before = fields.map { store.placed($0)?.frame }
 
-        // Round the first three, and so not round the column.
         let card = try #require(store.addSketched(.card, from: CGRect(x: 10, y: 90, width: 373, height: 184),
                                                   confidence: 0.95, decidedBy: .rules))
 
@@ -588,7 +526,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let card = try #require(store.addSketched(.card, from: CGRect(x: 10, y: 100, width: 373, height: 120),
                                                   confidence: 0.95, decidedBy: .rules))
 
-        // The card goes behind the locked body, which it can't take, so the body is still seen.
         #expect(try root(of: screen, in: store).children.map(\.id) == [card, body.id])
         #expect(store.node(card)?.children.map(\.id) == [title.id])
         #expect(store.node(card)?.frame == CGRect(x: 10, y: 100, width: 373, height: 120))
@@ -613,7 +550,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
 
     @Test func aCardStaysInFrontOfABackgroundWhateverIsBehindIt() throws {
         let (store, screen, _) = makeStore()
-        // Partly under the card, but behind the background, which already hides it.
         let note = leaf(.text, CGRect(x: 250, y: 205, width: 100, height: 50))
         var background = leaf(.image, CGRect(x: 0, y: 0, width: 393, height: 852))
         background.isLocked = true
@@ -628,8 +564,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
 
     @Test func aTitleOverALockedImageStaysInFrontOfIt() throws {
         let (store, screen, _) = makeStore()
-        // A locked hero image with a title over it. The card is drawn round the title and past the image's bottom, so
-        // it overlaps the image without lying on it whole.
         var image = leaf(.image, CGRect(x: 0, y: 0, width: 393, height: 200))
         image.isLocked = true
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
@@ -640,7 +574,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
                                                   confidence: 0.95, decidedBy: .rules))
 
         #expect(store.node(card)?.children.map(\.id) == [title.id])
-        // The title, in the card now, is still in front of the image it was over.
         #expect(try root(of: screen, in: store).children.map(\.id) == [image.id, card])
         #expect(store.placed(title.id)?.frame == title.frame)
         #expect(store.placed(image.id)?.frame == image.frame)
@@ -649,10 +582,8 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
     @Test func aHiddenThingIsNoBackground() throws {
         let (store, screen, _) = makeStore()
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
-        // Wholly inside the card drawn below, and locked, so the card leaves it where it is.
         var note = leaf(.text, CGRect(x: 20, y: 160, width: 353, height: 40))
         note.isLocked = true
-        // As big as the screen, but hidden: it isn't drawn, so the card doesn't lie on it.
         var hidden = leaf(.image, CGRect(x: 0, y: 0, width: 393, height: 852))
         hidden.isHidden = true
         for node in [title, note, hidden] { #expect(store.add(node, to: .screen(screen))) }
@@ -661,16 +592,13 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
                                                   confidence: 0.95, decidedBy: .rules))
 
         #expect(store.node(card)?.children.map(\.id) == [title.id])
-        // The card goes behind the locked note, which is still seen.
         #expect(try root(of: screen, in: store).children.map(\.id) == [card, note.id, hidden.id])
     }
 
     @Test func aHiddenThingUnderWhatItTakesKeepsItInFrontOfNothing() throws {
         let (store, screen, _) = makeStore()
-        // Wholly inside the card drawn below, and locked, so the card leaves it where it is.
         var note = leaf(.text, CGRect(x: 20, y: 160, width: 353, height: 40))
         note.isLocked = true
-        // Behind the title and overlapping it, but hidden: the card needn't stay in front of it.
         var hidden = leaf(.image, CGRect(x: 20, y: 100, width: 200, height: 60))
         hidden.isHidden = true
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
@@ -680,16 +608,10 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
                                                   confidence: 0.95, decidedBy: .rules))
 
         #expect(store.node(card)?.children.map(\.id) == [title.id])
-        // The card goes behind the locked note, which is still seen.
         #expect(try root(of: screen, in: store).children.map(\.id) == [card, note.id, hidden.id])
     }
 
-    /// The limit, accepted: where no single slot keeps everything in sight, the card may hide something. For instance,
-    /// a thing the card would cover whole lay behind a thing that holds what the card takes: the card must be in front
-    /// of the one and behind the other. Several things that only together cover something aren't looked for either.
     @Test func aCardDrawnAmongThingsHidesNothingThatWasSeen() {
-        // Small arrangements on a 20-point grid, the same every run: things that overlap, some locked, hidden or
-        // turned, and a card drawn among them.
         var random = SeededGenerator(seed: 2026_11_25)
         var wrong: [String] = []
         for arrangement in 0..<10_000 {
@@ -706,8 +628,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
             }
             let root = content.screens[0].root
             let found = whatGoesOutOfSight(made, into: root)
-            // Only a plain "thing N" going out of sight is excused, and only where no slot would keep it in sight:
-            // a loss, a move or a missing card never depends on the slot, and fails whatever the slots allow.
             let isPlainThing: (String) -> Bool = { $0.hasPrefix("thing ") && Int($0.dropFirst("thing ".count)) != nil }
             if !found.isEmpty, !found.allSatisfy(isPlainThing) || someSlotKeepsEverythingInSight(made, in: root) {
                 wrong.append("\(arrangement): \(found.joined(separator: ", "))")
@@ -718,7 +638,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
 
     @Test func aLockedBadgeTuckedUnderATitleStaysInSight() throws {
         let (store, screen, _) = makeStore()
-        // Locked, so the card leaves it where it is; behind the title's corner, and wholly inside the card drawn below.
         var badge = leaf(.image, CGRect(x: 300, y: 140, width: 30, height: 30))
         badge.isLocked = true
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
@@ -729,8 +648,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
                                                   confidence: 0.95, decidedBy: .rules))
 
         #expect(store.node(card)?.children.map(\.id) == [title.id])
-        // In front of the card it would be lost under, the badge, which lay behind the title, now covers its corner: the order
-        // flipped, and no slot can avoid that.
         #expect(try root(of: screen, in: store).children.map(\.id) == [card, badge.id])
         #expect(store.placed(badge.id)?.frame == badge.frame)
     }
@@ -738,7 +655,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
     @Test func anOrdinaryThingPartlyUnderACardStaysInFrontOfIt() throws {
         let (store, screen, _) = makeStore()
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
-        // 15 of its 50 points tall are under the card drawn below: too little to take.
         let text = leaf(.text, CGRect(x: 250, y: 205, width: 100, height: 50))
         #expect(store.add(title, to: .screen(screen)))
         #expect(store.add(text, to: .screen(screen)))
@@ -754,7 +670,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
     @Test func aCardGoesBehindALockedThingPartlyUnderIt() throws {
         let (store, screen, _) = makeStore()
         let title = leaf(.title, CGRect(x: 20, y: 112, width: 353, height: 40))
-        // 40 of its 100 points tall are under the card drawn below: too little to take, and locked besides.
         var image = leaf(.image, CGRect(x: 250, y: 180, width: 100, height: 100))
         image.isLocked = true
         #expect(store.add(title, to: .screen(screen)))
@@ -770,9 +685,7 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
 
     @Test func aCardGoesBehindATurnedThingInTheBoxItGrewTo() throws {
         let (store, screen, _) = makeStore()
-        // 280 of its 300 points tall are inside the card drawn below: the card takes it, and grows 20 points down.
         let image = leaf(.image, CGRect(x: 20, y: 120, width: 200, height: 300))
-        // Turned, below the drawn card but inside the box it grows to.
         var symbol = leaf(.symbol, CGRect(x: 250, y: 405, width: 10, height: 10))
         symbol.rotation = 45
         #expect(store.add(image, to: .screen(screen)))
@@ -799,7 +712,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         let card = try #require(store.addSketched(.card, from: CGRect(x: 10, y: 100, width: 373, height: 120),
                                                   confidence: 0.95, decidedBy: .rules))
 
-        // What wasn't under it stays behind it; the turned image and the hidden body, which it can't take, stay in front.
         #expect(try root(of: screen, in: store).children.map(\.id) == [behind.id, card, turned.id, hidden.id])
         #expect(store.node(card)?.children.map(\.id) == [title.id])
     }
@@ -819,14 +731,12 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
 
         #expect(try root(of: screen, in: store).children.map(\.id) == [card])
         #expect(store.node(card)?.children.map(\.id) == [group.id, body.id])
-        // The person's group is as it was, where it was.
         #expect(store.node(group.id)?.children == held)
         #expect(store.placed(group.id)?.frame == group.frame)
         #expect(store.placed(body.id)?.frame == body.frame)
     }
 
     @Test func aCardTakesNothingThatWouldGoPastDepth32() throws {
-        /// A sketched card, which a card drawn round it may take, holding cards one inside the next, `levels` below it.
         func sketchedCard(_ frame: CGRect, levels: Int) -> LayerNode {
             var inner: LayerNode?
             for _ in 0..<levels {
@@ -843,7 +753,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
             return card
         }
         let (store, screen, _) = makeStore()
-        // On the screen's root, at depth 1: inside a new card at depth 2, the deeper one would reach 33.
         let shallow = sketchedCard(CGRect(x: 20, y: 112, width: 353, height: 40), levels: 30)
         let deep = sketchedCard(CGRect(x: 20, y: 160, width: 353, height: 50), levels: 31)
         #expect(store.add(shallow, to: .screen(screen)))
@@ -853,7 +762,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
                                                   confidence: 0.95, decidedBy: .rules))
 
         #expect(store.node(card)?.children.map(\.id) == [shallow.id])
-        // What it can't take stays in front of it.
         #expect(try root(of: screen, in: store).children.map(\.id) == [card, deep.id])
         #expect(store.index[shallow.id]?.depth == 2)
     }
@@ -921,7 +829,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         model.sketchChanged(sketch)
         model.convertNow()
         #expect(await eventually(within: .seconds(10)) { model.store.treeScreen(screen.id)?.root.children.count == 1 })
-        // With no ink canvas here, the sketch is taken away by hand, as the canvas does once it is read.
         model.sketchChanged([])
         await model.waitForConversions()
 
@@ -955,7 +862,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
     }
 
     @Test func aSketchOnAFullDesignIsLeftUnread() async throws {
-        // A screen's root and 4,999 things on the open canvas: 5,000 nodes, as many as a design holds.
         let full = (0..<4999).map { leaf(.text, CGRect(x: 2000 + CGFloat($0 % 50) * 30, y: CGFloat($0 / 50) * 30, width: 20, height: 20)) }
 
         let (store, screen, _) = makeStore()
@@ -973,7 +879,6 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         await model.waitForConversions()
 
         #expect(model.store.treeScreen(onModel.id)?.root.children.isEmpty == true)
-        // Still on the canvas, and read: nothing is waiting to read it again.
         #expect(model.hasSketch)
         #expect(!model.isBusy)
     }

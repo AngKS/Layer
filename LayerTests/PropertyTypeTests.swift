@@ -3,10 +3,6 @@ import Testing
 import UIKit
 @testable import Layer
 
-// The four property types plan 4 adds (Task 1): lists of words, lists of titled symbols, numbers within a range or
-// between two other properties, and a position in a list. Each is a flat key in `content.others` with its rule and its
-// words. Specs are built here, as no kind uses them yet.
-
 private enum Specs {
     static let segments = PropertySpec.texts(.segments, default: ["Day", "Week", "Month"], maximum: 3, label: "Segments",
                                              spokenName: "segments", outline: .notWritten)
@@ -28,7 +24,6 @@ private enum Specs {
     static let list = [segments, selection]
 }
 
-/// Content read from and written to JSON by the property coding, with `types`.
 private struct Coded: Codable {
     static let types: [PropertyKey: PropertyType] = [
         "segments": .texts(maximum: 5), "items": .items(maximum: 5), "selection": .index(into: "segments"),
@@ -151,10 +146,6 @@ private struct Coded: Codable {
         ]))
     }
 
-    /// A word with a slash of its own ("N/A", "Day/Night"), as the list editors take one, comes back whole from the
-    /// words a list is written as: a list is split at the spaced " / " it is written with, and a word alone with a bare
-    /// slash is written with one after it. One written with bare slashes only, as a model may write "Day/Week/Month",
-    /// is still split at each.
     @Test func aWordWithASlashOfItsOwnComesBackWhole() throws {
         let segments = Specs.segments
         for list in [["Yes", "No", "N/A"], ["Day/Night", "Auto"], ["N/A"], ["Day/Night"], ["a/b/c", "d"]] {
@@ -174,7 +165,6 @@ private struct Coded: Codable {
         #expect(Specs.items.value(fromWords: "Home/Search", replacing: nil)
             == .items([PropertyItem(title: "Home", symbol: "house"), PropertyItem(title: "Search", symbol: "magnifyingglass")]))
 
-        // Through a node's words, as the outline and the canvas picture write and read them.
         var control = LayerNode.standard(.segmentedControl)
         let set = control.set(.segments, to: .texts(["Yes", "No", "N/A"]))
         #expect(set)

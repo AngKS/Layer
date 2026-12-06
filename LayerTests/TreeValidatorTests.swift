@@ -6,8 +6,6 @@ import Testing
 @Suite struct TreeValidatorTests {
     private let device = DeviceFrame.iPhone
 
-    // MARK: - Building trees
-
     private func leaf(_ kind: ElementKind = .shape, _ x: CGFloat = 0, _ y: CGFloat = 0,
                       _ width: CGFloat = 50, _ height: CGFloat = 50) -> LayerNode {
         var node = LayerNode(kind: kind)
@@ -57,8 +55,6 @@ import Testing
         return order
     }
 
-    // MARK: - check
-
     @Test func aSoundTreeHasNoIssues() {
         #expect(TreeValidator.check(root([leaf(.title, 20, 20, 200, 30), leaf(.button, 20, 100, 200, 44)]), on: device).isEmpty)
     }
@@ -75,13 +71,12 @@ import Testing
         let drawing = leaf(.drawing)
         let issues = TreeValidator.check(root([drawing]), on: device)
         #expect(issues == [TreeValidator.Issue(node: drawing.id, kind: .notAllowedHere)])
-        // A top-level canvas node may itself be one.
         #expect(TreeValidator.check(drawing, on: nil).isEmpty)
     }
 
     @Test func aTreeDeeperThan32IsTooDeep() {
         var node = leaf()
-        for _ in 0..<TreeRules.maximumDepth { // 32 groups above the leaf: the leaf sits at depth 32
+        for _ in 0..<TreeRules.maximumDepth {
             var group = LayerNode(kind: .group)
             group.frame = CGRect(x: 0, y: 0, width: 50, height: 50)
             group.children = [node]
@@ -117,8 +112,6 @@ import Testing
         #expect(TreeValidator.check(padded, on: device).contains(.init(node: padded.id, kind: .badGeometry)))
     }
 
-    /// A block's value is held to its own block's rule, not to the first block's that declares the key: a stat row has 2
-    /// to 4 stats and a list section 1 to 8 rows, where a gallery has 1 to 24 images.
     @Test func aBlocksValuesAreHeldToItsOwnRules() {
         for (block, count, kept) in [(Catalogue.statRow, 9.0, 4.0), (Catalogue.listSection, 12, 8), (Catalogue.imageGallery, 30, 24)] {
             var node = LayerNode.block(block)
@@ -128,7 +121,6 @@ import Testing
             _ = TreeValidator.fixGenerated(&fixed)
             #expect(fixed.content[.count] == .number(kept), "\(block.id)")
         }
-        // Within its own rule, it is sound.
         var row = LayerNode.block(Catalogue.statRow)
         row.content[.count] = .number(3)
         #expect(!TreeValidator.check(row, on: nil).contains(.init(node: row.id, kind: .badGeometry)))
@@ -145,8 +137,8 @@ import Testing
     @Test func clippingIsMeasuredFromTheScreenNotTheParent() {
         var group = LayerNode(kind: .group)
         group.frame = CGRect(x: 300, y: 0, width: 90, height: 90)
-        let child = leaf(.shape, 50, 10, 30, 30) // 350..380 on screen: inside
-        let past = leaf(.shape, 70, 10, 30, 30) // 370..400: past 393
+        let child = leaf(.shape, 50, 10, 30, 30)
+        let past = leaf(.shape, 70, 10, 30, 30)
         group.children = [child, past]
         #expect(TreeValidator.check(root([group]), on: device) == [.init(node: past.id, kind: .clipped)])
     }
@@ -173,8 +165,6 @@ import Testing
         _ = TreeValidator.check(tree, on: device)
         #expect(tree == before)
     }
-
-    // MARK: - fixGenerated
 
     @Test func fixGeneratedFixesAndReports() {
         var badNumbers = leaf(.shape, 10, 10, .nan, -5)
@@ -204,19 +194,16 @@ import Testing
         #expect(found[4].frame.height == 44 && found[5].frame.height == 44)
         #expect(found[6].style.fontSize == 11)
         #expect(found[7].children.isEmpty)
-        // Fixing again finds nothing to fix.
         var again = fixed
         #expect(TreeValidator.fixGenerated(&again).isEmpty)
         #expect(again == fixed)
     }
 
     @Test func controlsTheLayoutSizesAreLeftToIt() {
-        // Before layout a fit or fill height reads as 0; the layout gives a control its natural height.
         var fitButton = leaf(.button, 0, 0, 100, 0)
         fitButton.height = .init(.fit)
         var fillField = leaf(.textField, 0, 60, 100, 0)
         fillField.height = .init(.fill(weight: 1))
-        // One the layout could only make short, and one fixed short, are raised.
         var capped = leaf(.button, 0, 120, 100, 0)
         capped.height = .init(.fit, maximum: 30)
         let fixedButton = leaf(.button, 0, 200, 100, 30)
@@ -269,11 +256,9 @@ import Testing
         #expect(found[4].content.value == 1)
         #expect(found[5].rotation == nil)
         #expect(found[6].width == .init(.fill(weight: 1_000_000), minimum: 1_000_000))
-        // Fixing again finds nothing.
         var again = tree
         #expect(TreeValidator.fixGenerated(&again).isEmpty)
 
-        // Laid out, nothing is infinite, so the design can be saved.
         var diagnostics: [LayoutDiagnostic] = []
         LayoutEngine.layOut(&tree, previous: nil, measure: .shared, diagnostics: &diagnostics)
         var frames: [CGRect] = []
@@ -294,7 +279,6 @@ import Testing
     }
 
     @Test func aFortyDeepTreeIsFlattenedTo32() {
-        // 40 nested groups, each also holding one leaf: 40 leaves, 40 groups, the first group is the root.
         var node = LayerNode(kind: .group)
         node.frame = CGRect(x: 0, y: 0, width: 50, height: 50)
         node.children = [leaf()]

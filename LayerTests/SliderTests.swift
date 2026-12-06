@@ -3,10 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The slider (plan 4, Task 6), with numbers on every surface: value, from-to and step words, numbers kept between bounds
-/// that stay in order, the Format panel's number controls, the Basic Slider both ways and Get Design Layout.
 @Suite @MainActor struct SliderTests {
-    /// The first leaf below `node`, depth first.
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
         for child in node.children {

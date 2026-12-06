@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// The list row (plan 4, Task 8): a symbol from the icon search, its words, a detail and an accessory, written as a Label
-/// row, a Basic Row of icon and texts in A2UI that Layer reads back as one, and a Navigation section in the Library.
 @Suite @MainActor struct ListRowTests {
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
@@ -22,7 +20,6 @@ import Testing
         get throws { try #require(ComponentShowcase.leaves().first { $0.kind == .listRow }) }
     }
 
-    /// `leaf` in a column, exported: its lines, and its components as Foundation's JSON.
     private static func exported(_ leaf: LayerNode) throws -> (lines: String, components: [[String: Any]]) {
         let root = LayerNode.container(layout: .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .start)),
                                        children: [leaf])
@@ -34,7 +31,6 @@ import Testing
         return (lines, components)
     }
 
-    /// The Row a list row is written as, and its children in order.
     private static func row(in components: [[String: Any]]) throws -> (row: [String: Any], children: [[String: Any]]) {
         let row = try #require(components.first { $0["component"] as? String == "Row" && $0["align"] as? String == "center" })
         let ids = try #require(row["children"] as? [String])
@@ -104,7 +100,6 @@ import Testing
         #expect(symbol == before)
     }
 
-    /// Kept as given, and written as the canvas draws it.
     @Test func anUnknownSymbolIsKeptAndWritten() throws {
         let read = try #require(Self.read("list row [symbol nope.nope]"))
         #expect(read.content.symbol == "nope.nope")

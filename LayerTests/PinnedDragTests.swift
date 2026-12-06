@@ -3,10 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Dragging a pinned child (plan 3, Task 6): sideways along the bottom, loose only when it goes up by more than its own
-// height, on a sketched screen and lifted out of a column screen alike, in one undo step.
-
-/// An iPhone screen at (0, 0), drawn at full size, the view at zoom 1, with snapping to guides and grid off.
 @MainActor
 private struct Board {
     let model: AppModel
@@ -39,8 +35,6 @@ private struct Board {
     func node(_ id: UUID) -> LayerNode? { store.node(id) }
 }
 
-/// A finger's drag of one thing, as `SelectionLayer`'s gesture makes it (`CanvasDragLandingTests`' touch), with a
-/// vertical translation too. It lands on the thing's middle.
 @MainActor
 private struct Touch {
     let ref: NodeRef
@@ -53,14 +47,12 @@ private struct Touch {
         start = CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    /// The finger has moved `translation` across the glass since it landed.
     func move(_ board: Board, by translation: CGSize) {
         board.drags.moveNode(ref, by: translation, startingAt: start, findsNewHome: true, owner: owner, model: board.model) { placed in
             board.drags.moveRule(for: placed, model: board.model)
         }
     }
 
-    /// Its `onEnded`.
     func lift(_ board: Board) {
         board.drags.dropElement(ref, findsNewHome: true, owner: owner, model: board.model)
     }

@@ -1,29 +1,16 @@
 import Combine
 import SwiftUI
 
-/// Bottom left: the current zoom. Tapped, it opens a menu with a lock for the canvas, zoom
-/// to fit, and levels to jump to. Held with a finger and dragged sideways, or squeezed over
-/// with an Apple Pencil Pro and rolled (the window's `SqueezeRouter` brings its ruler up),
-/// it steps through the zoom stops on a ruler. Zooming isn't an edit: it makes no undo step.
-///
-/// The menu is a popover from a button, not a `Menu`: a `Menu` opens on a hold as well as
-/// a tap, and the hold never reached the scrubbing gesture.
 struct ZoomControl: View {
     @Environment(AppModel.self) private var model
-    /// Whether it is part of a larger control, which supplies the background.
     var isBare = false
-    /// Where the control is in the window, for the ruler's ticks.
     @State private var frame = CGRect.zero
     @State private var showsMenu = false
-    /// Whether the touch under way was held long enough to scrub. Its lift then isn't a tap,
-    /// though the button takes it for one.
     @State private var wasHeld = false
-    /// The stop VoiceOver's adjust last glided to, for the next while that glide is under way.
     @State private var requestedStop: CGFloat?
     @GestureState private var isHeld = false
 
     var body: some View {
-        // The zoom alone: a pan doesn't redraw this.
         let percent = Int((model.zoomScale * 100).rounded())
         let scrubber = model.scrubber
         Button {
@@ -48,26 +35,22 @@ struct ZoomControl: View {
         }
         .accessibilityLabel("Zoom")
         .accessibilityValue(model.isCanvasLocked ? "\(percent) percent, canvas locked" : "\(percent) percent")
-        // VoiceOver: swiping up or down goes to the next stop; activating still opens the menu.
         .accessibilityAdjustableAction { direction in
             let stop = ZoomStops.step(from: model.zoomScale, requested: requestedStop, isGliding: model.ink?.isGliding ?? false, by: direction == .increment ? 1 : -1)
             requestedStop = stop
             model.ink?.zoom(to: stop)
         }
-        // A hold that ended off the control leaves `wasHeld` set, which would swallow this.
         .accessibilityAction(.default) {
             wasHeld = false
             showsMenu = true
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame = $0 }
-        // A pencil hovering here is what a squeeze would scrub.
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
             case .active: ZoomStops.hover(scrubber, frame: frame) { target }
             case .ended: scrubber.forgetHovered(.zoom)
             }
         }
-        // Tapped, it opens the menu; held, it scrubs.
         .simultaneousGesture(
             LongPressGesture(minimumDuration: PencilVoice.holdThreshold / .seconds(1))
                 .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
@@ -77,7 +60,6 @@ struct ZoomControl: View {
                 .onChanged { value in
                     switch value {
                     case .first:
-                        // A new touch: whatever the last one was, this may yet be a tap.
                         wasHeld = false
                     case .second(true, let drag):
                         wasHeld = true
@@ -87,11 +69,7 @@ struct ZoomControl: View {
                     }
                 }
         )
-        // However the hold ends, lifted or cancelled, scrubbing ends with it: the zoom's, not
-        // a Format field's ruler.
         .onChange(of: isHeld) { _, held in if !held { scrubber.fingerLifted(.zoom) } }
-        // The controls go during a call: a ruler left up, or a hover, would be the zoom's
-        // with no zoom control to show it.
         .onDisappear {
             scrubber.fingerLifted(.zoom)
             scrubber.forgetHovered(.zoom)
@@ -100,14 +78,11 @@ struct ZoomControl: View {
         .modifier(ControlCapsule(isBare: isBare, axis: .horizontal))
     }
 
-    /// The zoom's ruler: the stops, from the one nearest the zoom now.
     private var target: Scrubber.Target {
         ZoomStops.target(frame: frame, current: { model.zoomScale }, zoom: { model.ink?.zoom(to: $0) })
     }
 }
 
-/// The zoom's menu: a lock for the canvas, zoom to fit, and the levels, in the order a menu
-/// opening upward from the control shows them. A choice closes it, as it would a menu.
 private struct ZoomMenu: View {
     let model: AppModel
     let close: () -> Void
@@ -153,8 +128,6 @@ private struct ZoomMenu: View {
     }
 }
 
-/// The percentage: dimmed while a tap presses it, as a plain button is, but at full strength
-/// while a hold scrubs, for the zoom it reads is the one being stepped through.
 private struct ZoomButton: ButtonStyle {
     let isHeld: Bool
 
@@ -164,7 +137,6 @@ private struct ZoomButton: ButtonStyle {
     }
 }
 
-/// A row of the zoom's menu: highlighted while pressed.
 private struct ZoomMenuRow: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -173,7 +145,6 @@ private struct ZoomMenuRow: ButtonStyle {
     }
 }
 
-/// The background of a small floating control.
 private struct ControlCapsule: ViewModifier {
     let isBare: Bool
     let axis: Axis
@@ -189,8 +160,6 @@ private struct ControlCapsule: ViewModifier {
     }
 }
 
-/// Undo, redo and the zoom as one control at the bottom left, at any window width, which
-/// leaves the other corner for the pencil palette.
 struct ViewControls: View {
     var body: some View {
         HStack(spacing: 0) {
@@ -202,8 +171,6 @@ struct ViewControls: View {
     }
 }
 
-/// The zoom's ruler while it is scrubbed, just above the controls and lined up with their
-/// leading edge. Its own view, so that a step redraws the ruler and not the controls.
 private struct ZoomRuler: View {
     @Environment(AppModel.self) private var model
 
@@ -221,28 +188,21 @@ private struct ZoomRuler: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomLeading)))
             }
         }
-        // Its bottom 8 pt above the controls' top.
         .alignmentGuide(.top) { $0[.bottom] + 8 }
         .animation(.snappy(duration: 0.18), value: isUp)
         .allowsHitTesting(false)
     }
 }
 
-/// Undo and redo, for when the pencil palette and its own undo buttons are away. Each
-/// is only there while it has something to do: undo once there is a step to take back,
-/// redo once one has been taken back, and nothing at all on an untouched design. As part
-/// of a larger control it lies flat and brings a divider to set it off from what follows.
 struct UndoControl: View {
     @Environment(\.undoManager) private var undoManager
     @State private var canUndo = false
     @State private var canRedo = false
     var axis = Axis.vertical
-    /// Whether it is part of a larger control, which supplies the background.
     var isBare = false
 
     var body: some View {
         let layout = axis == .vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        // A stack that is always there, to listen for changes even while it shows nothing.
         ZStack {
             if canUndo || canRedo {
                 layout {
@@ -264,9 +224,7 @@ struct UndoControl: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
         }
-        // The undo history takes in ink drawn on the canvas, so it changes outside this view too.
         .onReceive(undoChanges) { _ in refresh() }
-        // The control is made afresh when the window's width moves it, with history already there.
         .onAppear { refresh() }
         .onChange(of: undoManager) { refresh() }
     }
@@ -296,8 +254,6 @@ struct UndoControl: View {
 
     private var undoChanges: some Publisher<Notification, Never> { Self.changes(of: undoManager) }
 
-    /// Every notice that what undo and redo can do may have changed: a step put in, undone,
-    /// redone, or taken out again by the design (see `DesignStore.historyDidChange`).
     static func changes(of undoManager: UndoManager?) -> some Publisher<Notification, Never> {
         let center = NotificationCenter.default
         return center.publisher(for: .NSUndoManagerDidCloseUndoGroup, object: undoManager)

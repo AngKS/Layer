@@ -3,9 +3,6 @@ import Foundation
 import SwiftUI
 @testable import Layer
 
-/// Recipes made by hand, for the view types no kind uses yet (plan 4, Tasks 2 and 3): each bound to keys no kind
-/// declares, on a `.text` node holding each value in `others`, tinted #FF0000. A key no spec declares reads what is held,
-/// with no default, so they need no kind.
 enum HandMadeRecipes {
     struct Made {
         var name: String
@@ -16,7 +13,6 @@ enum HandMadeRecipes {
 
     static let tint = RGBColor(hex: 0xFF0000)
 
-    /// A `.text` node `size` big at the origin, holding `values` in `others`.
     static func node(_ values: [PropertyKey: PropertyValue], size: CGSize) -> LayerNode {
         var node = LayerNode(kind: .text)
         node.frame = CGRect(origin: .zero, size: size)
@@ -25,7 +21,6 @@ enum HandMadeRecipes {
         return node
     }
 
-    /// `.property(key)`.
     static func bound(_ key: PropertyKey) -> Recipe.Value { .property(key) }
 
     static func picker(_ label: String, _ form: Recipe.PickerForm, modifiers: [Recipe.Modified]) -> Recipe.Step {
@@ -38,7 +33,6 @@ enum HandMadeRecipes {
     static let stepper = Recipe.Step(view: .stepper(label: .literal(.text("Guests")), value: bound("level"),
                                                     minimum: bound("low"), maximum: bound("high"), step: bound("every")))
 
-    /// The plan's table: the segmented and menu pickers, the slider and stepper, and the odd values in each.
     static func controls() -> [Made] {
         let segmented = picker("Period", .segmented, modifiers: [.init(.labelsHidden), .frame])
         let menu = Recipe.Step(view: .labeledContent(label: .literal(.text("Sort by")), content: [
@@ -72,7 +66,6 @@ enum HandMadeRecipes {
         ]
     }
 
-    /// A list row's parts: its label, a spacer, its detail when it has one, and a chevron when its accessory says so.
     static let row = Recipe.Step(view: .hStack([
         Recipe.Step(view: .label(title: bound("words"), symbol: bound("mark"))),
         Recipe.Step(view: .spacer),
@@ -90,8 +83,6 @@ enum HandMadeRecipes {
         PropertyItem(title: "Profile", symbol: "person"),
     ]
 
-    /// The plan's second table: a row of parts with and without its detail and chevron, a tab bar, long words in small
-    /// frames, and symbols SF Symbols doesn't have.
     static func parts() -> [Made] {
         let rowSize = CGSize(width: 300, height: 44), barSize = CGSize(width: 300, height: 56)
         let long = String(repeating: "Wordy", count: 8)
@@ -128,14 +119,12 @@ enum HandMadeRecipes {
         (controls() + parts()).first { $0.name == name }!
     }
 
-    /// Its lines from the printer, at `.laidOut`, with `frames` where its `.frame` is.
     static func lines(_ made: Made, frames: [String] = []) -> [String] {
         let leaf = SwiftUICodeGenerator.Leaf(node: made.node, frame: CGRect(origin: .zero, size: made.size), rotation: nil,
                                              tokens: .standard)
         return RecipePrinter.lines(Recipe(root: made.step, frame: .unwritten), for: leaf, at: .laidOut, frames: frames)
     }
 
-    /// Drawn as the canvas draws a laid-out leaf, framed to `size` (its own, unless given).
     @MainActor static func view(_ made: Made, size: CGSize? = nil) -> some View {
         let size = size ?? made.size
         var node = made.node
@@ -144,8 +133,6 @@ enum HandMadeRecipes {
             .frame(width: size.width, height: size.height)
     }
 
-    /// Every made recipe, controls and parts, as a file of views for the typecheck: `HandMadeRecipe<n>`, each body the
-    /// printer's lines.
     static func viewTypesFile() -> String {
         var lines = ["import SwiftUI", ""]
         for (index, made) in (controls() + parts()).enumerated() {

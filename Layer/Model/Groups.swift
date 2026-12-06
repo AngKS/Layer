@@ -1,18 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// Groups: several things on one screen, or on the open canvas, kept together as one.
-///
-/// A group is a container in the design's tree, holding its members as its children, and nesting
-/// in another as one of its children. It carries the group's name, lock, hide and angle; a free
-/// group's frame is the box round what it holds. What draws, exports, describes, hit-tests and
-/// lists things reads the tree (`TreeIndex`, `TreeTargets`), any container standing for what it
-/// holds until it is gone into.
 extension DesignStore {
-    // MARK: Selecting with containers
-
-    /// The containers that hold something, at any depth, the nearest first: a card, row, column, grid or
-    /// overlay as much as a group. A screen's root isn't one: it is the screen. Read from the index.
     func groups(holding ref: NodeRef) -> [NodeRef] {
         let memo = index
         return memo.ancestors(of: ref.node).compactMap { id in
@@ -21,45 +10,24 @@ extension DesignStore {
         }
     }
 
-    /// What a tap on `leaf` picks while the containers in `entered` have been gone into (something
-    /// in each is selected): the outermost of it and the containers above it that hasn't been,
-    /// which is `leaf` itself once all of them have. A container stands for a tap in the gap
-    /// between what it holds.
     func pickTarget(for leaf: NodeRef, entered: Set<UUID>) -> NodeRef {
         groups(holding: leaf).last { !entered.contains($0.node) } ?? leaf
     }
 
-    /// One level in from `outer` towards `leaf`: the container just inside `outer` on the way to
-    /// `leaf`, or `leaf` itself. `leaf` when `outer` is `leaf`, or doesn't hold it.
     func nextLevel(in outer: NodeRef, towards leaf: NodeRef) -> NodeRef {
         let path = [leaf] + groups(holding: leaf)
         guard let index = path.firstIndex(of: outer), index > 0 else { return leaf }
         return path[index - 1]
     }
 
-    // MARK: Moving, landing and resizing a group
-
-    /// A container as a handle drag on it began: what each frame of the drag resizes it from, so
-    /// that the frames don't compound and drift.
     struct GroupPose: Equatable, Sendable {
-        /// Its box: its upright frame in its host's own points, centred on its turned shape's centre.
         var box: CGRect
-        /// It and everything in it, as the drag began: what each frame scales.
         var node: LayerNode
-        /// The least it can be scaled by: any less, and something in it would be smaller than its
-        /// kind can be. Never more than 1: one that already is stops it shrinking.
         var smallestScale: CGFloat
-        /// Whether it is a row, column, grid or overlay itself, its own one leaf: resized by its
-        /// frame, with what is in it laid out by the engine.
         var isLaidOut = false
-        /// Where what holds it sat: its own frame is put back as it was only while that is so. A group sized to fit
-        /// moves its box, and every frame in it, as what it holds grows past its edges.
         var parentSpace: TreeIndex.OwnSpace = .host
     }
 
-    /// A container as it is now, read from the tree: see `GroupPose`. Nil when `ref` isn't a container
-    /// where the ref says. A row, column, grid or overlay in it counts as one leaf, and one resized
-    /// itself is its own one leaf: what is in it is laid out by the engine, never scaled.
     func groupPose(of ref: NodeRef) -> GroupPose? {
         guard let placed = placed(ref), placed.node.isContainer,
               let parentSpace = index.posed(ref.node, in: tree)?.parentSpace else { return nil }
@@ -80,20 +48,8 @@ extension DesignStore {
         return pose
     }
 
-    /// The most a group can be scaled to, by a frame asked for in one go.
     static let largestGroupScale: CGFloat = 100
 
-    /// A container's X, Y, W and H, in its host's points as the Format panel shows them: the box's X and Y, and its
-    /// width and height, in its own axes when it is turned. The panel's fields (`AppModel.setGroupBox`, in its own edit)
-    /// and voice's `moveElement` (in its command's step) both come this way.
-    /// - X or Y moves everything in it as one piece, by as far as the box moves (L8): the change is in the host's
-    ///   points, and `position` takes canvas points.
-    /// - W or H scales everything in it in proportion, both sides by the side given, from its top-left: a container is
-    ///   scaled by the ratio of its widths, so a width as it is with a new height changes nothing, and an H given alone
-    ///   scales by the heights (L8). A row, column, grid or overlay is scaled the same way, and fixed on both axes that
-    ///   change (`resizeGroup`).
-    ///
-    /// Nothing happens to a container that is locked, by itself or by one above it. Read from the tree.
     func setBox(of ref: NodeRef, x: CGFloat? = nil, y: CGFloat? = nil, width: CGFloat? = nil, height: CGFloat? = nil) {
         if x != nil || y != nil, let item = placed(ref), item.node.isContainer {
             let box = item.canvasShape.bounds
@@ -103,7 +59,6 @@ extension DesignStore {
         }
         if width != nil || height != nil, let item = placed(ref), item.node.isContainer,
            item.frame.width > 0, item.frame.height > 0 {
-            // The side given exactly; given both, the width, as the ratio is the widths'.
             let box = item.frame
             let size = width.map { CGSize(width: $0, height: box.height * $0 / box.width) }
                 ?? CGSize(width: box.width * (height ?? box.height) / box.height, height: height ?? box.height)
@@ -111,36 +66,16 @@ extension DesignStore {
         }
     }
 
-    /// Resizes a container to `frame`, in its host's own points, as one change on the tree: from
-    /// `start`, the container as a handle drag on it began, or from where it is now. With s the new
-    /// box's width over the start's, the middle of each thing in it goes where it was in the start
-    /// box, read along the box's own axes, in the new one; and each one's frame is s times as large,
-    /// apart from the height of a kind that keeps its height, a divider. Their angles, and their
-    /// text's size, stay as they are, so that a turned member is never sheared. A frame in
-    /// proportion with the box, as the handles and the fields give, scales everything alike; a
-    /// container that fits what it holds is then fitted round it again by the tree's rules. Made
-    /// smaller than something in it can be, it is scaled only as far as that can go, about the same
-    /// point. Nothing happens to a container that is locked, by itself or by one above it.
-    ///
-    /// A row, column, grid or overlay in it is one leaf, scaled as one and fixed at its new size,
-    /// and what is in it is laid out again. One resized itself takes `frame` as it is: it is fixed
-    /// on each axis whose size changed, and the engine lays out what is in it.
     func resizeGroup(_ ref: NodeRef, to frame: CGRect, from start: GroupPose? = nil) {
-        // Read from the tree, as every frame of a handle's drag reads it, so that a frame builds no more than the
-        // store's index.
         guard let group = placed(ref), group.node.isContainer, !group.isLocked,
               let pose = start ?? groupPose(of: ref), pose.box.width > 0, pose.box.height > 0, frame.width > 0, frame.height > 0
         else { return }
-        // A typed number can be anything Double reads, infinity included: finite, and at most a
-        // hundred times the box it began as, or what is in it goes non-finite and the design can't be saved.
         guard frame.origin.x.isFinite, frame.origin.y.isFinite, frame.width.isFinite, frame.height.isFinite else { return }
         var frame = frame
         frame.size.width = min(frame.width, pose.box.width * Self.largestGroupScale)
         frame.size.height = min(frame.height, pose.box.height * Self.largestGroupScale)
         var scale = frame.width / pose.box.width
         if scale < pose.smallestScale {
-            // The point the frame asked for is scaled about stays where it is: the corner across
-            // from a handle, or the top-left for the fields.
             let from = CGPoint(x: pose.box.midX, y: pose.box.midY), to = CGPoint(x: frame.midX, y: frame.midY)
             let fixed = CGPoint(x: (to.x - scale * from.x) / (1 - scale), y: (to.y - scale * from.y) / (1 - scale))
             scale = pose.smallestScale
@@ -149,9 +84,7 @@ extension DesignStore {
             frame = CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
         }
         guard let entry = index[ref.node], let posed = index.posed(ref.node, in: tree) else { return }
-        // Read from the pose, not the design: each frame of a handle's drag scales what was there as it began.
         var resized = posed.node
-        // Back where it began, in a parent where it was, exactly as it was, with no arithmetic to round.
         resized.frame = frame == pose.box && posed.parentSpace == pose.parentSpace ? pose.node.frame : posed.parentSpace.local(of: frame)
         if pose.isLaidOut {
             (resized.width, resized.height) = (pose.node.width, pose.node.height)
@@ -167,11 +100,6 @@ extension DesignStore {
         }
     }
 
-    /// `node` with what it holds scaled from `start`, as it was when a resize began: matched by id, each
-    /// child's middle at its own across `across` from the box's top-left, where its own space starts,
-    /// and its frame `scale` times as large, a divider's height kept. A free container in it is scaled
-    /// the same way through, its own space as much larger as it is; a row, column, grid or overlay is
-    /// fixed at its new size on each axis that changed, for the engine to lay out what it holds.
     private static func scaling(_ node: LayerNode, from start: LayerNode, across: CGSize, by scale: CGFloat) -> LayerNode {
         var node = node
         let was = Dictionary(start.children.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -194,45 +122,20 @@ extension DesignStore {
         return node
     }
 
-    /// `.fixed` on each axis whose size changed.
     private static func fix(_ node: inout LayerNode, from old: CGSize, to new: CGSize) {
         if new.width != old.width { node.width.mode = .fixed }
         if new.height != old.height { node.height.mode = .fixed }
     }
 
-    // MARK: Group and Ungroup
-
-    /// Whether Group would make a group of what is selected: see `group(_:)`.
     func canGroup(_ selection: CanvasSelection) -> Bool {
         canGroup(selection, as: .group)
     }
 
-    /// Puts what is selected in a new group, as one step, and returns the group. Locked
-    /// things and drawings are left out of it; the rest are to be two or more, on one screen
-    /// or all on the open canvas, and in one container (or none) without being all of it,
-    /// with no screen among what is selected. Nil, and nothing changes, when they aren't.
-    ///
-    /// The group is a free one, wrapped round them in the container they are in, in the slot
-    /// of the frontmost of them, which a row or a column then lays out as one thing (`wrap`).
-    /// It fits round them on both axes, so nothing moves. On the open canvas it is drawn at its
-    /// frontmost member's scale; members drawn at others are boxed in canvas points (L5). It
-    /// is named as its kind until it is renamed. Group as a group (`group(_:as:)`), which also refuses a wrap past the
-    /// store's depth and node limits (F15).
     @discardableResult
     func group(_ selection: CanvasSelection) -> NodeRef? {
         group(selection, as: .group)
     }
 
-    /// Today's Group rules, on node ids (F4): the unlocked things selected, with no drawings or screens, sharing one
-    /// parent, at least `minimum` of them, back to front. All of a free group is refused when
-    /// `refusingAllOfAFreeGroup`. Nil when they can't be grouped.
-    ///
-    /// A thing locked by itself or a container above it, a drawing, and a thing that is gone or no longer where the
-    /// selection says are left out; a screen among them refuses them all. One parent is one container, one screen's
-    /// root, or the canvas's top level. Every child of a free group, grouped, would make that group again under a new
-    /// id: left with one child, the old group would dissolve into the new, and its name and angle with it. A locked
-    /// child, left out, keeps the rest from being all of it. A row, column, grid or card doesn't dissolve, so all of
-    /// what one holds can be wrapped.
     func groupable(_ selection: CanvasSelection, minimum: Int, refusingAllOfAFreeGroup: Bool) -> [UUID]? {
         var members: [UUID] = []
         for thing in things(in: selection) {
@@ -249,17 +152,6 @@ extension DesignStore {
         return members
     }
 
-    /// Takes a group apart, as one step, and returns its members as a selection. They go to
-    /// the container the group was in (or to none), in the group's slot, so that a row they
-    /// join lays them out there (`unwrap`). Each stays where it is on screen, its turn and the
-    /// group's added up, and takes on the group's lock and hide, so that a hidden group's
-    /// members don't reappear. Not its members' groups: those stay whole. Nil, and nothing
-    /// changes, when `ref` isn't a container where it says, or holds something this build couldn't read. A card, row,
-    /// column, grid or overlay is taken apart as a group is. Read from the tree.
-    ///
-    /// Taking apart a row, column or grid the structure pass made declines what it held, so
-    /// that the pass never puts it back (plan 5, call 11). The marks are part of the step
-    /// (plan 5's final review, A9): undoing it puts the container back with nothing declined.
     @discardableResult
     func ungroup(_ ref: NodeRef) -> CanvasSelection? {
         guard let item = placed(ref), item.node.isContainer else { return nil }
@@ -272,9 +164,6 @@ extension DesignStore {
         return CanvasSelection(members.map { .element(NodeRef(host: ref.host, node: $0)) })
     }
 
-    /// Unlocks what is selected and, so that it is unlocked, every locked container above it, as
-    /// one step: a thing locked only by its container would otherwise stay locked (Ruling D). Each
-    /// one's own flag is written; the containers are found through the index.
     func unlock(_ selection: CanvasSelection) {
         let memo = index, tree = tree
         var nodes: [UUID] = []

@@ -3,16 +3,13 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Sound the test hands over a buffer at a time.
 @MainActor
 final class FakeAudioSource: VoiceAudioSource {
     private var continuation: AsyncStream<AudioChunk>.Continuation?
     private(set) var isStopped = false
     private(set) var wasStarted = false
-    /// Whether the microphone is on: started, and not stopped since.
     private(set) var isRunning = false
     var startError: (any Error)?
-    /// While set, starting waits, as it does with the alert that asks for the microphone up.
     var holdsStart = false
     let format = AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!
 
@@ -32,7 +29,6 @@ final class FakeAudioSource: VoiceAudioSource {
         continuation?.finish()
     }
 
-    /// A tenth of a second of a tone at `amplitude`.
     func play(amplitude: Float) {
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1600)!
         buffer.frameLength = 1600
@@ -41,13 +37,11 @@ final class FakeAudioSource: VoiceAudioSource {
         continuation?.yield(AudioChunk(buffer: buffer))
     }
 
-    /// The microphone going away under the route.
     func cutOut() {
         continuation?.finish()
     }
 }
 
-/// A recogniser that hears what the test says it hears.
 final class FakeRecogniser: PhraseRecogniser, @unchecked Sendable {
     private let state = NSLock()
     private var continuation: AsyncThrowingStream<HeardPhrase, any Error>.Continuation?
@@ -62,34 +56,26 @@ final class FakeRecogniser: PhraseRecogniser, @unchecked Sendable {
     private var holdingStart = false
     private var holdingSettle = false
     private var started = false
-    /// Waits for it to start listening (`untilStarted()`), by the wait's id.
     private var startWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
-    /// Waits cancelled before they began waiting: they don't.
     private var abandonedWaits: Set<UUID> = []
 
-    /// While set, getting ready waits, as it does while what speech needs is fetched.
     var holdsPrepare: Bool {
         get { state.withLock { holding } }
         set { state.withLock { holding = newValue } }
     }
 
-    /// While set, starting to listen waits, as loading the model for it does.
     var holdsStart: Bool {
         get { state.withLock { holdingStart } }
         set { state.withLock { holdingStart = newValue } }
     }
 
-    /// While set, settling never comes back, as a recogniser stuck finalising wouldn't.
     var holdsSettle: Bool {
         get { state.withLock { holdingSettle } }
         set { state.withLock { holdingSettle = newValue } }
     }
 
-    /// Whether it was ever asked to listen.
     var wasStarted: Bool { state.withLock { started } }
 
-    /// Returns once it has been asked to listen, and can be told what it hears: at once if it has been, and at once
-    /// when the wait is cancelled, as at a test's time limit.
     func untilStarted() async {
         let id = UUID()
         await withTaskCancellationHandler {
@@ -115,7 +101,6 @@ final class FakeRecogniser: PhraseRecogniser, @unchecked Sendable {
         if let prepareError { throw prepareError }
     }
 
-    /// Words the recogniser has heard but won't report until it is asked to settle.
     func holdBack(_ text: String) {
         state.withLock { heldBack.append(HeardPhrase(text: text, isFinal: true)) }
     }
@@ -149,7 +134,6 @@ final class FakeRecogniser: PhraseRecogniser, @unchecked Sendable {
             defer { heldBack = [] }
             return (self.continuation, heldBack, self.started)
         }
-        // Not listening yet, as a real one isn't: nothing to settle.
         guard started else { return false }
         for phrase in phrases { continuation?.yield(phrase) }
         while holdsSettle { try? await Task.sleep(for: .milliseconds(5)) }
@@ -173,26 +157,17 @@ final class FakeRecogniser: PhraseRecogniser, @unchecked Sendable {
     }
 }
 
-/// Events a test has collected, read on the main actor.
 @MainActor
 private final class Received {
     var events: [VoiceRouteEvent] = []
 }
 
-/// Something handed to another thread on the test's own say-so.
 private struct Handed<Value>: @unchecked Sendable {
     let value: Value
 }
 
 @Suite("The microphone")
 struct MicrophoneTapTests {
-    /// The audio engine hands over its sound on a thread of its own. The block it calls
-    /// must belong to no actor: written in place inside the main-actor class it was
-    /// taken for the main actor's, and the first sound to arrive stopped the app. That
-    /// happened on an iPad, the only place the microphone had ever really run.
-    ///
-    /// This test is not on the main actor, and takes the block without waiting: it only
-    /// builds while the block belongs to no actor.
     @Test func soundIsTakenOnWhateverThreadTheEngineBringsItOn() async {
         let (sound, continuation) = AsyncStream<AudioChunk>.makeStream()
         let block = Handed(value: AudioEngineHardware.tapBlock(handingTo: { continuation.yield($0) }))
@@ -214,8 +189,6 @@ struct MicrophoneTapTests {
         #expect(chunks == 1)
     }
 
-    // MARK: One microphone for every route
-
     private func chunk() -> AudioChunk {
         let format = AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 160)!
@@ -231,9 +204,6 @@ struct MicrophoneTapTests {
         }
     }
 
-    /// Two routes overlap, as a sent squeeze settling does with the next squeeze. The
-    /// first to stop must not turn the microphone off under the other: that left the
-    /// second route hearing nothing, and its command was lost.
     @Test func overlappingListenersShareOneMicrophone() async throws {
         let hardware = FakeHardware()
         let microphone = Microphone(hardware: hardware)
@@ -246,7 +216,6 @@ struct MicrophoneTapTests {
         #expect(await firstHeard.value == 1)
         try await Task.sleep(for: .milliseconds(50))
         #expect(hardware.stops == 0)
-        // The second still hears.
         hardware.play(chunk())
         microphone.stopListening(second.listener)
         #expect(await secondHeard.value == 2)
@@ -261,7 +230,6 @@ struct MicrophoneTapTests {
         microphone.stopListening(first.listener)
         let second = try await microphone.listen()
         #expect(await eventuallyOff { hardware.starts + hardware.stops >= 1 })
-        // Either it stayed on for the second, or it went off and came back on.
         #expect(hardware.starts - hardware.stops == 1)
         microphone.stopListening(second.listener)
         #expect(await eventuallyOff { hardware.starts == hardware.stops })
@@ -291,8 +259,6 @@ struct MicrophoneTapTests {
         #expect(microphone.listenerCount == 0)
     }
 
-    /// News that an earlier engine went away, arriving after the microphone was turned
-    /// off and on again, must not stop the engine that is on now.
     @Test func aLateLossOfAnEarlierMicrophoneIsIgnored() async throws {
         let hardware = FakeHardware()
         let microphone = Microphone(hardware: hardware)
@@ -307,7 +273,6 @@ struct MicrophoneTapTests {
         microphone.stopListening(second.listener)
     }
 
-    /// A route dropped without being stopped lets go of the microphone all the same.
     @Test @MainActor func aTapLetGoOfWithoutStoppingLetsGoOfTheMicrophone() async throws {
         let hardware = FakeHardware()
         let microphone = Microphone(hardware: hardware)
@@ -319,7 +284,6 @@ struct MicrophoneTapTests {
         #expect(await eventuallyOff { hardware.stops == 1 })
     }
 
-    /// Let go of while the alert asking for the microphone was up: it never comes on.
     @Test @MainActor func aTapStoppedWhileAskingNeverTurnsTheMicrophoneOn() async throws {
         let hardware = FakeHardware()
         let microphone = Microphone(hardware: hardware)
@@ -346,7 +310,6 @@ struct MicrophoneTapTests {
     }
 }
 
-/// Hardware the test turns on and off by hand, and hands sound through.
 final class FakeHardware: MicrophoneHardware, @unchecked Sendable {
     private let state = NSLock()
     private var started = 0
@@ -354,7 +317,6 @@ final class FakeHardware: MicrophoneHardware, @unchecked Sendable {
     private var failure: (any Error)?
     private var hearing: (@Sendable (AudioChunk) -> Void)?
     private var lost: (@Sendable () -> Void)?
-    /// What each start was told to call if the microphone went away, in order.
     private var losts: [@Sendable () -> Void] = []
 
     var starts: Int { state.withLock { started } }
@@ -391,7 +353,6 @@ final class FakeHardware: MicrophoneHardware, @unchecked Sendable {
         state.withLock { lost }?()
     }
 
-    /// The microphone of an earlier start reporting it went away, late.
     func loseIt(fromStart index: Int) {
         state.withLock { losts[index] }()
     }
@@ -406,8 +367,6 @@ struct PreparedOnceTests {
         var count: Int { lock.withLock { value } }
     }
 
-    /// Every squeeze makes a route of its own. The language and the model are worked out
-    /// for the first, and the rest are handed the same.
     @Test func itIsWorkedOutOnceForEveryone() async throws {
         let ready = PreparedOnce<String, Int>()
         let made = Counter()
@@ -436,8 +395,6 @@ struct DictationRouteTests {
         let recogniser: FakeRecogniser
     }
 
-    /// A route in a hurry: a fifth of a second of quiet ends a command, or three tenths
-    /// without new words where there is no sound to go by. `patience` is how long the recogniser is given to settle.
     private func bench(patience: Duration = .milliseconds(400)) -> Bench {
         let audio = FakeAudioSource()
         let recogniser = FakeRecogniser()
@@ -447,7 +404,6 @@ struct DictationRouteTests {
         return Bench(route: DictationRoute(source: audio, recogniser: recogniser, assembler: assembler), audio: audio, recogniser: recogniser)
     }
 
-    /// Gathers what the route reports until `stop` says it has seen enough, or two seconds pass.
     private func events(from stream: AsyncStream<VoiceRouteEvent>, until stop: @escaping @Sendable ([VoiceRouteEvent]) -> Bool) async -> [VoiceRouteEvent] {
         let gathering = Task {
             var seen: [VoiceRouteEvent] = []
@@ -466,9 +422,6 @@ struct DictationRouteTests {
         return seen
     }
 
-    /// Gathers what the route reports until `stop` says it has seen enough, with no limit of its own: for what the test
-    /// knows comes, however long the main actor that every suite shares takes to get to it. The test's time limit
-    /// (`.timeLimit`) is what an event that never comes runs into.
     private func everyEvent(from stream: AsyncStream<VoiceRouteEvent>, until stop: ([VoiceRouteEvent]) -> Bool) async -> [VoiceRouteEvent] {
         var seen: [VoiceRouteEvent] = []
         for await event in stream {
@@ -482,10 +435,6 @@ struct DictationRouteTests {
         events.compactMap { if case .command(let text) = $0 { text } else { nil } }
     }
 
-    /// It waits on the recogniser starting and on the command, never on a clock: against 3 s for the start, a stall of
-    /// the main actor that every suite shares ran the limit out, and the words were said before anything listened. The
-    /// recogniser's patience is out of reach, so the command comes by its settling, as this is about, not by a stall
-    /// running the patience out before the settle could be asked (the sweep, lane 2).
     @Test(.timeLimit(.minutes(1)))
     func wordsBecomeACommandAfterAPause() async throws {
         let bench = bench(patience: .seconds(3600))
@@ -498,7 +447,6 @@ struct DictationRouteTests {
         #expect(seen.contains(.hearing("make the button")))
         #expect(seen.contains(.hearing("Make the button blue")))
         #expect(commands(in: seen) == ["Make the button blue"])
-        // The recogniser is asked to settle before a command is taken, in case it holds more.
         #expect(bench.recogniser.settleCount == 1)
         bench.route.stop()
     }
@@ -506,13 +454,11 @@ struct DictationRouteTests {
     @Test func quietAfterSpeechEndsACommandWithWhatTheRecogniserStillHeld() async throws {
         let bench = bench()
         let stream = try await bench.route.start(vocabulary: [])
-        // Someone speaks for a moment. The recogniser has reported nothing yet.
         bench.recogniser.holdBack("Show me the first screen.")
         for _ in 0..<3 {
             bench.audio.play(amplitude: 0.3)
             try await Task.sleep(for: .milliseconds(40))
         }
-        // Then the room is quiet, and the words come out when it is asked to settle.
         let seen = await events(from: stream) { [self] in !commands(in: $0).isEmpty }
         #expect(commands(in: seen) == ["Show me the first screen."])
         #expect(bench.recogniser.settleCount == 1)
@@ -548,9 +494,7 @@ struct DictationRouteTests {
         bench.audio.play(amplitude: 1)
         bench.audio.play(amplitude: 0)
         let seen = await events(from: stream) { $0.count >= 4 }
-        // Two levels to a buffer, so the waveform moves more often than buffers arrive.
         #expect(Array(seen.prefix(4)) == [.level(1), .level(1), .level(0), .level(0)])
-        // The same sound went to the recogniser.
         #expect(await eventually { bench.recogniser.chunksHeard == 2 })
         bench.route.stop()
     }
@@ -571,8 +515,6 @@ struct DictationRouteTests {
         #expect(DictationRoute.Failure.microphoneRefused.errorDescription?.contains("microphone") == true)
     }
 
-    /// Where speech can't be recognised there is nothing to listen for, so the
-    /// microphone is never turned on.
     @Test func theMicrophoneStaysOffWhereSpeechCannotBeRecognised() async throws {
         let bench = bench()
         bench.recogniser.prepareError = DictationRoute.Failure.speechUnavailable
@@ -582,8 +524,6 @@ struct DictationRouteTests {
         #expect(!bench.audio.wasStarted)
     }
 
-    /// The route hears from the moment the microphone is on, so a recogniser that then
-    /// can't start ends the route with its reason, and lets go of the microphone.
     @Test func aRecogniserThatCannotStartLetsGoOfTheMicrophone() async throws {
         let bench = bench()
         bench.recogniser.startError = DictationRoute.Failure.speechUnavailable
@@ -610,7 +550,6 @@ struct DictationRouteTests {
         #expect(seen.last == .failed("The microphone stopped. Start voice mode again."))
     }
 
-    /// The pencil has no voice mode to start again: its words say to squeeze.
     @Test func aMicrophoneThatGoesAwayDuringASqueezeSaysToSqueezeAgain() async throws {
         let audio = FakeAudioSource()
         let route = DictationRoute(endsOnPause: false, serving: .pencil, source: audio, recogniser: FakeRecogniser())
@@ -628,16 +567,11 @@ struct DictationRouteTests {
         bench.route.stop()
         #expect(bench.audio.isStopped)
         #expect(await eventually { bench.recogniser.isStopped })
-        // Hung up, nothing more is reported: not the words half heard, and not a failure.
         let seen = await events(from: stream) { _ in false }
         #expect(commands(in: seen).isEmpty)
         #expect(!seen.contains { if case .failed = $0 { true } else { false } })
     }
 
-    // MARK: Hung up while still getting ready
-
-    /// Getting ready can take a while the first time: what speech needs is fetched. A
-    /// call hung up in that time must never go on to turn the microphone on.
     @Test func hangingUpWhileSpeechIsMadeReadyLeavesTheMicrophoneOff() async throws {
         let bench = bench()
         bench.recogniser.holdsPrepare = true
@@ -650,8 +584,6 @@ struct DictationRouteTests {
         #expect(!bench.recogniser.wasStarted)
     }
 
-    /// The same while the alert that asks for the microphone is up: once it is answered
-    /// the microphone comes on, and has to be let go of again.
     @Test func hangingUpWhileTheMicrophoneIsAskedForTurnsItOffAgain() async throws {
         let bench = bench()
         bench.audio.holdsStart = true
@@ -664,7 +596,6 @@ struct DictationRouteTests {
         #expect(!bench.recogniser.wasStarted)
     }
 
-    /// And through the call itself, which is what the red button ends.
     @Test func aCallHungUpWhileGettingReadyNeverListens() async throws {
         let bench = bench()
         bench.recogniser.holdsPrepare = true
@@ -679,8 +610,6 @@ struct DictationRouteTests {
         #expect(!bench.audio.isRunning)
     }
 
-    // MARK: - Ending only when told to
-
     @Test func aPauseDoesNotEndACommandWhenOnlyFinishDoes() {
         var assembler = UtteranceAssembler(endsOnPause: false)
         let t0 = ContinuousClock.now
@@ -693,8 +622,6 @@ struct DictationRouteTests {
         #expect(assembler.next(at: t0 + .milliseconds(10_300)) == .command("make the header"))
     }
 
-    /// Nothing loud and no words yet: the recogniser is still asked, since it may hold
-    /// soft speech, and when it has nothing either, nothing heard is said at once.
     @Test func finishWithNothingHeardSaysSo() {
         var assembler = UtteranceAssembler(endsOnPause: false)
         let t0 = ContinuousClock.now
@@ -703,7 +630,6 @@ struct DictationRouteTests {
         assembler.settled(at: t0 + .milliseconds(100))
         #expect(assembler.next(at: t0 + .milliseconds(400)) == .nothingHeard)
         #expect(assembler.next(at: t0 + .seconds(3)) == .wait)
-        // And it isn't held over to end the next command the moment it is heard.
         assembler.sound(level: 0.5, at: t0 + .seconds(4))
         assembler.heard("hello", isFinal: false, at: t0 + .seconds(4))
         #expect(assembler.next(at: t0 + .seconds(5)) == .wait)
@@ -768,10 +694,7 @@ struct DictationRouteTests {
         route.finish()
         collecting.cancel()
     }
-    // MARK: - Routes that always end
 
-    /// A hold route: only `finish()` ends a command, and the recogniser is given a tenth
-    /// of a second to settle, so a test needn't wait the shipping second and a half.
     private func holdBench() -> Bench {
         let audio = FakeAudioSource()
         let recogniser = FakeRecogniser()
@@ -786,13 +709,10 @@ struct DictationRouteTests {
         bench.route.finish()
         let seen = await events(from: stream) { $0.contains(.nothingHeard) }
         #expect(seen.contains(.nothingHeard))
-        // Well before the call would give up on it.
         #expect(ContinuousClock.now - asked < .seconds(1))
         bench.route.stop()
     }
 
-    /// A microphone that throws once its tap is in leaves the hardware half on. The
-    /// route is the only one left that can let go of it.
     @Test func aMicrophoneThatFailsToStartIsLetGoOf() async throws {
         let bench = bench()
         bench.audio.startError = DictationRoute.Failure.microphoneUnavailable
@@ -802,8 +722,6 @@ struct DictationRouteTests {
         #expect(bench.audio.isStopped)
     }
 
-    /// A recogniser that never finishes settling mustn't hold the command hostage: once
-    /// its patience runs out, what was heard is the command.
     @Test func aRecogniserThatNeverSettlesStillGivesTheCommand() async throws {
         let bench = holdBench()
         bench.recogniser.holdsSettle = true
@@ -819,8 +737,6 @@ struct DictationRouteTests {
         bench.route.stop()
     }
 
-    /// Soft speech, let go of before the recogniser has said a word: the room never got
-    /// loud and no words are in. The finish still asks the recogniser for what it has.
     @Test func aFinishBeforeTheFirstWordsArriveStillSendsThem() async throws {
         let bench = holdBench()
         let stream = try await bench.route.start(vocabulary: [])
@@ -831,8 +747,6 @@ struct DictationRouteTests {
         bench.route.stop()
     }
 
-    /// The route can hear once the microphone is on. Loading the recogniser's model
-    /// takes a moment more, and the sound waits for it rather than the person.
     @Test func theRouteHearsOnceTheMicrophoneIsOn() async throws {
         let bench = bench()
         bench.recogniser.holdsStart = true
@@ -843,7 +757,6 @@ struct DictationRouteTests {
             return stream
         }
         #expect(await eventually(within: .seconds(1)) { bench.audio.isRunning })
-        // Spoken while the recogniser is still getting ready.
         bench.audio.play(amplitude: 0.5)
         let hearsAtOnce = await eventually(within: .milliseconds(500)) { !returned.events.isEmpty }
         let recogniserHadStarted = bench.recogniser.wasStarted
@@ -851,15 +764,11 @@ struct DictationRouteTests {
         _ = try await starting.value
         #expect(hearsAtOnce)
         #expect(!recogniserHadStarted)
-        // Nothing said in the meantime is lost.
         #expect(await eventually { bench.recogniser.chunksHeard == 1 })
         #expect(bench.recogniser.vocabulary == ["Login"])
         bench.route.stop()
     }
-    // MARK: - Let go of before the recogniser listens
 
-    /// A route whose recogniser takes a while to start, as its model loading does, with
-    /// half a second of patience.
     private func slowRecogniserBench() -> Bench {
         let audio = FakeAudioSource()
         let recogniser = FakeRecogniser()
@@ -868,8 +777,6 @@ struct DictationRouteTests {
         return Bench(route: DictationRoute(source: audio, recogniser: recogniser, assembler: assembler), audio: audio, recogniser: recogniser)
     }
 
-    /// Spoken and let go of while the recogniser was still starting. It starts within
-    /// the patience, and the words are the command.
     @Test func aFinishBeforeTheRecogniserListensWaitsForIt() async throws {
         let bench = slowRecogniserBench()
         let stream = try await bench.route.start(vocabulary: [])
@@ -883,8 +790,6 @@ struct DictationRouteTests {
         bench.route.stop()
     }
 
-    /// The recogniser never started in time: whatever was said, nothing heard it. That is
-    /// said, not passed off as silence.
     @Test func aFinishTheRecogniserNeverListenedForIsSaid() async throws {
         let bench = slowRecogniserBench()
         let stream = try await bench.route.start(vocabulary: [])
@@ -897,10 +802,6 @@ struct DictationRouteTests {
         bench.recogniser.holdsStart = false
     }
 
-    // MARK: - Settling has an end
-
-    /// Speech after the release keeps bringing words. They don't keep the command open
-    /// past the patience.
     @Test func wordsAfterSettlingDoNotKeepTheCommandOpen() {
         var assembler = UtteranceAssembler(endsOnPause: false)
         let t0 = ContinuousClock.now
@@ -919,8 +820,6 @@ struct DictationRouteTests {
         #expect(step == .command("make it and then some more 1500"))
     }
 
-    /// A pause began settling, and then the route was told to finish. With nothing heard,
-    /// it still says so, as every finish does.
     @Test func finishDuringAPauseSettleStillSaysNothingWasHeard() {
         var assembler = UtteranceAssembler(pause: .milliseconds(200), settling: .milliseconds(50))
         let t0 = ContinuousClock.now

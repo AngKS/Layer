@@ -4,8 +4,6 @@ import os
 import Testing
 @testable import Layer
 
-/// Answers the app's HTTPS requests from canned provider responses, and remembers what
-/// was asked, so hosted models can be tested without a network or a real key.
 final class StubProvider: URLProtocol {
     struct Reply: Sendable {
         var status = 200
@@ -15,7 +13,6 @@ final class StubProvider: URLProtocol {
 
     private struct State {
         var replies: [Reply] = []
-        /// What every request without tools is answered with, when set (`answerToolRequests(with:others:)`).
         var others: Reply?
         var requests: [(url: URL, headers: [String: String], body: Data)] = []
     }
@@ -26,20 +23,14 @@ final class StubProvider: URLProtocol {
         state.withLock { $0 = State(replies: [reply]) }
     }
 
-    /// Answers requests in turn, one reply each; the last goes on answering any after it.
     static func answer(with replies: [Reply]) {
         state.withLock { $0 = State(replies: replies) }
     }
 
-    /// Answers the requests that carry tools in turn, as `answer(with:)` does, and every request without tools with
-    /// `others`. Choosing a model has the sketch engine check it with a request of its own, without tools, which can
-    /// land at any time; a spoken command's requests all carry its tools. So each reply goes to the request it is for,
-    /// however late the check is.
     static func answerToolRequests(with replies: [Reply], others: Reply) {
         state.withLock { $0 = State(replies: replies, others: others) }
     }
 
-    /// Requests fail as they do with no network.
     static func failNextRequests() {
         state.withLock { $0 = State() }
     }
@@ -53,7 +44,6 @@ final class StubProvider: URLProtocol {
 
     override class func canInit(with request: URLRequest) -> Bool {
         guard let host = request.url?.host else { return false }
-        // LM Studio's own machine too, where its server is looked for when no address is set.
         return host == "api.anthropic.com" || host == "api.openai.com" || host == "localhost"
     }
 
@@ -84,7 +74,6 @@ final class StubProvider: URLProtocol {
         }
         let response = HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": reply.contentType])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        // In pieces, the way a stream arrives.
         for line in reply.body.split(separator: "\n", omittingEmptySubsequences: false) {
             client?.urlProtocol(self, didLoad: Data((line + "\n").utf8))
         }
@@ -94,10 +83,7 @@ final class StubProvider: URLProtocol {
     override func stopLoading() {}
 }
 
-/// Server-sent events, as each provider writes them.
 enum SSE {
-    /// Anthropic's answer. With `reason`, its end says why it stopped: "max_tokens" when it was cut off at its limit,
-    /// "end_turn" when the model finished.
     static func anthropic(text pieces: [String], toolJSON: Bool = false, stopping reason: String? = nil) -> String {
         var lines = [
             #"data: {"type":"message_start","message":{"usage":{"input_tokens":42,"output_tokens":1}}}"#,
@@ -116,8 +102,6 @@ enum SSE {
         return lines.map { "event: x\n\($0)\n" }.joined(separator: "\n")
     }
 
-    /// OpenAI's or LM Studio's answer. With `reason`, its end says why it stopped: "length" when it was cut off at its
-    /// limit, "stop" when the model finished.
     static func openAI(text pieces: [String], thinking: [String] = [], finishing reason: String? = nil) -> String {
         var lines = thinking.map { #"data: {"choices":[{"delta":{"reasoning_content":\#(quoted($0))}}]}"# }
         lines += pieces.map { #"data: {"choices":[{"delta":{"content":\#(quoted($0))}}]}"# }
@@ -127,7 +111,6 @@ enum SSE {
         return lines.joined(separator: "\n\n")
     }
 
-    /// `text` as a JSON string, quotes and all.
     static func quoted(_ text: String) -> String {
         String(String(data: try! JSONSerialization.data(withJSONObject: [text]), encoding: .utf8)!.dropFirst().dropLast())
     }
@@ -141,8 +124,6 @@ final class HostedModelTests {
         try APIKeyStore.setKey("test-key-openai", for: .openAI)
     }
 
-    // The tests run inside the app: their keys are kept apart from its own (see
-    // `APIKeyStore.service`), and taken out so as not to stay there either.
     deinit {
         try? APIKeyStore.removeKey(for: .anthropic)
         try? APIKeyStore.removeKey(for: .openAI)
@@ -167,7 +148,6 @@ final class HostedModelTests {
         #expect(messages.count == 1)
         #expect(messages.first?["role"] as? String == "user")
         #expect((messages.first?["content"] as? String)?.contains("A board with a map") == true)
-        // The session's transcript records the exchange, as it does for the on-device model.
         #expect(session.transcript.count == 3)
     }
 
@@ -187,8 +167,6 @@ final class HostedModelTests {
         #expect(StubProvider.requests.last?.headers["Authorization"] == "Bearer test-key-openai")
     }
 
-    /// A temperature asked for goes to Anthropic and to LM Studio, whose models all take one; never to OpenAI, whose
-    /// reasoning models refuse any but their own (2026-11-26: until then LM Studio was sent none either).
     @Test(arguments: HostedProvider.allCases)
     func aTemperatureGoesToEveryProviderButOpenAI(provider: HostedProvider) throws {
         let request = try HostedModelClient.streamingRequest(
@@ -197,7 +175,6 @@ final class HostedModelTests {
         let data = try #require(request.httpBody)
         let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(body["temperature"] as? Double == (provider == .openAI ? nil : 0.5))
-        // None asked for, none sent.
         let plain = try HostedModelClient.streamingRequest(
             HostedConversation(messages: [.init(role: .user, text: "Hi")]), schema: nil, maximumTokens: nil, temperature: nil,
             provider: provider, model: "m", key: "k")
@@ -206,10 +183,6 @@ final class HostedModelTests {
         #expect(plainBody["temperature"] == nil)
     }
 
-    /// Magic Pen asks LM Studio for no temperature, as before 2026-11-26, and Anthropic for 0, as it always has: at
-    /// temperature 0 LM Studio's gemma-4 chose the same wrong reading of one close call five times out of five, where it
-    /// was right four times in five at its own (docs/benchmarks/screen-prompt.md). Nor does it ask LM Studio for a limit
-    /// on its answer's length: only voice sets one (2026-11-27); Anthropic is sent its default, as always.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"), arguments: [HostedProvider.lmStudio, .anthropic])
     func magicPenAsksLMStudioForNoTemperature(provider: HostedProvider) async throws {
         let interpreter = HostedSketchInterpreter(model: HostedLanguageModel(provider: provider, model: "m"))
@@ -243,7 +216,6 @@ final class HostedModelTests {
         let response = try await session.respond(to: "Which is it?", schema: schema)
         #expect(try response.content.value(String.self, forProperty: "chosen") == "button")
 
-        // The schema went to the provider in its own form.
         let body = StubProvider.lastBody
         switch provider {
         case .anthropic:
@@ -279,7 +251,6 @@ final class HostedModelTests {
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     @MainActor
     func aGeneratedScreenFillsInOnTheCanvasAndUndoesInOneStep() async throws {
-        // The outline, as hosted models write a screen; one line arrives in two pieces, and the last has no newline.
         let lines = ["title: Welcome back\n", "text field: Email\n", "text field: Pass", "word\n", "button: Sign in [blue]"]
         StubProvider.answer(with: .init(body: SSE.openAI(text: lines)))
         let app = AppModel(document: LayerDocument())
@@ -302,15 +273,12 @@ final class HostedModelTests {
         let screen = try #require(app.store.treeScreen(screenID)).root.leaves
         #expect(screen.map(\.kind) == [.title, .textField, .textField, .button])
         #expect(screen.map(\.content.text) == ["Welcome back", "Email", "Password", "Sign in"])
-        // The description went to the design's model, with the generator's instructions.
-        // (Switching models also sends the engine's own short check, so it's one of several.)
         let systems = StubProvider.requests.compactMap { request -> String? in
             let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any]
             return (body?["messages"] as? [[String: Any]])?.first?["content"] as? String
         }
         #expect(systems.contains(ScreenGenerator.instructions(for: "a sign-in screen", using: .hosted(.openAI, model: "gpt-test"))))
 
-        // One undo takes the whole generated screen away.
         undo.undo()
         #expect(app.store.tree.screens.count == screensBefore)
     }
@@ -322,7 +290,6 @@ final class HostedModelTests {
         for try await update in ScreenGenerator.stream(ScreenGenerator.Request(description: "a tiny screen", choice: .hosted(.openAI, model: "m"))) {
             updates.append(update)
         }
-        // Its reasoning isn't the answer: writing starts with the first line, once.
         #expect(updates.first == .startedWriting)
         #expect(updates.filter { $0 == .startedWriting }.count == 1)
         let counts = updates.compactMap { if case .screen(let root) = $0 { root.leafCount } else { nil } }
@@ -353,7 +320,7 @@ final class HostedModelTests {
     }
 
     @Test func noNetworkIsReportedInWords() async throws {
-        StubProvider.answer(with: .init(body: "")) // replaced below by a failure
+        StubProvider.answer(with: .init(body: ""))
         StubProvider.failNextRequests()
         await #expect(throws: HostedModelError.offline) {
             _ = try await HostedModelClient.models(for: .openAI, key: "k")
@@ -378,8 +345,6 @@ final class HostedModelTests {
         }
     }
 
-    /// A reply cut off at the limit the caller asked for is an error, not an answer: what came of it is part of an
-    /// answer, or half a tool's arguments, and nothing to act on.
     @Test(arguments: HostedProvider.allCases)
     func aReplyCutOffAtItsLimitIsAnError(provider: HostedProvider) async throws {
         StubProvider.answer(with: .init(body: provider == .anthropic
@@ -393,8 +358,6 @@ final class HostedModelTests {
             == "The model went on too long without finishing, so it was stopped. Try again, or put it another way.")
     }
 
-    /// With no limit asked for, a reply cut off ends as it always has: Anthropic's screens, at its default of 1,024
-    /// tokens, and a server that stops at a limit of its own.
     @Test(arguments: HostedProvider.allCases)
     func aReplyCutOffWithNoLimitAskedEndsAsBefore(provider: HostedProvider) async throws {
         let lines = ["title: Hi\n", "button: G"]
@@ -408,7 +371,6 @@ final class HostedModelTests {
         #expect(texts == lines)
     }
 
-    /// A reply that ends of itself, in words or with a tool, isn't cut off, with a limit or without.
     @Test func aReplyThatFinishesIsNotCutOff() async throws {
         let call = [#"{"element":"E2","text":"Ahoy"}"#]
         let finished: [(provider: HostedProvider, stream: String)] = [
@@ -459,10 +421,6 @@ final class HostedModelTests {
     }
 }
 
-/// API keys in the Keychain. In the same suite as the tests above, which run one at a
-/// time: the Keychain is one place for the whole process, every one of those tests puts
-/// a key for OpenAI there as it starts, and suites run side by side. As a suite of its
-/// own this failed now and then, finding their key where it had just put "first".
 extension HostedModelTests {
     @Test func aKeyIsSavedReplacedAndRemoved() throws {
         let provider = HostedProvider.openAI
@@ -474,7 +432,6 @@ extension HostedModelTests {
         try APIKeyStore.setKey("", for: provider)
         #expect(APIKeyStore.key(for: provider) == nil)
         #expect(!APIKeyStore.hasKey(for: provider))
-        // Not kept anywhere else.
         #expect(UserDefaults.standard.dictionaryRepresentation().values.contains { ($0 as? String) == "second" } == false)
         #expect(AppSettings.defaults.dictionaryRepresentation().values.contains { ($0 as? String) == "second" } == false)
     }
@@ -490,8 +447,6 @@ struct ModelChoiceTests {
         #expect(reopened.content.settings.resolvedModel.hostedProvider == .anthropic)
     }
 
-    /// The default is the app's, so it is never changed here, even for a moment: other
-    /// tests running alongside read it.
     @Test func aDesignSavedBeforeThereWasAChoiceUsesTheDefault() throws {
         let old = #"{"screens":[],"canvas":[],"settings":{"showsGrid":true}}"#
         let content = try JSONDecoder().decode(TreeContent.self, from: Data(old.utf8))
@@ -534,18 +489,8 @@ struct ModelChoiceTests {
     }
 }
 
-/// Finds the test bundle's resources, where the sketch corpus is.
 private final class MagicPenBundleMarker {}
 
-/// LM Studio keeps to the limit a voice reply is sent with (`VoiceProfile.hostedReplyLimit`), and says so with
-/// `finish_reason: "length"`, which the client reads as a reply cut off. Asked for with:
-///
-///     TEST_RUNNER_LAYER_LMSTUDIO=google/gemma-4-26b-a4b xcodebuild test \
-///       -only-testing:LayerTests/HostedReplyLimitLiveTests ...
-///
-/// Run it on its own, as the live voice suites are: once the stubbed suite above has started, it answers LM Studio's
-/// address for the rest of the run. It needs LM Studio's server running with that model downloaded, and prints a line
-/// beginning `HOSTED-LIMIT` with what came back.
 @Suite(
     "A hosted reply's limit with a real model in LM Studio", .serialized,
     .enabled(if: ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] != nil && HostedLanguageModel.isSupported, "set TEST_RUNNER_LAYER_LMSTUDIO=<model id> to run")
@@ -554,8 +499,6 @@ private final class MagicPenBundleMarker {}
 struct HostedReplyLimitLiveTests {
     let model = ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] ?? ""
 
-    /// A voice command as a call sends it, the rules and every tool, with a limit far under what any reply takes: the
-    /// model reasons before it answers, and its shortest replies were well over 64 tokens.
     @Test func anLMStudioReplyStopsAtItsLimit() async throws {
         let (app, _) = VoiceFixture.login()
         let tools = try VoiceTools.all(VoiceToolbox(model: app, handles: VoiceHandles())).map {

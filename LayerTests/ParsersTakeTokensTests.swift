@@ -43,8 +43,6 @@ import Testing
         return []
     }
 
-    // MARK: - Outline
-
     @Test func theStandardTokensGiveTodaysSpacing() {
         let plain = Outline.parse(specExample, isComplete: true)
         let standard = Outline.parse(specExample, isComplete: true, tokens: .standard)
@@ -89,8 +87,6 @@ import Testing
         }
     }
 
-    /// Read as a hand-written outline is read, every look number and all. Build Screen reads the same lines as a
-    /// model's outline and passes the numbers over (`BuildScreenTests.shortcutsWrittenForTheBlueprintStillBuild`).
     @Test func aHandWrittenOutlineReadsWhatTheBlueprintRead() throws {
         let login = Outline.parse("title: Welcome back\ntext field: Email\ntext field: Password\nbutton: Sign in", isComplete: true)
         #expect(leaves(login).map(\.kind) == [.title, .textField, .textField, .button])
@@ -133,8 +129,6 @@ import Testing
         let fixed = Outline.withOnePrimaryAction(root)
         #expect(fixed.children.map(\.content.buttonLook) == [nil, .bordered])
     }
-
-    // MARK: - A2UI
 
     private func login() throws -> Data {
         let url = try #require(Bundle(for: TokensBundleMarker.self).url(forResource: "a2ui-scaffold-simple-login-form", withExtension: "json"))
@@ -183,7 +177,6 @@ import Testing
             """#)
         for trusts in [false, true] {
             let root = try #require(A2UIImporter.importJSON(grid, tokens: custom, trustsLayerLook: trusts).screens.first?.root)
-            // A grid is not a screen root, so a column is added round it.
             let found = try #require(all(root).first { !gaps($0).isEmpty })
             guard case .grid(let layout) = found.resolvedLayout else { continue }
             #expect(layout.columnSpacing == (trusts ? 37 : custom.spacing(nearest: 12)))

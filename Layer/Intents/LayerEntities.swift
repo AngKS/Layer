@@ -2,8 +2,6 @@
 import CoreSpotlight
 import Foundation
 
-// MARK: Errors
-
 enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
     case noOpenDesign
     case designNotFound
@@ -13,10 +11,7 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
     case locked
     case nothingToExport
     case invalidColour(String)
-    /// Build Screen's outline had nothing in it to build.
     case invalidScreenDescription
-    /// Building, adding or copying it would take the design past what a design holds: 5,000 things, nested at most 32
-    /// deep. Said after Build Screen, Add Screen, Add Element, Duplicate Element and Duplicate Screen alike.
     case designTooLarge
     case imagePlaygroundUnavailable
     case notAnImage
@@ -25,21 +20,12 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
     case cantGoOnScreens
     case drawingsAreDrawn
     case drawingsStayOnTop
-    /// Arranging it would change nothing: it is already at the front, or the back, of what it
-    /// is arranged among, which for a member of a group is the others in its group.
     case cantGoFurther(withinGroup: Bool)
     case invalidImage
-    /// What a row, column or grid places isn't moved or arranged on its own (spec §10).
     case laidOut
-    /// Align asked a row or column for an alignment along it, which it has no use for (Align Top in a column), and
-    /// nothing changed: the container as Siri names it ("a row", "its screen's column") and the alignments it takes.
     case alignmentNotTaken(container: String, takes: [ElementLayout.Alignment])
-    /// No device of the design's own has the name given.
     case deviceNotFound(String)
-    /// Change Element Text on a kind that shows no words of its own (a slider, a symbol, a card), as its kind's name;
-    /// or, with `list`, on one whose list the words would leave empty, as what its list's entries are called.
     case noWords(kind: String, list: String?)
-    /// A screen's tab bar isn't copied: its copy would join it at once and be gone. What `TabBars.refusal` says.
     case refused(String)
 
     var localizedStringResource: LocalizedStringResource {
@@ -73,7 +59,6 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
         }
     }
 
-    /// Alignments as Siri's Alignment options name them, "the top edge, vertical middle or bottom edge".
     private static func listed(_ alignments: [ElementLayout.Alignment]) -> String {
         let names = alignments.map { alignment in
             switch alignment {
@@ -90,10 +75,6 @@ enum LayerIntentError: Error, CustomLocalizedStringResourceConvertible {
     }
 }
 
-// MARK: Identifiers
-
-/// Entity identifiers carry the design they belong to, so an element can be found again
-/// whether or not its design is open.
 enum EntityKey {
     static let separator: Character = "|"
 
@@ -131,9 +112,6 @@ enum EntityKey {
     }
 }
 
-// MARK: Design
-
-/// A Layer design: one `.layer` file holding device screens, loose elements and ink.
 struct DesignEntity: IndexedEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
         name: "Layer Design",
@@ -187,9 +165,6 @@ struct DesignEntity: IndexedEntity {
     }
 }
 
-// MARK: Screen
-
-/// One device screen in a design, such as an iPhone screen called Login.
 struct ScreenEntity: IndexedEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
         name: "Layer Screen",
@@ -205,8 +180,6 @@ struct ScreenEntity: IndexedEntity {
     @Property(title: "Device")
     var device: DeviceChoice
 
-    /// The name of the design's own device for a screen on one, else the built-in's name as Siri and Shortcuts show it
-    /// ("Phone", "Tablet"…), never the built-in's own name, which is a trademark (F23).
     @Property(title: "Device Name")
     var deviceName: String
 
@@ -216,15 +189,12 @@ struct ScreenEntity: IndexedEntity {
     @Property(title: "Elements")
     var elementCount: Int
 
-    /// What is on the screen, top to bottom, for Spotlight and for describing it.
     @Property(title: "Contents", indexingKey: \.contentDescription)
     var summary: String
 
     var designID: String { EntityKey.parseScreen(id)?.design ?? "" }
     var screenID: UUID? { EntityKey.parseScreen(id)?.screen }
 
-    /// A screen of a design whose canvas is set up as `settings` says, which hold the design's own devices. Its elements
-    /// are its leaves (My call 9).
     init(design: String, designName: String, screen: TreeScreen, settings: CanvasSettings) {
         let frame = settings.device(named: screen.deviceID)
         id = EntityKey.screen(design: design, screen: screen.id)
@@ -245,24 +215,16 @@ struct ScreenEntity: IndexedEntity {
     }
 }
 
-/// The design's own devices, by name, for a Custom Device parameter (call 6): Shortcuts offers them, and any name can
-/// still be typed, which `DesignActions.device(_:custom:in:)` looks up.
 struct CustomDeviceOptions: DynamicOptionsProvider {
-    /// `names(in:)` of the design at the front, or none when no design is open.
     func results() async throws -> [String] {
         await MainActor.run { OpenDesigns.shared.current.map(Self.names(in:)) ?? [] }
     }
 
-    /// The design's own devices' names, in the order they were made. What tests call, with the model (F17).
     @MainActor static func names(in model: AppModel) -> [String] {
         model.store.tree.settings.customDevices.map(\.name)
     }
 }
 
-// MARK: Element
-
-/// One element: a title, body text, button, text field, image, symbol, divider, toggle,
-/// avatar, piece of text or sticky note, on a screen or on the open canvas.
 struct ElementEntity: AppEntity {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
         name: "Layer Element",
@@ -281,7 +243,6 @@ struct ElementEntity: AppEntity {
     @Property(title: "Name")
     var name: String
 
-    /// The screen it sits on, or “Canvas” for elements outside every screen.
     @Property(title: "Screen")
     var screenName: String
 
@@ -297,8 +258,6 @@ struct ElementEntity: AppEntity {
     var designID: String { EntityKey.parseElement(id)?.design ?? "" }
     var ref: NodeRef? { EntityKey.parseElement(id)?.ref }
 
-    /// A leaf on `host`, called `hostName`, locked or hidden as `isLocked` and `isHidden` say: with the containers
-    /// above it, as the design's index has it.
     init(design: String, host: TreeIndex.Host, hostName: String, node: LayerNode, isLocked: Bool, isHidden: Bool) {
         id = EntityKey.element(design: design, host: host, element: node.id)
         kind = ElementKindChoice(node.kind)
@@ -319,8 +278,6 @@ struct ElementEntity: AppEntity {
         )
     }
 }
-
-// MARK: Enums
 
 enum ElementKindChoice: String, AppEnum {
     case title, body, button, textField, image, symbol, divider, text, toggle, avatar, stickyNote, checkbox, radio, progress, shape, drawing
@@ -373,8 +330,6 @@ enum DeviceChoice: String, AppEnum {
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Device"
     static let caseDisplayRepresentations: [DeviceChoice: DisplayRepresentation] = [
-        // App Store Connect rejects Apple trademarks (iPhone, iPad, Siri…) in App Intent
-        // metadata (ITMS-90626), so Siri and Shortcuts see generic device names.
         .iPhone: "Phone",
         .iPhoneProMax: "Large phone",
         .iPhoneSE: "Small phone",
@@ -393,14 +348,10 @@ enum DeviceChoice: String, AppEnum {
     var frame: DeviceFrame { DeviceFrame.named(rawValue) }
     var name: String { frame.name }
 
-    /// What Siri and Shortcuts call it ("Phone", "Tablet"…): its display representation's title, which names no
-    /// trademark, where `name` does.
     var displayName: String {
         Self.caseDisplayRepresentations[self].map { String(localized: $0.title) } ?? rawValue
     }
 
-    /// What Siri and Shortcuts call a device: one of the design's own by its name, a built-in by its `displayName`
-    /// (F23). A screen's entity and Get Design Layout both say it.
     static func displayName(of device: DeviceFrame) -> String {
         DeviceChoice(rawValue: device.id)?.displayName ?? device.name
     }
@@ -476,7 +427,6 @@ enum GridStyleOption: String, AppEnum {
     var style: CanvasSettings.GridStyle { CanvasSettings.GridStyle(rawValue: rawValue) ?? .dots }
 }
 
-/// Colours people name out loud. A hex code can be given instead wherever a colour is asked for.
 enum ColourOption: String, AppEnum {
     case accent, black, white, gray, red, orange, yellow, green, mint, teal, blue, indigo, purple, pink, brown
 
@@ -489,8 +439,6 @@ enum ColourOption: String, AppEnum {
 
     var colour: RGBColor { ColourWords.named[rawValue] ?? Theme.accent }
 
-    /// The colour a named option or a hex code gives, the named option winning. Throws when
-    /// the hex code isn't one.
     static func resolve(_ option: ColourOption?, hex: String?) throws -> RGBColor? {
         if let option { return option.colour }
         guard let hex, !hex.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
@@ -511,7 +459,6 @@ enum ButtonLookOption: String, AppEnum {
 }
 
 enum CodeLayoutOption: String, AppEnum {
-    /// Keeps the raw value it had when the layout was called Stack, so that saved Shortcuts still work.
     case stack, absolute
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Code Layout"
@@ -526,8 +473,6 @@ enum CodeLayoutOption: String, AppEnum {
         }
     }
 
-    /// The option a code layout is chosen by, which Get Design Layout writes, so that a shortcut can hand it back as it
-    /// was given: "stack" for the structure, as before the layout was renamed.
     init(_ layout: CodeSettings.Layout) {
         self = switch layout {
         case .structure: .stack
@@ -536,8 +481,6 @@ enum CodeLayoutOption: String, AppEnum {
     }
 }
 
-/// What strokes are drawn with: the Magic Pen, whose sketches become elements, or one of
-/// PencilKit's pens, whose ink stays as drawn.
 enum InkPenOption: String, AppEnum {
     case magicPen, pen, monoline, marker, pencil
 
@@ -547,7 +490,6 @@ enum InkPenOption: String, AppEnum {
     ]
 }
 
-/// Which points stroke coordinates are given in.
 enum StrokeSpaceOption: String, AppEnum {
     case screen, canvas
 

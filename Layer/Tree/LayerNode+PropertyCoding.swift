@@ -1,11 +1,6 @@
 import Foundation
 
-// A node's properties in the file: each a flat key among the node's own, written as the typed field always wrote it (a
-// string, a bool, a number, a shape's name or an identifier), and left out when nothing is held.
-
 extension LayerNode.Content {
-    /// Reads each key of `types` present in the object `decoder` reads. A value of the wrong shape, or a choice word not
-    /// among its words, throws, as a typed field does, so the node is kept whole as unread. `ink` is never read.
     init(properties decoder: any Decoder, types: [PropertyKey: PropertyType] = Catalogue.propertyTypes) throws {
         self.init()
         let container = try decoder.container(keyedBy: PropertyKey.self)
@@ -14,7 +9,6 @@ extension LayerNode.Content {
         }
     }
 
-    /// A key is read by its storage (call 2): one way wherever it is declared. A choice word must be among its words.
     private static func read(_ key: PropertyKey, as type: PropertyType,
                              in container: KeyedDecodingContainer<PropertyKey>) throws -> PropertyValue? {
         if case .choice(let words) = type {
@@ -43,7 +37,6 @@ extension LayerNode.Content {
         }
     }
 
-    /// Writes every held value as a flat key of the object `encoder` writes.
     func encodeProperties(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: PropertyKey.self)
         try forEachHeld { key, value in
@@ -61,8 +54,6 @@ extension LayerNode.Content {
 }
 
 extension LayerNode.Content {
-    /// What `encodeProperties(to:)` writes, as A2UI's `@metadata.extensions.layer.content`; a number that isn't finite is
-    /// left out. Held values are written as the file writes them: a shape by its name, a picture by its identifier.
     var propertiesObject: [String: Any] {
         var object: [String: Any] = [:]
         forEachHeld { key, value in

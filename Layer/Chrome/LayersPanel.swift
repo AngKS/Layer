@@ -3,14 +3,10 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The panel that opens from the left: the design's layers, or its generated SwiftUI.
 struct LayersPanel: View {
     @Environment(AppModel.self) private var model
-    /// The screen whose code is shown; the first screen until another is picked.
     @State private var codeScreenID: TreeScreen.ID?
-    /// In a narrow window the panel fills a sheet rather than floating beside the canvas.
     var isSheet = false
-    /// The room there is for the floating panel.
     var maxHeight: CGFloat = 560
 
     var body: some View {
@@ -64,26 +60,15 @@ struct LayersPanel: View {
     }
 }
 
-// MARK: Layers
-
-/// The design's layers, topmost first under each screen, containers with what is in them nested beneath
-/// (rows, columns and grids in layout order), then those on the open canvas, drawings in a section of their
-/// own. Only this reads the design, the selection and the hover, which change on every frame of a drag and
-/// every move of the pencil: each row is given what it shows, never a node, whose frame changes on every
-/// frame, and is built again only when that changes. Read from the tree and its index.
 private struct LayersList: View {
     @Environment(AppModel.self) private var model
-    /// The containers left open, for this session. One with something selected in it is open
-    /// whatever this says.
     @State private var openContainers: Set<UUID> = []
 
-    /// A row and what is under it, when it is open.
     private struct Branch {
         var line: LayerLine
         var children: [Branch]
     }
 
-    /// The flat rows of a host as nested branches, by depth.
     private static func branches(_ lines: [LayerLine]) -> [Branch] {
         var position = 0
         func level(_ depth: Int) -> [Branch] {
@@ -105,8 +90,6 @@ private struct LayersList: View {
         let hovered = model.hovered
         let open = model.enteredGroups.union(openContainers)
         ScrollView {
-            // Not lazy: a lazy stack built every row in view again on every change to the
-            // design, whether or not what the row shows had changed.
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(tree.screens) { screen in
                     let target = CanvasSelection.screen(screen.id)
@@ -138,17 +121,12 @@ private struct LayersList: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 14)
         }
-        // The container is outside the scroll view, as in the spike. Its drag container is what
-        // lets a closed container's row take a drop.
         .reorderContainer(for: LayerItem.self, in: LayerDropList.self) { difference in
             move(difference)
         }
         .dragContainer(for: LayerItem.self) { ids in ids.map(LayerItem.init) }
     }
 
-    /// What a drop in the list does: each row dragged lands where it was dropped, the whole
-    /// drop one step to undo. A refused move leaves the list as it was, which is rebuilt from
-    /// the design, so the row goes back.
     private func move(_ difference: ReorderDifference<UUID, LayerDropList>) {
         let list = difference.destination.collectionID
         let row: UUID? = switch difference.destination.position {
@@ -158,15 +136,10 @@ private struct LayersList: View {
         LayerRows.drop(difference.sources, in: list.list, above: row, layoutOrder: list.isLayoutOrder, store: model.store)
     }
 
-    /// One list of rows: a screen's top level, the canvas's, or what is in a container, each an open
-    /// container's own list under its row. Its rows can be dragged to reorder them, and into and out of
-    /// the containers.
     private func branch(
         _ nodes: [Branch], open: Set<UUID>, parent: (list: LayerList, container: LayerLine)?,
         selection: CanvasSelection?, hovered: CanvasSelection?
     ) -> AnyView {
-        // An open container's own list sits between its row and the rows after it, so a list is
-        // shown in runs, each ending at an open container, as separate `ForEach`s of one collection.
         var runs: [[(index: Int, node: Branch)]] = [[]]
         for (index, node) in nodes.enumerated() {
             runs[runs.count - 1].append((index, node))
@@ -176,8 +149,6 @@ private struct LayersList: View {
         let isLayoutOrder = lines.first?.isLayoutOrder ?? false
         return AnyView(Group {
             ForEach(Array(runs.enumerated()), id: \.offset) { runIndex, run in
-                // The end of a run that an open container's members come between and the rows after
-                // them is not the end of the list: dropped there, a row lands before the next run's.
                 if let list = lines.first?.list {
                     let dropList = LayerDropList(list: list, endsBefore: runs[(runIndex + 1)...].first?.first?.node.line.id, isLayoutOrder: isLayoutOrder)
                     ForEach(run, id: \.node.line.id) { index, node in
@@ -223,31 +194,20 @@ private struct LayersList: View {
     }
 }
 
-/// A list of rows that takes drops: one run of a list (see `LayersList.branch`).
 struct LayerDropList: Hashable, Sendable {
     var list: LayerList
-    /// The row after this run's last in the list, which a row dropped at the run's end lands
-    /// before: the first row of the next run, past an open container's own members. Nil when the
-    /// run is the last, and a row dropped at its end goes to the back of the list.
     var endsBefore: UUID?
-    /// Whether the list is a row's, column's or grid's, first at the top: a drop's `before` is then the row
-    /// above (`LayerRows.before`), and a drop at the last run's end is the front.
     var isLayoutOrder = false
 
-    /// The row a drop lands above: the row dropped before, or for the end of this run, the
-    /// next run's first (nil: below the last row).
     func landing(before id: UUID?) -> UUID? {
         id ?? endsBefore
     }
 }
 
-/// What a row's VoiceOver actions are: each only where it applies, and run as a drag's drop
-/// is, animated.
 private struct MoveActions: ViewModifier {
     let model: AppModel
     let id: UUID
     let list: LayerList
-    /// The rows of the list, as the panel shows them.
     let siblings: [LayerLine]
     let index: Int
     let intoContainerAbove: LayerLine?
@@ -264,7 +224,6 @@ private struct MoveActions: ViewModifier {
             }
             if let outOf {
                 Button("Move Out of \(outOf.container.name)") {
-                    // Just above the container, in the list it is in: its own row's place.
                     withAnimation(.snappy) {
                         _ = LayerRows.drop([id], in: outOf.list, above: outOf.container.id, layoutOrder: outOf.container.isLayoutOrder, store: model.store)
                     }
@@ -280,8 +239,6 @@ private struct MoveActions: ViewModifier {
     }
 }
 
-/// A closed container's row takes a row dropped on it: it goes inside, at the top (the end of a row, column or grid). An open container's
-/// row takes none, so that a drop on it is a reorder, above or below it.
 private struct DropIntoContainer: ViewModifier {
     let isClosed: Bool
     let model: AppModel
@@ -303,7 +260,6 @@ private struct DropIntoContainer: ViewModifier {
     }
 }
 
-/// A row being dragged in the Layers panel: the thing it stands for.
 struct LayerItem: Identifiable, Sendable, Codable, Transferable {
     var id: UUID
 
@@ -312,14 +268,11 @@ struct LayerItem: Identifiable, Sendable, Codable, Transferable {
     }
 }
 
-/// What picking a layer in the list does: the thing is added to the selection or taken out
-/// (see `AppModel.pickInList(_:)`), with the palette put away.
 @MainActor
 private func pickLayer(_ selection: CanvasSelection, in model: AppModel) {
     model.pickInList(selection)
 }
 
-/// Hovering over a row outlines its layer on the canvas.
 @MainActor
 private func hoverLayer(_ target: CanvasSelection?, _ isInside: Bool, in model: AppModel) {
     guard let target else { return }
@@ -332,15 +285,12 @@ private func hoverLayer(_ target: CanvasSelection?, _ isInside: Bool, in model: 
     }
 }
 
-/// A row is filled when its layer is selected, and tinted while it is hovered over, here
-/// or on the canvas.
 private func rowFill(isSelected: Bool, isHovered: Bool) -> Color {
     if isSelected { return Color(uiColor: .secondarySystemFill) }
     if isHovered { return Color.accentColor.opacity(0.10) }
     return .clear
 }
 
-/// The label of a section inside the canvas's layers.
 private struct LayerSubheading: View {
     let name: String
 
@@ -354,16 +304,11 @@ private struct LayerSubheading: View {
     }
 }
 
-/// The heading for a screen's layers, which selects the screen, or for the layers on the
-/// open canvas. Like a layer's row, it is built from what it shows alone (see `LayerRow`).
 private struct LayerHeadingRow: View, Equatable {
-    /// For what a tap and hover do; not part of what the heading shows.
     let model: AppModel
-    /// What its builds are counted under: its screen, or for the canvas's heading the first thing under it.
     let countedAs: UUID
     let name: String
     let symbol: String
-    /// What the heading picks: its screen, or nothing for the open canvas.
     let target: CanvasSelection?
     let isSelected: Bool
     let isHovered: Bool
@@ -401,10 +346,8 @@ private struct LayerHeadingRow: View, Equatable {
     }
 }
 
-/// How far each level of a group's members is indented.
 private let layerIndent: CGFloat = 16
 
-/// A lock or eye on a layer's row.
 @MainActor
 private func rowToggle(_ label: String, symbol: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
@@ -418,9 +361,6 @@ private func rowToggle(_ label: String, symbol: String, action: @escaping () -> 
     .accessibilityLabel(label)
 }
 
-/// A layer's lock and eye, which show when they are on, or when it is selected. The lock is
-/// on when the layer is locked by a group above it too, and then offers Unlock, which
-/// unlocks those groups with it; the eye is the layer's own, the dimming showing a group's.
 @MainActor
 @ViewBuilder
 private func rowToggles(
@@ -436,12 +376,7 @@ private func rowToggles(
     }
 }
 
-/// One layer's row, with its lock and eye. It is given what it shows, and compared by that
-/// alone, so that it is built again only when that changes: not for a change elsewhere in the
-/// design, such as each frame of a drag, nor for the hover moving between other rows. It
-/// reads nothing from the model or the environment that would build it again otherwise.
 private struct LayerRow: View, Equatable {
-    /// For what a tap, the lock, the eye and hover do; not part of what the row shows.
     let model: AppModel
     let line: LayerLine
     let isSelected: Bool
@@ -457,7 +392,6 @@ private struct LayerRow: View, Equatable {
         #endif
         HStack(spacing: 0) {
             Button {
-                // A hidden layer can still be picked here, its outline showing where it is.
                 pickLayer(.element(line.ref), in: model)
             } label: {
                 HStack(spacing: 12) {
@@ -490,18 +424,12 @@ private struct LayerRow: View, Equatable {
     }
 }
 
-/// A container's row: a chevron that opens it to show what is in it, the icon of its layout and its name, and the
-/// lock and eye that act on the container, and so on everything in it. Built from what it shows alone, like
-/// `LayerRow`.
 private struct ContainerLayerRow: View, Equatable {
     let model: AppModel
     let line: LayerLine
-    /// Open because something in it is selected or gone into, not because it was opened: it
-    /// closes when that does, and its chevron has nothing to do.
     let isHeldOpen: Bool
     let isSelected: Bool
     let isHovered: Bool
-    /// Opens or closes the container; not part of what the row shows.
     let toggleOpen: (UUID) -> Void
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
@@ -561,8 +489,6 @@ private struct ContainerLayerRow: View, Equatable {
     }
 }
 
-/// What VoiceOver says of a row besides its name: that it is a group, and hidden or locked,
-/// by itself or only by the group above it.
 func rowValue(isGroup: Bool, isHidden: Bool, isDimmed: Bool, isLocked: Bool, isLockedByGroup: Bool) -> String {
     var parts: [String] = []
     if isGroup { parts.append("Group") }
@@ -571,20 +497,14 @@ func rowValue(isGroup: Bool, isHidden: Bool, isDimmed: Bool, isLocked: Bool, isL
     return parts.joined(separator: ", ")
 }
 
-// MARK: Code
-
-/// The Code tab: a screen's SwiftUI, made once the screen has stopped changing rather than on
-/// every frame of a drag, and coloured once for each time it is made.
 struct CodePane: View {
     @Environment(AppModel.self) private var model
-    /// The screen whose code is shown; the first screen until another is picked.
     @Binding var screenID: TreeScreen.ID?
     @State private var preview = CodePreview()
 
     var body: some View {
         let tree = model.store.tree
         if let screen = tree.screens.first(where: { $0.id == screenID }) ?? tree.screens.first {
-            // Each view named as the shared files name it, so no two are the same.
             let context = SwiftUICodeGenerator.Context(tree)
             let shown = CodePreview.Shown(screen: screen, context: context, settings: tree.settings.code)
             HStack {
@@ -613,37 +533,29 @@ struct CodePane: View {
             .padding(.vertical, 6)
 
             CodeView(lines: preview.lines)
-                // Each change to the screen starts this again, which cancels the wait before.
                 .task(id: shown) { await preview.show(shown) }
         }
     }
 }
 
-/// A screen's code as the Code tab shows it, and its lines coloured.
 @MainActor @Observable
 final class CodePreview {
-    /// What the code is made from: the screen, what its code needs from the design (its view's
-    /// name among the design's screens, the tokens, the devices), and the code settings.
     struct Shown: Equatable {
         var screen: TreeScreen
         var context: SwiftUICodeGenerator.Context
         var settings: CodeSettings
 
-        /// The code, as Share and Siri write it.
         var source: String {
             SwiftUICodeGenerator.code(for: screen, in: context, settings: settings)
         }
     }
 
-    /// How long a screen has to stay as it is before its code is made again.
     static let settle: Duration = .milliseconds(300)
 
     private(set) var source = ""
     private(set) var lines: [AttributedString] = []
     @ObservationIgnored private var shown: Shown?
 
-    /// Makes the code for a screen. A new screen's shows at once; a change to the one shown,
-    /// once it has stayed as it is for `settle`. Called again meanwhile, the wait is cancelled.
     func show(_ wanted: Shown) async {
         guard wanted != shown else { return }
         if shown?.screen.id == wanted.screen.id {
@@ -659,7 +571,6 @@ final class CodePreview {
     }
 }
 
-/// The code's settings, beside the code they change.
 private struct CodeOptionsMenu: View {
     @Environment(AppModel.self) private var model
 
@@ -710,8 +621,6 @@ private struct CopyButton: View {
     }
 }
 
-/// Source code with line numbers and syntax colours, a line at a time. Long lines run off
-/// the edge and can be scrolled to.
 private struct CodeView: View {
     let lines: [AttributedString]
 
@@ -737,10 +646,6 @@ private struct CodeView: View {
 }
 
 #if DEBUG
-/// How often the panel builds a layer's row and generates a screen's code: for the tests
-/// that hold it to doing so only when what it shows has changed. Counted per id, since suites run side by
-/// side and each panel its own: a row under its node's id (a heading under its screen's, or for the canvas's
-/// under the first thing below it), code under its screen's. A test sums over its own board's ids (F9).
 @MainActor
 enum LayersPanelWork {
     private static var rowCounts: [UUID: Int] = [:]
@@ -749,7 +654,6 @@ enum LayersPanelWork {
 
     static func rowBuilt(_ id: UUID) { rowCounts[id, default: 0] += 1 }
 
-    /// How many times the row for `id` has been built.
     static func rows(of id: UUID) -> Int { rowCounts[id] ?? 0 }
 
     static func codeMade(_ code: String, for screen: UUID) {
@@ -757,10 +661,8 @@ enum LayersPanelWork {
         codesMade[screen] = code
     }
 
-    /// How many times the code for a screen has been made.
     static func codes(for screen: UUID) -> Int { codeCounts[screen] ?? 0 }
 
-    /// The code last made for a screen.
     static func lastCode(for screen: UUID) -> String { codesMade[screen] ?? "" }
 }
 #endif

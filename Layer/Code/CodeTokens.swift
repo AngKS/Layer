@@ -1,18 +1,11 @@
 import CoreGraphics
 import Foundation
 
-// The design's tokens in its code (call 13): `DesignTokens.swift`, and the names the views use
-// for them. Only laid-out containers, cards and column screens use them; what the reading-order
-// inference writes keeps its numbers, so a sketched screen's code doesn't change.
-
 extension SwiftUICodeGenerator {
-    /// `DesignTokens.swift`: the design's tokens, and the margins and column widths of its
-    /// column screens' devices, as one enum.
     static func tokensFile(in context: Context) -> (name: String, source: String) {
         ("DesignTokens.swift", (["import SwiftUI", ""] + tokenEnum(in: context)).joined(separator: "\n"))
     }
 
-    /// The `enum DesignTokens` that a view using a token name compiles against.
     static func tokenEnum(in context: Context) -> [String] {
         let tokens = context.tokens
         var lines = [
@@ -45,8 +38,6 @@ extension SwiftUICodeGenerator {
 }
 
 extension SwiftUICodeGenerator.Context {
-    /// Names a device token for column screens: one `base` when every value is the same, else one
-    /// per device, `base` and the device's name made a word as type names are (`marginIPhone`).
     static func names(_ base: String, for screens: [(id: TreeScreen.ID, device: DeviceFrame)],
                       value: (DeviceFrame) -> CGFloat?) -> [TreeScreen.ID: String] {
         let valued = screens.filter { value($0.device) != nil }
@@ -74,14 +65,12 @@ extension SwiftUICodeGenerator.Context {
         return names
     }
 
-    /// A device's name as a word to follow a token's: "iPhone" is `IPhone`, "iPad Pro 13″" `IPadPro13`.
     private static func word(for name: String) -> String {
         let cleaned = name.filter { $0.isLetter || $0.isNumber }
         guard let first = cleaned.first else { return "Device" }
         return first.uppercased() + cleaned.dropFirst()
     }
 
-    /// Each name in `names` once, with its device's value, sorted by name.
     func namedValues(_ names: [TreeScreen.ID: String], value: (DeviceFrame) -> CGFloat?) -> [(name: String, value: CGFloat)] {
         var found: [String: CGFloat] = [:]
         for (id, name) in names where found[name] == nil {
@@ -92,20 +81,16 @@ extension SwiftUICodeGenerator.Context {
 }
 
 extension SwiftUICodeGenerator.ScreenWriter {
-    /// A token name, noted as used.
     mutating func token(_ name: String) -> String {
         usesTokens = true
         return "DesignTokens.\(name)"
     }
 
-    /// A spacing or padding in a laid-out container: its rhythm step's name when it is one, else the number.
     mutating func gap(_ value: CGFloat) -> String {
         if let step = context.tokens.rhythm.firstIndex(of: value) { return token("rhythm[\(step)]") }
         return SwiftUICodeGenerator.number(value)
     }
 
-    /// A laid-out container's padding, its modifiers indented: the card's padding by its token,
-    /// one value for every edge, or each pair or edge that has one.
     mutating func padding(_ node: LayerNode) -> [String] {
         let padding = node.padding
         let edges = [padding.top, padding.leading, padding.bottom, padding.trailing]
@@ -128,8 +113,6 @@ extension SwiftUICodeGenerator.ScreenWriter {
         return lines
     }
 
-    /// A card's background: the system's secondary background for Layer's standard card fill,
-    /// the design's card fill by its token, or the card's own colour; rounded by the card radius.
     mutating func cardBackground(_ node: LayerNode) -> (fill: String, radius: String) {
         let tokens = context.tokens
         let fill = node.style.tint ?? tokens.card.fill

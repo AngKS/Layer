@@ -1,16 +1,8 @@
 import SwiftUI
 
-/// Makes a device of the design's own, or edits one: its name and kind, its size and corners, the safe areas and
-/// furniture round its edges, and its layout tokens. Save is off while the draft has problems. Delete Device is
-/// offered for one of the design's own that nothing uses.
-///
-/// A sheet of its own, or, given `onClose`, a form in place of the board menu's settings: a sheet over the menu's
-/// popover left its number fields unable to take the keyboard when tapped.
 struct CustomDeviceSheet: View {
     enum Purpose: Identifiable {
-        /// A new device, starting from this: "Custom Size…" or "Save as Device…".
         case add(CustomDeviceDraft)
-        /// One of the design's own.
         case edit(DeviceFrame)
 
         var id: String {
@@ -24,12 +16,9 @@ struct CustomDeviceSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let purpose: Purpose
-    /// What saving a new device does with it.
     let add: (DeviceFrame) -> Void
-    /// Closes the form shown in place of other settings; nil for a sheet, which is dismissed.
     let onClose: (() -> Void)?
     @State private var draft: CustomDeviceDraft
-    /// Save was pressed, and the device is being saved.
     @State private var isSaving = false
 
     init(purpose: Purpose, add: @escaping (DeviceFrame) -> Void, onClose: (() -> Void)? = nil) {
@@ -50,7 +39,6 @@ struct CustomDeviceSheet: View {
         }
     }
 
-    /// In place of other settings, which scroll: its title between Cancel and Save, then the fields.
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -82,12 +70,10 @@ struct CustomDeviceSheet: View {
                 .padding(.bottom, 12)
             }
             .scrollBounceBehavior(.basedOnSize)
-            // Not while a field is scrubbed by a finger.
             .scrollDisabled(model.scrubber.target?.owner == .form)
             .numberFieldsOfAForm(model)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            // The document's own Back, which the sheet would otherwise show beside Cancel, isn't the sheet's to offer.
             .navigationBarBackButtonHidden()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -184,14 +170,11 @@ struct CustomDeviceSheet: View {
         if let onClose { onClose() } else { dismiss() }
     }
 
-    /// Goes without changing anything, typing ended first so that nothing is left holding the keyboard.
     private func cancel() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         close()
     }
 
-    /// Keeps a number still being typed first: typing ends as the field gives up the keyboard, and the number is set
-    /// a moment later. The device is then added, or the design's own replaced, as one step.
     private func save() {
         isSaving = true
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -211,7 +194,6 @@ struct CustomDeviceSheet: View {
 }
 
 private extension DeviceFrame.Family {
-    /// What one device of the family is.
     var singularName: String {
         switch self {
         case .phone: "Phone"

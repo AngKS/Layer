@@ -1,16 +1,6 @@
 import Foundation
 @_weakLinked import FoundationModels
 
-/// Writes a whole screen from a description, with the design's own model, and streams it:
-/// the model writes the screen a line at a time, and each time a finished line adds to it the
-/// screen so far is handed on as a keyed tree, so the canvas can show it growing while the
-/// model is still writing. Every model writes an outline (`Outline`, read by `OutlineStream`):
-/// the on-device model with the compact prompt, a hosted one with the full prompt (`hostedFormat`).
-/// A screen asked for in A2UI 1.0, a message per line (`A2UIStream`), says at the end what of it
-/// couldn't be brought in (`Update.leftOut`).
-///
-/// Every model goes through a Foundation Models `LanguageModelSession`: the on-device
-/// Apple Intelligence model, or a hosted one (`HostedLanguageModel`).
 enum ScreenGenerator {
     enum GenerationError: LocalizedError, Equatable {
         case nothingWritten
@@ -22,24 +12,14 @@ enum ScreenGenerator {
         }
     }
 
-    /// What a model writes a screen in (`ScreenFormat`).
     typealias Format = ScreenFormat
 
-    /// What hosted models write: the outline, by My call 8's rule on plan 6's measure. On LM Studio
-    /// (`google/gemma-4-26b-a4b`, 24 screens of each) the outline was 24 of 24 valid and A2UI 13 of 24, and A2UI's
-    /// first content came 33% later (docs/benchmarks/screen-prompt.md). Until then it was A2UI (My call 17). The rule
-    /// still chose the outline after A2UI's reliability work (2026-11-26): A2UI 20 of 24 against 24 of 24, its first
-    /// content 26% later.
     static let hostedFormat = Format.outline
 
-    /// The outline for the on-device model, and for a hosted model this system can't run (which falls back to it);
-    /// `hostedFormat` for a hosted model.
     static func format(for choice: ModelChoice) -> Format {
         room(for: choice) == .compact ? .outline : hostedFormat
     }
 
-    /// What `choice`'s model is told before it writes the screen in `description`, in the format it writes. See
-    /// `ScreenPrompt` and `A2UIPrompt` for how each is put together.
     static func instructions(for description: String, using choice: ModelChoice) -> String {
         instructions(for: description, room: room(for: choice), format: format(for: choice))
     }
@@ -55,7 +35,6 @@ enum ScreenGenerator {
         choice.hostedProvider != nil && choice.model != nil && HostedLanguageModel.isSupported ? .full : .compact
     }
 
-    /// A short name for the new screen, from the first words of its description.
     static func name(for description: String) -> String {
         let words = description.split(whereSeparator: \.isWhitespace).prefix(4).joined(separator: " ")
         let trimmed = words.trimmingCharacters(in: .punctuationCharacters)
@@ -63,40 +42,23 @@ enum ScreenGenerator {
         return first.uppercased() + trimmed.dropFirst()
     }
 
-    /// What a screen is written from.
     struct Request: Equatable, Sendable {
-        /// What the screen is for, as the person said it.
         var description: String
-        /// What the rest of the design says (`SketchPrompt.describe(board:)`), so the new screen's words match it;
-        /// nil for an empty design.
         var board: String? = nil
-        /// The model that writes it.
         var choice: ModelChoice
-        /// The design's tokens, which the screen's spacings and cards are read with: no model picks a number.
         var tokens = DesignTokens.standard
     }
 
-    /// How far a screen has got.
     enum Update: Equatable, Sendable {
-        /// The model has begun its answer. Until then it is thinking: a model that
-        /// reasons first can spend most of the time there, and Foundation Models sends no
-        /// update until the answer itself starts.
         case startedWriting
-        /// The screen as far as it has been written: a keyed root, fixed (`TreeValidator.fixGenerated`) and not laid
-        /// out, with ids fresh from the parse.
         case screen(LayerNode)
-        /// What the model wrote that couldn't be brought in, but for buttons' actions, which are never run anyway:
-        /// once, after the last screen, when there is any. Only A2UI says so.
         case leftOut([A2UIDiagnostic])
     }
 
-    /// Writes the screen `request` describes with its model, in the format its model writes (`format(for:)`).
     static func stream(_ request: Request) -> AsyncThrowingStream<Update, any Error> {
         stream(request, format: format(for: request.choice))
     }
 
-    /// Writes the screen `request` describes with its model, which is told to write `format`. Each screen update
-    /// has more leaves than the one before. Throws `nothingWritten` when the whole answer gave no screen.
     static func stream(_ request: Request, format: Format) -> AsyncThrowingStream<Update, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -104,7 +66,6 @@ enum ScreenGenerator {
                     let room = Self.room(for: request.choice)
                     let session = makeSession(for: request.choice, instructions: instructions(for: request.description, room: room, format: format))
                     let prompt = ScreenPrompt.request(request.description, board: request.board, room: room)
-                    // A2UI is asked for at its own temperature (`A2UIPrompt.temperature`); the outline at the model's.
                     let options = format == .a2ui ? GenerationOptions(temperature: A2UIPrompt.temperature) : GenerationOptions()
                     var reader = ScreenReader(format, tokens: request.tokens)
                     var text = ""

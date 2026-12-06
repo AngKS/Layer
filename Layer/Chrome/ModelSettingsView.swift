@@ -1,12 +1,10 @@
 import Observation
 import SwiftUI
 
-/// What the settings sheet knows about one hosted provider while it is open.
 @MainActor @Observable
 final class ProviderSettings: Identifiable {
     nonisolated let provider: HostedProvider
     var keyDraft = ""
-    /// The server address being edited, for a self-hosted provider.
     var serverDraft: String
     private(set) var hasKey: Bool
     private(set) var models: [HostedModelInfo]
@@ -23,17 +21,14 @@ final class ProviderSettings: Identifiable {
         serverDraft = ModelPreferences.server(for: provider)
     }
 
-    /// Whether the provider can be used now: it has a key, or needs none.
     var isConfigured: Bool { hasKey || !provider.requiresKey }
 
-    /// Saves the server address and looks for the models it serves.
     func saveServer() {
         ModelPreferences.setServer(serverDraft, for: provider)
         serverDraft = ModelPreferences.server(for: provider)
         fetchModels()
     }
 
-    /// Saves the typed key in the Keychain and fetches the models it can use.
     func saveKey() {
         do {
             try APIKeyStore.setKey(keyDraft, for: provider)
@@ -55,8 +50,6 @@ final class ProviderSettings: Identifiable {
         NotificationCenter.default.post(name: ModelPreferences.changed, object: nil)
     }
 
-    /// Asks the provider which models the saved key can use. The last list fetched stays
-    /// in place, and on screen, if this fails.
     func fetchModels() {
         let key = APIKeyStore.key(for: provider)
         guard key != nil || !provider.requiresKey else { return }
@@ -82,20 +75,12 @@ final class ProviderSettings: Identifiable {
     }
 }
 
-/// Layer's settings: which model reads sketches and names boards, and the keys for
-/// hosted models. Opened from the cog on the document browser.
 struct ModelSettingsView: View {
     var onDone: () -> Void = {}
 
     @State private var providers = HostedProvider.allCases.map { ProviderSettings($0) }
     @State private var defaultChoice = ModelPreferences.defaultChoice
-    /// Whether squeezing Apple Pencil Pro over the canvas listens for a command. Off, the
-    /// squeeze does what the system's Apple Pencil settings say, as in any other app; over a
-    /// number field or the zoom control it still scrubs, unless those settings turn squeezing
-    /// off or give it a shortcut.
     @AppStorage(AppModel.squeezesToTalkKey, store: AppSettings.defaults) private var squeezesToTalk = true
-    /// Whether the pencil's bubble shows the words it hears, under the sound of them.
-    /// Off, it is the model's icon and the waveform alone.
     @AppStorage("pencilVoice.showsWords") private var showsWords = true
 
     var body: some View {
@@ -110,9 +95,7 @@ struct ModelSettingsView: View {
                 }
 
                 Section {
-                    // The app's setting, which every open design follows at once.
                     Toggle("Squeeze to Talk", isOn: Binding(get: { squeezesToTalk }, set: { AppModel.setSqueezesToTalk($0) }))
-                    // The bubble is only there while the pencil listens.
                     if squeezesToTalk {
                         Toggle("Show Words in the Pencil Bubble", isOn: $showsWords)
                     }
@@ -142,7 +125,6 @@ struct ModelSettingsView: View {
             }
         }
         .onChange(of: defaultChoice) { _, choice in ModelPreferences.defaultChoice = choice }
-        // Lists are fetched again each time the sheet opens, so they stay current.
         .task {
             for settings in providers where settings.isConfigured { settings.fetchModels() }
         }
@@ -165,7 +147,6 @@ struct ModelSettingsView: View {
     }
 }
 
-/// One provider: its key and the models it offers.
 private struct ProviderSection: View {
     @Bindable var settings: ProviderSettings
 
@@ -236,11 +217,8 @@ private struct ProviderSection: View {
     }
 }
 
-/// Chooses Apple Intelligence or one of the hosted models whose provider has a key.
-/// Used both for the default and for a single design.
 struct ModelChoicePicker: View {
     @Binding var choice: ModelChoice
-    /// Live provider state when shown in Settings; nil reads what is saved.
     var providers: [ProviderSettings]?
 
     var body: some View {
@@ -259,7 +237,6 @@ struct ModelChoicePicker: View {
                     }
                 }
             }
-            // A design's choice whose model or key isn't here any more still shows as chosen.
             if !isOffered(choice) {
                 Text(choice.displayName).tag(choice)
             }

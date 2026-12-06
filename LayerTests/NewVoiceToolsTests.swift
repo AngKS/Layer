@@ -4,13 +4,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Voice's structure tools (plan 6, Task 8): `groupElements` puts things in a new group, row, column, grid or card;
-/// `setLayout` changes how a container or a screen lays out what it holds; `ungroup` takes one apart, leaving what it held
-/// where it is; and `reorder` changes a thing's place among those it shares a parent with.
-///
-/// Each test takes the handles from one capture, as a call does: S1 Login holds E1 the title, E2 the card (E3 "About me",
-/// E4 the body), E5 the row (E6 "Wi-Fi", E7 the toggle), and E8 and E9 the texts "Terms" and "Privacy" below it; E10 is
-/// the sticky note on the canvas, so the first container a tool makes is E11.
 @MainActor
 @Suite("Voice's structure tools")
 struct NewVoiceToolsTests {
@@ -24,8 +17,6 @@ struct NewVoiceToolsTests {
         @MainActor var root: LayerNode? { store.treeScreen(login.screen)?.root }
     }
 
-    /// The fixture and its two texts, `prepare`d, then captured once for the call's handles, with a toolbox on it. What
-    /// `prepare` does is no step.
     private func bench(_ prepare: (TreeFixture.Login, UUID, UUID) -> Void = { _, _, _ in }) -> Bench {
         let (login, x, y) = TreeFixture.loginWithTwoTexts()
         prepare(login, x, y)
@@ -35,10 +26,6 @@ struct NewVoiceToolsTests {
         return Bench(login: login, x: x, y: y, handles: handles, box: VoiceToolbox(model: login.model, handles: handles))
     }
 
-    // MARK: groupElements
-
-    /// The 20-point gap ties 16 and 24, and the smaller wins; the texts line up on every edge, and start wins (plan 4,
-    /// call 8). The brief's line names the row E10: the fixture's sticky note has that handle, so the row is E11.
     @Test func groupingTwoTextsAsARow() throws {
         let bench = bench()
         #expect(bench.box.groupElements(elements: "E8, E9", as: "row") == "Put E8 and E9 in a row, E11.")
@@ -48,7 +35,6 @@ struct NewVoiceToolsTests {
         #expect(row.children.map(\.id) == [bench.x, bench.y])
         #expect(row.children.allSatisfy { $0.width.mode == .fixed && $0.height.mode == .fixed })
         #expect(bench.store.ownFrame(bench.x)?.origin == CGPoint(x: 20, y: 400))
-        // Made as the popover's Group as makes one, and selected, so that "it" means it next.
         #expect(bench.login.model.selection == .element(NodeRef(host: .screen(bench.login.screen), node: row.id)))
     }
 
@@ -92,8 +78,6 @@ struct NewVoiceToolsTests {
         #expect(bench.store.tree == before)
     }
 
-    // MARK: setLayout
-
     @Test func aCardBecomesAColumn() throws {
         let bench = bench()
         #expect(bench.box.setLayout(target: "E2", layout: "column", spacing: "12") == "E2 is now a column, spacing 12.")
@@ -109,7 +93,6 @@ struct NewVoiceToolsTests {
         let bench = bench()
         #expect(bench.box.setLayout(target: "E5", layout: nil, spacing: "24") == "E5's spacing is now 24.")
         #expect(bench.store.node(bench.login.row)?.layout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 24, alignment: .center)))
-        // 80 + 24 + 51.
         #expect(bench.store.ownFrame(bench.login.row)?.width == 155)
     }
 
@@ -160,7 +143,6 @@ struct NewVoiceToolsTests {
         }
         _ = bench.box.setLayout(target: "E5", layout: "row stretched", spacing: nil)
         #expect(bench.store.node(bench.login.row)?.layout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .fill)))
-        // An alignment alone keeps the layout.
         #expect(bench.box.setLayout(target: "E5", layout: "bottom", spacing: nil) == "E5 is now a row, spacing 12, bottom.")
     }
 
@@ -170,7 +152,6 @@ struct NewVoiceToolsTests {
         #expect(bench.box.setLayout(target: "E5", layout: nil, spacing: "-4") == "I didn't understand the spacing.")
         #expect(bench.box.setLayout(target: "E5", layout: nil, spacing: "lots") == "I didn't understand the spacing.")
         #expect(bench.box.setLayout(target: "E5", layout: "zigzag", spacing: nil) == "I didn't understand the layout “zigzag”.")
-        // An edge that a row doesn't line things up by.
         #expect(bench.box.setLayout(target: "E5", layout: "row left", spacing: nil) == "I didn't understand the layout “row left”.")
         #expect(bench.store.tree == before)
     }
@@ -191,8 +172,6 @@ struct NewVoiceToolsTests {
         #expect(bench.store.ownFrame(bench.login.label) == label)
         #expect(bench.store.ownFrame(bench.login.toggle) == toggle)
     }
-
-    // MARK: ungroup
 
     @Test func ungroupingARowPutsItsThingsBack() {
         let bench = bench()
@@ -221,8 +200,6 @@ struct NewVoiceToolsTests {
         #expect(bench.store.tree == before)
     }
 
-    /// Taken apart by voice, a row the structure pass built declines what it held, so the pass never puts it back
-    /// (plan 5, call 11).
     @Test func voicesUngroupDeclinesAStructureThePassMade() throws {
         var built: UUID?
         let bench = bench { login, x, y in
@@ -246,9 +223,6 @@ struct NewVoiceToolsTests {
         #expect(bench.store.node(bench.y)?.sketch?.structureDeclined == true)
     }
 
-    /// Voice's ungroup of a row the structure pass built is one step of the command, its declines included (plan 5's
-    /// final review, A9): one undo brings the row back, and neither of what it holds is declined any more (plan 6, Task 8
-    /// review M6).
     @Test func oneUndoOfVoicesUngroupBringsTheRowBackAndItsDeclinesGo() throws {
         var built: UUID?
         let bench = bench { login, x, y in
@@ -265,7 +239,6 @@ struct NewVoiceToolsTests {
         let store = bench.store
         let before = store.tree
 
-        // As a spoken command makes its changes: in the command's own step, held open until it ends.
         store.beginHeldEdit()
         _ = store.actingForCommand { bench.box.ungroup(element: bench.handles.handle(forNode: row)) }
         store.endHeldEdit()
@@ -282,8 +255,6 @@ struct NewVoiceToolsTests {
         #expect(store.tree == before)
         #expect(!bench.login.undo.canUndo, "the ungroup and its declines were one step")
     }
-
-    // MARK: reorder
 
     @Test func reorderingInARow() {
         let bench = bench()
@@ -306,17 +277,12 @@ struct NewVoiceToolsTests {
         #expect(bench.box.reorder(element: "E1", position: "after", target: "E5") == "Put E1 in front of E5.")
         #expect(bench.root?.children.map(\.id) == [bench.login.card, bench.login.row, bench.login.title, bench.x, bench.y])
         #expect(ids.map(bench.store.ownFrame) == frames)
-        // Before is behind: it changes which is in front, never where anything is, and so never says it moved (final
-        // review A, minor 1).
         #expect(bench.box.reorder(element: "E1", position: "before", target: "E2") == "Put E1 behind E2.")
         #expect(bench.root?.children.map(\.id) == [bench.login.title, bench.login.card, bench.login.row, bench.x, bench.y])
         #expect(bench.box.reorder(element: "E1", position: "before", target: "E2") == "E1 is behind E2 already.")
         #expect(ids.map(bench.store.ownFrame) == frames)
     }
 
-    /// In an overlay a side such as "above" is refused without sending the model to `placeElement`, which refuses an
-    /// overlay's child with a pointer back here: what can be done is said instead, its order or taking it out first.
-    /// Before and after there put it behind or in front (final review A, minor 1).
     @Test func aSideInAnOverlayIsRefusedWithWhatCanBeDone() {
         let bench = bench { login, _, _ in
             login.model.store.update(login.row) { $0.layout = .overlay(LayerNode.Alignment()) }
@@ -345,10 +311,6 @@ struct NewVoiceToolsTests {
         #expect(bench.store.tree == before)
     }
 
-    // MARK: All four
-
-    /// A change for one screen keeps to it (call 4): another screen's things are refused with today's line, and what is
-    /// done on its own screen leaves the selection alone.
     @Test func theNewToolsKeepToTheScreenInScope() throws {
         var others: [UUID] = []
         var profile: TreeScreen.ID?
@@ -376,7 +338,6 @@ struct NewVoiceToolsTests {
         #expect(bench.login.model.selection == selection)
     }
 
-    /// Run by a call, each new tool is one step named for a voice command, and one undo puts the design back.
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"))
     func eachNewToolIsOneVoiceCommandStep() async throws {
         let commands: [(said: String, tool: String, arguments: String)] = [
@@ -413,10 +374,6 @@ struct NewVoiceToolsTests {
             == ["Grouping…", "Changing the layout…", "Ungrouping…", "Reordering…"])
     }
 
-    // MARK: What each profile is told (fix round 1)
-
-    /// The on-device model is handed neither `setLayout` nor `reorder`, so nothing it is told names them: not its rules,
-    /// and not a refusal, which names what the person can do instead (ruling I1).
     @Test func theOnDeviceRulesAndLinesNameOnlyItsTools() {
         let bench = bench(Self.cardAsAColumn)
         let all = VoiceTools.all(bench.box).map(\.name)
@@ -428,10 +385,8 @@ struct NewVoiceToolsTests {
         bench.box.offersStructureTools = false
         let placed = bench.box.moveElement(element: "E6", x: "40", y: "600", width: nil, height: nil, takeOut: nil)
         #expect(placed == "E6 is in the row E5, which places it. To change its place in E5, drag it in the Layers panel. To take it out of E5, call moveElement again with takeOut yes and where it goes.")
-        // One thing in a row is lined up by the row (2026-11-26): along it, the row has no use for the alignment.
         let aligned = bench.box.alignElement(element: "E6", alignment: "left")
         #expect(aligned == "E6 is in the row E5, which aligns what it holds only to the top, vertical centre or bottom.")
-        // A child of the card, now a column, and one of the row: each is placed, and only their own layouts line them up.
         let apart = bench.box.alignElement(element: "E3, E6", alignment: "top")
         #expect(apart == "E3 is in the column E2, which places it. To line things up in E2, set E2's alignment in the Format panel's Layout section.")
         for line in [placed, aligned, apart] {
@@ -439,12 +394,10 @@ struct NewVoiceToolsTests {
         }
     }
 
-    /// The card E2 laid out as a column, 8 apart, as no step.
     private static func cardAsAColumn(_ login: TreeFixture.Login, _: UUID, _: UUID) {
         login.model.store.setLayout(login.card, .stack(LayerNode.Stack(axis: .vertical, spacing: 8)))
     }
 
-    /// An empty canvas has no containers to tell of, so the on-device model isn't told of them there (ruling 2).
     @Test func theEmptyCanvasRulesLeaveOutContainers() {
         #expect(VoiceRules.compact(hasScreens: true) == VoiceRules.compact)
         #expect(VoiceRules.compact.contains("groupElements"))
@@ -457,29 +410,21 @@ struct NewVoiceToolsTests {
         + "ungroup undoes one. An element inside a row, column or grid is placed by it: moveElement only resizes it unless "
         + "the person asks to take it out.\n"
 
-    /// A hosted model, and a test's stand-in, have every tool, and are told to use them.
     @Test func aModelWithEveryToolIsToldToUseThem() {
         let bench = bench(Self.cardAsAColumn)
         #expect(bench.box.offersStructureTools)
         #expect(bench.box.moveElement(element: "E6", x: "40", y: "600", width: nil, height: nil, takeOut: nil).contains("To change its place in E5, call reorder."))
         #expect(bench.box.alignElement(element: "E3, E6", alignment: "top").contains("call setLayout on E2 with an alignment, such as column centred."))
-        // One thing is aligned by its row itself, so no reply sends the model to setLayout for it (2026-11-26).
         #expect(!bench.box.alignElement(element: "E6", alignment: "left").contains("setLayout"))
         #expect(VoiceRules.full.contains("reorder") && VoiceRules.full.contains("setLayout"))
     }
 
-    /// Which profile a command's model is in: every tool for a test's stand-in or a hosted model this system can run,
-    /// and the on-device list otherwise. The agent tells the toolbox this before each command.
     @Test func theToolsAModelIsHandedFollowItsChoice() {
         #expect(!VoiceProfile.handsAllTools(.appleIntelligence, hasTestModel: false))
         #expect(VoiceProfile.handsAllTools(.appleIntelligence, hasTestModel: true))
         #expect(VoiceProfile.handsAllTools(.hosted(.anthropic, model: "claude-test"), hasTestModel: false) == HostedLanguageModel.isSupported)
     }
 
-    // MARK: Fix round 1's minors
-
-    /// A number is a spacing beside "spacing", a grid's count beside "column" or with a grid named, and otherwise
-    /// nothing: it never makes a row a grid (M2).
     @Test func numbersInLayoutWordsAreReadByWhatIsSaidBesideThem() {
         let bench = bench()
         let before = bench.store.tree
@@ -502,8 +447,6 @@ struct NewVoiceToolsTests {
         #expect(!bench.box.lastFailed)
     }
 
-    /// In a free parent the order is only which is in front, so a side such as "above" is refused with a pointer to
-    /// placing it, rather than said to have moved it (M9). "After" there still changes the order.
     @Test func aSideInAFreeParentIsRefusedWithAPointerToPlacing() {
         let bench = bench()
         let before = bench.store.tree
@@ -523,7 +466,6 @@ struct NewVoiceToolsTests {
         #expect(bench.store.tree == before)
     }
 
-    /// A typed edit for one screen leaves the selection alone, whichever tool it runs (M5).
     @Test func aScopedEditLeavesTheSelectionAloneForEveryNewTool() {
         let bench = bench { login, _, _ in
             login.model.selection = .element(NodeRef(host: .screen(login.screen), node: login.title))
@@ -534,7 +476,6 @@ struct NewVoiceToolsTests {
         #expect(bench.login.model.selection == selection)
         #expect(bench.box.reorder(element: "E7", position: "before", target: "E6") == "Moved E7 before E6.")
         #expect(bench.login.model.selection == selection)
-        // The toggle is first now.
         #expect(bench.box.ungroup(element: "E5") == "Took E7 and E6 out of E5.")
         #expect(bench.login.model.selection == selection)
     }
@@ -561,14 +502,10 @@ struct NewVoiceToolsTests {
         let before = bench.store.tree
         #expect(bench.box.setLayout(target: "E5", layout: nil, spacing: "24") == "E5 is locked.")
         #expect(bench.box.ungroup(element: "E5") == "E5 is locked.")
-        // Locked by the row it is in.
         #expect(bench.box.reorder(element: "E7", position: "before", target: "E6") == "E7 is locked.")
         #expect(bench.store.tree == before)
     }
 
-    /// With all 25 tools the on-device profile of a call with one screen was 3,578 tokens, over the 3,400 allowed it
-    /// (call 10), so the on-device model is handed every tool but `setLayout` and `reorder`. A hosted model, and the
-    /// test model, still have all of them.
     @Test func theOnDeviceModelIsSparedTwoTools() {
         let bench = bench()
         let all = VoiceTools.all(bench.box).map(\.name)
@@ -581,9 +518,6 @@ struct NewVoiceToolsTests {
             == VoiceTools.forEmptyCanvas(bench.box, canEndCall: false).map(\.name))
     }
 
-    /// Nothing the on-device model is handed names `setLayout` or `reorder`, which it isn't handed: not the descriptions
-    /// or argument guides of its tools, which a hosted model is handed too. What sends a hosted model to those two is in
-    /// the full rules and in their own descriptions (the 2026-11-26 structure wording).
     @Test func theOnDeviceToolsNameOnlyItsTools() throws {
         let bench = bench()
         let handed = VoiceProfile.onDeviceTools(bench.box, canEndCall: true, hasScreens: true)
@@ -599,15 +533,11 @@ struct NewVoiceToolsTests {
         }
     }
 
-    /// What the 2026-11-26 structure wording tells a hosted model, which was measured giving a spacing as a bare number
-    /// (the tool takes text, so the call couldn't be read) and, once it gave text, carrying out "space the row out more"
-    /// again and again as the canvas showed each change: docs/benchmarks/voice-on-device.md, "Structure wording".
     @Test func aHostedModelIsToldToGiveTextAndCallOnce() throws {
         #expect(VoiceRules.full.contains(#"Give every value a tool takes as text in quotes, numbers too: a spacing of "24", not 24."#))
         #expect(VoiceRules.full.contains("Carry out a command once."))
         #expect(VoiceRules.full.contains("is a call for each"))
         #expect(VoiceRules.full.contains(#""45 more" is rotateElement with by 45, from where it is."#))
-        // The on-device model's rules keep their own turning line.
         #expect(!VoiceRules.compact.contains("45 more"))
         #expect(VoiceRules.full.contains("call no more tools"))
         #expect(VoiceRules.full.contains(#"takeOut "yes", and x and y as values of their own, never written into takeOut"#))

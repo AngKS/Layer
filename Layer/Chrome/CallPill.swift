@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Bottom right in a narrow window: starts voice mode. Like the other corner controls it
-/// keeps to its corner; the pencil bar may sit over it while Draw is on.
 struct PhoneButton: View {
     @Environment(AppModel.self) private var model
 
@@ -21,10 +19,6 @@ struct PhoneButton: View {
     }
 }
 
-/// Voice mode's call, along the bottom of the canvas while it is up: the model being spoken
-/// to, how long the call has run over the sound of the room, and the way to hang up. It
-/// grows by a line while there is something to say: the words being heard, what the model
-/// is doing, what it did, or what went wrong.
 struct CallPill: View {
     @Environment(AppModel.self) private var model
 
@@ -47,7 +41,6 @@ struct CallPill: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         CallTimer(startedAt: call.startedAt)
-                        // Read in a view of its own, so that only the bars redraw with each level.
                         CallLevels(call: call)
                     }
                     .accessibilityElement(children: .combine)
@@ -69,9 +62,7 @@ struct CallPill: View {
             }
             .padding(10)
             .frame(maxWidth: 420)
-            // Tinted with the canvas, so the pill belongs to the board it is talking about.
             .glassEffect(.regular.tint(canvas.resolvedBackground.color.opacity(0.7)), in: .rect(cornerRadius: 32, style: .continuous))
-            // On a dark canvas the pill is dark, and what is on it is light.
             .environment(\.colorScheme, canvas.isDark ? .dark : .light)
             .animation(.snappy(duration: 0.3), value: call.caption)
             .reportsChromeFrame("call pill", to: model)
@@ -80,7 +71,6 @@ struct CallPill: View {
     }
 }
 
-/// How long the call has been up, counted from when it began to listen.
 struct CallTimer: View {
     let startedAt: Date?
 
@@ -98,7 +88,6 @@ struct CallTimer: View {
         .foregroundStyle(.green)
     }
 
-    /// `0:42`, `1:15`, and `1:02:03` once past the hour.
     static func text(forSeconds seconds: Int) -> String {
         let seconds = max(seconds, 0)
         let (hours, minutes, rest) = (seconds / 3600, seconds % 3600 / 60, seconds % 60)
@@ -108,7 +97,6 @@ struct CallTimer: View {
     }
 }
 
-/// The sound of the room as a row of bars, newest on the right.
 struct CallWaveform: View {
     let levels: [Float]
 
@@ -119,7 +107,6 @@ struct CallWaveform: View {
     var body: some View {
         Canvas { context, size in
             let count = VoiceCall.levelCount
-            // Until the row has filled, the bars heard so far sit at its right-hand end.
             let lead = count - levels.count
             for index in 0..<count {
                 let level = index >= lead ? CGFloat(levels[index - lead]) : 0
@@ -136,7 +123,6 @@ struct CallWaveform: View {
     }
 }
 
-/// The line the pill grows to show.
 private struct CaptionLine: View {
     let caption: VoiceCall.Caption
     let queuedCount: Int
@@ -154,7 +140,6 @@ private struct CaptionLine: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
             case .said:
-                // The model's own words, with nothing done: no tick.
                 Image(systemName: "text.bubble.fill")
                     .foregroundStyle(.secondary)
             case .problem:
@@ -178,8 +163,6 @@ private struct CaptionLine: View {
     }
 }
 
-/// The call's waveform. The levels change about twenty times a second; read here, they
-/// redraw this and not the whole pill.
 private struct CallLevels: View {
     let call: VoiceCall
 

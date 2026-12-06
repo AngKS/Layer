@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// An app showing `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeModel(_ tree: TreeContent) -> (model: AppModel, undo: UndoManager) {
     var tree = tree
@@ -46,7 +45,6 @@ private func design(_ screens: [TreeScreen]) -> TreeContent {
 
 private let rhythm = DesignTokens.standard.rhythm
 
-/// The Format panel's layout, sizing and card controls (plan 4, Task 7), as the store and the model carry them out.
 @Suite("Format panel on the tree")
 @MainActor
 struct FormatPanelLayoutTests {
@@ -79,7 +77,6 @@ struct FormatPanelLayoutTests {
 
         #expect(made == .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .center, justify: .spaceBetween)))
         #expect(LayoutChoice(made) == .column)
-        // A grid keeps its columns, and an overlay is centred.
         let grid = LayerNode.Layout.grid(LayerNode.Grid(columns: 3, columnSpacing: 4, rowSpacing: 5))
         #expect(LayoutChoice.grid.layout(from: grid, children: [], rhythm: rhythm) == grid)
         #expect(LayoutChoice.overlay.layout(from: made, children: [], rhythm: rhythm) == .overlay(LayerNode.Alignment()))
@@ -135,7 +132,6 @@ struct FormatPanelLayoutTests {
         guard case .grid(let narrow) = store.node(grid.id)?.resolvedLayout else { Issue.record("not a grid"); return }
         #expect(narrow.columns == 1)
 
-        // A free container stays free.
         let free = container(.group, frame: CGRect(x: 0, y: 500, width: 60, height: 24), [text(0, 0), text(0, 30)])
         let (other, _) = makeModel(design([screen([free])]))
         other.store.updateLayout(free.id) { $0 = .overlay(LayerNode.Alignment()) }
@@ -163,7 +159,6 @@ struct FormatPanelLayoutTests {
         #expect(store.node(child.id)?.width.mode == .fit)
         #expect(SizingChoice(LayerNode.Sizing(.fill(weight: 2))) == .fill)
 
-        // Fixed with no points is its size now.
         let size = try #require(store.placed(beside.id)).frame.size
         store.setSizing(beside.id, axis: .vertical, .fixed)
         #expect(store.node(beside.id)?.height.mode == .fixed)
@@ -211,14 +206,12 @@ struct FormatPanelLayoutTests {
         let (model, undo) = makeModel(design([screen([column, loose])]))
         let store = model.store
 
-        // One child of a column: the row sets the column's alignment, and nothing is pulled out of it.
         model.selection = store.ref(of: narrow.id).map(CanvasSelection.element)
         model.lineUpSelection(.centerX)
         #expect(store.node(column.id)?.resolvedLayout == .stack(LayerNode.Stack(axis: .vertical, spacing: 8, alignment: .center)))
         #expect(store.parent(of: narrow.id) == .node(column.id))
         undo.undo()
 
-        // A mixed selection moves what is in a free parent, and leaves a laid-out child where it is.
         let place = try #require(store.placed(narrow.id)).frame
         model.selection = CanvasSelection([narrow.id, loose.id].compactMap(store.ref(of:)).map(CanvasSelection.element))
         #expect(model.canLineUpSelection(.left))
@@ -248,8 +241,6 @@ struct FormatPanelLayoutTests {
         #expect(!undo.canUndo)
     }
 
-    /// A card is a container as a group is, so Ungroup acts on it as on a group: the button is on for both, and off when
-    /// locked.
     @Test func ungroupIsOnWhereItWouldAct() throws {
         let card = container(.card, frame: CGRect(x: 20, y: 100, width: 100, height: 60), [text(0, 0), text(0, 30)])
         var locked = container(.group, frame: CGRect(x: 20, y: 300, width: 100, height: 60), [text(0, 0), text(0, 30)])
@@ -266,8 +257,6 @@ struct FormatPanelLayoutTests {
         #expect(model.store.node(locked.id) != nil)
     }
 
-    /// What the Several panel's body asks is read from the tree. The check that it lowered nothing went with the flat list
-    /// (plan 6, Task 11, clause (s)).
     @Test func theSeveralPanelsBodyReadsTheTree() throws {
         let a = text(20, 100), b = text(20, 200), c = text(20, 300)
         let (model, _) = makeModel(design([screen([a, b, c])]))

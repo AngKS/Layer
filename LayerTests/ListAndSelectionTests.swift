@@ -3,16 +3,12 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Lists and selections on every surface, with the segmented control (plan 4, Task 5): the Format panel's list and menu,
-/// the A2UI ChoicePicker both ways, Siri and voice adding one and setting its words and choice, and Get Design Layout.
 @Suite @MainActor struct ListAndSelectionTests {
-    /// The login design, known to a call: S1 with E1 the title, E2 the button, E3 the image.
     private struct Bench {
         let app: AppModel
         let handles: VoiceHandles
         let box: VoiceToolbox
 
-        /// The segmented control on the screen, and its handle.
         @MainActor func segmented() throws -> (node: LayerNode, handle: String) {
             let node = try #require(app.store.tree.screens.flatMap(\.root.leaves).first { $0.kind == .segmentedControl })
             return (node, handles.handle(forNode: node.id))
@@ -26,12 +22,10 @@ import Testing
         return Bench(app: app, handles: handles, box: VoiceToolbox(model: app, handles: handles))
     }
 
-    /// A column screen root holding `leaves`.
     private static func column(_ leaves: [LayerNode]) -> LayerNode {
         .container(layout: .stack(LayerNode.Stack(axis: .vertical, spacing: 12, alignment: .start)), children: leaves)
     }
 
-    /// Every component `root` is exported as, as Foundation's JSON.
     private static func components(of root: LayerNode) throws -> [[String: Any]] {
         try A2UIExporter.jsonLines(for: root, surfaceID: "s").split(separator: "\n").flatMap { line -> [[String: Any]] in
             let message = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
@@ -39,7 +33,6 @@ import Testing
         }
     }
 
-    /// The first leaf below `node`, depth first.
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {
         if !node.isContainer { return node }
         for child in node.children {
@@ -176,8 +169,6 @@ import Testing
         #expect(read.writtenWords == "Day / Week / Month")
     }
 
-    /// Voice knows a control by the words the canvas picture shows of it: a segmented control by a segment, a tab bar by
-    /// a tab, a picker menu by an option.
     @Test func voiceKnowsAListByItsWords() throws {
         for (kind, named) in [("segmented control", "the Week segment"), ("tab bar", "the Search tab"), ("picker menu", "Oldest")] {
             let board = self.bench()
@@ -189,7 +180,6 @@ import Testing
             #expect(line.hasPrefix("Deleted"), "\(kind): \(line)")
             #expect(board.app.store.node(node.id) == nil, "\(kind)")
         }
-        // Not by words it doesn't show.
         let board = self.bench()
         _ = board.box.addElement(screen: nil, kind: "segmented control", text: nil, look: nil, relation: nil, target: nil)
         let (node, handle) = try board.segmented()

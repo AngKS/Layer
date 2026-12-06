@@ -2,7 +2,6 @@ import os
 import SwiftUI
 import UIKit
 
-/// The library's tabs, in the order they're shown.
 enum AssetTab: String, CaseIterable, Identifiable, Sendable {
     case icons, wireframes, shapes, components
 
@@ -18,30 +17,21 @@ enum AssetTab: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// One thing in the library that can be put on the canvas, by tapping it or dragging it there.
 struct Asset: Identifiable, Hashable, Sendable {
     enum Content: Hashable, Sendable {
-        /// An SF Symbol, by name.
         case symbol(String)
         case shape(ShapeKind, filled: Bool)
-        /// One of `AssetLibrary.components`, by id.
         case component(String)
-        /// An empty screen of a device, by the device's id.
         case frame(String)
-        /// A ready-made screen: one of `ScreenPrompt.library`, by name.
         case template(String)
-        /// A block (`Catalogue.blocks`), by its id.
         case block(String)
     }
 
     let content: Content
     let name: String
     let tab: AssetTab
-    /// The heading it is listed under in its tab.
     let section: String
-    /// Lower-case words a search finds it by: its name's words and other words for it.
     let terms: [String]
-    /// The words of its name, split once rather than on every search.
     let nameWords: [String]
 
     init(content: Content, name: String, tab: AssetTab, section: String, terms: [String]) {
@@ -53,7 +43,6 @@ struct Asset: Identifiable, Hashable, Sendable {
         nameWords = AssetLibrary.words(in: name)
     }
 
-    /// What a drag carries, and what the canvas reads back when it is dropped.
     var id: String {
         switch content {
         case .symbol(let name): "symbol:\(name)"
@@ -65,37 +54,28 @@ struct Asset: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// The name VoiceOver reads, and UI tests look for. A symbol goes by its own name.
     var accessibilityName: String { accessibilityName(among: []) }
 
-    /// As `accessibilityName`, with the design's own frames named by their sizes as the built-in ones are.
     func accessibilityName(among custom: [DeviceFrame]) -> String {
         switch content {
         case .symbol(let name): name
         case .frame(let id):
-            // A design's own frame can come from a file at any size: said in whole points, as the device picker says it.
             (DeviceFrame.all + custom).first { $0.id == id }.map { "\($0.name)  \($0.size.width.wholePoints) × \($0.size.height.wholePoints)" } ?? name
         default: name
         }
     }
 }
 
-/// Everything the library offers, and finding things in it.
 enum AssetLibrary {
-    // MARK: Components
-
     struct Component: Sendable {
         let id: String
         let name: String
-        /// The heading it is listed under.
         let section: String
         let keywords: [String]
         let kind: ElementKind
-        /// What it holds, when not the kind's usual: set on the new node through `LayerNode.set(_:to:)`.
         var properties: [PropertyKey: PropertyValue] = [:]
         var cornerRadius: CGFloat? = nil
 
-        /// `variant` of `kind`, listed under `section`.
         init(kind: ElementKind, section: LibrarySection, variant: LibraryVariant) {
             id = variant.id
             name = variant.name
@@ -107,12 +87,10 @@ enum AssetLibrary {
         }
     }
 
-    /// Each kind's variants, as its catalogue entry lists them (`Catalogue.libraryComponents`).
     static let components: [Component] = Catalogue.libraryComponents.map {
         Component(kind: $0.kind, section: $0.section, variant: $0.variant)
     }
 
-    /// A new leaf for a component, at its usual size and look.
     static func element(forComponent id: String) -> LayerNode? {
         guard let component = components.first(where: { $0.id == id }) else { return nil }
         var node = LayerNode.standard(component.kind)
@@ -121,16 +99,11 @@ enum AssetLibrary {
         return node
     }
 
-    // MARK: Wireframes
-
-    /// The ready-made screens, by the names they are listed under.
     static let templates: [(name: String, example: String)] = [
         ("Sign In", "sign in"), ("Settings", "settings"), ("Profile", "profile"),
         ("Product", "product"), ("Form", "form"), ("Empty State", "empty"),
     ]
 
-    /// A library screen as an outline root, with its rows, cards and grids, spaced and padded by `tokens`: a design's
-    /// own when it goes on the design, the standard ones for its thumbnail. Every node's source is `.template`.
     static func template(named name: String, tokens: DesignTokens = .standard) -> LayerNode? {
         guard let example = templates.first(where: { $0.name == name })?.example,
               let lines = ScreenPrompt.library.first(where: { $0.name == example })?.lines
@@ -145,20 +118,16 @@ enum AssetLibrary {
         for index in node.children.indices { markAsTemplate(&node.children[index]) }
     }
 
-    // MARK: Everything
-
     static let all: [Asset] = icons + wireframes + shapes + componentAssets + blockAssets
 
     private static let byID: [String: Asset] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-    /// Each tab's assets, in order.
     private static let byTab: [AssetTab: [Asset]] = Dictionary(grouping: all, by: \.tab)
 
     private static func assets(in tab: AssetTab, including extras: [Asset] = []) -> [Asset] {
         (byTab[tab] ?? []) + extras.filter { $0.tab == tab }
     }
 
-    /// The design's own frames as assets, under "Custom" in the Wireframes tab, after everything already there.
     static func customFrames(_ devices: [DeviceFrame]) -> [Asset] {
         devices.map(customFrame)
     }
@@ -168,8 +137,6 @@ enum AssetLibrary {
               terms: words(in: device.name) + ["custom", "frame", "device", "screen", "blank", "empty", "artboard"])
     }
 
-    /// The assets a recents list names, in its order, for a design that holds `custom` frames: a custom frame it doesn't
-    /// hold is left out, since the design would turn it into an iPhone (F17).
     static func recents(from stored: String, among custom: [DeviceFrame]) -> [Asset] {
         recentIDs(from: stored).compactMap { id in
             if id.hasPrefix("frame:" + DeviceFrame.customPrefix) {
@@ -179,12 +146,9 @@ enum AssetLibrary {
         }
     }
 
-    /// The asset a drag carried, from its id. A symbol that isn't in the catalogue is still
-    /// one, as long as SF Symbols has it.
     static func asset(id: String) -> Asset? {
         if let known = byID[id] { return known }
         if id.hasPrefix("symbol:") { return customSymbol(String(id.dropFirst("symbol:".count))) }
-        // A custom frame belongs to a design, which resolves it when the asset is added (F17).
         if id.hasPrefix("frame:" + DeviceFrame.customPrefix) {
             return Asset(content: .frame(String(id.dropFirst("frame:".count))), name: "Custom Frame", tab: .wireframes,
                          section: "Custom", terms: ["custom", "frame"])
@@ -192,7 +156,6 @@ enum AssetLibrary {
         return nil
     }
 
-    /// Any SF Symbol, by its exact name: the catalogue is a hand-picked few of thousands.
     static func customSymbol(_ name: String) -> Asset? {
         let name = name.trimmingCharacters(in: .whitespaces).lowercased()
         guard !name.isEmpty, !name.contains(" "), UIImage(systemName: name) != nil else { return nil }
@@ -233,7 +196,6 @@ enum AssetLibrary {
               terms: words(in: component.name) + component.keywords.flatMap(words(in:)) + ["component", "control"])
     }
 
-    /// The blocks, under Blocks at the end of the Components tab, in their Library order (spec §11).
     private static let blockAssets: [Asset] = Catalogue.blocks
         .sorted { $0.library.position < $1.library.position }
         .flatMap { block in
@@ -244,15 +206,10 @@ enum AssetLibrary {
             }
         }
 
-    // MARK: Searching
-
     static func words(in text: String) -> [String] {
         text.lowercased().split(whereSeparator: { " .-_,/".contains($0) }).map(String.init)
     }
 
-    /// The assets in `tab` that match `search`, best first: every word searched for must
-    /// start one of an asset's words. A word that is a whole word of its name counts for
-    /// most. With nothing searched, everything in the tab, in order.
     static func matching(_ search: String, in tab: AssetTab, including extras: [Asset] = []) -> [Asset] {
         guard !words(in: search).isEmpty else { return assets(in: tab, including: extras) }
         return matching(search, in: tab, scored: scored(search, among: assets(in: tab, including: extras)), exactSymbol: tab == .icons ? customSymbol(search) : nil)
@@ -260,21 +217,16 @@ enum AssetLibrary {
 
     private static func matching(_ search: String, in tab: AssetTab, scored: [(asset: Asset, score: Int)], exactSymbol: Asset?) -> [Asset] {
         var found = scored.map(\.asset)
-        // A symbol named exactly, from beyond the catalogue, comes first.
         if tab == .icons, let exact = exactSymbol, !found.contains(where: { $0.id == exact.id }) {
             found.insert(exact, at: 0)
         }
         return found
     }
 
-    /// The tab whose best match for `search` is the strongest: "toggle" means the
-    /// component, not the settings screen that has toggles on it. Nil when nothing
-    /// anywhere matches.
     static func bestTab(for search: String) -> AssetTab? {
         bestMatch(for: search)?.tab
     }
 
-    /// The strongest score `search` has in `tab`, or nil when nothing there matches.
     static func topScore(for search: String, in tab: AssetTab) -> Int? {
         scored(search, among: assets(in: tab)).first?.score
     }
@@ -282,80 +234,60 @@ enum AssetLibrary {
     static func bestMatch(for search: String) -> (tab: AssetTab, score: Int)? {
         var best = AssetTab.allCases
             .compactMap { tab in scored(search, among: assets(in: tab)).first.map { (tab: tab, score: $0.score) } }
-        // A symbol's exact name: certain when it is dotted, as in cloud.sun.rain; a plain
-        // word such as "hexagon" is a symbol too, but more likely means the shape.
         if customSymbol(search) != nil {
             best.append((.icons, search.contains(".") ? 10_000 : 250))
         }
         return best.max { $0.score < $1.score }
     }
 
-    /// One tab's share of a search.
     struct ResultGroup: Equatable {
         let tab: AssetTab
         let assets: [Asset]
     }
 
-    /// What `search` finds in every tab at once, the tab with the strongest match first:
-    /// "mac" is an icon and a family of wireframes, and the library shows both. Tabs that
-    /// find nothing are left out.
     static func searchEverywhere(_ search: String, including extras: [Asset] = []) -> [ResultGroup] {
         guard !words(in: search).isEmpty else { return [] }
-        // Looked up once: asking SF Symbols for a name loads its image.
         let exactSymbol = customSymbol(search)
         let groups: [(group: ResultGroup, score: Int)] = AssetTab.allCases.compactMap { tab in
-            // Each tab is scored once, for both what it finds and how well.
             let scored = scored(search, among: assets(in: tab, including: extras))
             let assets = matching(search, in: tab, scored: scored, exactSymbol: exactSymbol)
             guard !assets.isEmpty else { return nil }
             var score = scored.first?.score ?? 0
-            // The exact symbol counts as the Icons group's score, as `bestMatch` scores it.
             if tab == .icons, exactSymbol != nil {
                 score = max(score, search.contains(".") ? 10_000 : 250)
             }
             return (ResultGroup(tab: tab, assets: assets), score)
         }
-        // A stable sort: tabs with equal scores stay in the order the tabs are shown.
         return groups.enumerated()
             .sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }
             .map(\.element.group)
     }
 
-    /// Whether a search is worth offering to write a screen for: it has words, and nothing
-    /// in the library answers it.
     static func offersGeneration(for search: String) -> Bool {
         !words(in: search).isEmpty && searchEverywhere(search).isEmpty
     }
 
-    /// What Return in the search field does.
     enum SubmitAction: Equatable {
-        /// Puts the best match on the canvas.
         case place(Asset)
-        /// Writes the screen the words describe.
         case generate(String)
         case nothing
     }
 
-    /// Return places the best match; when nothing matches, it writes the screen the words
-    /// describe, where the library can, and not while a screen is already being written.
     static func submitAction(for search: String, firstResult: Asset?, canGenerate: Bool, isGenerating: Bool) -> SubmitAction {
         if let firstResult { return .place(firstResult) }
         guard canGenerate, !words(in: search).isEmpty, !isGenerating else { return .nothing }
         return .generate(search.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    /// What the library lists: a search's finds from every tab, or the open tab's things.
     enum Listing: Equatable {
         case searchResults
         case tab(AssetTab)
     }
 
-    /// A search doesn't change the open tab, so clearing it lists that tab again.
     static func listing(for search: String, openTab: AssetTab) -> Listing {
         words(in: search).isEmpty ? .tab(openTab) : .searchResults
     }
 
-    /// The assets among `candidates` that match `search`, scored and best first.
     private static func scored(_ search: String, among candidates: [Asset]) -> [(asset: Asset, score: Int)] {
         let query = words(in: search)
         var scored: [(asset: Asset, score: Int, index: Int)] = []
@@ -371,19 +303,15 @@ enum AssetLibrary {
                 else { matchesAll = false; break }
             }
             guard matchesAll else { continue }
-            // Shorter names are the plainer match: "heart" before "heart.text.square".
             score = score * 100 - nameWords.count
             scored.append((asset, score, index))
         }
         return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }.map { ($0.asset, $0.score) }
     }
 
-    // MARK: Recently used
-
     static let recentsKey = "assetLibrary.recents"
     static let recentsLimit = 12
 
-    /// Notes that an asset was used, so it leads its tab next time.
     static func noteUsed(_ asset: Asset, in defaults: UserDefaults = AppSettings.defaults) {
         var ids = recentIDs(from: defaults.string(forKey: recentsKey) ?? "")
         ids.removeAll { $0 == asset.id }
@@ -395,9 +323,6 @@ enum AssetLibrary {
         stored.split(separator: "\n").map(String.init)
     }
 
-    // MARK: Other words for icons
-
-    /// Words people search for that aren't in a symbol's name, such as "settings" for a gear.
     static let iconSynonyms: [String: [String]] = {
         let groups: [(words: [String], symbols: [String])] = [
             (["settings", "preferences", "options", "cog", "gear"], ["gearshape", "gearshape.fill", "slider.horizontal.3"]),
@@ -484,8 +409,6 @@ enum AssetLibrary {
 }
 
 extension AssetLibrary {
-    /// A template laid out on the iPhone with the standard tokens, for its thumbnail. Made once per name and kept,
-    /// since the library's tiles ask for it whenever they are drawn.
     static func templateRoot(named name: String) -> LayerNode? {
         previews.withLock { previews in
             if let made = previews.roots[name] { return made }
@@ -500,7 +423,6 @@ extension AssetLibrary {
     }
 
     #if DEBUG
-    /// Previews made for this name, counted under a lock: tests count per name (F13).
     static func templatePreviewsMade(named name: String) -> Int {
         previews.withLock { $0.made[name] ?? 0 }
     }
@@ -513,43 +435,27 @@ extension AssetLibrary {
         #endif
     }
 
-    /// Held while a preview is made, so that one asked for twice at once is made once.
     private static let previews = OSAllocatedUnfairLock(initialState: Previews())
 }
 
-// MARK: - The library's view
-
-/// The library: icons, wireframes, shapes and components, in tabs under one search field.
-/// Tapping a thing hands it back; dragging it puts it on the canvas where it is dropped.
-/// A search looks in every tab at once; one that finds nothing offers to write the screen.
 struct AssetLibraryView: View {
     let onPick: (Asset) -> Void
-    /// A drag has started. A popover catches drops on the canvas behind it, so whoever
-    /// presents the library puts it away here.
     var onDragStart: () -> Void = {}
-    /// Writes a screen from what was searched for. Without it, a search that finds nothing
-    /// only says so.
     var onGenerate: ((String) -> Void)?
     @Environment(AppModel.self) private var model
     @Environment(ImageLibrary.self) private var images
     @AppStorage("assetLibrary.tab") private var tab = AssetTab.icons
     @AppStorage(AssetLibrary.recentsKey) private var storedRecents = ""
     @State private var search = ""
-    /// The last search and what it found. The body is worked out again for other reasons,
-    /// a generation starting for one, and the library isn't searched again for those.
     @State private var lastSearch = LastSearch()
     @FocusState private var isSearchFocused: Bool
 
-    /// The design's own frames.
     private var customDevices: [DeviceFrame] { model.store.tree.settings.customDevices }
 
     var body: some View {
         let groups = lastSearch.groups(for: search, custom: customDevices)
         VStack(spacing: 0) {
             searchField(firstResult: groups.first?.assets.first)
-            // The tabs stay where they are while searching, so the layout doesn't jump, but
-            // they don't filter: a search looks in all of them, and clearing it returns to
-            // the tab that was open.
             Picker("Library", selection: $tab) {
                 ForEach(AssetTab.allCases) { tab in
                     Text(tab.title).tag(tab)
@@ -574,7 +480,6 @@ struct AssetLibraryView: View {
             .scrollDismissesKeyboard(.immediately)
         }
         .foregroundStyle(.primary)
-        // The size of its popover. In a narrow window it is a sheet instead, and fills it.
         .frame(idealWidth: 380, maxWidth: .infinity, idealHeight: 480, maxHeight: .infinity)
     }
 
@@ -582,13 +487,9 @@ struct AssetLibraryView: View {
 
     private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// Whether to offer to write a screen for the search: there are words, and nothing
-    /// was found. Every group found has at least one asset, so the first is enough to tell.
     private func offersGeneration(_ firstResult: Asset?) -> Bool {
         isSearching && firstResult == nil
     }
-
-    // MARK: Search
 
     private func searchField(firstResult: Asset?) -> some View {
         HStack(spacing: 8) {
@@ -599,8 +500,6 @@ struct AssetLibraryView: View {
                 .autocorrectionDisabled()
                 .submitLabel(onGenerate != nil && offersGeneration(firstResult) ? .go : .done)
                 .focused($isSearchFocused)
-                // Return puts the best match on the canvas; when nothing matches, it writes
-                // the screen the words describe.
                 .onSubmit {
                     switch AssetLibrary.submitAction(for: search, firstResult: firstResult, canGenerate: onGenerate != nil, isGenerating: model.isGenerating) {
                     case .place(let asset): onPick(asset)
@@ -652,8 +551,6 @@ struct AssetLibraryView: View {
         }
     }
 
-    // MARK: Browsing
-
     @ViewBuilder
     private var browsing: some View {
         let recents = AssetLibrary.recents(from: storedRecents, among: customDevices)
@@ -685,8 +582,6 @@ struct AssetLibraryView: View {
             .foregroundStyle(.secondary)
             .padding(.top, 6)
     }
-
-    // MARK: Tiles
 
     private func grid(_ assets: [Asset], in tab: AssetTab) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth(of: tab)), spacing: 6)], spacing: 6) {
@@ -722,7 +617,6 @@ struct AssetLibraryView: View {
     }
 }
 
-/// What a search that finds nothing shows: a sketch of what happens next, and the way to do it.
 private struct GenerateEmptyState: View {
     let query: String
     let modelName: String
@@ -755,7 +649,6 @@ private struct GenerateEmptyState: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// The query, a library with no component for it, and the screen it becomes instead.
     private var diagram: some View {
         HStack(alignment: .top, spacing: 6) {
             Text(query)
@@ -771,7 +664,6 @@ private struct GenerateEmptyState: View {
                 Image(systemName: "square.on.circle")
                     .font(.system(size: 20))
                     .foregroundStyle(.secondary)
-                    // The strike: nothing in the library is this.
                     .overlay {
                         Rectangle()
                             .fill(.red.opacity(0.8))
@@ -810,7 +702,6 @@ private struct GenerateEmptyState: View {
     }
 }
 
-/// One asset's picture in the library: the thing itself, drawn as it will be on the canvas.
 private struct AssetTile: View {
     let asset: Asset
     var custom: [DeviceFrame] = []
@@ -880,7 +771,6 @@ private struct AssetTile: View {
     }
 }
 
-/// A leaf drawn at its own size, then scaled down to fit.
 private struct ScaledElement: View {
     let node: LayerNode
     let fitting: CGSize
@@ -896,7 +786,6 @@ private struct ScaledElement: View {
     }
 }
 
-/// A ready-made screen in miniature: its laid-out root on a phone.
 private struct TemplatePreview: View {
     let root: LayerNode
     let device: DeviceFrame
@@ -918,7 +807,6 @@ private struct TemplatePreview: View {
     }
 }
 
-/// What the library's search last found, kept for the search it was.
 @MainActor
 private final class LastSearch {
     private var search: String?

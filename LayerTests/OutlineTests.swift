@@ -4,7 +4,6 @@ import Testing
 @testable import Layer
 
 @Suite struct OutlineTests {
-    /// The spec's example, written as §6 gives it.
     private let specExample = """
         column:
           title: Profile
@@ -21,7 +20,6 @@ import Testing
         row: text: Wi-Fi | toggle [on]
         """
 
-    /// A tree as kinds and layouts: `group(column)[title,group(row)[avatar,text]]`.
     private func shape(_ node: LayerNode) -> String {
         guard node.isContainer else { return node.kind.rawValue }
         let layout: String
@@ -122,9 +120,6 @@ import Testing
         #expect(inline.child(0).child(1).child(0).source?.key == "group:0/row:0/avatar:0")
     }
 
-    /// A container written straight after a section's lines, with no blank line between, joins that section: a form's
-    /// fields stay together round the row among them, and a heading stays with the grid under it, 12 points apart rather
-    /// than 24. A container that starts a section, first or after a blank line, is still a section of its own.
     @Test func aContainerWrittenStraightAfterASectionsLinesJoinsIt() {
         let form = """
             title: Delivery address
@@ -149,7 +144,6 @@ import Testing
         let cardFirst = Outline.parse("title: A\n\ncard:\n  text: B\nbutton: C", isComplete: true)
         #expect(shape(cardFirst) == "group(column)[group(column)[title],card(column)[text],group(column)[button]]")
 
-        // Decided as the container opens, so streaming the form a line at a time never changes a key.
         let lines = form.components(separatedBy: "\n")
         var previous = Set<String>()
         for count in 1...lines.count {
@@ -160,8 +154,6 @@ import Testing
         }
     }
 
-    /// No model picks a number (spec §14): an outline a model writes is read without its text sizes, so a `28pt` leaves
-    /// the kind's token size, while its other looks apply. One written by hand still reads them.
     @Test func aGeneratedOutlinesTextSizeLeavesTheTokenSize() throws {
         let written = "body: Arrives Thursday [28pt, bold]\nrow: text: Total | text: £12 [32pt, right]\n"
         var stream = OutlineStream(tokens: .standard)
@@ -177,9 +169,6 @@ import Testing
         #expect(byHand.map(\.style.fontSize) == [28, nil, 32])
     }
 
-    /// The rest of a look's numbers go the same way: an outline a model writes passes over a radius, a border width
-    /// and an opacity, and the kind keeps its own; a border colour still gets the default width. A progress bar's
-    /// `40%` is what it shows, not how it looks, so it is kept. One written by hand reads every number.
     @Test func aGeneratedOutlinesLookNumbersArePassedOver() throws {
         let written = "button: Save [radius 12, border 3, opacity 50%]\ntext: Total [border red, border 3]\nprogress [40%, opacity 50%]\n"
         var stream = OutlineStream(tokens: .standard)
@@ -275,14 +264,12 @@ import Testing
     }
 
     @Test func lookWordsKeepNumbersToSizesThatCanBeDrawn() {
-        // Words that read as numbers that aren't any are left out.
         let wild = LookWords.look(from: ["infpt", "radius nan", "border inf", "opacity nan", "nan%"])
         #expect(wild.fontSize == nil)
         #expect(wild.cornerRadius == nil)
         #expect(wild.borderWidth == nil)
         #expect(wild.opacity == nil)
         #expect(wild.properties[.value] == nil)
-        // Ones far too large are brought into range.
         let huge = LookWords.look(from: ["1e308pt", "radius 1e308", "border 1e308", "opacity 1e308"])
         #expect(huge.fontSize == 1_000)
         #expect(huge.cornerRadius == 10_000)
@@ -293,7 +280,6 @@ import Testing
         #expect(small.cornerRadius == 0)
     }
 
-    /// A main action follows it: alone, the one-primary-action rule would make the only button filled.
     @Test func aWrittenLineStillReadsItsLooks() throws {
         let screen = Outline.parse("button: Go [bordered, 20pt]\nbutton: Done", isComplete: true)
         let leaf = try #require(all(screen).first { !$0.isContainer })
@@ -306,7 +292,6 @@ import Testing
 }
 
 private extension LayerNode {
-    /// The child at an index, or an empty placeholder, so a wrong tree fails its expectations and doesn't trap.
     func child(_ index: Int) -> LayerNode {
         children.indices.contains(index) ? children[index] : LayerNode(kind: .shape)
     }

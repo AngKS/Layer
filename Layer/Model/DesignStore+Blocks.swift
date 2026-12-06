@@ -1,15 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// Blocks on a design (spec §7, §11, §12): where one goes when voice, typed edits or the Library place it, and a live
-// property changed from the Format panel. A block is put down whole, as one step, and laid out as any container is.
-
 extension DesignStore {
-    /// Where a block goes beside `target` (a node on a screen), `after` it or before it: in the nearest column at or above
-    /// it, before or after whatever there holds it, never in a row, a grid, an overlay or another block. A target inside a
-    /// block stands for the outermost block holding it, since what a block holds (a list section's card, a stat's
-    /// column) carries no mark of its own. A block that stands on the screen (`BlockSpec.standsOnTheScreen`) goes on the
-    /// screen's root. Nil when the target is on no screen, or its screen's root doesn't lay things out.
     func blockSlot(beside target: UUID, after: Bool, standsOnTheScreen: Bool) -> (parent: NodeParent, index: Int)? {
         var child = target
         var above = target
@@ -31,9 +23,6 @@ extension DesignStore {
         return nil
     }
 
-    /// Puts down a block's container on a screen, as one step: in `slot` when given; otherwise on the root, last where
-    /// it lays things out, and on a free root below what is there, across the screen inside its margins. One that stands
-    /// on the screen always goes on its root. False, and nothing changes, when the design refuses it.
     @discardableResult
     func placeBlock(_ node: LayerNode, on screenID: TreeScreen.ID, in slot: (parent: NodeParent, index: Int)? = nil) -> Bool {
         guard let screen = treeScreen(screenID) else { return false }
@@ -42,16 +31,11 @@ extension DesignStore {
         return add(onAFreeRoot(node, of: screen), to: .screen(screenID))
     }
 
-    /// A block dropped from the Library at `point` (canvas points), as one step: on the screen under it, where it lands
-    /// in a root that lays things out, centred on it on a free root; otherwise loose on the canvas, as wide as the
-    /// standard phone's column. Nil if refused.
     @discardableResult
     func placeBlock(_ node: LayerNode, centredAt point: CGPoint) -> NodeRef? {
         if let screen = treeScreen(at: point) {
             let local = screen.placement.localPoint(for: point)
             guard screen.root.resolvedLayout == .free else {
-                // Where it lands in the column: after the last of the root's own shown, unpinned children whose middle
-                // is above it, whatever is hidden among them.
                 let above = screen.root.children.lastIndex { $0.pin == nil && !$0.isHidden && $0.frame.midY < local.y }
                 guard add(node, to: .screen(screen.id), at: above.map { $0 + 1 } ?? 0) else { return nil }
                 return NodeRef(host: .screen(screen.id), node: node.id)
@@ -76,8 +60,6 @@ extension DesignStore {
         return NodeRef(host: .canvas, node: loose.id)
     }
 
-    /// Sets a live property of the block `id` is, as one step, with the design's tokens, and lays it out again. False,
-    /// and nothing changes, when it isn't a block or the property can't be set (`LayerNode.setBlockProperty`).
     @discardableResult
     func setBlockProperty(_ key: PropertyKey, to value: PropertyValue, of id: UUID) -> Bool {
         guard let before = node(id) else { return false }
@@ -85,8 +67,6 @@ extension DesignStore {
         guard node.setBlockProperty(key, to: value, tokens: canvas.tokens) else { return false }
         asOneStep {
             update(id) { ($0.content, $0.layout) = (node.content, node.layout) }
-            // What holds its repeated things (itself, or a list section's card) is changed apart: `update` keeps a
-            // node's children.
             if let holder = node.blockHolder, let old = before.blockHolder, holder.children.map(\.id) != old.children.map(\.id) {
                 replaceChildren(of: .node(holder.id), with: holder.children)
             }
@@ -94,8 +74,6 @@ extension DesignStore {
         return true
     }
 
-    /// `node` for a free root: across the screen inside its margins, below what the root shows (the pinned children
-    /// aside), as tall as it holds; an empty state down to the bottom of the room left.
     private func onAFreeRoot(_ node: LayerNode, of screen: TreeScreen) -> LayerNode {
         let device = tree.device(of: screen)
         let margin = TreeRules.margin(for: device)

@@ -1,9 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// What a screen with nothing to show says (spec §7): a centred column of a 56 pt symbol in the secondary grey, a
-    /// title, a body and, unless it is asked for without, a button. It takes the room left on its screen, its contents
-    /// in the middle of it, so it is always a screen's own child.
     static let emptyState: BlockSpec = BlockSpec(
         id: "emptyState", name: "Empty State", symbol: "tray",
         writtenNames: ["empty state", "empty view", "empty message", "nothing here"],

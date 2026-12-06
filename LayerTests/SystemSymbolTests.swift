@@ -3,11 +3,8 @@ import Testing
 import UIKit
 @testable import Layer
 
-/// Icons named by a model, which aren't always SF Symbols: drawn blank, with a complaint in
-/// the log, until they fall back to one that is.
 @Suite("Icons named loosely")
 struct SystemSymbolTests {
-    /// The names the iPad's log said there was no symbol for, from generated designs.
     @Test(arguments: ["arrow down", "arrow", "Email", "LinkedIn", "Dribbble", "GitHub"])
     func aNameTheSystemDoesntKnowFallsBackToOneItDoes(name: String) {
         #expect(UIImage(systemName: name) == nil, "already a symbol")
@@ -27,7 +24,6 @@ struct SystemSymbolTests {
         #expect(SystemSymbol.resolve("chevron_right") == "chevron.right")
         #expect(SystemSymbol.resolve(" Heart-Fill ") == "heart.fill")
         #expect(SystemSymbol.resolve("arrowDown") == "arrow.down")
-        // A word left over at the end is dropped.
         #expect(SystemSymbol.resolve("heart.outline") == "heart")
     }
 
@@ -48,8 +44,6 @@ struct SystemSymbolTests {
         #expect(SystemSymbol.resolve("website") == "globe")
     }
 
-    /// Names as other icon sets write them, Material's among them: an arrow points the
-    /// way the name says, and a first word that is a symbol of its own isn't taken for it.
     @Test func anArrowPointsTheWayItsNameSays() {
         #expect(SystemSymbol.resolve("keyboard_arrow_down") == "arrow.down")
         #expect(SystemSymbol.resolve("arrow_back") == "arrow.left")
@@ -58,7 +52,6 @@ struct SystemSymbolTests {
         #expect(SystemSymbol.resolve("arrow_downward") == "arrow.down")
         #expect(SystemSymbol.resolve("arrow_forward") == "arrow.forward")
         #expect(SystemSymbol.resolve("arrowRight") == "arrow.right")
-        // Without an arrow, a way is a chevron.
         #expect(SystemSymbol.resolve("go_back") == "chevron.left")
         #expect(SystemSymbol.resolve("caret_down") == "chevron.down")
         #expect(SystemSymbol.resolve("nav_upward") == "chevron.up")
@@ -70,7 +63,6 @@ struct SystemSymbolTests {
         #expect(SystemSymbol.resolve("person.circle.outline") == "person.circle")
     }
 
-    /// A word that is a symbol itself, and nothing better, is drawn as that symbol.
     @Test func aWordThatIsASymbolIsTheLastResort() {
         #expect(SystemSymbol.resolve("camera_outline") == "camera")
         #expect(SystemSymbol.resolve("keyboard_alt") == "keyboard")
@@ -93,8 +85,6 @@ struct SystemSymbolTests {
         #expect(missing.isEmpty, "not SF Symbols: \(missing)")
     }
 
-    /// The canvas draws an element named as the model named it: something, where the name
-    /// as given would draw nothing at all.
     @MainActor
     @Test func theCanvasDrawsAnIconForANameTheSystemDoesntKnow() throws {
         var github = LayerNode.standard(.symbol, symbol: "GitHub")
@@ -105,7 +95,6 @@ struct SystemSymbolTests {
         #expect(drawn > 40, "the element should draw an icon")
     }
 
-    /// How many of a 44-point view's pixels have anything drawn in them.
     @MainActor
     private static func inkedPixels(_ view: some View) throws -> Int {
         let renderer = ImageRenderer(content: view.frame(width: 44, height: 44))
@@ -136,7 +125,6 @@ struct SystemSymbolTests {
             #expect(code.contains(#"Image(systemName: "heart.fill")"#), "\(layout)")
             #expect(!code.contains(#"systemName: "Email""#) && !code.contains(#"systemName: "GitHub""#), "\(layout)")
         }
-        // The elements keep the names they were given, for a later model or system to know.
         #expect(screen.map(\.content.symbol) == ["Email", "GitHub", "heart.fill"])
     }
 }

@@ -40,9 +40,6 @@ import Testing
         #expect(button.style.opacity == 0.5)
     }
 
-    // `aLookOnANodeAndOnAnElementAgree` was retired under (s) with the flat element's look (`Look+Element`): the node's
-    // half of it is `aLookCanBeGivenToAnElementAlone` and `controlsTakeTheirStateFromLookWords`, which give looks to nodes.
-
     @Test func kindsAreNamedByLookWords() {
         #expect(LookWords.kind(named: "Text Field") == .textField)
         #expect(LookWords.kind(named: "nonsense") == nil)

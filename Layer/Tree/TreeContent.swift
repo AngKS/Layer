@@ -1,22 +1,13 @@
 import CoreGraphics
 import Foundation
 
-// The version-4 design: screens that each hold a root node, the canvas's own nodes, and
-// the file they are saved in. Everything is read leniently and what this version doesn't
-// know is kept.
-
-/// One device screen on the canvas. Its root is a group the size of the device, which
-/// holds everything on the screen.
 struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys {
     var id = UUID()
     var name: String
-    /// Where the screen is drawn on the canvas, and how large.
     var origin: CGPoint
     var scale: CGFloat
-    /// Which device this is; an iPhone when unset.
     var deviceID: String?
     var isLocked: Bool?
-    /// Kind `.group`, framed to the device, sized fixed: see `keepRootToDevice()`.
     var root: LayerNode
     var unknownKeys = UnknownKeys()
 
@@ -31,11 +22,8 @@ struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys 
         keepRootToDevice()
     }
 
-    /// Makes the root what a screen's root always is: a group at the device's bounds, fixed
-    /// in both directions and upright. Padding and the rest of it are left as they are.
     mutating func keepRootToDevice() { keepRootToDevice(device) }
 
-    /// The same for a device that may be one of the design's own, which `deviceID` alone can't name.
     mutating func keepRootToDevice(_ device: DeviceFrame) {
         root.kind = .group
         root.frame = CGRect(origin: .zero, size: device.size)
@@ -74,22 +62,14 @@ struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys 
     }
 }
 
-/// What a design holds: its screens, the nodes on the open canvas, its title and the
-/// canvas's settings.
 struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
     var screens: [TreeScreen] = []
     var canvas: [LayerNode] = []
-    /// Canvas nodes this build couldn't read, each kept at its index among the canvas's nodes,
-    /// as a node keeps its unread children.
     var unreadCanvas: [LayerNode.UnreadChild] = []
-    /// Screens this build couldn't read, a screen whose root it can't read among them, each kept as
-    /// it was read at its index among the screens and written back so: the rest of the design opens.
     var unreadScreens: [LayerNode.UnreadChild] = []
     var title: String?
     var settings = CanvasSettings()
-    /// What a newer Layer saved in the content that this version doesn't know.
     var unknownKeys = UnknownKeys()
-    /// The same for the manifest round the content, which `TreeManifest` fills and writes.
     var manifestUnknownKeys = UnknownKeys()
 
     init() {}
@@ -101,11 +81,9 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if container.contains(.screens), try !container.decodeNil(forKey: .screens) {
-            // One at a time, so that a screen this build can't read doesn't stop the rest from opening.
             var list = try container.nestedUnkeyedContainer(forKey: .screens)
             while !list.isAtEnd {
                 let index = list.currentIndex
-                // A failed read leaves the list where it was, so the same entry is read again as it is.
                 if let screen = try? list.decode(TreeScreen.self) {
                     screens.append(screen)
                 } else {
@@ -114,7 +92,6 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
             }
         }
         if container.contains(.canvas), try !container.decodeNil(forKey: .canvas) {
-            // One at a time, so that a node this build can't read doesn't stop the rest from opening.
             var list = try container.nestedUnkeyedContainer(forKey: .canvas)
             (canvas, unreadCanvas) = try LayerNode.read(from: &list)
         }
@@ -135,7 +112,6 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
     }
 }
 
-/// The file: `{"version":4,"fileName":…,"content":{…}}`, written with sorted keys.
 enum TreeManifest {
     static let version = 4
 
@@ -153,7 +129,6 @@ enum TreeManifest {
         }
     }
 
-    /// The file as `version` says, which is this one's unless a test writes a design from another.
     static func encode(_ content: TreeContent, fileName: String?, version: Int = TreeManifest.version) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -161,8 +136,6 @@ enum TreeManifest {
     }
 
     static func decode(_ data: Data) throws -> (content: TreeContent, fileName: String?) {
-        // The version is read first, so that a file of another version is refused as such
-        // whatever its content looks like.
         guard let header = try? JSONDecoder().decode(Header.self, from: data) else { throw ReadError.unreadable }
         if header.version < version { throw ReadError.olderVersion(header.version) }
         if header.version > version { throw ReadError.newerVersion(header.version) }
@@ -178,7 +151,6 @@ enum TreeManifest {
     private struct File: Codable, KeepsUnknownKeys {
         var content: TreeContent
         var fileName: String?
-        /// Read from the header rather than here; written as it is.
         var version = TreeManifest.version
         var unknownKeys: UnknownKeys { content.manifestUnknownKeys }
 

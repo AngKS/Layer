@@ -1,9 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// A group of list rows under a short header (spec §7): the header in the secondary grey, then a card holding the
-    /// rows, a divider between each two. Its header is set when it is placed; how many rows it holds, 1 to 8, can be
-    /// changed after, a row coming or going with the divider before it.
     static let listSection: BlockSpec = BlockSpec(
         id: "listSection", name: "List Section", symbol: "list.bullet.rectangle.portrait",
         writtenNames: ["list section", "settings section", "grouped list", "settings list", "list group"],
@@ -42,7 +39,6 @@ extension Catalogue {
     )
 }
 
-/// A list section's placeholder rows, by place: their words and symbols.
 private enum ListSection {
     static let words = ["Notifications", "Privacy", "Sounds", "Display", "Storage", "Battery", "General", "About"]
     static let symbols = ["bell", "hand.raised", "speaker.wave.2", "textformat.size", "internaldrive", "battery.100",

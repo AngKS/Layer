@@ -6,7 +6,6 @@ import Testing
 
 private nonisolated(unsafe) var lastStrokeDate = Date(timeIntervalSinceReferenceDate: 810_000_000)
 
-/// A straight pen stroke between two canvas points, each with a later creation date.
 private func stroke(from start: CGPoint, to end: CGPoint) -> PKStroke {
     lastStrokeDate = lastStrokeDate.addingTimeInterval(1)
     let points = (0...10).map { step in
@@ -88,7 +87,6 @@ struct InkOnTheTreeTests {
         var strokes = try #require(shown)
         let before = try #require(InkGeometry.bounds(of: strokes))
 
-        // A stroke across the top of the cross as it lies turned on the canvas.
         let added = stroke(from: CGPoint(x: before.minX, y: before.minY - 4), to: CGPoint(x: before.maxX, y: before.minY - 4))
         strokes.append(added)
         let changes = sync.changes(for: strokes, in: content)
@@ -104,8 +102,6 @@ struct InkOnTheTreeTests {
     }
 
     #if DEBUG
-    /// The canvas follows the drawings off the tree, and reads its own strokes only when a drawing changed. The check that
-    /// following them lowered nothing went with the flat list (plan 6, Task 11, clause (s)).
     @Test func showingDrawingsReadsNoStrokesWhenNoneChanged() throws {
         let model = AppModel(document: LayerDocument())
         let store = model.store
@@ -113,11 +109,9 @@ struct InkOnTheTreeTests {
         var sync = DrawingSync()
         let strokes = cross(at: CGPoint(x: 700, y: 300))
         model.inkChanged(sync.changes(for: strokes, in: store.tree))
-        // The canvas already shows what the design now holds.
         let held = strokes
         #expect(sync.strokes(showing: store.tree, on: held) == nil)
 
-        // A change elsewhere, which no drawing is part of.
         store.updateTreeScreen(screen) { $0.name = "Elsewhere" }
         let counted = CanvasWork.strokesRead
         var reads = 0

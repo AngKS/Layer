@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Pin bottom and unpin are look words (plan 3, Task 4): voice pins a screen's own child, or a row whole, and says why it
-// won't pin anything else or move a pinned one up or down, and the canvas picture marks what is pinned.
-
 @MainActor
 @Suite struct PinWordsTests {
     @MainActor private struct Bench {
@@ -18,7 +15,6 @@ import Testing
         func root() -> LayerNode { app.store.tree.screens[0].root }
     }
 
-    /// A call on a design of one iPhone screen, as `VoiceToolsTests` builds one.
     private static func bench(layout: LayerNode.Layout?, _ children: [LayerNode]) -> Bench {
         let app = AppModel(document: LayerDocument())
         app.phoneLine = PhoneLine()
@@ -50,8 +46,6 @@ import Testing
 
     private static let column = LayerNode.Layout.stack(LayerNode.Stack(axis: .vertical, spacing: 24, alignment: .start))
 
-    // MARK: - The words
-
     @Test func pinWordsSetThePin() {
         let pins = ["pin bottom", "pin to bottom", "pin to the bottom", "pin", "pinned", "pinned to bottom", "pinned to the bottom"]
         for word in pins {
@@ -68,8 +62,6 @@ import Testing
         #expect(LookWords.look(from: ["pin bottom", "28pt"]).withoutNumbers.pinned == true)
         #expect(LookWords.look(from: ["blue"]).pinned == nil)
     }
-
-    // MARK: - Voice
 
     @Test func voicePinsAThingOnTheScreenItself() throws {
         let title = Self.generated(.title, "Checkout"), button = Self.generated(.button, "Pay"), note = Self.generated(.text, "Thanks")
@@ -129,8 +121,6 @@ import Testing
     @Test func voiceSaysAPinAsPin() {
         #expect(VoiceToolbox.words(for: [.look(.pin)]) == ["pin"])
     }
-
-    // MARK: - The canvas picture
 
     @Test func thePictureTellsAPin() throws {
         var pinned = Self.generated(.button, "Pay")

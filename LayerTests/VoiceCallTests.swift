@@ -3,15 +3,10 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Designs for the voice tests to work on.
 @MainActor
 enum VoiceFixture {
-    /// A design with one iPhone screen named Login. From the top: a title, a "Sign in"
-    /// button and an image, which a call knows as E1, E2 and E3 on S1.
     static func login() -> (app: AppModel, screen: TreeScreen.ID) {
         let app = AppModel(document: LayerDocument())
-        // A line of its own: on the app's, a call started by a test running alongside
-        // ended this design's.
         app.phoneLine = PhoneLine()
         let screen = app.store.addFreeScreen([
             .leaf(.title, frame: CGRect(x: 20, y: 75, width: 353, height: 41), text: "Welcome back", tint: Theme.accent),
@@ -21,16 +16,12 @@ enum VoiceFixture {
         return (app, screen)
     }
 
-    /// The login design with an undo history of its own, starting empty.
     static func undoableLogin() -> (app: AppModel, screen: TreeScreen.ID) {
         let fixture = login()
         giveUndo(to: fixture.app)
         return fixture
     }
 
-    /// The undoable login design with a second iPhone screen to its right, named Profile,
-    /// holding one title. A call knows them as S1 Login (E1 title, E2 button, E3 image)
-    /// and S2 Profile (E4 title). The undo history starts empty, Profile and all.
     static func loginAndProfile() -> (app: AppModel, login: TreeScreen.ID, profile: TreeScreen.ID) {
         let (app, screen) = Self.login()
         let profile = app.store.addFreeScreen([
@@ -47,7 +38,6 @@ enum VoiceFixture {
     }
 }
 
-/// A route the test drives by hand: it hears what the test says it hears.
 @MainActor
 final class FakeRoute: VoiceRoute {
     private var continuation: AsyncStream<VoiceRouteEvent>.Continuation?
@@ -57,7 +47,6 @@ final class FakeRoute: VoiceRoute {
     private(set) var wasStarted = false
     private(set) var vocabulary: [String] = []
     var startError: (any Error)?
-    /// While set, the route is still getting ready.
     var holdsStart = false
 
     func start(vocabulary: [String]) async throws -> AsyncStream<VoiceRouteEvent> {
@@ -88,22 +77,18 @@ final class FakeRoute: VoiceRoute {
     }
 }
 
-/// A runner that records what it was asked and answers as the test says. While `holds` is
-/// set a command stays running, until it is let go or cancelled.
 @MainActor
 final class FakeRunner: VoiceCommandRunner {
     private(set) var commands: [String] = []
     private(set) var cancelled: [String] = []
     var outcomes: [VoiceOutcome] = []
     var holds = false
-    /// How many times it was asked to get its model ready.
     private(set) var warmUps = 0
 
     func warmUp() async {
         warmUps += 1
     }
 
-    /// What each command was about, in order.
     private(set) var targets: [VoiceTarget?] = []
 
     func run(_ command: String, about target: VoiceTarget?) async -> VoiceOutcome {
@@ -124,7 +109,6 @@ final class FakeRunner: VoiceCommandRunner {
     }
 }
 
-/// Waits for something that happens a moment later, on another task.
 @MainActor
 func eventually(within limit: Duration = .seconds(3), _ condition: @MainActor () -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + limit
@@ -135,10 +119,6 @@ func eventually(within limit: Duration = .seconds(3), _ condition: @MainActor ()
     return true
 }
 
-/// Waits for `condition` without polling: it is looked at now, and again each time
-/// something observable it reads changes, so a state that lasts only a moment, a caption
-/// shown for 150 ms, isn't missed between looks. `limit` is only there so that a change
-/// that never comes fails the test rather than hanging it; nothing waits for it otherwise.
 @MainActor
 func until(within limit: Duration = .seconds(10), _ condition: () -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + limit
@@ -159,11 +139,6 @@ func until(within limit: Duration = .seconds(10), _ condition: () -> Bool) async
     }
 }
 
-/// Waits for `condition` as `until` does, looked at now and again each time something observable it reads changes, but
-/// with no limit of its own: for an event the test knows comes, however long the main actor that every suite running
-/// alongside shares takes to get to it. A limit that runs out across one of its stalls fails the wait however soon the
-/// event follows: the waiter's own wake-up is queued ahead of the work it waits for. The test's time limit
-/// (`.timeLimit`) is what a change that never comes runs into, which cancels the wait.
 @MainActor
 func observed(_ condition: () -> Bool) async -> Bool {
     while !Task.isCancelled {
@@ -177,8 +152,6 @@ func observed(_ condition: () -> Bool) async -> Bool {
 @Suite("A voice call", .serialized)
 @MainActor
 struct VoiceCallTests {
-    /// A call on a line of its own, unless it is given one: on the app's line, a call
-    /// started by a test running alongside ended it.
     private func makeCall(vocabulary: [String] = [], line: PhoneLine = PhoneLine()) -> (VoiceCall, FakeRoute, FakeRunner) {
         let route = FakeRoute()
         let runner = FakeRunner()
@@ -234,7 +207,6 @@ struct VoiceCallTests {
         #expect(await eventually { runner.cancelled == ["make it blue"] && call.queuedCount == 0 && call.phase == .listening })
         runner.holds = false
         try? await Task.sleep(for: .milliseconds(100))
-        // The second command never ran, and "stop" itself was never handed to a model.
         #expect(runner.commands == ["make it blue"])
         call.end()
     }
@@ -295,8 +267,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// Words with nothing done are the model's own, and never get the tick that says a
-    /// change was made: a model that can't call tools will say it has done what it hasn't.
     @Test func wordsTheModelSaidAreShownWhenNothingWasDoneAndNotAsDone() async {
         let (call, route, runner) = makeCall()
         runner.outcomes = [VoiceOutcome(said: "There's no button on this screen.")]
@@ -307,7 +277,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// They stay as long as a problem does, being as much to read.
     @Test func wordsTheModelSaidStayAsLongAsAProblem() async {
         let (call, route, runner) = makeCall()
         call.captionTimes = (done: .milliseconds(20), problem: .seconds(30))
@@ -345,7 +314,6 @@ struct VoiceCallTests {
         #expect(line.call == nil)
     }
 
-    /// The app's designs share its line, so a call started in one window ends another's.
     @Test func designsShareTheAppsLine() {
         #expect(AppModel(document: LayerDocument()).phoneLine === PhoneLine.shared)
         let (call, _, _) = makeCall()
@@ -404,11 +372,6 @@ struct VoiceCallTests {
         #expect(VoiceCall.localAction(for: "make it blue") == nil)
     }
 
-    // MARK: Warming the model
-
-    /// A model's first answer in a conversation is its slowest by far: on an iPad the
-    /// first command of a call waited fourteen seconds. The model is got ready as the
-    /// call starts, while the person is still drawing breath.
     @Test func startingACallWarmsTheModel() async {
         let (call, _, runner) = makeCall()
         await call.start()
@@ -416,8 +379,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// A command that was stopped leaves the model to start afresh, which is the slow
-    /// start over again unless it is warmed for the next command.
     @Test func afterACommandIsStoppedTheModelIsWarmedAgain() async {
         let (call, route, runner) = makeCall()
         runner.holds = true
@@ -438,11 +399,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    // MARK: Fragments
-
-    /// A pause for thought can leave a word on its own: "So", or the "make" of a
-    /// sentence not yet said. A model handed one does something all the same: on an iPad
-    /// "So" sent the canvas off to another screen. They are let go.
     @Test func aWordOnItsOwnThatIsNoCommandIsNotSentToTheModel() async {
         let (call, route, runner) = makeCall()
         await call.start()
@@ -457,25 +413,18 @@ struct VoiceCallTests {
     }
 
     @Test func whatIsWorthAskingAModel() {
-        // A word that is a command by itself.
         for command in ["Undo.", "redo", "Delete", "Duplicate.", "bigger", "Smaller", "Bold", "centre"] {
             #expect(VoiceCall.isWorthAsking(command), "\(command)")
         }
-        // Two words or more that say something.
         for command in ["Zoom out.", "make it blue", "Show me the second screen", "undo that", "So make it red"] {
             #expect(VoiceCall.isWorthAsking(command), "\(command)")
         }
-        // Noises, and the start of something.
         for command in ["So", "um", "make.", "the", "Okay, so.", "Yeah", "and then", "you", "I", "",
                         "cool, cool, cool. Okay.", "Nice!", "Great, thanks"] {
             #expect(!VoiceCall.isWorthAsking(command), "\(command)")
         }
     }
 
-    // MARK: A sentence cut short
-
-    /// A pause in the middle of a sentence ends what was heard on "to" or "the". On an
-    /// iPad "I want a screen to" made a screen. It waits for the rest instead.
     @Test func aSentenceStoppedMidWayWaitsForTheRest() async {
         let (call, route, runner) = makeCall()
         call.fragmentWait = .seconds(5)
@@ -516,20 +465,16 @@ struct VoiceCallTests {
         }
     }
 
-    /// The words were shown as they were heard. Let go, they are taken down again.
     @Test func aFragmentLetGoIsTakenOffThePill() async {
         let (call, route, _) = makeCall()
         await call.start()
         route.send(.hearing("So"))
         #expect(await eventually { call.caption?.text == "So" })
         route.send(.command("So"))
-        // At once: a command that was run would leave its own line up for seconds.
         #expect(await eventually(within: .milliseconds(300)) { call.caption == nil })
         call.end()
     }
 
-    /// Said to a person, "stop" comes with a "please" or an "it" as often as not. Those
-    /// must stop the work at once too, not wait their turn behind it.
     @Test func stopIsHeardHoweverPolitelyItIsSaid() {
         #expect(VoiceCall.localAction(for: "Please stop.") == .stop)
         #expect(VoiceCall.localAction(for: "Stop it") == .stop)
@@ -539,12 +484,9 @@ struct VoiceCallTests {
         #expect(VoiceCall.localAction(for: "please hang up") == .hangUp)
         #expect(VoiceCall.localAction(for: "Thank you, bye-bye.") == .hangUp)
         #expect(VoiceCall.localAction(for: "Bye.") == .hangUp)
-        // Still only the bare phrase: anything more is a command for the model.
         #expect(VoiceCall.localAction(for: "please stop the title being bold") == nil)
         #expect(VoiceCall.localAction(for: "please") == nil)
     }
-
-    // MARK: In a design
 
     @Test func startingACallLeavesDrawMode() async {
         let (app, _) = VoiceFixture.login()
@@ -609,11 +551,8 @@ struct VoiceCallTests {
         #expect(app.voiceNotice == nil)
     }
 
-    // MARK: With the agent
-
     private static let needsOwnModels = Comment(rawValue: "Foundation Models runs models of the app's own from iPadOS 27.2")
 
-    /// The login design in a call whose model follows `script`.
     private func call(_ script: [String: [ScriptedLanguageModel.Step]]) async -> (AppModel, TreeScreen.ID, FakeRoute) {
         let (app, screen) = VoiceFixture.undoableLogin()
         let route = FakeRoute()
@@ -637,13 +576,10 @@ struct VoiceCallTests {
 
     @Test(.enabled(if: HostedLanguageModel.isSupported, needsOwnModels))
     func theStepUnderWayIsShown() async throws {
-        // The tool runs after the model has taken its time; the step shows as it starts.
         let (app, _, route) = await call(["make the button green": [.init(tool: "styleElement", arguments: #"{"element":"E2","look":"green"}"#, delay: .milliseconds(200))]])
         var captions: [VoiceCall.Caption] = []
         let call = try #require(app.voice)
         route.send(.command("make the button green"))
-        // Each caption is taken as it is shown, rather than looked for every few
-        // milliseconds, which missed the first under load.
         #expect(await until {
             if let caption = call.caption, captions.last != caption { captions.append(caption) }
             return call.caption?.kind == .done
@@ -663,7 +599,6 @@ struct VoiceCallTests {
         await app.startVoiceCall(route: route, runner: agent)
         route.send(.command("make the button green"))
         #expect(await eventually { app.voice?.phase == .working })
-        // The agent says what it is doing through the call it was started in.
         agent.onStep?("Restyling…")
         #expect(app.voice?.caption == VoiceCall.Caption(kind: .working, text: "Restyling…"))
         app.endVoiceCall()
@@ -688,10 +623,8 @@ struct VoiceCallTests {
         #expect(app.voice?.caption == VoiceCall.Caption(kind: .done, text: "Stopped"))
         #expect(app.voice?.queuedCount == 0)
         try await Task.sleep(for: .milliseconds(150))
-        // The command waiting never ran, and the one stopped went no further.
         #expect(button(in: app, screen)?.content.text == "One")
         #expect(button(in: app, screen)?.resolvedTint == Theme.accent)
-        // What it had done is one step.
         #expect(!app.store.isHoldingEdit)
         let undo = try #require(app.store.undoManager)
         undo.undo()
@@ -712,7 +645,6 @@ struct VoiceCallTests {
         app.endVoiceCall()
         #expect(app.voice == nil)
         #expect(route.isStopped)
-        // The command lets go of the design as it is cancelled, a moment later.
         #expect(await eventually { !app.store.isHoldingEdit })
         #expect(button(in: app, screen)?.resolvedTint == Theme.accent)
         let undo = try #require(app.store.undoManager)
@@ -742,19 +674,14 @@ struct VoiceCallTests {
         app.endVoiceCall()
     }
 
-    // MARK: Listening on request
-
     @Test func anOnRequestCallListensOnlyWhenAsked() async {
         var routes: [FakeRoute] = []
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { let r = FakeRoute(); routes.append(r); return r }, runner: runner)
         await call.start()
-        // Speech is made ready as the call starts, so the first squeeze doesn't wait on
-        // it. That is never the microphone: no route has started.
         #expect(call.phase == .listening && runner.warmUps == 1)
         #expect(await eventually { routes.count == 1 && routes[0].prepareCount == 1 })
         #expect(!routes[0].wasStarted && !call.isHearing)
-        // The route made ready is the one the first listen uses.
         await call.listen(for: nil)
         #expect(routes.count == 1 && routes[0].wasStarted && call.isHearing)
         call.send()
@@ -765,8 +692,6 @@ struct VoiceCallTests {
     }
 
     @Test func queuedCommandRunsOnItsOwnTarget() async {
-        // Two squeezes on different targets while the first command is still running:
-        // each command starts with its own target.
         var routes: [FakeRoute] = []
         let runner = FakeRunner(); runner.holds = true
         let call = VoiceCall(listening: .onRequest { let r = FakeRoute(); routes.append(r); return r }, runner: runner)
@@ -811,7 +736,6 @@ struct VoiceCallTests {
     }
 
     @Test func anOnRequestCommandEndingMidSentenceRunsAtOnce() async {
-        // The person said they were done, so "to" at the end is not a pause for thought.
         var routes: [FakeRoute] = []
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { let r = FakeRoute(); routes.append(r); return r }, runner: runner)
@@ -849,8 +773,6 @@ struct VoiceCallTests {
     }
 
     @Test func aSendBeforeTheRouteCanHearSaysSo() async {
-        // A hold let go of before the microphone came on: nothing was heard, and the
-        // person is told so rather than left waiting.
         var routes: [FakeRoute] = []
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { let r = FakeRoute(); r.holdsStart = true; routes.append(r); return r }, runner: runner)
@@ -874,7 +796,6 @@ struct VoiceCallTests {
         #expect(call.isListeningAsAsked)
         call.send()
         #expect(!call.isListeningAsAsked && call.isHearing)
-        // The sent route, still settling, is no longer what the waveform shows.
         routes[0].send(.level(0.5))
         await call.listen(for: nil)
         routes[1].send(.level(0.8))
@@ -886,7 +807,6 @@ struct VoiceCallTests {
         var routes: [FakeRoute] = []
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { let r = FakeRoute(); routes.append(r); return r }, runner: runner)
-        // Far longer than the test waits: only the route saying so can end it in time.
         call.finishWait = .seconds(60)
         await call.start()
         await call.listen(for: nil)
@@ -906,7 +826,6 @@ struct VoiceCallTests {
         #expect(await eventually { call.levels == [0.5] })
         call.cancelListening()
         await call.listen(for: nil)
-        // The last listen's bars aren't this one's.
         #expect(call.levels.isEmpty)
         call.end()
     }
@@ -918,20 +837,16 @@ struct VoiceCallTests {
         await call.listen(for: nil)
         call.send()
         await call.listen(for: nil)
-        // The first route, still settling, revises what it heard.
         routes[0].send(.hearing("make it blue"))
         routes[1].send(.level(0.3))
         #expect(await eventually { call.levels == [0.3] })
         #expect(call.caption?.kind != .hearing)
-        // Its command still arrives.
         routes[0].send(.command("make it blue"))
         #expect(await eventually { routes[0].isStopped })
         call.end()
     }
 
     @Test func aSentCommandThatNeverArrivesIsSaid() async {
-        // Words were heard, and the route was stopped before it could settle them. Lost
-        // without a word, the person would wait for a command that never comes.
         var routes: [FakeRoute] = []
         let call = VoiceCall(listening: .onRequest { let r = FakeRoute(); routes.append(r); return r }, runner: FakeRunner())
         call.finishWait = .milliseconds(50)
@@ -959,14 +874,10 @@ struct VoiceCallTests {
         pencil.end()
     }
 
-    // MARK: Taking turns, and a pencil call's life (Wave 2)
-
     private func pencilCall(_ runner: FakeRunner, routes: @escaping (FakeRoute) -> Void = { _ in }) -> VoiceCall {
         VoiceCall(listening: .onRequest { let r = FakeRoute(); routes(r); return r }, runner: runner)
     }
 
-    /// The pencil's call and a phone call act on one design: one command at a time, in
-    /// the order they came, and neither is cut short by the other (B-I2, D-I4).
     @Test func callsOnOneDesignTakeTurns() async {
         let gate = VoiceCommandGate()
         var pencilRoutes: [FakeRoute] = []
@@ -985,7 +896,6 @@ struct VoiceCallTests {
         #expect(await eventually { pencilRunner.commands == ["make a settings screen"] })
         phoneRoute.send(.command("make the title bold"))
         try? await Task.sleep(for: .milliseconds(100))
-        // The phone call's command waits, and says so; it hasn't selected anything yet.
         #expect(phoneRunner.commands.isEmpty && started == ["pencil"])
         #expect(phone.caption == VoiceCall.Caption(kind: .working, text: VoiceCall.waitingItsTurn))
         #expect(pencilRunner.cancelled.isEmpty)
@@ -1046,7 +956,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// Hanging up while a command waits its turn stops it there, and the turn isn't lost.
     @Test func aCommandStoppedWhileWaitingGivesUpItsTurn() async {
         let gate = VoiceCommandGate()
         let first = FakeRunner(); first.holds = true
@@ -1064,14 +973,11 @@ struct VoiceCallTests {
         first.holds = false
         #expect(await eventually { !gate.isBusy && pencil.phase == .listening })
         #expect(phoneRunner.commands.isEmpty)
-        // The next command goes at once.
         await pencil.listen(for: nil); pencil.send(); routes[1].send(.command("make it red"))
         #expect(await eventually { first.commands == ["make a settings screen", "make it red"] })
         pencil.end()
     }
 
-    /// The model's endCall hangs up a phone call. A pencil call stays up, with whatever
-    /// else was asked of it and its warm model (D-I6).
     @Test func endCallLeavesAPencilCallUp() async {
         let runner = FakeRunner()
         runner.outcomes = [VoiceOutcome(lines: ["Hanging up."], endsCall: true)]
@@ -1085,7 +991,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// A pencil call that ended while its model got ready stays ended (D-M6).
     @Test func aPencilCallEndedWhileWarmingStaysEnded() async {
         let runner = SlowRunner()
         let call = VoiceCall(listening: .onRequest { FakeRoute() }, runner: runner)
@@ -1097,8 +1002,6 @@ struct VoiceCallTests {
         #expect(call.phase == .ended && call.startedAt == nil)
     }
 
-    /// Closing the design stops sent routes that are still settling, not only the one
-    /// listening, so no microphone is left on (D-I5).
     @Test func stoppingAllListeningStopsSettlingRoutesToo() async {
         var routes: [FakeRoute] = []
         let runner = FakeRunner()
@@ -1110,15 +1013,12 @@ struct VoiceCallTests {
         #expect(routes.count == 2 && !routes[0].isStopped && call.isHearing)
         call.stopAllListening()
         #expect(routes[0].isStopped && routes[1].isStopped && !call.isHearing)
-        // What the settling route still sends is acted on no more.
         routes[0].send(.command("make it blue"))
         try? await Task.sleep(for: .milliseconds(50))
         #expect(runner.commands.isEmpty)
         call.end()
     }
 
-    /// Each command's own lines say which command they are, so that a pencil bubble can
-    /// tell its own from an earlier one's (D-M3).
     @Test func captionsSayWhichCommandTheyAreAbout() async {
         var routes: [FakeRoute] = []
         let runner = FakeRunner()
@@ -1135,10 +1035,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    // MARK: Typed words
-
-    /// Typed words wait for the call to be up. Taken while it starts, a command would set
-    /// it working at once, and the start would never finish: no listening, no timer.
     @Test func aCallStillStartingTakesNoTypedWords() async {
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { FakeRoute() }, runner: runner)
@@ -1146,7 +1042,6 @@ struct VoiceCallTests {
         #expect(call.submit("make it blue", about: nil) == nil)
         await call.start()
         #expect(call.phase == .listening && call.startedAt != nil)
-        // The words refused took no number.
         #expect(call.submit("make it blue", about: nil) == 1)
         #expect(await eventually { runner.commands == ["make it blue"] })
         call.end()
@@ -1159,15 +1054,12 @@ struct VoiceCallTests {
         #expect(call.submit("make it blue", about: .canvas(CGPoint(x: 1, y: 2))) == 1)
         #expect(await eventually { runner.commands == ["make it blue"] })
         #expect(runner.targets == [.canvas(CGPoint(x: 1, y: 2))])
-        // Nothing typed is no command.
         #expect(call.submit("  \n", about: nil) == nil)
         call.end()
         #expect(call.submit("make it red", about: nil) == nil)
         #expect(runner.commands == ["make it blue"])
     }
 
-    /// Typed words are sent as typed: a word on its own is a command, and "stop" or "hang
-    /// up" is put to the model like anything else, not acted on by the call (Review Focus 4).
     @Test func typedWordsAreTakenAsTheyAre() async {
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { FakeRoute() }, runner: runner)
@@ -1181,8 +1073,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// What a typed change's field shows: the command's own lines, the step it is on and
-    /// then its reply, for as long as the line lasts.
     @Test func aCommandsProgressFollowsItsOwnLines() async throws {
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { FakeRoute() }, runner: runner)
@@ -1190,12 +1080,10 @@ struct VoiceCallTests {
         runner.holds = true
         await call.start()
         let n = try #require(call.submit("restyle the button", about: nil))
-        // Waiting its turn, with no line of its own yet.
         #expect(call.progress(of: n) == .working(nil))
         #expect(await until { call.progress(of: n) == .working("Thinking…") })
         call.showStep("Restyling…")
         #expect(call.progress(of: n) == .working("Restyling…"))
-        // A command the call never took has nothing to show.
         #expect(call.progress(of: n + 1) == .over)
         runner.outcomes = [VoiceOutcome(lines: ["Restyled the button."])]
         runner.holds = false
@@ -1213,15 +1101,11 @@ struct VoiceCallTests {
         #expect(await until { call.progress(of: first) == .problem("No connection.") })
         let second = try #require(call.submit("write me a poem", about: nil))
         #expect(await until { call.progress(of: second) == .said("I can only change the design.") })
-        // The second's line has taken the caption, and the first's problem is still its own.
         #expect(call.caption?.command == second)
         #expect(call.progress(of: first) == .problem("No connection."))
         call.end()
     }
 
-    /// A command's line is its own: words heard for the next listen, or the next command
-    /// starting the moment it is over, take the caption without taking away its step or
-    /// its reply, which lasts as long as the caption would have.
     @Test func aCommandKeepsItsOwnLineWhenTheCaptionMovesOn() async throws {
         var routes: [FakeRoute] = []
         let runner = FakeRunner(); runner.holds = true
@@ -1231,13 +1115,11 @@ struct VoiceCallTests {
         let n = try #require(call.submit("restyle the button", about: nil))
         #expect(await eventually { runner.commands == ["restyle the button"] })
         call.showStep("Restyling…")
-        // Words heard for the next listen.
         await call.listen(for: nil)
         routes[0].send(.hearing("make it"))
         #expect(await until { call.caption?.kind == .hearing })
         #expect(call.progress(of: n) == .working("Restyling…"))
         call.cancelListening()
-        // The next command starts as soon as this one is over, and has the caption at once.
         let m = try #require(call.submit("make it blue", about: nil))
         runner.outcomes = [VoiceOutcome(lines: ["Restyled the button."]), VoiceOutcome(problem: "No connection.")]
         runner.holds = false
@@ -1245,7 +1127,6 @@ struct VoiceCallTests {
         #expect(call.caption?.command == m)
         #expect(call.progress(of: n) == .done("Restyled the button."))
         #expect(await until { call.progress(of: n) == .over && call.progress(of: m) == .over })
-        // A command over with nothing to say has no line left behind.
         runner.outcomes = [VoiceOutcome()]
         let quiet = try #require(call.submit("do nothing", about: nil))
         #expect(await eventually { runner.commands.count == 3 })
@@ -1253,7 +1134,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// Ending the call takes every command's line with it.
     @Test func aCommandsLineGoesWithTheCall() async throws {
         let runner = FakeRunner()
         let call = VoiceCall(listening: .onRequest { FakeRoute() }, runner: runner)
@@ -1264,9 +1144,6 @@ struct VoiceCallTests {
         #expect(call.progress(of: n) == .over)
     }
 
-    /// A spoken "stop" drops the commands waiting their turn, and each says so on its own
-    /// line, which a typed change's field shows. The caption stays the one under way's,
-    /// which says it was stopped.
     @Test func aStopSaysSoForEachCommandItDrops() async throws {
         var routes: [FakeRoute] = []
         let runner = FakeRunner(); runner.holds = true
@@ -1286,14 +1163,12 @@ struct VoiceCallTests {
         #expect(call.progress(of: alsoWaiting) == .done("Stopped"))
         #expect(await until { call.progress(of: running) == .done("Stopped") })
         #expect(call.caption?.command == running)
-        // Neither ran, and their lines go as a caption would.
         try? await Task.sleep(for: .milliseconds(50))
         #expect(runner.commands == ["make it blue"])
         #expect(await until { call.progress(of: waiting) == .over && call.progress(of: alsoWaiting) == .over })
         call.end()
     }
 
-    /// A change typed while a spoken command runs waits its turn behind it.
     @Test func typedWordsWaitBehindASpokenCommand() async throws {
         var routes: [FakeRoute] = []
         let runner = FakeRunner(); runner.holds = true
@@ -1302,7 +1177,6 @@ struct VoiceCallTests {
         await call.listen(for: nil); call.send(); routes[0].send(.command("make it blue"))
         #expect(await eventually { runner.commands == ["make it blue"] })
         let typed = try #require(call.submit("make it red", about: nil))
-        // The spoken command was numbered as it was sent.
         #expect(typed == 2)
         #expect(call.queuedCount == 1)
         #expect(call.progress(of: typed) == .working(nil))
@@ -1311,8 +1185,6 @@ struct VoiceCallTests {
         call.end()
     }
 
-    /// Ending the call ends its commands too: the one under way and the ones waiting are
-    /// over, and none is left showing as working with nothing to come.
     @Test func aCommandUnderWayWhenTheCallEndsIsOver() async throws {
         let runner = FakeRunner(); runner.holds = true
         let call = VoiceCall(listening: .onRequest { FakeRoute() }, runner: runner)
@@ -1326,13 +1198,11 @@ struct VoiceCallTests {
         #expect(call.progress(of: n) == .over)
         #expect(call.progress(of: m) == .over)
         #expect(!call.isUnderWay(n))
-        // Still over once the stopped command has come back.
         #expect(await eventually { runner.cancelled == ["make it blue"] })
         #expect(call.progress(of: n) == .over && !call.isUnderWay(n))
     }
 }
 
-/// A runner whose getting ready lasts until the test lets it go.
 @MainActor
 private final class SlowRunner: VoiceCommandRunner {
     var isWarming = false
@@ -1349,33 +1219,24 @@ private final class SlowRunner: VoiceCommandRunner {
 struct UtteranceAssemblerTests {
     private let start = ContinuousClock.now
 
-    /// A moment so many milliseconds into the call.
     private func at(_ milliseconds: Int) -> ContinuousClock.Instant {
         start + .milliseconds(milliseconds)
     }
 
-    /// Someone speaking from one moment to another: loud sound, a tenth of a second at a time.
     private func speak(_ assembler: inout UtteranceAssembler, from begin: Int, to end: Int) {
         for moment in stride(from: begin, through: end, by: 100) {
             assembler.sound(level: 0.6, at: at(moment))
         }
     }
 
-    /// As it ships. Someone thinking between words isn't finished: on an iPad, pauses of
-    /// under a second kept cutting sentences in two.
     @Test func aPauseForThoughtDoesNotEndACommand() {
         var assembler = UtteranceAssembler()
         speak(&assembler, from: 0, to: 1000)
         assembler.heard("I want a screen", isFinal: true, at: at(900))
-        // Quiet for 1.7 s: still thinking. At 1.2 s, on an iPad, "I want a screen to"
-        // was taken as a whole command.
         #expect(assembler.next(at: at(2700)) == .wait)
-        // Quiet for 1.8 s: finished.
         #expect(assembler.next(at: at(2800)) == .settle)
     }
 
-    /// Where the room never goes quiet, words unchanged for 2.5 s end the command: longer
-    /// than the pause, so that it is the pause that ends a command wherever it can.
     @Test func inANoisyRoomWordsUnchangedFor2Point5SecondsEndACommand() {
         var assembler = UtteranceAssembler()
         speak(&assembler, from: 0, to: 6000)
@@ -1389,28 +1250,21 @@ struct UtteranceAssemblerTests {
         speak(&assembler, from: 0, to: 1000)
         assembler.heard("make the button blue", isFinal: true, at: at(900))
         #expect(assembler.hearing == "make the button blue")
-        // Quiet for half a second: perhaps only a breath.
         #expect(assembler.next(at: at(1500)) == .wait)
-        // Quiet for 0.8 s: the recogniser is asked to settle whatever it still holds.
         #expect(assembler.next(at: at(1800)) == .settle)
         #expect(assembler.next(at: at(1820)) == .wait)
         assembler.settled(at: at(1850))
-        // Its last phrases are given a moment to arrive, and then the command is taken.
         #expect(assembler.next(at: at(1900)) == .wait)
         #expect(assembler.next(at: at(2100)) == .command("make the button blue"))
-        // Said once, carried out once.
         #expect(assembler.hearing == "")
         #expect(assembler.next(at: at(6000)) == .wait)
     }
 
-    /// A recogniser hands words over in bursts about a second apart. A second without
-    /// new words, in the middle of a sentence, is not the end of it.
     @Test func aGapBetweenBurstsOfWordsDoesNotCutACommandShort() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         speak(&assembler, from: 0, to: 3000)
         assembler.heard("Make the button half width and", isFinal: false, at: at(1500))
         assembler.heard("Make the button half width, and align", isFinal: true, at: at(1600))
-        // A full second with no new words, while the speaker is still speaking.
         #expect(assembler.next(at: at(2600)) == .wait)
         assembler.heard("the image centrally", isFinal: true, at: at(2700))
         #expect(assembler.next(at: at(3500)) == .wait)
@@ -1419,7 +1273,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(4100)) == .command("Make the button half width, and align the image centrally"))
     }
 
-    /// A word or two is over before the recogniser has reported anything.
     @Test func aShortCommandIsFlushedOutOfTheRecogniser() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         speak(&assembler, from: 0, to: 400)
@@ -1437,7 +1290,6 @@ struct UtteranceAssemblerTests {
         assembler.settled(at: at(850))
         #expect(assembler.next(at: at(1100)) == .wait)
         #expect(assembler.hearing == "")
-        // And it isn't asked about again.
         #expect(assembler.next(at: at(5000)) == .wait)
     }
 
@@ -1447,7 +1299,6 @@ struct UtteranceAssemblerTests {
         assembler.heard("make the button", isFinal: true, at: at(900))
         #expect(assembler.next(at: at(1800)) == .settle)
         assembler.settled(at: at(1850))
-        // The speaker goes on before the command is taken.
         speak(&assembler, from: 1900, to: 2600)
         #expect(assembler.next(at: at(2300)) == .wait)
         assembler.heard("half width", isFinal: true, at: at(2700))
@@ -1457,7 +1308,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(3700)) == .command("make the button half width"))
     }
 
-    /// Where the room is never quiet, words going stale are what ends a command.
     @Test func inANoisyRoomWordsGoingStaleEndTheCommand() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         speak(&assembler, from: 0, to: 4000)
@@ -1468,9 +1318,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(3300)) == .command("zoom out"))
     }
 
-    /// The same, the way a route really meets it: loud sound and a question about what
-    /// to do next, turn and turn about, ten times a second. Loudness that never stops
-    /// must not keep calling the command back from being taken.
     @Test func inARoomThatIsNeverQuietStaleWordsStillEndTheCommand() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         assembler.sound(level: 0.6, at: at(0))
@@ -1485,7 +1332,6 @@ struct UtteranceAssemblerTests {
         #expect(steps == [.settle, .command("zoom out")])
     }
 
-    /// Speech too soft to tell from the room is still heard by its words.
     @Test func softSpeechIsKnownByItsWords() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         for moment in stride(from: 0, through: 3000, by: 100) { assembler.sound(level: 0.05, at: at(moment)) }
@@ -1508,7 +1354,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.hearing == "Make the button blue. and bold")
     }
 
-    /// Between commands a recogniser can settle a phrase that is only punctuation.
     @Test func punctuationAloneIsNotWords() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         assembler.heard(",...", isFinal: true, at: at(0))
@@ -1521,7 +1366,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.hearing == "Show me the first screen.")
     }
 
-    /// The quiet before a command can come out as punctuation at the start of it.
     @Test func punctuationBeforeTheFirstWordIsDropped() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         assembler.heard(",... Show me the 1st screen.", isFinal: true, at: at(0))
@@ -1530,8 +1374,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.hearing == "Show me the 1st screen. make it blue")
     }
 
-    /// A recogniser runs behind the speaker. Asked to settle, it brings out the words it
-    /// was still working on; those are the end of this command, not the speaker going on.
     @Test func wordsTheRecogniserBringsOutOnSettlingDoNotRestartTheWait() {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         speak(&assembler, from: 0, to: 1000)
@@ -1541,7 +1383,6 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(1950)) == .wait)
         assembler.heard("Show me the first screen.", isFinal: true, at: at(2000))
         assembler.settled(at: at(2050))
-        // Not asked to settle a second time, and taken a moment after its last words.
         #expect(assembler.next(at: at(2200)) == .wait)
         #expect(assembler.next(at: at(2300)) == .command("Show me the first screen."))
     }
@@ -1551,14 +1392,11 @@ struct UtteranceAssemblerTests {
         speak(&assembler, from: 0, to: 600)
         assembler.heard("show me the first screen", isFinal: false, at: at(500))
         #expect(assembler.next(at: at(1400)) == .settle)
-        // The recogniser never says it has settled. It is given a second and a half.
         #expect(assembler.next(at: at(2000)) == .wait)
         #expect(assembler.next(at: at(2900)) == .command("show me the first screen"))
-        // Settled late, the same words aren't a second command.
         assembler.heard("Show me the first screen.", isFinal: true, at: at(3100))
         #expect(assembler.hearing == "")
         #expect(assembler.next(at: at(8000)) == .wait)
-        // But the next thing said is.
         speak(&assembler, from: 9000, to: 9500)
         assembler.heard("zoom out", isFinal: true, at: at(9600))
         #expect(assembler.next(at: at(10300)) == .settle)
@@ -1617,12 +1455,9 @@ struct VoiceDemoTests {
 @MainActor
 struct PencilBarFlickTests {
     @Test func aFlickAsideOrDownIsOneAndAnythingElseIsNot() {
-        // Sideways, either way, and mostly sideways.
         #expect(PaletteFlick.isFlick(CGSize(width: 90, height: 6)))
         #expect(PaletteFlick.isFlick(CGSize(width: -120, height: -20)))
-        // Downward, off the bottom of the window.
         #expect(PaletteFlick.isFlick(CGSize(width: 10, height: 50)))
-        // A tap, a short nudge, and a drag up into the canvas are none of them a flick.
         #expect(!PaletteFlick.isFlick(CGSize(width: 2, height: 1)))
         #expect(!PaletteFlick.isFlick(CGSize(width: 30, height: 4)))
         #expect(!PaletteFlick.isFlick(CGSize(width: 12, height: -140)))
@@ -1636,7 +1471,6 @@ struct PencilBarFlickTests {
         #expect(app.tool == .select)
     }
 
-    /// A wider window has the palette that floats, which tucks itself into a corner.
     @Test func aWiderWindowKeepsItsPalette() {
         let app = AppModel(document: LayerDocument())
         app.isCompactSizeClass = false
@@ -1645,8 +1479,6 @@ struct PencilBarFlickTests {
         #expect(app.tool == .draw)
     }
 
-    /// Drawing and voice mode are one or the other: while Draw is on the pencil bar has
-    /// the bottom of a narrow window, and the phone button isn't there at all.
     @Test func thePhoneButtonIsHiddenWhileDrawIsOn() {
         let app = AppModel(document: LayerDocument())
         app.isCompactSizeClass = true
@@ -1654,13 +1486,10 @@ struct PencilBarFlickTests {
         #expect(app.offersVoiceMode)
         app.tool = .draw
         #expect(!app.offersVoiceMode)
-        // Putting the bar away brings the phone button back.
         app.pencilBarFlickedAway()
         #expect(app.offersVoiceMode)
     }
 
-    /// A narrow window, or a phone, opens a design with Draw off. The palette comes when
-    /// the window widens; drawing turned on by hand is kept whatever the width does.
     @Test func aDesignOpenedNarrowStartsWithoutDrawing() {
         let narrow = AppModel(document: LayerDocument())
         narrow.isCompactSizeClass = true
@@ -1682,9 +1511,6 @@ struct PencilBarFlickTests {
         #expect(chosen.tool == .draw)
     }
 
-    /// Drawing waits for a wider window only until something else is chosen, and a call is
-    /// that: widening the window while one is up leaves Draw off, so the pencil bar doesn't
-    /// come over the pill, and hanging up in the narrow window brings the phone button back.
     @Test func wideningTheWindowDuringACallLeavesDrawOff() async {
         let app = AppModel(document: LayerDocument())
         app.phoneLine = PhoneLine()
@@ -1703,7 +1529,6 @@ struct PencilBarFlickTests {
     @Test func thePhoneButtonIsOnlyInANarrowWindowWithNothingOverIt() async {
         let app = AppModel(document: LayerDocument())
         app.phoneLine = PhoneLine()
-        // A design opened in a narrow window starts with Draw off, so with the phone button.
         app.isCompactSizeClass = true
         #expect(app.offersVoiceMode)
         app.tool = .draw
@@ -1719,7 +1544,6 @@ struct PencilBarFlickTests {
         app.isInspectorOpen = true
         #expect(!app.offersVoiceMode)
         app.isInspectorOpen = false
-        // A call that is up has the pill in its place.
         await app.startVoiceCall(route: FakeRoute(), runner: FakeRunner())
         #expect(!app.offersVoiceMode)
         app.endVoiceCall()
@@ -1756,7 +1580,6 @@ struct CallPillPartsTests {
     }
 
     @Test func aBufferGivesALevelForEachStretch() {
-        // Loud for its first half, silent for its second.
         let half = buffer(amplitude: 1)
         let samples = half.floatChannelData![0]
         for index in 800..<1600 { samples[index] = 0 }

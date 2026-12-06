@@ -1,7 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// Told to the full screen prompt, not the compact one.
     static let tabBar = ComponentSpec(
         name: "Tab Bar", symbol: "rectangle.bottomthird.inset.filled", promptName: "tabBar",
         writtenNames: ["tab bar", "tabs", "tab view", "bottom navigation"],

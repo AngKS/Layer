@@ -3,9 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-// One model (plan 6, Task 11): the flat list, its views and the projection are gone. The store holds the tree itself, a
-// file reads as the tree, a ref names a node, and Siri's undo and the store's own still go through the tree.
-
 @Suite("One model")
 @MainActor
 struct OneModelTests {
@@ -35,7 +32,6 @@ struct OneModelTests {
 
         let read: TreeContent = try DesignFile.content(at: url)
 
-        // The rules run on read, and the fixture was laid out by them already: what is read is what the store holds.
         #expect(read == store.tree)
     }
 

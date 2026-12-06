@@ -3,17 +3,10 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The code writes pinned children in a bottom safe area inset (plan 3, Task 3): on a column screen with its alignment,
-// spacing and margins, the content padded to leave the same room as the canvas; on a free screen each at its x; exact
-// positions as laid out. `Goldens/Code/form-structure.swift.txt` is made again by running this suite with
-// TEST_RUNNER_LAYER_RECORD_CODE set to a folder on this Mac, then copying the file written there into `Goldens/Code/`.
-
 private final class FormCodeBundleMarker {}
 
 @Suite struct FormCodeTests {
     typealias Tests = SwiftUIExportTests
-
-    // MARK: - Making designs
 
     static func pinned(_ node: LayerNode) -> LayerNode {
         var node = node
@@ -21,7 +14,6 @@ private final class FormCodeBundleMarker {}
         return node
     }
 
-    /// A button that fills across and fits down, of a look.
     static func button(_ words: String, look: ButtonLook = .filled) -> LayerNode {
         var node = Tests.leaf(.button, words)
         node.width = LayerNode.Sizing(.fill(weight: 1))
@@ -34,15 +26,12 @@ private final class FormCodeBundleMarker {}
                      [Tests.leaf(.title, "Checkout"), Tests.leaf(.body, "Two items"), Self.pinned(Self.button("Pay"))])
     }
 
-    /// Every screen's code in one text, each after a line naming its screen, as `SwiftUIExportTests` joins them.
     private static func everyScreensCode(_ content: TreeContent, settings: CodeSettings) -> String {
         content.screens.indices
             .map { "// ----- \(content.screens[$0].name)\n" + Tests.code(content, screen: $0, settings: settings) }
             .joined(separator: "\n")
     }
 
-    /// Three iPhone screens and one MacBook Air screen with pinned children, and an iPhone screen of images that keep
-    /// their shapes.
     static func formDesign() -> TreeContent {
         let row = Self.pinned(Tests.container(.group, Tests.stack(.horizontal, spacing: 12),
                                               [Self.button("Back", look: .bordered), Self.button("Pay")]))
@@ -67,14 +56,11 @@ private final class FormCodeBundleMarker {}
                             names: ["Pinned Column", "Pinned Free", "Pinned Desktop", "Aspect"])
     }
 
-    /// An image that fills across and keeps `aspect`.
     static func shaped(_ aspect: String) -> LayerNode {
         var image = Tests.leaf(.image)
         image.content[.aspect] = .text(aspect)
         return image
     }
-
-    // MARK: - A column screen
 
     @Test func aColumnScreensPinsAreWrittenInABottomInset() throws {
         let code = Tests.code(Self.checkout())
@@ -94,8 +80,6 @@ private final class FormCodeBundleMarker {}
         #expect(!Tests.inside(startingWith: "VStack(", in: start).contains("Spacer()"))
     }
 
-    // MARK: - A free screen
-
     @Test func aFreeScreensPinsAreWrittenInABottomInset() throws {
         let content = Tests.design(.free, [Tests.leaf(.title, "Welcome", frame: CGRect(x: 20, y: 80, width: 228, height: 40)),
                                            Self.pinned(Tests.leaf(.button, "Go", frame: CGRect(x: 40, y: 400, width: 200, height: 50)))])
@@ -107,15 +91,11 @@ private final class FormCodeBundleMarker {}
         #expect(code.contains("Text(\"Welcome\")"))
     }
 
-    // MARK: - Exact positions
-
     @Test func exactPositionsWriteAPinnedChildWhereItIsLaidOut() {
         let code = Tests.code(Self.checkout(), settings: CodeSettings(layout: .absolute))
         #expect(code.contains(".offset(x: 20, y: 748)"))
         #expect(!code.contains("safeAreaInset"))
     }
-
-    // MARK: - The golden
 
     @Test func theFormGoldenIsWhatIsWritten() throws {
         let written = Self.everyScreensCode(Self.formDesign(), settings: CodeSettings())

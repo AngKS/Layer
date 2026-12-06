@@ -5,15 +5,6 @@ import Testing
 import UIKit
 @testable import Layer
 
-// What the canvas draws, what each code writer writes and how big each kind is, pinned before the component
-// catalogue's recipes replace how each is made (plan 2). The records were made from today's code, with
-// `RecipeShowcase`: every kind in about fifty variants, drawn by `ElementView` at scale 2 and compared pixel for pixel,
-// and written by each of the three writers in six places.
-//
-// To record again on purpose, run this suite with the environment variable TEST_RUNNER_LAYER_RECORD_RECIPES set to a
-// folder on this Mac, then copy what it writes into `Goldens/` (the `canvas-*.png` files into `Goldens/Canvas/`).
-// When LAYER_RECORD_RECIPES is set, each test writes its files and returns.
-
 private final class BundleMarker {}
 
 @Suite("Recipes pinned")
@@ -32,7 +23,6 @@ struct RecipeGoldenTests {
         return try Data(contentsOf: url)
     }
 
-    /// An image's size and every channel of every pixel, drawn into one RGBA context.
     private static func pixels(of image: CGImage) throws -> (width: Int, height: Int, bytes: [UInt8]) {
         let (width, height) = (image.width, image.height)
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -47,10 +37,8 @@ struct RecipeGoldenTests {
         try #require(UIImage(cgImage: image).pngData())
     }
 
-    /// Whether `image` is the recorded picture `name`, with a message naming the first pixel that differs.
     private static func matches(_ image: CGImage, golden name: String) throws -> String? {
         let recorded = try #require(UIImage(data: try resource(name, "png"))?.cgImage, "\(name).png")
-        // Both sides through a PNG, as the record was made: a nearly clear pixel is not kept exactly by one.
         let kept = try #require(UIImage(data: try png(image))?.cgImage)
         let (now, then) = (try pixels(of: kept), try pixels(of: recorded))
         if (now.width, now.height) != (then.width, then.height) {
@@ -111,7 +99,6 @@ struct RecipeGoldenTests {
         try Self.compare(text, with: String(decoding: try Self.resource("Code-kinds", "txt"), as: UTF8.self))
     }
 
-    /// Line by line, so that a difference names its section.
     private static func compare(_ text: String, with recorded: String) throws {
         let (now, then) = (text.components(separatedBy: "\n"), recorded.components(separatedBy: "\n"))
         #expect(now.count == then.count)

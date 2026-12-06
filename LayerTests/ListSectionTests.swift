@@ -3,16 +3,10 @@ import Foundation
 import Testing
 @testable import Layer
 
-// The list section block (spec §7): a short header in the secondary grey, then a card of list rows separated by
-// dividers. Its header is set when it is placed; its rows, 1 to 8, can be changed after, more coming at the end with
-// their dividers and fewer taking only untouched rows from the end, and its count follows the rows its card holds by
-// whatever path they change.
-
 @MainActor
 @Suite struct ListSectionTests {
     private static let block = Catalogue.listSection
 
-    /// The card a list section holds.
     private static func card(_ node: LayerNode?) -> LayerNode? {
         node?.children.first { $0.kind == .card }
     }
@@ -30,7 +24,6 @@ import Testing
         return node.liveBlockProperties().map { "\($0.spec.label) \(block.count($0.spec.key, in: node.content))" }
     }
 
-    /// A design with one laid-out screen holding a title and a list section, an undo history and a call's handles.
     private static func board(_ values: [PropertyKey: PropertyValue] = [:])
         -> (model: AppModel, box: VoiceToolbox, handles: VoiceHandles, id: UUID, undo: UndoManager) {
         let model = AppModel(document: LayerDocument())
@@ -46,8 +39,6 @@ import Testing
         _ = CanvasPicture.capture(from: model, handles: handles)
         return (model, VoiceToolbox(model: model, handles: handles), handles, placed.id, undo)
     }
-
-    // MARK: - The entry
 
     @Test func theListSectionIsAsTheCatalogueSays() {
         #expect(Self.block.id == "listSection" && Self.block.name == "List Section")
@@ -92,8 +83,6 @@ import Testing
         #expect(Self.kinds(LayerNode.block(Self.block, setting: [.count: .number(20)])) == Self.rows(8))
     }
 
-    // MARK: - Its rows
-
     @Test func moreRowsComeAtTheEndWithTheirDividers() throws {
         var section = LayerNode.block(Self.block)
         let before = try #require(Self.card(section)).children.map(\.id)
@@ -112,7 +101,6 @@ import Testing
         #expect(shrank)
         #expect(Self.kinds(section) == Self.rows(2))
 
-        // The last row reworded stays; the untouched one before it goes, with its divider.
         var edited = LayerNode.block(Self.block)
         let cardIndex = try #require(edited.children.firstIndex { $0.kind == .card })
         edited.children[cardIndex].children[4].content.text = "Wi-Fi"
@@ -121,7 +109,6 @@ import Testing
         let card = try #require(Self.card(edited))
         #expect(card.children.map(\.kind) == Self.rows(2))
         #expect(card.children.last?.content.text == "Wi-Fi")
-        // As many as could go went: the count is the rows left.
         #expect(edited.content[.count] == .number(2))
     }
 
@@ -141,8 +128,6 @@ import Testing
         #expect(file?["count"] as? Double == 4)
     }
 
-    /// A row deleted leaves the divider before it behind; what is left after the last row isn't a row, so the count and
-    /// the rows agree and the panel's + and − still change them: more rows come after the last row, before what is left.
     @Test func aDividerLeftBehindDoesntHoldTheRows() throws {
         let (model, box, handles, id, _) = Self.board()
         let last = try #require(Self.card(model.store.node(id))?.children.last)
@@ -175,13 +160,10 @@ import Testing
         #expect(section.liveBlockProperties().isEmpty)
         let changed = section.setBlockProperty(.count, to: .number(5))
         #expect(!changed)
-        // The header gone, the card is still found.
         var headless = LayerNode.block(Self.block)
         headless.children.removeFirst()
         #expect(headless.liveBlockProperties().map(\.spec.key) == [.count])
     }
-
-    // MARK: - Every surface
 
     @Test func thePanelShowsItsRows() {
         #expect(LayerNode.block(Self.block).liveBlockProperties().compactMap(BlockControl.init)

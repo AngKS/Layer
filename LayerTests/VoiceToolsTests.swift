@@ -23,13 +23,11 @@ struct VoiceHandlesTests {
         #expect(handles.node("E 2") == second)
         #expect(handles.screen("s1") == screen)
 
-        // One kind's handle is never taken for the other's, and unknown ones are nobody's.
         #expect(handles.node("S1") == nil)
         #expect(handles.screen("E1") == nil)
         #expect(handles.node("E9") == nil)
         #expect(handles.node("the button") == nil)
 
-        // Numbers only go up, so a handle is never handed to something else later.
         #expect(handles.handle(forNode: UUID()) == "E3")
     }
 }
@@ -52,9 +50,6 @@ struct CanvasPictureTests {
         #expect(lines.filter { $0.contains("[selected]") }.count == 1)
     }
 
-    /// Ink is an element like any other in the design, and a board can hold hundreds of
-    /// drawings. They are the Pencil's: a model is told nothing of them, so it has no
-    /// handle to change one by, and the on-device model's little room isn't spent on them.
     @Test func drawingsAreLeftOutOfWhatAModelIsTold() throws {
         let (app, _) = VoiceFixture.login()
         let points: [PKStrokePoint] = (0...10).map { (step: Int) -> PKStrokePoint in
@@ -74,11 +69,9 @@ struct CanvasPictureTests {
         #expect(picture.loose.isEmpty)
         #expect(picture.screens.first?.elements.map(\.kind) == ["title", "button", "image"])
         #expect(!picture.text(.full).contains("drawing"))
-        // Nothing was given the next handle on the quiet.
         #expect(handles.node("E4") == nil)
     }
 
-    /// With several things selected, "these" are all of them.
     @Test func everythingSelectedIsMarkedSelected() throws {
         let (app, screen) = VoiceFixture.login()
         let elements = app.store.screenLeaves(screen)
@@ -116,12 +109,9 @@ struct CanvasPictureTests {
         let summary = try #require(compact.split(separator: "\n").first { $0.hasPrefix(#"S2 "Profile""#) })
         #expect(summary.hasSuffix("2 elements"))
         #expect(!compact.contains("Edit profile"))
-        // In full, nothing is left out.
         #expect(picture.text(.full).contains("Edit profile"))
     }
 
-    /// The pencil points at an element on a screen that isn't the one mostly in view: that
-    /// screen is the one told in full, or the model can't see what it was pointed at.
     @Test func theCompactPictureShowsThePointedAtScreenInFull() throws {
         var picture = CanvasPicture()
         picture.screens = [
@@ -154,9 +144,6 @@ struct CanvasPictureTests {
         #expect(CanvasPicture.empty.text(.full) == "The canvas has no screens yet.")
     }
 
-    /// A change for one screen can touch nothing else. The model is told that screen in full
-    /// and nothing loose, however much room it has; every other screen gets its one line,
-    /// so that "like Profile" still means something.
     @Test func aChangeForOneScreenIsToldThatScreenAndTheOthersByName() throws {
         let (app, _, _) = VoiceFixture.loginAndProfile()
         try #require(app.store.placeLoose(.stickyNote, sketchedAs: CGRect(x: 3000, y: 3000, width: 160, height: 160)) != nil)
@@ -170,7 +157,6 @@ struct CanvasPictureTests {
         #expect(!text.contains("Your profile"))
         #expect(!text.contains("Loose on the canvas"))
         #expect(picture.text(.compact) == text)
-        // And told, last, that nothing else can be changed or made.
         #expect(text.hasSuffix("\n" + CanvasPicture.alone("S1")))
         picture.scope = nil
         #expect(!picture.text(.full).contains("alone"))
@@ -183,15 +169,11 @@ struct CanvasPictureTests {
         #expect(picture.screenInWords("S9") == nil)
     }
 
-    /// The board of `GroupModelTests.groupItemsAreLeftOutOfWhatIsDrawnExportedAndDescribed`, which this part of it
-    /// came from (plan 6, Task 1, F11): B and D grouped on the screen, and the two notes on the canvas.
     @Test func aGroupsMembersAreToldInItsPlace() {
         let board = OrderBoard()
         board.group(board.b, board.d)
         board.group(board.note1, board.note2, named: "N")
 
-        // Voice's picture of the board tells each group by its handle, with its two members under it (plan 6, call 7),
-        // and every member once.
         let picture = CanvasPicture.capture(from: board.model, handles: VoiceHandles())
         #expect(picture.screens.first?.elements.count == 4)
         #expect(picture.loose.count == 1)
@@ -213,19 +195,16 @@ struct VoiceToolsTests {
         let handles: VoiceHandles
         let box: VoiceToolbox
 
-        /// The leaf a handle names, on one of the design's screens.
         @MainActor func node(_ handle: String) -> LayerNode? {
             guard let id = handles.node(handle) else { return nil }
             return app.store.tree.screens.flatMap(\.root.leaves).first { $0.id == id }
         }
 
-        /// Its frame in its screen's points.
         @MainActor func frame(_ handle: String) -> CGRect? {
             node(handle).flatMap { app.store.ownFrame($0.id) }
         }
     }
 
-    /// The login design, known to a call: S1 with E1 the title, E2 the button, E3 the image.
     private func bench() -> Bench {
         let (app, screen) = VoiceFixture.undoableLogin()
         let handles = VoiceHandles()
@@ -239,15 +218,12 @@ struct VoiceToolsTests {
         let button = try #require(bench.node("E2"))
         #expect(button.style.textColor == ColourWords.parse("blue"))
         #expect(button.style.fontWeight == .bold)
-        // The element it changed is the one selected, so "it" means that one next.
         #expect(bench.app.selection == .element(.init(host: .screen(bench.screen), node: button.id)))
         #expect(!line.isEmpty)
         #expect(bench.box.lines == [line])
         #expect(bench.box.failures.isEmpty)
     }
 
-    /// What a command is given shows a member locked or hidden as its group is. Written
-    /// back whole, a restyle made the group's lock or hide the member's own.
     @Test func restylingAMemberOfAHiddenOrLockedGroupKeepsItsOwnFlags() throws {
         let bench = bench()
         let button = try #require(bench.handles.node("E2"))
@@ -265,7 +241,6 @@ struct VoiceToolsTests {
         #expect(bench.app.store.node(image)?.isLocked == false)
     }
 
-    /// A model can write "nan" where a number goes. A frame with that in it can't be laid out.
     @Test func aSizeThatIsNotANumberIsRefused() throws {
         let bench = bench()
         let before = bench.app.store.content
@@ -296,13 +271,9 @@ struct VoiceToolsTests {
     @Test func aligningCentresOnTheScreen() throws {
         let bench = bench()
         _ = bench.box.alignElement(element: "E3", alignment: "centre")
-        // The store keeps positions to whole points, as it does when aligning by hand:
-        // a 200-point image on a 393-point screen sits at 97, half a point off true centre.
         #expect(try #require(bench.frame("E3")).minX == 97)
         _ = bench.box.alignElement(element: "E3", alignment: "Right")
         #expect(try #require(bench.frame("E3")).maxX == 393)
-        // "Middle" and "centrally" are how people say centred, and mean side to side
-        // as "centre" does. Top to bottom has to be asked for.
         _ = bench.box.alignElement(element: "E3", alignment: "middle")
         #expect(try #require(bench.frame("E3")) == CGRect(x: 97, y: 500, width: 200, height: 200))
         _ = bench.box.alignElement(element: "E3", alignment: "left")
@@ -322,9 +293,6 @@ struct VoiceToolsTests {
         #expect(try #require(bench.node("E2")).content.text == "Board the ship")
     }
 
-    /// Measured with the on-device model: asked to change an element's text colour, it
-    /// hands the colour over as the element's new words. A colour, in lower case and on
-    /// its own, is taken as the colour of the words.
     @Test func aColourGivenAsTheWordsColoursTheWords() throws {
         let bench = bench()
         _ = bench.box.setText(element: "E1", text: "blue")
@@ -337,7 +305,6 @@ struct VoiceToolsTests {
         #expect(title.style.textColor == ColourWords.parse("white"))
         #expect(bench.box.failures.isEmpty)
 
-        // Written as a label would be, it is the label.
         _ = bench.box.setText(element: "E2", text: "Blue")
         #expect(try #require(bench.node("E2")).content.text == "Blue")
         _ = bench.box.setText(element: "E2", text: "blue skies ahead")
@@ -359,7 +326,6 @@ struct VoiceToolsTests {
         #expect(added.content.text == "Email")
         #expect(added.style.cornerRadius == 12)
         #expect(try #require(bench.app.store.ownFrame(added.id)).minY > 700)
-        // The model is told what to call it from now on.
         #expect(line.contains("E4"))
         #expect(bench.handles.node("E4") == added.id)
 
@@ -377,7 +343,6 @@ struct VoiceToolsTests {
         #expect(try #require(bench.node("E4")).content.text == "Sign in")
         _ = bench.box.deleteElement(element: "E4", named: "button")
         #expect(bench.app.store.screenLeaves(bench.screen).count == 3)
-        // What is gone can't be named again.
         #expect(bench.box.deleteElement(element: "E4", named: "button") == "There is no E4.")
     }
 
@@ -390,9 +355,6 @@ struct VoiceToolsTests {
         #expect(bench.box.deleteScreen(screen: "S1", named: "sign in screen") == "There is no S1.")
     }
 
-    // MARK: Panning
-
-    /// "Move down a bit" has nothing to be shown: it is the view that moves.
     @Test func theViewPansByDirection() throws {
         let down = try #require(VoiceToolbox.pan(named: "down"))
         #expect(down.name == "down")
@@ -400,11 +362,9 @@ struct VoiceToolsTests {
         #expect(VoiceToolbox.pan(named: "Up a bit")?.shift == CGVector(dx: 0, dy: -0.3))
         #expect(VoiceToolbox.pan(named: "pan left")?.shift == CGVector(dx: -0.6, dy: 0))
         #expect(VoiceToolbox.pan(named: "scroll right a little")?.shift == CGVector(dx: 0.3, dy: 0))
-        // A handle, a word that isn't a direction, and a direction that is part of a name.
         #expect(VoiceToolbox.pan(named: "S2") == nil)
         #expect(VoiceToolbox.pan(named: "all") == nil)
         #expect(VoiceToolbox.pan(named: "the left button") == nil)
-        // Down by 0.6 of what is in view puts the middle that much lower on the canvas.
         let view = CGRect(x: 100, y: 200, width: 400, height: 600)
         #expect(VoiceToolbox.centre(of: view, panned: down.shift) == CGPoint(x: 300, y: 860))
     }
@@ -414,7 +374,6 @@ struct VoiceToolsTests {
         let before = bench.app.store.content
         #expect(bench.box.pan(direction: "down") == "Moved the view down.")
         #expect(bench.box.pan(direction: "Up a bit") == "Moved the view up a little.")
-        // A model that asks to be shown a direction is taken to mean the same.
         #expect(bench.box.show(target: "down") == "Moved the view down.")
         #expect(bench.box.show(target: "left a bit") == "Moved the view left a little.")
         #expect(bench.app.store.content == before)
@@ -427,10 +386,6 @@ struct VoiceToolsTests {
         #expect(bench.box.failures.count == 1)
     }
 
-    // MARK: Stacking
-
-    /// "Stack them into a column": one under another from the top one down, in the order
-    /// they already stand, left edges together and 12 points apart.
     @Test func stackingPutsElementsOneUnderAnother() throws {
         let bench = bench()
         let before = bench.app.store.content
@@ -443,16 +398,12 @@ struct VoiceToolsTests {
         #expect(try #require(bench.frame("E3")) == CGRect(x: 20, y: 190, width: 200, height: 200))
         #expect(line == "Stacked 3 elements in a column.")
         #expect(bench.box.failures.isEmpty)
-        // All of them are selected afterwards, so that "them" stays them.
         #expect(bench.app.selectedThings.count == 3)
-        // And it is one thing to undo.
         undo.undo()
         #expect(bench.app.store.content == before)
         #expect(!undo.canUndo)
     }
 
-    /// Things left on top of one another, as four new images lined up on one line were
-    /// on an iPad, come apart in the order they were named.
     @Test func thingsOnTopOfOneAnotherAreStackedInTheOrderNamed() throws {
         let bench = bench()
         _ = bench.box.moveElement(element: "E1", x: nil, y: "300", width: nil, height: nil)
@@ -481,10 +432,6 @@ struct VoiceToolsTests {
         #expect(bench.app.store.content == before)
     }
 
-    // MARK: Devices
-
-    /// On an iPad "an admin dashboard on the MacBook" and "a iPad screen" both made
-    /// phone screens: a spoken screen always took the canvas's device.
     @Test func aDeviceIsKnownByWhatItIsCalled() {
         #expect(VoiceToolbox.device(named: "on the MacBook")?.id == "macbook-air")
         #expect(VoiceToolbox.device(named: "MacBook Pro")?.id == "macbook-pro-16")
@@ -497,10 +444,6 @@ struct VoiceToolsTests {
         #expect(VoiceToolbox.device(named: "a machine learning dashboard") == nil)
     }
 
-    // MARK: Placing one thing by another
-
-    /// "Move this image below the title": the image goes under it, left edges together,
-    /// 12 points apart. Above, left of and right of go the same way.
     @Test func placingPutsOneElementByAnother() throws {
         let bench = bench()
         let line = bench.box.placeElement(element: "E3", relation: "below", target: "E1")
@@ -518,8 +461,6 @@ struct VoiceToolsTests {
         #expect(bench.box.failures.isEmpty)
     }
 
-    /// Asked for "the image to the top", the on-device model reached for this tool and
-    /// named the screen. Next to a screen it is in is an edge of it.
     @Test func placingByAScreenIsAligningToItsEdge() throws {
         let bench = bench()
         #expect(bench.box.placeElement(element: "E3", relation: "above", target: "S1").hasPrefix("Aligned the image to the top"))
@@ -527,8 +468,6 @@ struct VoiceToolsTests {
         #expect(bench.box.failures.isEmpty)
     }
 
-    /// "Move the image to the top" went to this tool, "above the title". Unless something
-    /// was said of one thing by another, it is an edge of the screen that was meant.
     @Test func placingNeedsToHaveBeenAskedFor() throws {
         let bench = bench()
         bench.box.spokenCommand = "Move the image to the top"
@@ -541,8 +480,6 @@ struct VoiceToolsTests {
         #expect(!VoiceToolbox.asksToPlace("move it to the top"))
     }
 
-    /// "Add an image below the title": on an iPad the model could only try to place an
-    /// image that wasn't there yet. Adding takes where to put it.
     @Test func anElementIsAddedNextToAnother() throws {
         let bench = bench()
         bench.box.spokenCommand = "Can you add an image below the title?"
@@ -566,15 +503,9 @@ struct VoiceToolsTests {
         #expect(bench.app.store.content == before)
     }
 
-    // MARK: Aligning several with one another
-
-    /// "Align the image and the avatar": with two or more named, they line up with one
-    /// another, not each with the screen.
     @Test func aligningSeveralLinesThemUpWithOneAnother() throws {
         let bench = bench()
         let line = bench.box.alignElement(element: "E1, E3", alignment: "centre")
-        // Through the middle of the area they cover together, 20 to 373 across.
-        // The store puts each on a whole point of its own, so within half a point.
         #expect(abs(try #require(bench.frame("E3")).midX - 196.5) <= 1)
         #expect(try #require(bench.frame("E1")).minX == 20)
         #expect(line == "Lined up 2 elements by their centres.")
@@ -583,11 +514,6 @@ struct VoiceToolsTests {
         #expect(bench.box.failures.isEmpty)
     }
 
-    // MARK: Deleting only when asked to
-
-    /// Three times the on-device model answered a command that said nothing of removing
-    /// with a delete: "Can you edit the image to be a section?" deleted the image. A
-    /// delete now goes ahead only if what was said asks for one.
     @Test func nothingIsDeletedUnlessRemovingWasAskedFor() throws {
         let bench = bench()
         bench.box.spokenCommand = "Can you edit the image to be a section?"
@@ -612,13 +538,9 @@ struct VoiceToolsTests {
         }
     }
 
-    // MARK: In the person's words
-
-    /// Handles are between the app and the model. What reaches the pill has none.
     @Test func whatIsShownToThePersonHasNoHandles() throws {
         let bench = bench()
         let made = bench.box.duplicateElement(element: "E2")
-        // The model is told the copy's handle, to go on with.
         #expect(made == "Duplicated the button “Sign in” as E4.")
         #expect(bench.box.lines.last == "Duplicated the button “Sign in”.")
         let added = bench.box.addElement(screen: "S1", kind: "image", text: nil, look: nil)
@@ -626,9 +548,6 @@ struct VoiceToolsTests {
         #expect(bench.box.lines.last == "Added an image.")
     }
 
-    /// With no name to give, the on-device model called new screens "S7" and "S8": the
-    /// handles they were about to get. Those and "new" or "another" are no name at all,
-    /// and the screen is then named from its description as before.
     @Test func aScreenIsNotNamedByAHandleOrByNothing() {
         #expect(VoiceToolbox.screenName("S7") == nil)
         #expect(VoiceToolbox.screenName(" s 8 ") == nil)
@@ -642,8 +561,6 @@ struct VoiceToolsTests {
         #expect(VoiceToolbox.screenName("new arrivals") == "New arrivals")
     }
 
-    /// The model puts a handle in quotes, or after the word "screen", as often as bare.
-    /// On an iPad the pill read: New screen “the screen “S7”” created.
     @Test func aHandleInQuotesOrAfterItsKindReadsNaturally() {
         let bench = bench()
         #expect(bench.box.inWords("New screen “S1” created.") == "New screen “Login” created.")
@@ -652,8 +569,6 @@ struct VoiceToolsTests {
         #expect(bench.box.inWords("I changed “E2”.") == "I changed the button “Sign in”.")
     }
 
-    /// Something loose on the canvas has no screen to be half of. Told "50%" wasn't
-    /// understood, and to try "50%", the model made a sticky note 180 points wide.
     @Test func aShareOfTheScreenIsRefusedPlainlyForSomethingOnNoScreen() throws {
         let bench = bench()
         let note = LayerNode.leaf(.stickyNote, frame: CGRect(x: 0, y: 0, width: 200, height: 120), text: "A note", tint: Theme.accent)
@@ -662,18 +577,15 @@ struct VoiceToolsTests {
         let line = bench.box.moveElement(element: handle, x: nil, y: nil, width: "50%", height: nil)
         #expect(line == "That isn't on a screen, so it can't be a share of one. Give its size in points, such as 180.")
         #expect(bench.app.store.ownFrame(note.id)?.width == 200)
-        // In points it is resized as anything else is.
         _ = bench.box.moveElement(element: handle, x: nil, y: nil, width: "150", height: nil)
         #expect(bench.app.store.ownFrame(note.id)?.width == 150)
     }
 
-    /// A model asked "Which element should I change—E24, E25, or E26?" on an iPad.
     @Test func whatAModelSaysIsPutInThePersonsWords() {
         let bench = bench()
         #expect(bench.box.inWords("Which element should I change—E1, E2, or E3?")
             == "Which element should I change—the title “Welcome back”, the button “Sign in”, or the image?")
         #expect(bench.box.inWords("S1 has three elements.") == "The screen “Login” has three elements.")
-        // A handle for nothing is left as it came, and so are words that only look like one.
         #expect(bench.box.inWords("There is no E99.") == "There is no E99.")
         #expect(bench.box.inWords("Done.") == "Done.")
     }
@@ -686,7 +598,6 @@ struct VoiceToolsTests {
         #expect(bench.app.selection == .element(.init(host: .screen(bench.screen), node: try #require(bench.node("E3")).id)))
         #expect(bench.box.show(target: "all") == "Showing everything.")
         #expect(bench.box.show(target: "S9") == "There is no S9.")
-        // Showing changes nothing in the design.
         #expect(bench.app.store.undoManager?.canUndo == false)
     }
 
@@ -707,11 +618,6 @@ struct VoiceToolsTests {
         #expect(bench.box.endsCall)
     }
 
-    // MARK: Deleting only what was named
-
-    /// A small model asked about something that isn't there will sometimes act on
-    /// something else. A delete is the one that can't be allowed through: it goes ahead
-    /// only when the person's own word for the thing fits the thing.
     @Test func deletingNeedsANameThatFits() throws {
         let bench = bench()
         let before = bench.app.store.content
@@ -723,7 +629,6 @@ struct VoiceToolsTests {
         #expect(bench.box.failures.count == 3)
         #expect(bench.box.lines.isEmpty)
 
-        // Its kind, the words on it, another word for its kind, or "it" all fit.
         _ = bench.box.deleteElement(element: "E2", named: "the Sign In button")
         #expect(bench.node("E2") == nil)
         _ = bench.box.deleteElement(element: "E3", named: "picture")
@@ -742,7 +647,6 @@ struct VoiceToolsTests {
         let bench = bench()
         #expect(bench.box.deleteScreen(screen: "S1", named: "checkout screen") == "There is no checkout screen here. That screen is “Login”.")
         #expect(bench.app.store.tree.screens.count == 1)
-        // "This screen", "the first screen" and the like name it by where it is.
         #expect(VoiceNaming.fits("this screen", names: ["login"], words: "Login"))
         #expect(VoiceNaming.fits("the first page", names: ["login"], words: "Login"))
         _ = bench.box.deleteScreen(screen: "S1", named: "the login page")
@@ -758,15 +662,12 @@ struct VoiceToolsTests {
         #expect(VoiceNaming.fits("that one", names: button, words: "Sign in"))
         #expect(VoiceNaming.fits("", names: button, words: "Sign in"))
         #expect(VoiceNaming.fits("text field", names: ["text field", "field", "input"], words: "Email"))
-        // A word that is neither its kind nor on it doesn't, whatever else is said with it.
         #expect(!VoiceNaming.fits("dropdown", names: button, words: "Sign in"))
         #expect(!VoiceNaming.fits("dropdown button", names: button, words: "Sign in"))
         #expect(!VoiceNaming.fits("slider", names: ["image", "photo", "picture"], words: ""))
         #expect(!VoiceNaming.fits("title", names: button, words: "Sign in"))
     }
 
-    /// What something is like, where it is and which one it is don't name it, so they
-    /// can't make a right delete wrong.
     @Test func describingWordsAndNumbersDoNotStopARightDelete() {
         let button = ["button", "primary button", "cta"]
         #expect(VoiceNaming.fits("blue button", names: button, words: "Sign in"))
@@ -776,12 +677,10 @@ struct VoiceToolsTests {
         #expect(VoiceNaming.fits("screen two", names: [], words: "Settings"))
         #expect(VoiceNaming.fits("screen 2", names: [], words: "Settings"))
         #expect(VoiceNaming.fits("the fourth screen", names: [], words: "Settings"))
-        // But they don't make a wrong one right.
         #expect(!VoiceNaming.fits("blue dropdown", names: button, words: "Sign in"))
         #expect(!VoiceNaming.fits("second map", names: ["image", "photo"], words: ""))
     }
 
-    /// Speech recognition writes "login" or "log in" as it pleases.
     @Test func wordsRunTogetherOrApartAreTheSameName() {
         #expect(VoiceNaming.fits("login screen", names: [], words: "Log in"))
         #expect(VoiceNaming.fits("log in screen", names: [], words: "Login"))
@@ -797,8 +696,6 @@ struct VoiceToolsTests {
         #expect(bench.app.store.tree.screens.isEmpty)
     }
 
-    /// A field is a field whatever is typed in it: "password field" names the one that
-    /// says Password, and no other.
     @Test func aFieldIsNotNamedByWhatAnotherFieldIsFor() throws {
         let bench = bench()
         _ = bench.box.addElement(screen: "S1", kind: "text field", text: "Email", look: nil)
@@ -810,15 +707,11 @@ struct VoiceToolsTests {
         #expect(bench.node(handle) == nil)
     }
 
-    // MARK: What can't be done
-
     @Test func anUnknownHandleChangesNothing() {
         let bench = bench()
         let before = bench.app.store.content
         #expect(bench.box.styleElement(element: "E99", look: "blue") == "There is no E99.")
-        // Words in place of a handle are sent back with what a handle looks like.
         #expect(bench.box.moveElement(element: "the button", x: nil, y: nil, width: "50%", height: nil).contains("isn't a handle"))
-        // A screen's handle isn't an element's.
         #expect(bench.box.setText(element: "S1", text: "Hello") == "There is no element S1.")
         #expect(bench.app.store.content == before)
         #expect(bench.box.failures.count == 3)
@@ -851,8 +744,6 @@ struct VoiceToolsTests {
         #expect(app.store.tree.screens.isEmpty)
     }
 
-    /// A change typed for one screen can touch nothing outside it: not another screen, not
-    /// an element on one or loose on the canvas, and no new screen.
     @Test func aChangeForOneScreenTouchesNothingElse() async throws {
         let (app, login, profile) = VoiceFixture.loginAndProfile()
         let note = try #require(app.store.placeLoose(.stickyNote, sketchedAs: CGRect(x: 3000, y: 3000, width: 160, height: 160))).node
@@ -874,7 +765,6 @@ struct VoiceToolsTests {
         #expect(box.styleElement(element: "E4", look: "red").contains("isn't on S1"))
         #expect(try element("E4").resolvedTint == profileTint)
         #expect(box.lastFailed)
-        // Nor what is loose on the canvas, E5.
         #expect(handles.node("E5") == note)
         #expect(box.setText(element: "E5", text: "Hello").contains("isn't on S1"))
         #expect(app.store.node(note)?.content.text != "Hello")
@@ -886,12 +776,10 @@ struct VoiceToolsTests {
         #expect(try await box.createScreen(name: nil, description: "a settings screen", device: nil) == scopeLine)
         #expect(app.store.tree.screens.count == 2)
 
-        // Whatever is selected, a new element goes on the screen the change is for.
         app.selection = .screen(profile)
         _ = box.addElement(screen: nil, kind: "button", text: "Next", look: nil, relation: nil, target: nil)
         #expect(app.store.screenLeaves(login).contains { $0.content.text == "Next" } == true)
         #expect(app.store.screenLeaves(profile).contains { $0.content.text == "Next" } == false)
-        // And so does a screen tool given no screen.
         app.selection = .screen(profile)
         #expect(box.tidyScreen(screen: nil) == "Tidied the layout of S1.")
 
@@ -902,9 +790,6 @@ struct VoiceToolsTests {
         #expect(box.scope == nil)
     }
 
-    /// The field a change is typed in is there while its screen is selected, so a change
-    /// for one screen leaves the screen selected, and the view where the person put it.
-    /// Asked to show something, it still moves the view, and only the view.
     @Test func aChangeForOneScreenLeavesTheScreenSelectedAndTheViewWhereItIs() throws {
         let (app, login, _) = VoiceFixture.loginAndProfile()
         let handles = VoiceHandles()
@@ -939,15 +824,12 @@ struct VoiceToolsTests {
         #expect(app.selection == .screen(login))
         #expect(canvas.isGliding)
 
-        // Without a scope, what a tool changed is selected, as before.
         box.reset()
         let button = try #require(handles.node("E2"))
         _ = box.styleElement(element: "E2", look: "red")
         #expect(app.selection == .element(.init(host: .screen(login), node: button)))
     }
 
-    /// The screen a change is for is taken away while the change is under way: what it
-    /// would have done isn't done somewhere else instead.
     @Test func aChangeForAScreenThatHasGoneChangesNothing() {
         let (app, login, profile) = VoiceFixture.loginAndProfile()
         let handles = VoiceHandles()
@@ -964,10 +846,6 @@ struct VoiceToolsTests {
         #expect(app.store.screenLeaves(profile).count == 1)
     }
 
-    // MARK: After close, and where new screens go
-
-    /// No screen is started on a design that has closed: its generation would run on with
-    /// nothing to stop it, writing to a file the browser has let go of (B-I4).
     @Test func noScreenIsMadeOnceTheDesignHasClosed() async throws {
         let bench = bench()
         bench.app.close()
@@ -976,8 +854,6 @@ struct VoiceToolsTests {
         #expect(bench.app.generation == nil && bench.app.store.tree.screens.count == 1)
     }
 
-    /// The command's own anchor puts its screen where the pencil pointed, and only its own:
-    /// the next command's screen goes where screens always go (B-M4).
     @Test func aNewScreenGoesWhereItsCommandPointed() async throws {
         let bench = bench()
         let (stream, feed) = AsyncThrowingStream<ScreenGenerator.Update, any Error>.makeStream()
@@ -993,23 +869,18 @@ struct VoiceToolsTests {
         #expect(bench.box.newScreenAnchor == nil)
     }
 
-    /// A screen the design has no room for isn't started, and voice says so: the last generation's screen, still shown,
-    /// is never said to be the one made (plan 6, Task 11 fix round, M2).
     @Test func aRefusedScreenIsNeverTheLastOneMade() async throws {
         let bench = bench()
         let store = bench.app.store
         let (stream, feed) = AsyncThrowingStream<ScreenGenerator.Update, any Error>.makeStream()
         bench.app.screenStream = { _ in stream }
-        // The last generation's outcome stays up through the refusal below, however long the run takes.
         bench.app.generationOutcomePause = .seconds(600)
         let last = try #require(bench.app.generateScreen(from: "a settings screen"))
         feed.yield(.screen(Outline.parse("title: Settings\n", isComplete: true)))
         feed.finish()
-        // The refusal below needs no generation under way.
         await bench.app.waitForGeneration()
         try #require(!bench.app.isGenerating)
         #expect(bench.app.generation?.screenID == last)
-        // A screen of texts that brings the design to 5,000 nodes, its root among them.
         let room = TreeRules.maximumNodes - store.index.count - 1
         let texts = (0..<room).map { _ in LayerNode.leaf(.text, frame: CGRect(x: 20, y: 100, width: 80, height: 20), text: "Text") }
         store.addFreeScreen(texts, name: "Crowd", origin: CGPoint(x: 4_000, y: 0))
@@ -1022,8 +893,6 @@ struct VoiceToolsTests {
         #expect(store.tree.screens == screens)
     }
 
-    // MARK: Turning
-
     @Test func rotateElementTurnsToAnAngleOrByAnAmount() throws {
         let bench = bench()
         let line = bench.box.rotateElement(element: "E2", angle: "30", by: nil)
@@ -1031,7 +900,6 @@ struct VoiceToolsTests {
         #expect(line == "Turned E2 to 30°.")
         _ = bench.box.rotateElement(element: "E2", angle: nil, by: "-45")
         #expect(try #require(bench.node("E2")).rotation == 345)
-        // Said with a unit, and the angle wins when both are given.
         _ = bench.box.rotateElement(element: "E2", angle: "45 degrees", by: "10")
         #expect(try #require(bench.node("E2")).rotation == 45)
         _ = bench.box.rotateElement(element: "E2", angle: "90°", by: nil)
@@ -1078,8 +946,6 @@ struct VoiceToolsTests {
         #expect(lines.filter { $0.contains("turned") }.count == 1)
     }
 
-    // MARK: Undo
-
     @Test func aHeldEditIsOneUndoStep() throws {
         let bench = bench()
         let before = bench.app.store.content
@@ -1089,8 +955,6 @@ struct VoiceToolsTests {
         let mark = bench.app.store.historyMark
         _ = bench.box.setText(element: "E2", text: "Continue")
         _ = bench.box.alignElement(element: "E3", alignment: "centre")
-        // Nothing is a step of its own while the command is still under way: it is one
-        // step from its first change, which undo would take back whole.
         #expect(bench.app.store.historyMark == mark)
         bench.app.store.endHeldEdit()
         #expect(bench.app.store.content != before)
@@ -1123,7 +987,6 @@ struct VoiceToolsTests {
         let mark = store.historyMark
         store.update(image.node) { $0.frame.origin.x = 60 }
         store.update(image.node) { $0.frame.origin.x = 80 }
-        // No move is a step of its own while the finger is still down.
         #expect(store.historyMark == mark)
         store.endEdit()
         undo.undo()
@@ -1135,7 +998,6 @@ struct VoiceToolsTests {
         #expect(!undo.canUndo)
     }
 
-    /// A drag begun before a command and ended after it is one step, and the command its own.
     @Test func aDragBegunBeforeACommandAndEndedAfterItIsOneStep() throws {
         let bench = bench()
         let store = bench.app.store
@@ -1159,11 +1021,6 @@ struct VoiceToolsTests {
         #expect(!undo.canUndo)
     }
 
-    /// A slider moved and let go while a command runs is a step of its own, and the
-    /// command's step is closed when the command ends: a change made next is a step of its own.
-    /// The slider goes through the format panel, as a slider does: a run of changes the
-    /// panel's pause ends. The test waits on the pause itself, not on a clock: polled against 3 s, a stall of the main
-    /// actor that every suite shares ran the limit out before the pause's 20 ms task could run (the sweep, lane 2).
     @Test func aSliderMovedAndLetGoDuringACommandLeavesTheStepToTheCommand() async throws {
         let bench = bench()
         let store = bench.app.store
@@ -1192,9 +1049,6 @@ struct VoiceToolsTests {
         #expect(!undo.canUndo)
     }
 
-    /// A drag that is over before the command is: a step of its own, and the command another.
-    /// The drag used to join the command's step, which a spoken correction then took back
-    /// with the command (V1).
     @Test func aDragThatEndsDuringACommandLeavesTheStepToTheCommand() throws {
         let bench = bench()
         let store = bench.app.store
@@ -1215,8 +1069,6 @@ struct VoiceToolsTests {
         #expect(!undo.canUndo)
     }
 
-    /// Asked to correct a command, the model's undo takes back what the command did, never
-    /// what was done by hand: it undid the person's own move instead (review I-2).
     @Test func undoForACorrectionNeverTakesBackAChangeByHand() throws {
         let bench = bench()
         let store = bench.app.store
@@ -1235,7 +1087,6 @@ struct VoiceToolsTests {
         #expect(try #require(bench.node("E2")).resolvedTint == ColourWords.parse("green"))
     }
 
-    /// A correction never redoes a change by hand either; "redo" said outright does.
     @Test func redoForACorrectionNeverRedoesAChangeByHand() throws {
         let bench = bench()
         let store = bench.app.store
@@ -1253,8 +1104,6 @@ struct VoiceToolsTests {
         #expect(try #require(bench.frame("E3")).origin.x == 40)
     }
 
-    /// "Undo" said outright is the Undo button: it takes back the last change, whoever
-    /// made it, a move by hand included.
     @Test func undoSaidOutrightTakesBackTheLastChangeWhoeverMadeIt() throws {
         let bench = bench()
         let store = bench.app.store
@@ -1270,18 +1119,15 @@ struct VoiceToolsTests {
     @Test func undoInsideACommandUndoesTheLastCommand() throws {
         let bench = bench()
         let undo = try #require(bench.app.store.undoManager)
-        // One command rewords the button.
         bench.app.store.beginHeldEdit()
         _ = bench.box.setText(element: "E2", text: "Continue")
         bench.app.store.endHeldEdit()
-        // The next says "undo that, and make it green".
         bench.app.store.beginHeldEdit()
         #expect(bench.box.undo() == "Undid the last change.")
         #expect(try #require(bench.node("E2")).content.text == "Sign in")
         _ = bench.box.styleElement(element: "E2", look: "green")
         bench.app.store.endHeldEdit()
         #expect(try #require(bench.node("E2")).resolvedTint == ColourWords.parse("green"))
-        // Which leaves one step to undo: the green.
         undo.undo()
         #expect(try #require(bench.node("E2")).resolvedTint == Theme.accent)
         #expect(try #require(bench.node("E2")).content.text == "Sign in")
@@ -1297,15 +1143,9 @@ struct VoiceToolsTests {
     }
 }
 
-/// A relative change made once, however often a model asks for it in one command (Task A). Shown the canvas again after
-/// each step, a hosted model saw its own change and made it again: "space the row out more" raised the spacing up to nine
-/// times, each time to a new number, before it said "Done". A repeat is known only as the same property of the same thing
-/// changed again in one command, which is made as often as the command asks in words and no more.
 @Suite("Repeats in one command")
 @MainActor
 struct VoiceRepeatGuardTests {
-    /// The login design (S1: E1 the title, E2 the button, E3 the image), known to a call, with a toolbox that guards
-    /// repeats in `command`.
     private func login(_ command: String?) -> (app: AppModel, handles: VoiceHandles, box: VoiceToolbox) {
         let (app, _) = VoiceFixture.undoableLogin()
         let handles = VoiceHandles()
@@ -1316,7 +1156,6 @@ struct VoiceRepeatGuardTests {
         return (app, handles, box)
     }
 
-    /// The tree fixture (S1: E5 the row, 12 apart, of E6 "Wi-Fi" and E7 the toggle), likewise.
     private func withARow(_ command: String?) -> (login: TreeFixture.Login, box: VoiceToolbox) {
         let (login, _, _) = TreeFixture.loginWithTwoTexts()
         let handles = VoiceHandles()
@@ -1344,12 +1183,9 @@ struct VoiceRepeatGuardTests {
             ("turn it twice", 2),
             ("Undo the last two changes", 1),
             ("Add three buttons", 1),
-            // "Twice as wide" is a size, not a repeat; "three times" is that many changes.
             ("make it twice as wide", 1),
             ("Rotate it 15 degrees three times", 3),
             ("turn it ten degrees, and two more times", 3),
-            // "Times" before a comparison is a size too; "<number> more times" still counts, and a numeral too long to
-            // read counts for nothing.
             ("make it three times bigger", 1),
             ("make it two times as wide", 1),
             ("rotate it 10 degrees 3 more times", 4),
@@ -1375,12 +1211,10 @@ struct VoiceRepeatGuardTests {
         #expect(VoiceToolbox.isRepeatRefusal(second))
         #expect(VoiceToolbox.isRepeatRefusal(third))
         #expect(!VoiceToolbox.isRepeatRefusal("E5's spacing is now 24."))
-        // The one change made is the one step to undo.
         login.undo.undo()
         #expect(spacing(of: login.row, in: login.model.store) == 12)
     }
 
-    /// "Bigger and bold" asked again as `bold, 40pt` after `32pt`: still made bold, and the size left as it was.
     @Test func aRepeatedSizeIsDroppedAndTheRestIsMade() throws {
         let (app, handles, box) = login("Make the title bigger and bold")
         let title = try #require(handles.node("E1"))
@@ -1410,7 +1244,6 @@ struct VoiceRepeatGuardTests {
         #expect(box.failures.isEmpty)
     }
 
-    /// "Align it left and to the top": two alignments, one on each axis.
     @Test func twoAlignmentsOnTwoAxesAreBothMade() throws {
         let (app, handles, box) = login("Align it left and to the top")
         let image = try #require(handles.node("E3"))
@@ -1419,7 +1252,6 @@ struct VoiceRepeatGuardTests {
         _ = box.alignElement(element: "E3", alignment: "top")
         #expect(app.store.ownFrame(image)?.origin == .zero)
         #expect(box.lines.count == 2)
-        // Again on either axis, it is left where it is.
         #expect(VoiceToolbox.isRepeatRefusal(box.alignElement(element: "E3", alignment: "right")))
         #expect(app.store.ownFrame(image)?.origin == .zero)
     }
@@ -1435,17 +1267,14 @@ struct VoiceRepeatGuardTests {
         #expect(box.lines.count == 2)
     }
 
-    /// A refused call changed nothing, so it doesn't count: the take-out retried with where it goes is made.
     @Test func aRefusedCallDoesNotCount() {
         let (login, box) = withARow("Take the toggle out of the row")
         let refused = box.moveElement(element: "E7", x: nil, y: nil, width: nil, height: nil, takeOut: "yes")
         #expect(refused == "Say where E7 goes: x and y.")
-        // Below the row, which is at y 320 here: y 310 would put its middle in the row, and the drag rule puts it back in.
         #expect(box.moveElement(element: "E7", x: "20", y: "600", width: nil, height: nil, takeOut: "yes") == "Took E7 out of E5.")
         #expect(login.model.store.parent(of: login.toggle) == .screen(login.screen))
     }
 
-    /// Off, every change is made: what a tool does without the agent, and what the on-device model's commands do.
     @Test func theGuardIsOffUnlessTheAgentTurnsItOn() {
         let (login, box) = withARow("Space the row out more")
         box.guardsRepeats = false
@@ -1454,11 +1283,6 @@ struct VoiceRepeatGuardTests {
         #expect(box.lines.count == 3)
     }
 
-    // MARK: A guess the other way, corrected once
-
-    /// "Bigger" that first made the title smaller, as gemma did once on LM Studio: the canvas doesn't tell a hosted model
-    /// the title's 28 points, so its first size was a guess. A change back the other way is made, once; a third is left
-    /// alone, as any repeat is.
     @Test func aBiggerThatFirstWentDownCanBeCorrectedOnce() throws {
         let (app, handles, box) = login("Make the title bigger and bold")
         let title = try #require(handles.node("E1"))
@@ -1478,8 +1302,6 @@ struct VoiceRepeatGuardTests {
         #expect(box.lines.count == 2)
     }
 
-    /// Every runaway measured went one way: a change again the same way is left alone after the first, whatever the
-    /// number, for each property that has a way.
     @Test func aRunawayOneWayIsStillStoppedAfterTheFirstChange() throws {
         let (fixture, box) = withARow("Space the row out more")
         _ = box.setLayout(target: "E5", layout: nil, spacing: "24")
@@ -1494,7 +1316,6 @@ struct VoiceRepeatGuardTests {
         #expect(app.store.ownFrame(button)?.minY == 470)
     }
 
-    /// The way back is allowed once for each number that has a way: the spacing, a position and a size.
     @Test func eachNumberMayGoBackOnce() throws {
         let (fixture, box) = withARow("Space the row out more")
         _ = box.setLayout(target: "E5", layout: nil, spacing: "24")
@@ -1510,7 +1331,6 @@ struct VoiceRepeatGuardTests {
         #expect(VoiceToolbox.isRepeatRefusal(moving.moveElement(element: "E2", x: nil, y: "440", width: "150", height: nil, takeOut: nil)))
         #expect(app.store.ownFrame(button) == CGRect(x: 20, y: 450, width: 197, height: 50))
 
-        // And x and height, on the image at (20, 500), 200 high.
         let image = try #require(handles.node("E3"))
         _ = moving.moveElement(element: "E3", x: "60", y: nil, width: nil, height: "250", takeOut: nil)
         _ = moving.moveElement(element: "E3", x: "40", y: nil, width: nil, height: "220", takeOut: nil)
@@ -1519,7 +1339,6 @@ struct VoiceRepeatGuardTests {
         #expect(app.store.ownFrame(image) == CGRect(x: 40, y: 500, width: 200, height: 220))
     }
 
-    /// A turn has no way back: "45, then 45 more" is counted by its words, and an angle asked again is a repeat.
     @Test func aTurnIsNeverTakenBack() throws {
         let (app, handles, box) = login("Rotate it 45 degrees")
         let button = try #require(handles.node("E2"))

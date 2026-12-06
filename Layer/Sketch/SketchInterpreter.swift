@@ -1,11 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Where a sketch was drawn, which is most of what gives it meaning.
 enum SketchPlacement: Sendable, Equatable {
-    /// Outside every screen.
     case openCanvas
-    /// On a screen of `size` points. `local` is the sketch's bounds in those points.
     case onScreen(local: CGRect, existing: [ExistingElement], size: CGSize = DeviceFrame.iPhone.size)
 }
 
@@ -14,25 +11,15 @@ struct ExistingElement: Sendable, Equatable {
     var frame: CGRect
 }
 
-/// Everything an interpreter is told about one sketch. On-device text models use the
-/// geometric observation, vision models and hosted APIs can also ask for `renderImage()`.
 struct SketchRequest: Sendable {
     var observation: SketchObservation
     var placement: SketchPlacement
     var strokes: [[CGPoint]]
-    /// Set when someone asked for this drawing to be read, with what they typed about it,
-    /// which may be nothing. Nil for a Magic Pen sketch read on its own.
     var prompt: String? = nil
-    /// A handwritten word or phrase `HandwritingRecognizer` (PencilKit's on-device
-    /// `PKStrokeRecognizer`, Stage 2) read out of these strokes, if it found one — set by
-    /// `SketchEngine` before scoring, for shapes where that's even worth trying. Evidence
-    /// for `ComponentRule`'s text/title/body decision, and the label content once a kind
-    /// is chosen; nil otherwise, which never changes any existing score.
     var recognizedText: String? = nil
 
     var isAsked: Bool { prompt != nil }
 
-    /// The sketch drawn dark on white, fitted into a square of `side` pixels.
     func renderImage(side: Int = 384) -> CGImage? {
         let bounds = observation.bounds
         guard bounds.width > 0 || bounds.height > 0,
@@ -47,7 +34,6 @@ struct SketchRequest: Sendable {
         let scale = (CGFloat(side) - margin * 2) / max(bounds.width, bounds.height, 1)
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: side, height: side))
-        // Core Graphics counts y upward; the canvas counts it downward.
         context.translateBy(x: 0, y: CGFloat(side))
         context.scaleBy(x: 1, y: -1)
         context.translateBy(
@@ -68,18 +54,10 @@ struct SketchRequest: Sendable {
 }
 
 extension SketchRequest {
-    /// What this sketch could mean, going by its shape and where it was drawn; empty when
-    /// it can't be anything. Ranked by `scoredReadings`, highest first — a clear shape has
-    /// one candidate miles ahead of anything else; a shape near one of the conventions'
-    /// dividing lines has two or more sitting close together, and choosing between them is
-    /// a judgement call. See `ComponentRule.swift`.
     var candidates: [SketchReading] { scoredReadings.map(\.reading) }
 }
 
 extension SketchRequest {
-    /// What the sketch could mean when someone asks for it to be read: what its shape
-    /// suggests first, then anything else that belongs where it was drawn, since they want
-    /// it to become something.
     var askedCandidates: [SketchReading] {
         let shaped = candidates.filter { $0 != .scratchOut }
         let rest: [SketchReading] = switch placement {
@@ -89,13 +67,10 @@ extension SketchRequest {
         return shaped + rest.filter { !shaped.contains($0) }
     }
 
-    /// The readings an interpreter chooses among.
     var options: [SketchReading] { isAsked ? askedCandidates : candidates }
 }
 
 extension LayerNode {
-    /// Takes what the marks inside an outline say about the node drawn, into its `content`: which end a toggle's knob is
-    /// at, whether a checkbox is ticked or a radio button has its dot, and how far a progress bar is shaded.
     mutating func adoptMarks(of observation: SketchObservation) {
         let marks = SketchMarks(of: observation, for: kind)
         if let on = marks.isOn { content.isOn = on }
@@ -103,7 +78,6 @@ extension LayerNode {
     }
 }
 
-/// What the marks inside an outline say about a thing of `kind`: nil for what they say nothing of.
 private struct SketchMarks {
     var isOn: Bool?
     var value: Double?
@@ -116,32 +90,24 @@ private struct SketchMarks {
         case .mark:
             isOn = inner != .none
         case .shading:
-            // To the nearest 5%; unshaded bars start half full.
             if let shading = observation.innerBounds { value = (Double(min(max(shading.maxX, 0), 1)) * 20).rounded() / 20 }
         }
     }
 }
 
-/// What a sketch turned out to mean.
 enum SketchReading: Sendable, Equatable {
     case screen
     case element(ElementKind)
-    /// A scratch-out: whatever it was drawn over is deleted.
     case scratchOut
-    /// Not recognisable as anything; the ink is left alone.
     case unknown
 }
 
-/// What an interpreter made of a sketch: its reading and, when it names one, its second choice.
 struct SketchDecision: Sendable, Equatable {
     var chosen: SketchReading
     var runnerUp: SketchReading? = nil
 }
 
 extension SketchDecision {
-    /// A model's answer, given as the names it was offered, turned back into readings.
-    /// `names` and `candidates` run in step. A name that wasn't offered reads as unknown,
-    /// or as no second choice.
     init(named chosen: String, runnerUp: String?, names: [String], candidates: [SketchReading]) {
         func reading(named name: String?) -> SketchReading? {
             zip(names, candidates).first { $0.0 == name }?.1
@@ -150,15 +116,9 @@ extension SketchDecision {
     }
 }
 
-/// Something that can read sketches and name boards. Given a sketch, it returns one of
-/// the request's `candidates`. Apple Intelligence is the built-in one; a hosted model is
-/// added by writing another conforming type and listing it in `SketchProvider.all`.
 protocol SketchInterpreter: Sendable {
     func read(_ request: SketchRequest) async throws -> SketchReading
-    /// The reading together with a second choice. An interpreter that only gives a
-    /// reading need not write this.
     func decide(_ request: SketchRequest) async throws -> SketchDecision
-    /// A short name for a board, given `SketchPrompt.describe(board:)` of its design.
     func suggestTitle(for board: String) async throws -> String
 }
 
@@ -173,9 +133,6 @@ enum ProviderReadiness: Equatable, Sendable {
     case unavailable(String)
 }
 
-/// How the app knows about an interpreter: what to call it, whether it can run right now,
-/// and how to build it. `needsAPIKey` marks hosted providers, whose key is passed to
-/// `makeInterpreter`.
 struct SketchProvider: Identifiable, Sendable {
     var id: String
     var name: String
@@ -196,78 +153,39 @@ struct SketchProvider: Identifiable, Sendable {
     static let all = [appleIntelligence]
 }
 
-/// The thresholds that turn measurements into the words designers use for sketches.
-/// Shared by the built-in rules and by the descriptions given to models, so both draw
-/// the same lines. Each line has a band around it in which a sketch is too close to call
-/// on shape alone.
 enum SketchConventions {
-    /// A "wide, flat" outline is at least this many times wider than it is tall.
     static let wideRatio: CGFloat = 1.8
     static let wideBand: ClosedRange<CGFloat> = 1.5...2.2
-    /// A "tall" outline is at least this many times taller than it is wide.
     static let tallRatio: CGFloat = 1.3
-    /// From this roundness up, an outline reads as a pill or an oval.
     static let pillRoundness = 0.55
     static let pillBand: ClosedRange<Double> = 0.3...0.75
-    /// A squiggle narrower than this fraction of the screen's width is short enough to be a title.
     static let shortFraction: CGFloat = 0.45
     static let shortBand: ClosedRange<CGFloat> = 0.35...0.55
-    /// An outline narrower than this fraction of the screen is a small control, not a block.
     static let smallFraction: CGFloat = 0.3
-    /// A small outline at least this round, and about as tall as wide, is a circle.
     static let circleRoundness = 0.75
     static let roundRatio: ClosedRange<CGFloat> = 0.75...1.33
-    /// A small pill this much wider than tall is a toggle.
     static let toggleRatio: ClosedRange<CGFloat> = 1.34...3
-    /// The least an outline on the open canvas measures each way to be a sticky note.
     static let noteSide: CGFloat = 60
-    /// A square or circle narrower than this fraction of the screen is a checkbox or radio
-    /// button rather than an image or avatar (about 47 points on an iPhone).
     static let tinyFraction: CGFloat = 0.12
-    /// An empty circle narrower than this is a radio button rather than an avatar: about
-    /// 33 points on an iPhone, halfway between a drawn radio (28–30 pt across) and the
-    /// smallest avatar (34 pt and up). The measured width includes the pen's own
-    /// thickness, which the earlier 0.08 (31 pt) didn't allow for, so a 30 pt radio
-    /// circle measured as wider than the cutoff.
     static let radioFraction: CGFloat = 0.085
-    /// `radioFraction` in points on the standard phone, as the model is told it.
     static var radioPoints: Int { Int((radioFraction * DeviceFrame.iPhone.size.width).rounded(.down)) }
-    /// An outline at least this many times wider than tall, and no taller than
-    /// `progressHeight` screen points, is a progress bar.
     static let progressRatio: CGFloat = 7
     static let progressHeight: CGFloat = 28
 
-    /// An outline round two or more things already on the screen: the card's score…
     static let cardAroundSeveral = 0.95
-    /// …and every other reading of that outline is scaled by this.
     static let cardElsewhere = 0.5
-    /// An outline round one thing: the card's score. The other readings are unchanged.
     static let cardAroundOne = 0.6
 
-    /// Below this score, the winning reading isn't confident even on its own — the low end
-    /// of a close call. Matches the upper edge of the 35–65% "gray area" the Lenovo gesture
-    /// patent (US10755027B2) uses for the same kind of decision.
     static let closeCallConfidence = 0.65
-    /// When the top two scores sit within this of each other, it's a close call even if
-    /// the winner looked confident on its own. `magic-pen-expansion.md` §3E.
     static let closeCallMargin = 0.15
 }
 
-/// The wording used to explain sketches and boards to a language model. Shared so that
-/// every model-backed provider describes them the same way. Measurements are put into
-/// words here, because small models judge "wide and flat" better than "5.2 times wider".
 enum SketchPrompt {
-    /// Where the catalogue's `sketchHint`s go.
     enum HintPlacement: String, Sendable {
-        /// Every kind's hint, in the instructions. What the benchmarks up to Stage 4 measured.
         case all
-        /// Only the hints for this sketch's own candidates, in its message, so a small
-        /// model reads two or three lines that matter rather than ten.
         case candidates
     }
 
-    /// Which placement is in force. In a debug build, `LAYER_SKETCH_HINTS=candidates`
-    /// chooses the other, so the benchmark can compare them without rebuilding.
     static var hintPlacement: HintPlacement {
         #if DEBUG
         if let chosen = ProcessInfo.processInfo.environment["LAYER_SKETCH_HINTS"].flatMap(HintPlacement.init) { return chosen }
@@ -275,11 +193,8 @@ enum SketchPrompt {
         return .all
     }
 
-    /// The kinds with hints, in the order the model is told them: the common wide shapes
-    /// first, then words, then the small controls.
     static let hintOrder: [ElementKind] = [.button, .textField, .image, .title, .body, .checkbox, .radio, .progress, .avatar, .toggle]
 
-    /// One line per kind, such as "- button: a wide pill or rounded box…".
     static func hints(for kinds: [ElementKind]) -> String {
         kinds.compactMap { kind in kind.spec.sketchHint.map { "- \(kind.spec.promptName): \($0)" } }.joined(separator: "\n")
     }
@@ -315,7 +230,6 @@ enum SketchPrompt {
             """)
     }
 
-    /// The name a reading goes by in prompts and in models' answers.
     static func name(for reading: SketchReading) -> String {
         switch reading {
         case .screen: "phoneScreen"
@@ -361,11 +275,8 @@ enum SketchPrompt {
         return sentences.joined(separator: " ")
     }
 
-    /// The reading a prompt names outright, such as “a sign up button”, if it is one of
-    /// `options`. Longer names are looked for first, so “text field” isn't read as text.
     static func reading(namedIn prompt: String, among options: [SketchReading]) -> SketchReading? {
         let words: [(String, [SketchReading])] = [
-            // Before "button" and "bar", which these contain.
             ("checkbox", [.element(.checkbox)]), ("check box", [.element(.checkbox)]), ("tick box", [.element(.checkbox)]),
             ("radio button", [.element(.radio)]), ("radio", [.element(.radio)]),
             ("progress bar", [.element(.progress)]), ("progress", [.element(.progress)]), ("loading bar", [.element(.progress)]),
@@ -389,8 +300,6 @@ enum SketchPrompt {
         return nil
     }
 
-    /// The words a prompt gives for the element to show: what is in quotation marks, or
-    /// what follows “saying”, “says”, “that reads” or “labelled”.
     static func label(in prompt: String) -> String? {
         let patterns = [
             #"[\"“”']([^\"“”']+)[\"“”']"#,
@@ -407,8 +316,6 @@ enum SketchPrompt {
         return nil
     }
 
-    /// What is on a board, in a sentence or two, for naming it: each screen's leaves from top to bottom, by where each is
-    /// on its screen, and then the open canvas's.
     static func describe(board content: TreeContent) -> String {
         var sentences = [content.screens.count == 1 ? "The board has one screen." : "The board has \(content.screens.count) screens."]
         let index = content.screens.isEmpty ? nil : TreeIndex(content)
@@ -456,10 +363,6 @@ enum SketchPrompt {
             case .dot: "with a dot in the middle"
             case .other: "with some marks inside"
             }
-            // On a screen, say how big it is: a radio button and an avatar (or a checkbox and
-            // an image) differ by size alone, which the model can't judge without it.
-            // Only for small shapes: for wide boxes the number measurably pulled a button
-            // towards a text field, and their size isn't what tells those apart.
             let across = widthFraction.map { $0 < SketchConventions.tinyFraction } == true
                 ? " about \(Int(bounds.width.rounded())) points across" : ""
             return "a \(proportion) closed outline\(across) with \(corners), \(inside)"

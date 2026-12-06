@@ -2,9 +2,6 @@
 import Foundation
 import UniformTypeIdentifiers
 
-// Actions on whole designs. Each title and description is written for someone who has
-// never seen Layer: Siri and Shortcuts read them to decide which action fits a request.
-
 struct CreateDesignIntent: AppIntent {
     static let title: LocalizedStringResource = "Create Design"
     static let description = IntentDescription(
@@ -146,7 +143,6 @@ struct GetDesignLayoutIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        // An open design also reports its ink, which is only known while it is open.
         let open = design.map { OpenDesigns.shared.model(forDesign: $0.id) } ?? OpenDesigns.shared.current
         if let open, let snapshot = DesignActions.snapshot(of: open) {
             return .result(value: DesignLayoutWriter.json(for: snapshot, ink: open.ink?.inkSummary, hasUnreadSketch: open.hasSketch))
@@ -214,9 +210,6 @@ struct GenerateSwiftUICodeIntent: AppIntent {
         return .result(value: code, dialog: "Here's the SwiftUI for \(source.name).")
     }
 
-    /// The code for one screen of a design, as Share and the code panel write it: its view named
-    /// as the shared files name it, so two screens called "Home" are `Home` and `Home2` (review
-    /// M-8), and the design's tokens after it when it uses them. Nil when the design has no such screen.
     static func code(for screenID: TreeScreen.ID, in content: TreeContent) -> String? {
         guard let screen = content.screens.first(where: { $0.id == screenID }) else { return nil }
         return SwiftUICodeGenerator.code(for: screen, in: SwiftUICodeGenerator.Context(content), settings: content.settings.code)

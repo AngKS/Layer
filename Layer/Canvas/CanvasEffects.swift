@@ -1,9 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The grid behind everything: dots or lines, or nothing. It moves and scales with the
-/// canvas, and drops to every second, fourth, eighth mark as the canvas shrinks so it
-/// never crowds.
 struct CanvasGrid: View {
     var viewport = Viewport()
     var settings = CanvasSettings()
@@ -14,15 +11,12 @@ struct CanvasGrid: View {
             guard settings.showsGrid else { return }
             var step = max(settings.gridSpacing, 4)
             while step * viewport.scale < 14 { step *= 2 }
-            // A whole number of pixels between marks, so that the tile repeats exactly and
-            // marks don't creep as the canvas scrolls.
             let pixels = max((step * viewport.scale * displayScale).rounded(), 2)
             let gap = pixels / displayScale
             let origin = CGPoint(
                 x: -(viewport.offset.x.truncatingRemainder(dividingBy: gap)),
                 y: -(viewport.offset.y.truncatingRemainder(dividingBy: gap))
             )
-            // One tile, repeated by the GPU, rather than thousands of marks drawn every frame.
             let tile = GridTile.image(pixels: Int(pixels), style: settings.gridStyle, isDark: settings.isDark, viewScale: viewport.scale, displayScale: displayScale)
             context.fill(
                 Path(CGRect(origin: .zero, size: size)),
@@ -33,7 +27,6 @@ struct CanvasGrid: View {
     }
 }
 
-/// One repeat of the canvas grid: a dot, or a line along two edges, in a square.
 @MainActor
 private enum GridTile {
     private struct Key: Hashable {
@@ -46,7 +39,6 @@ private enum GridTile {
 
     private static var cache: [Key: UIImage] = [:]
 
-    /// `isDark` is whether the canvas behind is dark, which the marks are lightened for.
     static func image(pixels: Int, style: CanvasSettings.GridStyle, isDark: Bool, viewScale: CGFloat, displayScale: CGFloat) -> UIImage {
         let radius = min(max(0.75 * viewScale.squareRoot(), 0.6), 1.3)
         let key = Key(pixels: pixels, style: style, isDark: isDark, radius: Int(radius * 20), displayScale: displayScale)
@@ -62,8 +54,6 @@ private enum GridTile {
             let color = isDark ? UIColor.white.withAlphaComponent(0.22) : UIColor(Theme.gridDot)
             switch style {
             case .dots:
-                // The dot sits on the tile's corner, as the marks sit on multiples of the
-                // spacing; its four quarters are drawn at the four corners.
                 context.setFillColor(color.cgColor)
                 for corner in [CGPoint.zero, CGPoint(x: side, y: 0), CGPoint(x: 0, y: side), CGPoint(x: side, y: side)] {
                     context.fillEllipse(in: CGRect(x: corner.x - radius, y: corner.y - radius, width: radius * 2, height: radius * 2))
@@ -80,7 +70,6 @@ private enum GridTile {
     }
 }
 
-/// Re-traces a sketch in the accent colour while it is being read.
 struct RetraceView: View {
     let effect: RetraceEffect
     let accent: Color
@@ -119,7 +108,6 @@ struct RetraceView: View {
     }
 }
 
-/// A sketch that wasn't recognised, fading out of existence.
 struct GhostView: View {
     let ghost: InkGhost
     @State private var isFading = false
@@ -140,7 +128,6 @@ struct GhostView: View {
     }
 }
 
-/// A small starburst that rides the leading end of the re-trace.
 private struct Spark: View, Animatable {
     let points: [CGPoint]
     var progress: CGFloat
@@ -159,7 +146,6 @@ private struct Spark: View, Animatable {
         }
     }
 
-    /// The point a given fraction of the way along the strokes, by length.
     private func point(at fraction: CGFloat) -> CGPoint? {
         guard let first = points.first else { return nil }
         let lengths = zip(points, points.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) }
@@ -178,14 +164,11 @@ private struct Spark: View, Animatable {
     }
 }
 
-/// A soft glow round the edge of the canvas while sketches are being read.
 struct EdgeGlow: View {
     let accent: Color
     let isActive: Bool
 
     var body: some View {
-        // Only there while it shows: a blurred layer the size of the screen costs every
-        // frame it exists, even at no opacity.
         ZStack {
             if isActive {
                 Rectangle()
@@ -200,15 +183,12 @@ struct EdgeGlow: View {
     }
 }
 
-/// The red dot that marks the pen tip, with its halo and the pen's shadow.
 struct PenCursor: View {
     let pen: PenTracker
 
     var body: some View {
         if let location = pen.location {
             ZStack {
-                // The pen's shadow, soft-edged by its gradient rather than by a blur,
-                // which would be redrawn for every movement of the pen.
                 Capsule()
                     .fill(EllipticalGradient(colors: [.black.opacity(0.10), .black.opacity(0.04), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
                     .frame(width: 190, height: 38)

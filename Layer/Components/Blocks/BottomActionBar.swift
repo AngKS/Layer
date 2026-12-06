@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// A screen's main action, held at its bottom (spec §7, §8): a full-width filled button and, when asked for, a
-    /// plain one beneath it. It pins itself, so it is always a screen's own child.
     static let bottomActionBar: BlockSpec = BlockSpec(
         id: "bottomActionBar", name: "Bottom Action Bar", symbol: "rectangle.bottomhalf.filled",
         writtenNames: ["bottom action bar", "action bar", "bottom actions", "bottom button bar"],

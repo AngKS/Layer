@@ -4,8 +4,6 @@ import Testing
 @testable import Layer
 
 @Suite struct DeviceFrameTests {
-    // MARK: - Building designs
-
     private static func watch(margin: CGFloat = 8) -> DeviceFrame {
         var frame = DeviceFrame.custom(name: "Watch Ultra", size: CGSize(width: 198, height: 242), family: .watch)
         frame.margin = margin
@@ -47,8 +45,6 @@ import Testing
         try TreeManifest.decode(TreeManifest.encode(content, fileName: nil)).content
     }
 
-    // MARK: - The built-ins
-
     @Test func builtInsKeepTheirSizesAndTakeTheirFamiliesTokens() {
         let sizes: [String: (CGSize, CGFloat, CGFloat)] = [
             "iphone": (CGSize(width: 393, height: 852), 59, 34),
@@ -82,8 +78,6 @@ import Testing
         #expect(DeviceFrame.Family.allCases.map(\.defaultMargin) == [20, 32, 48, 8, 20])
     }
 
-    // MARK: - Custom frames in the file
-
     @Test func aCustomFrameRoundTripsInTheDesign() throws {
         let frame = Self.watch()
         let content = Self.design(on: frame)
@@ -114,7 +108,6 @@ import Testing
         let back = try Self.roundTrip(content)
         #expect(back.settings.unknownKeys["hologram"] == .object(["x": .number(1)]))
         #expect(back.settings == content.settings)
-        // Without custom frames the key still comes back, and no empty list is written.
         var plain = TreeContent()
         plain.settings.unknownKeys["hologram"] = .object(["x": .number(1)])
         let data = try TreeManifest.encode(plain, fileName: nil)
@@ -122,7 +115,6 @@ import Testing
         #expect(try TreeManifest.decode(data).content.settings.unknownKeys["hologram"] == .object(["x": .number(1)]))
     }
 
-    /// A design whose settings list `devices` as JSON, with one screen on `deviceID`.
     private static func file(listing devices: [[String: Any]], screenOn deviceID: String) throws -> Data {
         var content = TreeContent()
         content.screens = [TreeScreen(name: "S", origin: .zero, scale: 1, deviceID: deviceID)]
@@ -190,13 +182,10 @@ import Testing
         content.settings.customDevices = [imposter]
         #expect(content.settings.device(named: "ipad").size == DeviceFrame.named("ipad").size)
         #expect(DeviceFrame.named("ipad", among: [imposter]).name == "iPad")
-        // Written and read back, it is kept aside, not used.
         let back = try? Self.roundTrip(content)
         #expect(back?.settings.customDevices.isEmpty == true)
         #expect(back?.settings.unreadDevices.count == 1)
     }
-
-    // MARK: - Resolving
 
     @Test func anUnknownDeviceIDFallsBackToTheIPhone() {
         let settings = CanvasSettings()
@@ -218,8 +207,6 @@ import Testing
         settings.sketchDeviceID = nil
         #expect(settings.sketchDevice == .iPhone)
     }
-
-    // MARK: - The rules
 
     @Test func aScreenOnACustomFrameIsKeptToItsSize() {
         let after = Self.applied(Self.design(on: Self.watch()))

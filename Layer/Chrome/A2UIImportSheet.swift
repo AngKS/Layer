@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// What an A2UI import made and what it couldn't bring in as it was written: for each reason, what it says, how
-/// often, and the components it was said of.
 struct A2UIImportSheet: View {
     let report: A2UIImportReport
     let onDone: () -> Void
 
-    /// How many of a reason's components are named before the rest are counted.
     private static let namedComponents = 12
 
     var body: some View {
@@ -57,7 +54,6 @@ struct A2UIImportSheet: View {
                     .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
             }
-            // What is said of no one component, such as a file that couldn't be read, is said as it was.
             ForEach(Self.messagesOfNoComponent(in: group), id: \.self) { message in
                 Text(message)
                     .font(.footnote)
@@ -67,7 +63,6 @@ struct A2UIImportSheet: View {
         .padding(.vertical, 2)
     }
 
-    /// What is still wrong with the screens made, and how many things it is said of.
     private func unfixedRow(_ issue: UnfixedIssue, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(issue.title)
@@ -79,13 +74,11 @@ struct A2UIImportSheet: View {
         .padding(.vertical, 2)
     }
 
-    /// The components a reason was said of, each once, in the order they were.
     private static func componentIDs(in group: A2UIImportReport.Group) -> [String] {
         var seen: Set<String> = []
         return group.diagnostics.compactMap(\.componentID).filter { seen.insert($0).inserted }
     }
 
-    /// What the diagnostics that name no component say, each once, and no more than three of them.
     private static func messagesOfNoComponent(in group: A2UIImportReport.Group) -> [String] {
         var seen: Set<String> = []
         let messages = group.diagnostics.filter { $0.componentID == nil }.map(\.message).filter { seen.insert($0).inserted }
@@ -100,8 +93,6 @@ struct A2UIImportSheet: View {
 }
 
 extension View {
-    /// Shows an A2UI import's report in a sheet while it needs showing (`A2UIImportReport.needsShowing`): something
-    /// wasn't brought in as it was written, or no screen was made. Done, or swiping it away, puts it away.
     func a2uiImportSheet(_ report: Binding<A2UIImportReport?>) -> some View {
         sheet(item: Binding(
             get: { report.wrappedValue.flatMap { $0.needsShowing ? $0 : nil } },

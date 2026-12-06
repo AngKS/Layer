@@ -5,13 +5,8 @@ import Testing
 import UIKit
 @testable import Layer
 
-/// The canvas and the code agree (plan 2, Task 9; spec §3): every property of a kind, its name, and each style the
-/// Format panel offers it are changed one at a time, and the change must show on the canvas exactly when it shows in
-/// the code. Black-box: it reads what a person sees, the picture `ElementView` draws and the lines the three writers
-/// write, whatever the recipe's insides.
 @MainActor
 @Suite struct RecipeAgreementTests {
-    /// One input changed between two nodes.
     enum Input: Hashable, CustomStringConvertible {
         case property(PropertyKey)
         case name
@@ -36,37 +31,20 @@ import UIKit
         var description: String { self == .canvas ? "only the canvas" : "only the code" }
     }
 
-    /// Today's differences (call 8), each with exactly the listed side changing. A pair not listed must change both or
-    /// neither; a pair listed must still change its side alone, so the table can't go stale.
     static let differences: [ElementKind: [Input: Side]] = [
-        // A text field's prompt is drawn in its font and colour; the code leaves it the system's placeholder.
         .textField: [.fontSize: .canvas, .fontWeight: .canvas, .textColour: .canvas],
-        // A checkbox is written as the SF Symbol iOS uses, which has its own corners.
         .checkbox: [.cornerRadius: .canvas],
-        // A picture is drawn from the design's images and written as the asset its name gives.
         .image: [.property(.imageID): .canvas, .name: .code],
         .avatar: [.property(.imageID): .canvas, .name: .code],
-        // A toggle's label is its name, written for VoiceOver and hidden; the canvas draws only the switch.
         .toggle: [.name: .code],
-        // A segmented control's picker's label is hidden, and written for VoiceOver.
         .segmentedControl: [.name: .code],
-        // The stand-in slides freely: a step is written, not drawn.
         .slider: [.property(.step): .code],
-        // The stand-in shows only its value: its range and step are written, not drawn.
         .stepper: [.property(.minimum): .code, .property(.maximum): .code, .property(.step): .code],
-        // A menu shows only its choice, as SwiftUI's does: an option not chosen is written, not drawn.
         .pickerMenu: [.property(.options): .code],
     ]
 
-    /// Kinds with nothing of their own to draw or write as a leaf.
     static let containersAndInk: Set<ElementKind> = [.drawing, .group, .card]
 
-    /// The two values a property is changed between, by its type, among its kind's `properties`.
-    /// - A list: its default, and that with its first word or title "Alpha".
-    /// - An index: 0 and 1.
-    /// - A number: what the base holds, else its default, and that plus its type's step (1 when nil), down instead for a
-    ///   lower bound so the value it bounds stays inside; one with neither, none and its step. From what the base holds,
-    ///   so a bound moves past the value it bounds rather than to it, and is seen.
     static func pair(for spec: PropertySpec, among properties: [PropertySpec],
                      holding held: PropertyValue? = nil) -> (PropertyValue?, PropertyValue?) {
         switch spec.type {
@@ -99,7 +77,6 @@ import UIKit
         }
     }
 
-    /// Each input the kind offers, with how each of the two nodes is made from the base.
     static func inputs(of kind: ElementKind, base: LayerNode? = nil) -> [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] {
         let spec = kind.spec
         var inputs: [(Input, (inout LayerNode) -> Void, (inout LayerNode) -> Void)] = []
@@ -126,7 +103,6 @@ import UIKit
         return inputs
     }
 
-    /// Every pixel, drawn into one RGBA context.
     private static func pixels(of image: CGImage) throws -> [UInt8] {
         let (width, height) = (image.width, image.height)
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -141,7 +117,6 @@ import UIKit
         RecipeShowcase.writerPlaces.map { RecipeShowcase.written(variant, in: $0) }
     }
 
-    /// Each kind's base: its first showcase leaf with every bool property on.
     static func bases() -> [RecipeShowcase.Variant] {
         var seen = Set<ElementKind>()
         return RecipeShowcase.variants().filter { variant in
@@ -185,15 +160,11 @@ import UIKit
                 }
             }
         }
-        // Every listed difference is an input its kind still offers.
         for (kind, listed) in Self.differences {
             #expect(listedSeen[kind] == Set(listed.keys), Comment(rawValue: "\(kind.rawValue)'s listed inputs"))
         }
     }
 
-    /// A symbol named loosely ("arrow down") or not at all as SF Symbols names it, and the symbol `SystemSymbol.resolve`
-    /// finds for it, are drawn alike and written alike: the canvas and the code both show the symbol found, wherever a
-    /// kind shows one, while the name is kept as given.
     @Test func aLooseSymbolNameIsDrawnAndWrittenAsTheSymbolItResolvesTo() throws {
         var covered = Set<ElementKind>()
         for base in Self.bases() {
@@ -235,7 +206,6 @@ import UIKit
         for variant in firsts {
             let kind = variant.node.kind
             if kind != .group, kind != .drawing {
-                // Drawn over white: some pixel isn't white.
                 let image = try RecipeShowcase.picture(of: variant)
                 let (width, height) = (image.width, image.height)
                 var bytes = [UInt8](repeating: 0, count: width * height * 4)

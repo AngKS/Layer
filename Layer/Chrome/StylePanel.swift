@@ -1,13 +1,9 @@
 import SwiftUI
 
-/// The paintbrush's panel: settings for whatever is selected.
 struct StylePanel: View {
     @Environment(AppModel.self) private var model
-    /// In a narrow window the panel fills a sheet rather than floating beside the canvas.
     var isSheet = false
-    /// The room there is for the floating panel, which is otherwise as tall as its settings.
     var maxHeight: CGFloat = 620
-    /// The window's one scrubber: its squeezes come through the window's squeeze router.
     private var scrubber: Scrubber { model.scrubber }
 
     var body: some View {
@@ -15,7 +11,6 @@ struct StylePanel: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let selected = model.selectedNode {
                     if selected.node.isContainer {
-                        // A group or card has settings of its own, never one element's.
                         ContainerSettings(placed: selected)
                     } else {
                         ElementSettings(placed: selected)
@@ -29,19 +24,14 @@ struct StylePanel: View {
             .padding(.bottom, 12)
         }
         .scrollBounceBehavior(.basedOnSize)
-        // Not for the zoom's ruler, which another finger may hold.
         .scrollDisabled(scrubber.target?.owner == .panel)
         .foregroundStyle(.primary)
 
-        // Fields and the ruler share one coordinate space, the panel's.
         let settings = scrolling
             .overlay { ScrubberOverlay() }
             .coordinateSpace(.named(Scrubber.space))
-            // Where that space is in the window, for a step's tick to be felt at its field.
             .reportsPanelOrigin(to: scrubber)
             .environment(scrubber)
-            // A ruler left up by the pencil goes with the panel, and so does a field's hover;
-            // the zoom's ruler stays. A new selection ends them in the model.
             .onDisappear {
                 scrubber.end(.panel)
                 scrubber.forgetHovered(.panel)
@@ -64,11 +54,6 @@ struct StylePanel: View {
     }
 }
 
-// MARK: What is selected
-
-/// What the panel shows of a node beyond `LayerNode+Look`'s rules, which it reads for the rest: which of its kind's
-/// traits it has, and its radius as an element's was (`ElementStyle`). Its properties' controls come from the
-/// properties (`PropertyControls`).
 private extension LayerNode {
     var traits: ComponentSpec.Traits { kind.spec.traits }
     var hasTextAlignment: Bool { traits.contains(.textAlignment) }
@@ -79,17 +64,12 @@ private extension LayerNode {
 }
 
 extension StylePanel {
-    /// What the font size field shows for a text: the size it is measured and drawn at, its own or the design's for
-    /// its kind (`LayerNode.resolvedFontSize(tokens:)`, F5), in whole points.
     static func fontSizeShown(for node: LayerNode, tokens: DesignTokens) -> CGFloat {
         node.resolvedFontSize(tokens: tokens).rounded()
     }
 }
 
-/// How a node's frame and angle are written from the panel: through `place`, which keeps what the parent places and
-/// what a turned container holds, and through the node's own angle, which the ones above it add to.
 private extension AppModel {
-    /// One side of the node's frame, in its host's own points; the others as they are now.
     func setFrame(of id: UUID, _ body: (inout CGRect) -> Void) {
         adjusting {
             guard var frame = store.placed(id)?.frame else { return }
@@ -98,7 +78,6 @@ private extension AppModel {
         }
     }
 
-    /// The node's angle on the canvas, given what the containers above it already turn by.
     func setDegrees(of id: UUID, to degrees: Double) {
         adjusting {
             guard let found = store.placed(id) else { return }
@@ -121,12 +100,10 @@ private struct ElementSettings: View {
             onDelete: { withAnimation(.smooth(duration: 0.3)) { model.deleteSelection() } }
         )
 
-        // The same actions as the bar above the selection.
         PanelSection {
             HStack(spacing: 6) {
                 IconButton("Duplicate", symbol: "plus.square.on.square") { model.duplicateSelection() }
                 LockButton()
-                // A drawing stays on top: there is no order to change.
                 if node.kind != .drawing {
                     ArrangeButtons()
                 }
@@ -137,7 +114,6 @@ private struct ElementSettings: View {
             let isPlacedHere = SizingSection.isPositionEditable(for: placed)
             HStack(spacing: 8) {
                 NumberField("X", value: frameBinding(\.origin.x))
-                // Pinned, it sits at the bottom whatever y it is given (spec §8).
                 NumberField("Y", value: frameBinding(\.origin.y))
                     .disabled(node.pin != nil)
             }
@@ -145,12 +121,10 @@ private struct ElementSettings: View {
             if isPlacedHere {
                 HStack(spacing: 8) {
                     NumberField("W", value: frameBinding(\.size.width), range: 1...4000)
-                    // An image that keeps a shape takes its height from its width (plan 3, call 1).
                     NumberField("H", value: frameBinding(\.size.height), range: 1...4000)
                         .disabled(node.aspectRatio != nil)
                 }
             } else {
-                // What lays it out gives it its place: its size is Fit, Fill or Fixed along each axis.
                 SizingSection(placed: placed).equatable()
             }
             HStack(spacing: 8) {
@@ -171,7 +145,6 @@ private struct ElementSettings: View {
                 AlignButtons()
             }
         }
-        // Locked by itself or by a group above it, it stays as it is.
         .disabled(model.isSelectionLocked)
 
         PanelSection {
@@ -239,7 +212,6 @@ private struct ElementSettings: View {
     }
 }
 
-/// The align buttons: one thing with its screen, several with each other, in a laid-out parent its alignment.
 private struct AlignButtons: View {
     @Environment(AppModel.self) private var model
 
@@ -253,11 +225,6 @@ private struct AlignButtons: View {
     }
 }
 
-/// One container selected, a group or a card: its name; what can be done to it as one thing; its box, whose X, Y, W
-/// and H move everything in it, or scale it in proportion (`AppModel.setGroupBox`), where nothing lays it out, and
-/// otherwise its Width and Height; its angle, which turns it as one piece about its middle; the settings of what is in
-/// it, each set on every member that has it, as for several things; then how it lays what it holds out, and a card's
-/// own look.
 private struct ContainerSettings: View {
     @Environment(AppModel.self) private var model
     let placed: PlacedNode
@@ -267,7 +234,6 @@ private struct ContainerSettings: View {
         let ref = placed.ref
         let isLocked = model.isSelectionLocked
         PanelHeader(
-            // A block goes by its own name and symbol.
             symbol: node.block?.symbol ?? node.kind.symbol,
             name: Binding(get: { node.name ?? "" }, set: { name in
                 model.adjusting { model.store.update(node.id) { $0.name = name.isEmpty ? nil : name } }
@@ -276,13 +242,11 @@ private struct ContainerSettings: View {
             onDelete: { withAnimation(.smooth(duration: 0.3)) { model.deleteSelection() } }
         )
 
-        // The popover's actions for a group.
         PanelSection {
             HStack(spacing: 6) {
                 IconButton("Duplicate", symbol: "plus.square.on.square") { model.duplicateSelection() }
                 LockButton()
                 ArrangeButtons()
-                // On when Ungroup would act: a group or a card, unlocked (what `canUngroupSelection` says, from the tree).
                 IconButton("Ungroup", symbol: "rectangle.3.group.dashed") { model.ungroupSelection() }
                     .disabled(isLocked || !node.isContainer)
             }
@@ -290,7 +254,6 @@ private struct ContainerSettings: View {
                 .disabled(isLocked)
         }
 
-        // Its box, in its host's points, as an element's frame is shown.
         PanelSection {
             let isPlacedHere = SizingSection.isPositionEditable(for: placed)
             HStack(spacing: 8) {
@@ -308,7 +271,6 @@ private struct ContainerSettings: View {
                 SizingSection(placed: placed).equatable()
             }
             if case .screen = ref.host {
-                // Lined up with its screen as one block.
                 AlignButtons()
             }
         }
@@ -322,11 +284,9 @@ private struct ContainerSettings: View {
             .disabled(isLocked)
         }
 
-        // A block's live properties, above how it lays out what it holds (spec §11).
         BlockControls(node: node)
             .disabled(isLocked)
 
-        // After what was always here, so that nothing a person knows moves.
         LayoutSection(id: node.id, layout: node.resolvedLayout, padding: node.padding, isScreenRoot: false, children: node.children)
             .equatable()
             .disabled(isLocked)
@@ -337,7 +297,6 @@ private struct ContainerSettings: View {
     }
 }
 
-/// A card's own look: its fill, which is its own until it is reset to the design's, and its corners.
 private struct CardLook: View {
     @Environment(AppModel.self) private var model
     let node: LayerNode
@@ -375,7 +334,6 @@ private struct CardLook: View {
 private struct FrameSettings: View {
     @Environment(AppModel.self) private var model
     let screen: TreeScreen
-    /// The device "Save as Device…" is making, while its sheet is up.
     @State private var savingAsDevice: CustomDeviceSheet.Purpose?
 
     var body: some View {
@@ -406,12 +364,10 @@ private struct FrameSettings: View {
             ), range: 15...200)
         }
 
-        // A screen's root is free or a column.
         LayoutSection(id: screen.root.id, layout: screen.root.resolvedLayout, padding: screen.root.padding, isScreenRoot: true,
                       children: screen.root.children)
             .equatable()
 
-        // After everything the panel had: a device of the design's own, made from this one.
         PanelSection {
             Button("Save as Device…", systemImage: "plus.rectangle.on.rectangle") {
                 let device = model.store.tree.device(of: screen)
@@ -432,10 +388,6 @@ private struct FrameSettings: View {
     }
 }
 
-/// Several things selected at once: lining them up with one another, and the settings
-/// their elements have in common, each of which is set for every element that has it. A
-/// setting shows what the first of those elements has. A group among them is styled through
-/// what is in it, and turned as one piece.
 private struct SeveralSettings: View {
     @Environment(AppModel.self) private var model
 
@@ -472,9 +424,6 @@ private struct SeveralSettings: View {
         }
         .disabled(isLocked)
 
-        // Each thing is turned to the angle shown (the first unlocked one's) on its own pivot,
-        // a group as one piece about its middle; a screen among them leaves nothing to turn.
-        // What the field turns: these, even if it is set once the selection has moved on.
         let nodes = things.compactMap { thing -> PlacedNode? in
             if case .element(let ref) = thing { model.store.placed(ref) } else { nil }
         }
@@ -492,9 +441,6 @@ private struct SeveralSettings: View {
     }
 }
 
-/// The Group button for several things: a tap groups when Group is offered, and the menu offers Row, Column, Grid and
-/// Card, each off when what is selected can't be grouped so; a tap opens the menu when Group itself is off, so that it
-/// never does nothing.
 private struct GroupMenuButton: View {
     @Environment(AppModel.self) private var model
 
@@ -527,17 +473,9 @@ private struct GroupMenuButton: View {
     }
 }
 
-/// The settings the things a panel is for have in common, each set on every one of
-/// `leaves` that has it, and showing what the first of those has: corners and opacity, with
-/// `angle` beside them; fill, border and shadow; and text. A container stands for what is in it:
-/// `leaves` are `AppModel.selectedLeafNodes`, so that a group or card, alone or among several things,
-/// is styled through its members.
 private struct LeafStyleSections<Angle: View>: View {
     @Environment(AppModel.self) private var model
-    /// What the settings change: these, even if a field typed in sets its value once the
-    /// selection has moved on (M5).
     let leaves: [PlacedNode]
-    /// Whether `angle` has a field to show.
     let showsAngle: Bool
     let angle: Angle
 
@@ -550,9 +488,6 @@ private struct LeafStyleSections<Angle: View>: View {
     var body: some View {
         let elements = leaves.map(\.node)
         let ids = elements.map(\.id)
-        // Corners and opacity are for what isn't locked, by itself or by a group above it, as
-        // they are for one element: the value shown is an unlocked one's, and only unlocked
-        // ones change.
         let unlocked = leaves.filter { !$0.isLocked }.map(\.node)
         let rounded = unlocked.first(where: \.hasCornerRadius)
         let faded = unlocked.first(where: \.hasEffects)
@@ -646,16 +581,11 @@ private struct LeafStyleSections<Angle: View>: View {
         }
     }
 
-    /// Makes a change to each of the nodes the settings are for that a setting applies to.
-    /// A run of quick changes, a colour being dragged for instance, undoes as one step.
     private func change(_ ids: [UUID], unlockedOnly: Bool = false, where applies: (LayerNode) -> Bool, _ body: (inout LayerNode) -> Void) {
         model.changeNodes(ids, unlockedOnly: unlockedOnly, where: applies, body)
     }
 }
 
-// MARK: The board menu
-
-/// What tapping the board's name opens: its name, and the canvas's settings in tabs.
 struct BoardMenu: View {
     enum Tab: String, CaseIterable, Identifiable {
         case canvas = "Canvas"
@@ -666,14 +596,10 @@ struct BoardMenu: View {
     }
 
     @Environment(AppModel.self) private var model
-    /// In a narrow window the menu fills a sheet rather than a popover.
     var isSheet = false
     @State private var draft = ""
-    /// What the field said when the menu opened, to tell whether anything was typed.
     @State private var shown = ""
     @AppStorage("boardMenuTab") private var tab = Tab.canvas
-    /// The device the New Screens picker is making or editing, shown in place of the tab: a sheet over the popover
-    /// left its number fields unable to take the keyboard.
     @State private var deviceForm: CustomDeviceSheet.Purpose?
 
     var body: some View {
@@ -681,9 +607,6 @@ struct BoardMenu: View {
         VStack(alignment: .leading, spacing: 0) {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                // The name the top bar shows, as the field's placeholder: a board without one
-                // of its own shows its file's (review m2). Typing names the board; nothing
-                // typed renames nothing.
                 TextField(model.boardName, text: $draft)
                     .font(.system(size: 17, weight: .semibold))
                     .submitLabel(.done)
@@ -713,8 +636,6 @@ struct BoardMenu: View {
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        // A popover takes the height of the tab showing, and scrolls once that is more than the window has room for
-        // below the bar and the menu's top: the Canvas tab's tokens made it taller than a short window. A sheet scrolls.
         if isSheet {
             ScrollView { settings }
                 .scrollBounceBehavior(.basedOnSize)
@@ -722,7 +643,6 @@ struct BoardMenu: View {
         } else {
             ScrollView { settings }
                 .scrollBounceBehavior(.basedOnSize)
-                // Not while a token field is scrubbed by a finger.
                 .scrollDisabled(model.scrubber.target?.owner == .form)
                 .frame(maxHeight: max(240, model.canvasSize.height - 220), alignment: .top)
                 .fixedSize(horizontal: false, vertical: true)
@@ -756,9 +676,6 @@ struct BoardMenu: View {
         .onChange(of: tab) { deviceForm = nil }
     }
 
-    /// Names the board what was typed, once typing ends or the menu closes. Only if
-    /// something was typed: a board named while its menu was open (its first screen
-    /// read, say) kept "Untitled" when the menu closed, as the field still said it.
     private func rename() {
         let typed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard draft != shown, typed != (model.store.title ?? "") else { return }
@@ -766,7 +683,6 @@ struct BoardMenu: View {
     }
 }
 
-/// A change to the canvas's settings, made as one undo step however quickly it repeats.
 @MainActor
 private func canvasBinding<Value>(_ model: AppModel, _ keyPath: WritableKeyPath<CanvasSettings, Value>) -> Binding<Value> {
     Binding(
@@ -831,14 +747,12 @@ private struct CanvasTab: View {
             Toggle("Frame Names", isOn: canvasBinding(model, \.showsFrameNames))
         }
 
-        // After the canvas's own settings: the numbers the design is laid out and styled by.
         DesignTokensSection()
     }
 }
 
 private struct MagicPenTab: View {
     @Environment(AppModel.self) private var model
-    /// Shows a device being made or edited from the New Screens picker in the menu.
     let showDevice: (CustomDeviceSheet.Purpose) -> Void
 
     var body: some View {
@@ -847,7 +761,6 @@ private struct MagicPenTab: View {
         PanelSection {
             Toggle("Convert After a Pause", isOn: $model.convertsAutomatically)
             Toggle("Draw with Finger", isOn: Binding(get: { model.fingerDraws }, set: { model.setFingerDraws($0) }))
-            // The app's setting, the same as in Settings, rather than this design's.
             Toggle("Squeeze to Talk", isOn: Binding(get: { model.squeezesToTalk }, set: { model.setSqueezesToTalk($0) }))
             Text(model.squeezesToTalk
                 ? "Squeeze Apple Pencil Pro over the canvas to speak a command."
@@ -863,7 +776,6 @@ private struct MagicPenTab: View {
                              add: { device in model.store.addCustomDeviceForNewScreens(device) }, present: showDevice)
                     .fixedSize()
             }
-            // The model this design uses, saved in its file.
             HStack {
                 Label("Model", systemImage: model.modelChoice.symbol)
                 Spacer(minLength: 8)
@@ -904,9 +816,6 @@ private struct CodeTab: View {
     }
 }
 
-// MARK: Building blocks
-
-/// The top of the panel: what is selected, its name when it can have one, and a way to delete it.
 private struct PanelHeader: View {
     let symbol: String
     var title: String?
@@ -934,7 +843,6 @@ private struct PanelHeader: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 22)
             if let name {
-                // Unnamed, it goes by its kind's name, drawn as a name rather than a prompt.
                 TextField(placeholder, text: name, prompt: Text(placeholder).foregroundStyle(.primary))
                     .font(.system(size: 17, weight: .bold))
                     .accessibilityLabel("Name")
@@ -960,7 +868,6 @@ private struct PanelHeader: View {
     }
 }
 
-/// A group of related settings, set apart from the next by a line.
 struct PanelSection<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -976,7 +883,6 @@ struct PanelSection<Content: View>: View {
     }
 }
 
-/// A control that needs naming: its name on the left.
 struct PanelRow<Content: View>: View {
     let label: String
     @ViewBuilder var content: Content
@@ -995,12 +901,8 @@ struct PanelRow<Content: View>: View {
     }
 }
 
-/// A number that can be typed over, with its unit inside the field. The change is made
-/// when typing ends. It can also be scrubbed a unit at a time: held with a finger and
-/// dragged sideways, or squeezed over with an Apple Pencil Pro and rolled.
 struct NumberField: View {
     @Environment(Scrubber.self) private var scrubber
-    /// Whose field it is: the Format panel's, or a form's over the canvas.
     @Environment(\.scrubberOwner) private var owner
     let unit: String
     let label: String
@@ -1012,8 +914,6 @@ struct NumberField: View {
     let ticksEvery: Int
     @State private var frame = CGRect.zero
     @GestureState private var isHeld = false
-    /// Whether the number is being typed. Until it is tapped, it is shown as text, which
-    /// leaves holding it free to scrub.
     @State private var isTyping = false
 
     init(_ unit: String, label: String? = nil, value: Binding<CGFloat>, range: ClosedRange<CGFloat> = -99_999...99_999,
@@ -1062,14 +962,12 @@ struct NumberField: View {
                 .strokeBorder(Color.accentColor, lineWidth: isScrubbing ? 1.5 : 0)
         }
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Scrubber.space)) }) { frame = $0 }
-        // A pencil hovering here is what a squeeze would scrub.
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
             case .active: scrubber.hovered = target
             case .ended: if scrubber.hovered?.label == label { scrubber.hovered = nil }
             }
         }
-        // Tapped, it is typed into; held, it scrubs.
         .onTapGesture { if !isTyping { isTyping = true } }
         .gesture(
             LongPressGesture(minimumDuration: PencilVoice.holdThreshold / .seconds(1))
@@ -1083,8 +981,6 @@ struct NumberField: View {
                 },
             isEnabled: !isTyping
         )
-        // However the hold ends, lifted or cancelled, scrubbing ends with it: this field's
-        // panel's or form's, not a zoom ruler another finger may hold.
         .onChange(of: isHeld) { _, held in if !held { scrubber.fingerLifted(owner) } }
     }
 
@@ -1100,26 +996,12 @@ struct NumberField: View {
     }
 }
 
-/// A number field being typed into, which appears as typing begins. SwiftUI sets what is
-/// typed as the text changes, and once more as typing ends, on Return or as the field loses
-/// focus, which ends typing.
-///
-/// It all goes to the value the field was bound to as typing began. The panel binds its
-/// fields to whatever is selected, and tapping another element on the canvas doesn't end
-/// typing: rebound, the field showed the other element's value in place of what was typed,
-/// and what was typed next was set on that element.
 struct TypedNumber: View {
     let label: String
     let range: ClosedRange<CGFloat>
     let wraps: Bool
-    /// Typing has ended.
     let onEnd: () -> Void
-    /// The value typed into: the binding as typing began, kept for as long as it goes on.
     @State private var target: Binding<CGFloat>
-    /// What is typed so far. Nothing is set until typing ends, on Return or as the field
-    /// loses focus: set on each key, the element changed under the field at every digit (a
-    /// group shrank to its smallest at the first one deleted), and the panel was rebuilt as
-    /// it was typed into.
     @State private var draft: NumberDraft
     @FocusState private var isEditing: Bool
 
@@ -1130,13 +1012,10 @@ struct TypedNumber: View {
         self.range = range
         self.wraps = wraps
         self.onEnd = onEnd
-        // Only as the field appears: later bindings, made for whatever is selected then, are
-        // passed in but not taken.
         _target = State(initialValue: value)
         _draft = State(initialValue: NumberDraft(value.wrappedValue))
     }
 
-    /// Sets what is typed on the value the field began with, the first time typing ends.
     private func commit() {
         if let value = draft.finish(in: range, wraps: wraps) { target.wrappedValue = value }
     }
@@ -1146,7 +1025,6 @@ struct TypedNumber: View {
             .keyboardType(.numbersAndPunctuation)
             .focused($isEditing)
             .onSubmit { isEditing = false }
-            // Focus taken as the field appears is dropped; a moment later it holds.
             .task {
                 try? await Task.sleep(for: .milliseconds(50))
                 isEditing = true
@@ -1156,23 +1034,15 @@ struct TypedNumber: View {
                 commit()
                 onEnd()
             }
-            // A tap on the canvas doesn't blur the field: it is removed, with the panel or the
-            // settings it is in, and what was typed is set as it goes.
             .onDisappear(perform: commit)
             .accessibilityLabel(label)
     }
 }
 
-/// The number typed into a field, as text, until typing ends. What is typed commits once:
-/// text that isn't a number, or is too big to hold, commits nothing, and a number the same as
-/// the one the field began with commits nothing either, so that Return and then losing focus
-/// are one change.
 @MainActor
 struct NumberDraft: Equatable {
     var text: String
-    /// The number the field began with.
     let start: CGFloat
-    /// Typing has ended and what was typed has been taken.
     private var isFinished = false
 
     static let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))
@@ -1182,16 +1052,12 @@ struct NumberDraft: Equatable {
         text = Double(value).formatted(Self.format)
     }
 
-    /// `committed(in:wraps:)` the first time typing ends, nil after: Return or a blur, and then
-    /// the field going, are one change.
     mutating func finish(in range: ClosedRange<CGFloat>, wraps: Bool) -> CGFloat? {
         guard !isFinished else { return nil }
         isFinished = true
         return committed(in: range, wraps: wraps)
     }
 
-    /// The value the text comes to, within `range` (or turned round it, if `wraps`), when it
-    /// differs from the one the field began with; nil to leave the value as it was.
     func committed(in range: ClosedRange<CGFloat>, wraps: Bool) -> CGFloat? {
         guard let number = try? Self.format.parseStrategy.parse(text.trimmingCharacters(in: .whitespaces)), number.isFinite else { return nil }
         let value = Scrubber.typed(CGFloat(number), in: range, wraps: wraps)
@@ -1199,9 +1065,6 @@ struct NumberDraft: Equatable {
     }
 }
 
-/// Lock, or Unlock while what is selected is locked, by itself or by a group above it: as the
-/// popover shows it, and as the button acts. Unlocking a thing locked by its group unlocks the
-/// locked groups above it too (ruling D), so that the button never does nothing.
 private struct LockButton: View {
     @Environment(AppModel.self) private var model
 
@@ -1213,9 +1076,6 @@ private struct LockButton: View {
     }
 }
 
-/// Bring to Front, Bring Forward, Send Backward and Send to Back, for whatever is selected:
-/// the popover's Arrange menu, laid out in the actions row. One that would change nothing
-/// is off.
 private struct ArrangeButtons: View {
     @Environment(AppModel.self) private var model
 
@@ -1227,7 +1087,6 @@ private struct ArrangeButtons: View {
     }
 }
 
-/// A square button with an icon, for a row of related actions.
 struct IconButton: View {
     @Environment(\.isEnabled) private var isEnabled
     let label: String
@@ -1255,7 +1114,6 @@ struct IconButton: View {
     }
 }
 
-/// What a square icon button looks like, for a button or a menu.
 struct IconLabel: View {
     let symbol: String
     var isEnabled = true
@@ -1272,7 +1130,6 @@ struct IconLabel: View {
     }
 }
 
-/// A colour well, at the end of its row.
 struct ColorField: View {
     let label: String
     @Binding var color: RGBColor

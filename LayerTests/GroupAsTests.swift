@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// An app showing `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeModel(_ tree: TreeContent) -> (model: AppModel, undo: UndoManager) {
     var tree = tree
@@ -29,7 +28,6 @@ private func square(_ x: CGFloat, _ y: CGFloat) -> LayerNode {
     return node
 }
 
-/// A container fixed at `frame`.
 private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout? = nil, frame: CGRect,
                        _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: kind)
@@ -39,7 +37,6 @@ private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout?
     return node
 }
 
-/// An iPhone screen with a free root at the canvas's origin, drawn at its own size, so that its points are the canvas's.
 private func screen(_ children: [LayerNode]) -> TreeScreen {
     var screen = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil)
     screen.root.children = children
@@ -55,24 +52,16 @@ private func design(_ screens: [TreeScreen], canvas: [LayerNode] = []) -> TreeCo
 
 private let rhythm = DesignTokens.standard.rhythm
 
-// MARK: Align on every surface
-
-/// One thing the Align parity tests line up, and what the standard says doing so leaves (`expect`): given the store
-/// afterwards, the alignment, the tree before and the case's name for what is reported.
 @MainActor
 private struct AlignSubject {
     let name: String
     let id: UUID
     let expect: @MainActor (DesignStore, ElementLayout.Alignment, TreeContent, String) -> Void
-    /// Whether its laid-out parent has no use for an alignment, which every surface refuses, Siri with
-    /// `alignmentNotTaken`.
     var isNotTaken: @MainActor (ElementLayout.Alignment) -> Bool = { _ in false }
 
     nonisolated private static let across: [ElementLayout.Alignment: LayerNode.Edge3] = [.left: .start, .centerX: .center, .right: .end]
     nonisolated private static let down: [ElementLayout.Alignment: LayerNode.Edge3] = [.top: .start, .centerY: .center, .bottom: .end]
 
-    /// A child of the laid-out `parent`, which takes the layout `aligned` gives for an alignment, and with nil changes
-    /// nothing: the child stays where it is in it.
     static func laidOut(_ name: String, _ id: UUID, in parent: UUID,
                         _ aligned: @escaping @MainActor (ElementLayout.Alignment) -> LayerNode.Layout?) -> AlignSubject {
         AlignSubject(name: name, id: id, expect: { store, alignment, before, what in
@@ -85,27 +74,22 @@ private struct AlignSubject {
         }, isNotTaken: { aligned($0) == nil })
     }
 
-    /// A row's child: top, middle and bottom are the row's; left, centre and right are along it.
     static func inARow(_ name: String, _ id: UUID, in row: UUID, _ stack: LayerNode.Stack) -> AlignSubject {
         laidOut(name, id, in: row) { alignment in
             down[alignment].map { edge in var aligned = stack; aligned.alignment = .init(edge); return .stack(aligned) }
         }
     }
 
-    /// A column's child: left, centre and right are the column's; top, middle and bottom are along it.
     static func inAColumn(_ name: String, _ id: UUID, in column: UUID, _ stack: LayerNode.Stack) -> AlignSubject {
         laidOut(name, id, in: column) { alignment in
             across[alignment].map { edge in var aligned = stack; aligned.alignment = .init(edge); return .stack(aligned) }
         }
     }
 
-    /// A grid's or an overlay's alignment with the button's edge set, on its axis.
     nonisolated static func both(_ alignment: LayerNode.Alignment, _ button: ElementLayout.Alignment) -> LayerNode.Alignment {
         LayerNode.Alignment(horizontal: across[button] ?? alignment.horizontal, vertical: down[button] ?? alignment.vertical)
     }
 
-    /// A thing in a free parent on an iPhone screen, 393 × 852: lined up with that edge or middle of the screen, by the
-    /// box round its shape, its corner on a whole point.
     static func onItsScreen(_ name: String, _ id: UUID) -> AlignSubject {
         AlignSubject(name: name, id: id, expect: { store, alignment, _, what in
             guard let seen = store.index[id]?.hostShape.bounds else {
@@ -124,7 +108,6 @@ private struct AlignSubject {
         })
     }
 
-    /// A thing on the open canvas in no laid-out parent: there is no screen to line it up with, and nothing changes.
     static func offScreen(_ name: String, _ id: UUID) -> AlignSubject {
         AlignSubject(name: name, id: id, expect: { store, _, before, what in
             #expect(store.tree == before, "\(what): nothing changes")
@@ -132,23 +115,10 @@ private struct AlignSubject {
     }
 }
 
-/// The design the Align parity tests share (2026-11-26), its ids fixed so that every app made from it holds the same
-/// tree. An iPhone screen with a free root holds:
-/// - a row at (20, 100), 8 apart, lined up at the top, of a short text and a tall one;
-/// - a column at (20, 200), 8 apart, lined up on the left, of a narrow text and a wide one;
-/// - a grid of two at (20, 320), 8 apart, centred, of three texts of two sizes;
-/// - an overlay at (20, 440), centred, of a wide text behind a narrow one;
-/// - a free card at (20, 540) holding a text at (16, 16);
-/// - a text at (20, 700) on the root.
-///
-/// A second screen, at (453, 0), lays its root out in a column 24 apart, lined up on the left, of a narrow and a wide
-/// text. The open canvas holds a row at (1000, 100) like the screen's, and a sticky note at (1000, 300).
 @MainActor
 private struct AlignFixture {
     let tree: TreeContent
     let subjects: [AlignSubject]
-    /// Two things together: in each laid-out parent; one in a free parent and one in a row; one in a row and one in a
-    /// column.
     let pairs: [(name: String, ids: [UUID])]
     let rowChild, card, inCard, loose: UUID
 
@@ -216,9 +186,6 @@ private struct AlignFixture {
     }
 }
 
-/// Three apps made from one tree, each with an undo history of its own: one for the Format panel's Align, one for
-/// voice's (a toolbox on the handles of one capture, as a call has) and one for Siri's. `prepare` runs on each, as no
-/// step.
 @MainActor
 private struct AlignSurfaces {
     @MainActor
@@ -251,7 +218,6 @@ private struct AlignSurfaces {
         box = VoiceToolbox(model: voice.model, handles: handles)
     }
 
-    /// The words voice's model says for each alignment.
     static func spoken(_ alignment: ElementLayout.Alignment) -> String {
         switch alignment {
         case .left: "left"
@@ -263,7 +229,6 @@ private struct AlignSurfaces {
         }
     }
 
-    /// Selects the thing on the panel's app and taps its Align button: whether the button was on.
     func alignOnThePanel(_ id: UUID, _ alignment: ElementLayout.Alignment) -> Bool {
         panel.model.selection = panel.store.ref(of: id).map(CanvasSelection.element)
         let isOn = panel.model.canLineUpSelection(alignment)
@@ -271,12 +236,10 @@ private struct AlignSurfaces {
         return isOn
     }
 
-    /// Asks voice's `alignElement` to align the thing: what it said.
     func alignByVoice(_ id: UUID, _ alignment: ElementLayout.Alignment) -> String {
         box.alignElement(element: handles.handle(forNode: id), alignment: Self.spoken(alignment))
     }
 
-    /// Runs Siri's Align Element on the thing: the error it threw, or nil.
     func alignBySiri(_ id: UUID, _ alignment: ElementLayout.Alignment) -> LayerIntentError? {
         guard let ref = siri.store.ref(of: id) else { return .elementNotFound }
         do {
@@ -290,18 +253,14 @@ private struct AlignSurfaces {
         }
     }
 
-    /// What Siri says for an error.
     func said(_ error: LayerIntentError?) -> String? {
         error.map { String(localized: $0.localizedStringResource) }
     }
 
-    /// Whether Siri threw `alignmentNotTaken`.
     func isAlignmentNotTaken(_ error: LayerIntentError?) -> Bool {
         if case .alignmentNotTaken? = error { true } else { false }
     }
 
-    /// On each app that changed, one undo puts `before` back and leaves nothing more to undo. On each that didn't, a
-    /// refusal or an alignment the parent already has, there is no step at all.
     func expectOneStepEach(back before: TreeContent, _ what: String) {
         for (name, app) in [("panel", panel), ("voice", voice), ("Siri", siri)] {
             guard app.store.tree != before else {
@@ -316,25 +275,18 @@ private struct AlignSurfaces {
 }
 
 private extension DesignStore {
-    /// The things with these ids, wherever they are.
     func selection(of ids: [UUID]) throws -> CanvasSelection {
         try #require(CanvasSelection(ids.compactMap(ref(of:)).map(CanvasSelection.element)))
     }
 
-    /// Its turned shape's centre on the canvas.
     func canvasCentre(of id: UUID) throws -> CGPoint {
         try #require(placed(id)).canvasShape.centre
     }
 }
 
-/// Group as Row, Column, Grid or Card from the popover's Group menu (plan 4, Task 6; call 8): things wrapped in reading
-/// order at their sizes, spaced and aligned as they were, the first keeping its place; and Align in a laid-out parent
-/// setting that parent's alignment.
 @Suite("Group as")
 @MainActor
 struct GroupAsTests {
-    // MARK: The layouts
-
     @Test func groupAsRowSortsByXFixesSizesAndKeepsTheFirstInPlace() throws {
         let right = text(200, 100), left = text(20, 100), middle = text(110, 100)
         let (model, _) = makeModel(design([screen([right, left, middle])]))
@@ -350,14 +302,12 @@ struct GroupAsTests {
             #expect(child.width.mode == .fixed && child.height.mode == .fixed)
             #expect(child.frame.size == CGSize(width: 60, height: 24))
         }
-        // The gaps are 30, and the nearest step is 32.
         #expect(TreeEdit.nearestStep(30, in: rhythm) == 32)
         #expect(row.resolvedLayout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 32, alignment: .start)))
         #expect(store.placed(left.id)?.frame == CGRect(x: 20, y: 100, width: 60, height: 24))
     }
 
     @Test func groupAsColumnReadsTopToBottom() throws {
-        // Leading edges that agree, where the centres and trailing edges don't.
         let low = text(20, 300, width: 60), high = text(20, 100, width: 80), middle = text(20, 200, width: 100)
         let (model, _) = makeModel(design([screen([low, high, middle])]))
         let store = model.store
@@ -369,7 +319,6 @@ struct GroupAsTests {
         #expect(column.resolvedLayout == .stack(LayerNode.Stack(axis: .vertical, spacing: 32, alignment: .start)))
         #expect(store.placed(high.id)?.frame == CGRect(x: 20, y: 100, width: 80, height: 24))
 
-        // Centres that agree give centre, and trailing edges that agree give end. A gap of 26 is nearest 24.
         let centred = [text(40, 0, width: 60), text(20, 50, width: 100)]
         #expect(TreeEdit.groupedLayout(of: centred, as: .column, rhythm: rhythm)
             == .stack(LayerNode.Stack(axis: .vertical, spacing: 24, alignment: .center)))
@@ -393,7 +342,6 @@ struct GroupAsTests {
         }
         #expect(layout.columns == 2)
         #expect(layout.columnSpacing == 32)
-        // A 10 gap ties between 8 and 12, so it takes the smaller.
         #expect(layout.rowSpacing == 8)
         #expect(store.placed(b.id)?.frame == CGRect(x: 0, y: 0, width: 50, height: 50))
 
@@ -431,8 +379,6 @@ struct GroupAsTests {
         #expect(across.axis == .horizontal)
     }
 
-    /// The column is as wide as its widest, so the first, to the right of the second, would move left: the column
-    /// moves instead, on a screen and on the open canvas, where things are drawn at a scale of their own.
     @Test func theFirstInReadingOrderKeepsItsPlaceWhereTheOthersMove() throws {
         let first = text(120, 100), second = text(20, 200)
         let (model, _) = makeModel(design([screen([second, first])]))
@@ -454,9 +400,6 @@ struct GroupAsTests {
         #expect(try #require(canvas.store.placed(high.id)).canvasShape.rect.origin == corner)
     }
 
-    /// On the open canvas `wrap` frames things drawn at other scales in the frontmost one's, and the numbers are worked
-    /// out there too (I1). In the front one's points the gap is 50, so the spacing is 32, and the centres agree. Read
-    /// from the raw frames, the gap would be 0 and the tops would count as lined up: spacing 8, start.
     @Test func onTheOpenCanvasTheNumbersAreWorkedOutAtTheFrontOnesScale() throws {
         var back = text(0, 0, width: 100, height: 100), front = text(100, 12, width: 26, height: 26)
         back.scale = 1
@@ -470,15 +413,10 @@ struct GroupAsTests {
 
         let row = try #require(store.node(made.node))
         #expect(row.resolvedLayout == .stack(LayerNode.Stack(axis: .horizontal, spacing: 32, alignment: .center)))
-        // The first keeps its place, and the other stays on the line through their centres.
         #expect(try #require(store.placed(back.id)).canvasShape.rect.origin == .zero)
         #expect(try store.canvasCentre(of: front.id).y == line)
     }
 
-    // MARK: What can be grouped
-
-    /// The Group button offers the shapes what is selected can be grouped as (I2, call 8): a tap groups only when Group
-    /// is among them, and opens the menu otherwise. One thing is offered a card.
     @Test func theGroupButtonOffersWhatCanBeGrouped() throws {
         let a = text(0, 0), b = text(100, 0)
         let g = container(frame: CGRect(x: 20, y: 100, width: 160, height: 24), [a, b])
@@ -496,9 +434,7 @@ struct GroupAsTests {
         }
 
         #expect(try offered([loose.id, other.id]) == GroupShape.allCases)
-        // All of a free group: everything but Group, which would make that group again.
         #expect(try offered([a.id, b.id]) == [.row, .column, .grid, .card])
-        // A locked thing, or a drawing, is left out, leaving one thing: a card.
         #expect(try offered([locked.id, loose.id]) == [.card])
         #expect(try offered([ink.id, note.id]) == [.card])
         #expect(try offered([loose.id]) == [.card])
@@ -558,7 +494,6 @@ struct GroupAsTests {
         }
     }
 
-    /// Wrapped, then moved so that the first keeps its place: two changes, one step.
     @Test func groupingIsOneUndoStep() throws {
         let first = text(120, 100), second = text(20, 200)
         let (model, undo) = makeModel(design([screen([first, second])]))
@@ -573,8 +508,6 @@ struct GroupAsTests {
         #expect(!undo.canUndo)
     }
 
-    /// With the things at depth 32, a container round them would be 33 deep (F15); one level up it would fit. A design
-    /// of 5,000 nodes has no room for the container either.
     @Test func groupingPastTheStoresLimitsIsOff() throws {
         let a = text(0, 0), b = text(100, 0)
         var nested = container(.card, frame: CGRect(x: 0, y: 0, width: 300, height: 300), [a, b])
@@ -596,7 +529,6 @@ struct GroupAsTests {
         }
         #expect(store.tree == before)
 
-        // A screen's root and 4,999 things on it are 5,000 nodes.
         let many = (0..<4_999).map { text(CGFloat($0 % 50) * 8, CGFloat($0 / 50) * 8, width: 4, height: 4) }
         let full = makeModel(design([screen(many)])).model.store
         #expect(full.index.count == TreeRules.maximumNodes)
@@ -605,8 +537,6 @@ struct GroupAsTests {
             #expect(!full.canGroup(two, as: shape))
         }
     }
-
-    // MARK: Lining up in a laid-out parent
 
     @Test func lineUpInAColumnEditsItsAlignment() throws {
         let narrow = text(0, 0, width: 60), wide = text(0, 0, width: 100)
@@ -625,7 +555,6 @@ struct GroupAsTests {
         #expect(store.node(column.id)?.resolvedLayout == .stack(LayerNode.Stack(axis: .vertical, spacing: 8, alignment: .start)))
         #expect(!undo.canUndo)
 
-        // Top is along a column, not across it: nothing to line up.
         let before = store.tree
         #expect(!model.canLineUpSelection(.top))
         model.lineUpSelection(.top)
@@ -642,7 +571,6 @@ struct GroupAsTests {
         #expect(!linedUp.isSelectionLaidOut)
         #expect(linedUp.canLineUpSelection(.left))
 
-        // Today's Align among several things, which moves every one of them.
         aligned.store.align(selection, .left)
         linedUp.lineUpSelection(.left)
 
@@ -650,8 +578,6 @@ struct GroupAsTests {
         #expect(linedUp.store.tree == aligned.store.tree)
     }
 
-    /// Spec §10: Align and Distribute apply in free parents. Across parents, what a row places stays where it is, and the
-    /// rest line up with it all the same, as with a locked thing; today's align took it out of its row.
     @Test func lineUpAcrossParentsMovesOnlyWhatIsInAFreeParent() throws {
         let held = text(0, 0), beside = text(0, 0)
         let row = container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8)),
@@ -666,12 +592,10 @@ struct GroupAsTests {
 
         model.lineUpSelection(.centerX)
 
-        // Centred in the area both cover, 20 to 160: the free one moves, and the row's stays in its row.
         #expect(store.parent(of: held.id) == .node(row.id))
         #expect(store.placed(held.id)?.frame == place)
         #expect(store.placed(wide.id)?.frame.minX == 40)
 
-        // Distributed across: the ends stay, the row's child stays, and the other free one takes its even place.
         let first = text(20, 200), middle = text(0, 0), third = text(220, 300), last = text(400, 400), alone = text(0, 0)
         let holding = container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8)),
                                 frame: CGRect(x: 150, y: 100, width: 60, height: 24), [middle])
@@ -687,12 +611,10 @@ struct GroupAsTests {
 
         #expect(spreadStore.parent(of: middle.id) == .node(holding.id))
         #expect(spreadStore.placed(middle.id)?.frame == middlePlace)
-        // 20 to 460 holds 240 of things and three gaps of 66.67: the third starts at 273.33, on a whole point.
         #expect(spreadStore.placed(third.id)?.frame.minX == 273)
         #expect(spreadStore.placed(first.id)?.frame.minX == 20)
         #expect(spreadStore.placed(last.id)?.frame.minX == 400)
 
-        // Things in two rows, and nothing in a free parent: nothing to line up.
         spread.selection = try spreadStore.selection(of: [middle.id, alone.id])
         #expect(!spread.canLineUpSelection(.left))
         let before = spreadStore.tree
@@ -700,9 +622,6 @@ struct GroupAsTests {
         #expect(spreadStore.tree == before)
     }
 
-    /// The popover asks after every change whether each shape can group, and whether each alignment applies, and then
-    /// groups and lines up, all on the tree. The check that none of it lowered the design went with the flat list (plan
-    /// 6, Task 11, clause (s)).
     @Test func groupingAndLiningUpWorkOnTheTree() throws {
         let narrow = text(0, 0, width: 60), wide = text(0, 0, width: 100)
         let column = container(.group, .stack(LayerNode.Stack(axis: .vertical, spacing: 8)),
@@ -723,7 +642,6 @@ struct GroupAsTests {
         #expect(model.selectedNode?.node.children.map(\.id) == [a.id, b.id])
     }
 
-    /// My call 15: a row's children have the one order its layout gives them; an overlay stacks what it holds.
     @Test func arrangeIsOffForARowsChildAndOnInAnOverlay() throws {
         let first = text(0, 0), middle = text(0, 0), last = text(0, 0)
         let row = container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8)),
@@ -740,14 +658,6 @@ struct GroupAsTests {
         #expect(model.canArrangeSelection(.forward))
     }
 
-    // MARK: One rule for Align on every surface (2026-11-26)
-
-    /// The user asked for one standard for aligning things in a row, and it is the Format panel's (spec §10): one thing
-    /// a row, column, grid or overlay places, a screen's laid-out root among them, is lined up by that parent's
-    /// alignment when the parent has a use for it; when it has none, nothing changes; and one thing in a free parent
-    /// lines up with its screen. The panel, voice's `alignElement` and Siri's Align Element each act on an app of their
-    /// own holding the same tree and leave the same tree, which one undo takes back, and each does something exactly
-    /// when the panel's button is on.
     @Test(arguments: ElementLayout.Alignment.allCases)
     func oneThingIsAlignedAlikeOnEverySurface(_ alignment: ElementLayout.Alignment) throws {
         let fixture = AlignFixture()
@@ -766,8 +676,6 @@ struct GroupAsTests {
             #expect(surfaces.siri.store.tree == after, "\(what): Siri said \(surfaces.said(error) ?? "nothing")")
             #expect(surfaces.box.lastFailed == !isOn, "\(what): voice said “\(line)”")
             #expect((error == nil) == isOn, "\(what): Siri said \(surfaces.said(error) ?? "nothing")")
-            // What each says: voice that it aligned, what it did; Siri, for a parent with no use for the alignment,
-            // which ones that parent takes.
             if isOn { #expect(line.hasPrefix("Aligned "), "\(what): voice said “\(line)”") }
             if subject.isNotTaken(alignment) {
                 #expect(!isOn, "\(what)")
@@ -778,8 +686,6 @@ struct GroupAsTests {
         }
     }
 
-    /// Several things: the popover's Align and voice's leave the same tree, in one laid-out parent (its alignment, or
-    /// nothing), across a free and a laid-out parent (the free one moves), and across two laid-out parents (nothing).
     @Test(arguments: ElementLayout.Alignment.allCases)
     func severalThingsAreAlignedAlikeByThePopoverAndVoice(_ alignment: ElementLayout.Alignment) throws {
         let fixture = AlignFixture()
@@ -800,7 +706,6 @@ struct GroupAsTests {
         }
     }
 
-    /// Locked things are refused as before, on every surface: by their own lock, and by their container's.
     @Test(arguments: ElementLayout.Alignment.allCases)
     func aLockedThingIsRefusedOnEverySurface(_ alignment: ElementLayout.Alignment) throws {
         let fixture = AlignFixture()
@@ -820,8 +725,6 @@ struct GroupAsTests {
             }
         }
     }
-
-    // MARK: Ungroup
 
     @Test func ungroupingATurnedCardFromThePopoverKeepsPlaces() throws {
         let a = text(0, 0), b = text(0, 0)

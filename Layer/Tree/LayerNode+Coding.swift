@@ -1,24 +1,14 @@
 import CoreGraphics
 import Foundation
 
-// How a node is saved. It reads every key but `id` and `kind` as optional, so a node written
-// before a field existed still opens; keeps the keys it doesn't know, its own and those inside
-// its parts (its style, layout, padding, sizing, accessibility, sketch and source); and reads its
-// children one at a time, so one this version can't read doesn't stop the rest from opening.
-// Optionals are left out when nil.
-// A node's content is written among its own keys, each property a flat key, apart from `ink`, which is saved apart.
-
 extension LayerNode: KeepsUnknownKeys {
-    /// The node's own keys. Its properties are written among them as flat keys (`LayerNode+PropertyCoding.swift`).
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, kind, children, layout, padding, width, height, frame, rotation, scale, pin
         case style, name, isLocked, isHidden, accessibility, sketch, source, interaction
     }
 
-    /// The node's own keys, which no property key may be.
     static let ownKeys: Set<String> = Set(CodingKeys.allCases.map(\.stringValue))
 
-    /// Every key this build reads on a node: its own and every property's.
     private static let readKeys: Set<String> = ownKeys.union(Catalogue.propertyTypes.keys.map(\.rawValue))
 
     init(from decoder: any Decoder) throws {
@@ -33,7 +23,6 @@ extension LayerNode: KeepsUnknownKeys {
         width = try container.decodeIfPresent(Sizing.self, forKey: .width) ?? Sizing(.fixed)
         height = try container.decodeIfPresent(Sizing.self, forKey: .height) ?? Sizing(.fixed)
         frame = try container.decodeIfPresent(CGRect.self, forKey: .frame) ?? .zero
-        // Kept as any angle set here is: from 0 up to 360, none when upright or not a number.
         rotation = try container.decodeIfPresent(Double.self, forKey: .rotation).flatMap(Rotation.kept)
         scale = try container.decodeIfPresent(CGFloat.self, forKey: .scale)
         pin = try container.decodeIfPresent(Pin.self, forKey: .pin)
@@ -56,7 +45,6 @@ extension LayerNode: KeepsUnknownKeys {
     }
 
     func encode(to encoder: any Encoder) throws {
-        // The unknown keys go first, so that one the node now has a value for is replaced.
         try unknownKeys.encode(to: encoder)
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
@@ -84,12 +72,8 @@ extension LayerNode: KeepsUnknownKeys {
         try container.encodeIfPresent(interaction, forKey: .interaction)
     }
 
-    // MARK: What a newer Layer saved inside the parts
-
-    /// The node's parts that are objects of their own, whose keys this version doesn't know are kept.
     private static let parts: [CodingKeys] = [.layout, .padding, .width, .height, .style, .accessibility, .sketch, .source]
 
-    /// The keys this version reads in `part`: a layout's are its type's. Nil for a part that isn't one.
     private static func keys(readIn part: CodingKeys, layout: Layout?) -> Set<String>? {
         switch part {
         case .layout:
@@ -112,10 +96,8 @@ extension LayerNode: KeepsUnknownKeys {
         }
     }
 
-    /// Whether `part` held keys this version doesn't know.
     private func has(_ part: CodingKeys) -> Bool { unknownPartKeys[part.stringValue] != nil }
 
-    /// `value` as `part` is saved: the keys it was read with but didn't know, then its own.
     private func part<Value: Encodable>(_ value: Value, _ part: CodingKeys) -> Part<Value> {
         Part(value: value, unknownKeys: unknownPartKeys[part.stringValue])
     }
@@ -130,21 +112,16 @@ extension LayerNode: KeepsUnknownKeys {
         }
     }
 
-    /// Reads the children one at a time. One that can't be read comes back as unread, at
-    /// its index in the list as it was saved.
     private static func readChildren(in container: KeyedDecodingContainer<CodingKeys>) throws -> ([LayerNode], [UnreadChild]) {
         var list = try container.nestedUnkeyedContainer(forKey: .children)
         return try read(from: &list)
     }
 
-    /// Reads a list of nodes one at a time: a node's children, or the canvas's nodes. One that
-    /// can't be read comes back as unread, at its index in the list as it was saved.
     static func read(from list: inout any UnkeyedDecodingContainer) throws -> ([LayerNode], [UnreadChild]) {
         var nodes: [LayerNode] = []
         var unread: [UnreadChild] = []
         while !list.isAtEnd {
             let index = list.currentIndex
-            // A failed read leaves the list where it was, so the same entry is read again as it is.
             if let node = try? list.decode(LayerNode.self) {
                 nodes.append(node)
             } else {
@@ -154,9 +131,6 @@ extension LayerNode: KeepsUnknownKeys {
         return (nodes, unread)
     }
 
-    /// Writes a list of nodes, or screens, with those this build couldn't read among them. Each unread
-    /// one goes at its index, or at the first place after it that is free when another has that index;
-    /// one past the end of the list goes at the end. None is lost.
     static func write(_ nodes: [some Encodable], with unreadNodes: [UnreadChild], to list: inout any UnkeyedEncodingContainer) throws {
         let unread = unreadNodes.enumerated()
             .sorted { ($0.element.index, $0.offset) < ($1.element.index, $1.offset) }.map(\.element)
@@ -173,8 +147,6 @@ extension LayerNode: KeepsUnknownKeys {
         }
     }
 }
-
-// MARK: - The parts
 
 private enum LayoutKeys: String, CodingKey {
     case type, axis, spacing, alignment, justify, columns, columnSpacing, rowSpacing, horizontal, vertical

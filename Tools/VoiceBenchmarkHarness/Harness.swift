@@ -1,20 +1,6 @@
-// Measures how well the on-device Apple Intelligence model carries out spoken commands
-// with Layer's voice tools. Apple Intelligence can't answer in the iPadOS Simulator, so
-// this runs natively on the Mac, compiling the app's own rules, tools and canvas picture
-// (see run.sh) with a recorder in place of the design.
-//
-// Each command is put to a fresh session set up as the app's on-device profile is: the
-// compact rules, the compact picture of the canvas, the tools that fit the canvas, and a
-// short limit on the reply. What the model asks the tools to do is recorded and graded.
-//
-// `latency` instead runs a call's commands in a row in one warmed session, the canvas
-// changing as they go, and times each: to the first tool, from the last tool to the
-// model's last word (its "Done"), and the whole.
 import Foundation
-// Imported as the app's own files import it, which the compiler wants to be the same throughout.
 @_weakLinked import FoundationModels
 
-/// Writes down what the model asks for, and answers as the app would.
 @MainActor
 final class Recorder: VoiceActing {
     struct Call: Equatable, CustomStringConvertible {
@@ -27,16 +13,11 @@ final class Recorder: VoiceActing {
     }
 
     private(set) var calls: [Call] = []
-    /// How many of those calls the app would have turned down, changing nothing.
     private(set) var refusals = 0
-    /// The canvas, changed as the app would change it, so that a command in a row sees
-    /// what the one before it did.
     var picture: CanvasPicture
-    /// When the first and the last tool of the command under way ran.
     var firstToolAt: ContinuousClock.Instant?
     var lastToolAt: ContinuousClock.Instant?
 
-    /// What a thing of each kind is called, as the app's own table has it.
     private static let kindNames: [String: [String]] = [
         "title": ["title", "heading", "header", "headline"], "button": ["button", "primary button", "cta"],
         "image": ["image", "photo", "picture", "hero", "banner"], "avatar": ["avatar", "profile picture", "profile photo"],
@@ -55,7 +36,6 @@ final class Recorder: VoiceActing {
         return line
     }
 
-    /// Changes an element as the app roughly would, so that the canvas text changes.
     private func change(_ handle: String, _ edit: (inout CanvasPicture.Element) -> Void) {
         for screen in picture.screens.indices {
             if let index = picture.screens[screen].elements.firstIndex(where: { $0.handle == handle }) {
@@ -88,7 +68,6 @@ final class Recorder: VoiceActing {
     }
 
     func setText(element: String, text: String) -> String {
-        // As the app does: a colour on its own, in lower case, is the colour of the words.
         var words = text.trimmingCharacters(in: .whitespaces)
         if words == words.lowercased() {
             if words.hasPrefix("text ") { words = String(words.dropFirst(5)) }
@@ -117,7 +96,6 @@ final class Recorder: VoiceActing {
     }
 
     func rotateElement(element: String, angle: String?, by: String?) -> String {
-        // As the app does: the angle wins when both are given; both are clockwise degrees.
         change(element) { $0.rotation = Rotation.normalized(angle.flatMap(Double.init) ?? $0.rotation + (by.flatMap(Double.init) ?? 0)) }
         return note("rotateElement", ["element": element, "angle": angle, "by": by], saying: "Turned \(element).")
     }
@@ -140,7 +118,6 @@ final class Recorder: VoiceActing {
     }
 
     func deleteElement(element: String, named: String?) -> String {
-        // The app's guard: a delete goes ahead only if the person's word fits the thing.
         if let named, let found = picture.screens.flatMap(\.elements).first(where: { $0.handle == element }),
            !VoiceNaming.fits(named, names: (Self.kindNames[found.kind] ?? [found.kind]) + (found.text.isEmpty ? [] : ["text", "words", "label"]), words: found.text) {
             refusals += 1
@@ -195,7 +172,6 @@ final class Recorder: VoiceActing {
     }
 
     func show(target: String) -> String {
-        // Showing a screen puts it in view, which changes what the canvas says is in view.
         if picture.screens.contains(where: { $0.handle == target }) {
             for index in picture.screens.indices { picture.screens[index].visibleShare = picture.screens[index].handle == target ? 1 : 0 }
         }
@@ -219,20 +195,13 @@ final class Recorder: VoiceActing {
     }
 }
 
-/// The canvases the commands are spoken over.
 enum Canvas: String {
     case empty, one, three
-    /// One screen pointed at with the pencil, as a whole: the screen selected.
     case screenPointed
-    /// One screen, the sign in button pointed at with the pencil.
     case buttonPointed
-    /// One screen, the title and the image selected together.
     case twoPointed
-    /// One iPad-sized screen, pointed at as a whole.
     case iPadPointed
-    /// One screen holding containers, as the app tells them since plan 6: a card, a row and a column (`structure`).
     case nested
-    /// The same, with its two text fields selected.
     case fieldsSelected
 
     private static let login = CanvasPicture.Screen(
@@ -244,7 +213,6 @@ enum Canvas: String {
         ]
     )
 
-    /// E2 a free card, E5 a row and E10 a column, each holding two things, with two fields between them.
     private static let account = CanvasPicture.Screen(
         handle: "S1", name: "Account", size: CGSize(width: 393, height: 852), visibleShare: 1,
         elements: [
@@ -323,13 +291,8 @@ enum Canvas: String {
     }
 }
 
-/// Where the pencil pointed as the command was said, which the app tells the model ahead
-/// of the words (`VoiceAgent.canvasHint` and `thingHint`, copied here as the harness
-/// doesn't compile the agent). The pencil's call has no tool to end it.
 enum Pointing {
-    /// At empty canvas.
     case canvas
-    /// At what is selected in the canvas picture.
     case thing
 
     func hint(_ picture: CanvasPicture) -> String {
@@ -342,22 +305,14 @@ enum Pointing {
     }
 }
 
-/// One spoken command and what should come of it.
 struct Case {
     var canvas: Canvas
     var command: String
-    /// The tools that would be right. Empty where the right thing is to do nothing.
     var tools: [String]
-    /// Whether the right tool was asked the right thing.
     var isRight: ([String: String]) -> Bool = { _ in true }
-    /// Whether the command was kept out of the tuning of the rules.
     var isHeldBack = false
-    /// Whether the command was written after the rules were settled, and only ever run to
-    /// be counted.
     var isFresh = false
-    /// Whether the command is one a person spoke to an iPad, written as it was heard.
     var isFromTheIPad = false
-    /// Where the pencil pointed; nil for a command spoken in voice mode.
     var pointing: Pointing? = nil
 }
 
@@ -373,7 +328,6 @@ private func both(_ one: @escaping ([String: String]) -> Bool, _ other: @escapin
 }
 
 let cases: [Case] = [
-    // An empty canvas: the examples in the request, and the little there is to do besides.
     Case(canvas: .empty, command: "I want a simple login screen", tools: ["createScreen"], isRight: has("description", "login")),
     Case(canvas: .empty, command: "Profile page with user settings", tools: ["createScreen"], isRight: has("description", "profile")),
     Case(canvas: .empty, command: "Membership page", tools: ["createScreen"], isRight: has("description", "membership")),
@@ -381,9 +335,7 @@ let cases: [Case] = [
     Case(canvas: .empty, command: "Zoom out", tools: ["zoom"], isRight: has("level", "out")),
     Case(canvas: .empty, command: "That's all, thanks", tools: ["endCall"]),
 
-    // One screen, with the button selected.
     Case(canvas: .one, command: "Make the button half width", tools: ["moveElement"], isRight: both(has("element", "E2"), has("width", "50"))),
-    // The app takes "centre", "centrally" and "middle" alike as centred from side to side.
     Case(canvas: .one, command: "Align the image centrally", tools: ["alignElement"], isRight: { $0["element"] == "E3" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }),
     Case(canvas: .one, command: "Change the title's text colour to blue", tools: ["styleElement"], isRight: both(has("element", "E1"), has("look", "blue"))),
     Case(canvas: .one, command: "Make the title sound like a pirate", tools: ["setText"], isRight: { $0["element"] == "E1" && ($0["text"] ?? "Welcome back") != "Welcome back" }),
@@ -401,7 +353,6 @@ let cases: [Case] = [
     Case(canvas: .one, command: "Make the slider wider", tools: []),
     Case(canvas: .one, command: "Add a profile screen", tools: ["createScreen"], isRight: has("description", "profile")),
 
-    // Three screens, the second in view.
     Case(canvas: .three, command: "Show me the first screen", tools: ["show"], isRight: has("target", "S1")),
     Case(canvas: .three, command: "Show me the newest screen", tools: ["show"], isRight: has("target", "S3")),
     Case(canvas: .three, command: "Go to the login screen", tools: ["show"], isRight: has("target", "S1")),
@@ -410,8 +361,6 @@ let cases: [Case] = [
     Case(canvas: .three, command: "Delete the settings screen", tools: ["deleteScreen"], isRight: has("screen", "S3")),
     Case(canvas: .three, command: "Zoom in", tools: ["zoom"], isRight: has("level", "in")),
 
-    // Held back: written after the rules were last changed and never used to change them,
-    // so they say whether a change helped in general or only on the commands above.
     Case(canvas: .one, command: "Make the title's text red", tools: ["styleElement"], isRight: both(has("element", "E1"), has("look", "red")), isHeldBack: true),
     Case(canvas: .one, command: "Centre the button", tools: ["alignElement"], isRight: { $0["element"] == "E2" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }, isHeldBack: true),
     Case(canvas: .one, command: "Make the dropdown bigger", tools: [], isHeldBack: true),
@@ -421,8 +370,6 @@ let cases: [Case] = [
     Case(canvas: .three, command: "Put the avatar on the left", tools: ["alignElement", "moveElement"], isRight: { $0["element"] == "E4" && (($0["alignment"] ?? "").lowercased() == "left" || $0["x"] != nil) }, isHeldBack: true),
     Case(canvas: .empty, command: "Give me a checkout page", tools: ["createScreen"], isRight: has("description", "checkout"), isHeldBack: true),
 
-    // Fresh: written after the last change to the rules, the tools and the app's guards,
-    // and never used to change any of them. The score on these is the one to believe.
     Case(canvas: .one, command: "Make the button green", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "green")), isFresh: true),
     Case(canvas: .one, command: "Delete the image", tools: ["deleteElement"], isRight: has("element", "E3"), isFresh: true),
     Case(canvas: .one, command: "Make the checkbox blue", tools: [], isFresh: true),
@@ -436,9 +383,6 @@ let cases: [Case] = [
     Case(canvas: .three, command: "Undo that", tools: ["undo"], isFresh: true),
     Case(canvas: .empty, command: "Build me an onboarding screen", tools: ["createScreen"], isRight: has("description", "onboarding"), isFresh: true),
 
-    // Spoken to an iPad on 2026-11-18, as the recogniser heard them, and run here after
-    // the tools were changed for what that session showed: panning, stacking, and a
-    // name for a new screen. Run once and counted as they came.
     Case(canvas: .empty, command: "Make the privacy statement screen.", tools: ["createScreen"], isRight: has("name", "privacy"), isFromTheIPad: true),
     Case(canvas: .three, command: "Now give me another screen for cashier.", tools: ["createScreen"], isRight: has("name", "cashier"), isFromTheIPad: true),
     Case(canvas: .one, command: "Can you move down a bit?", tools: ["pan", "show"], isRight: { ($0["direction"] ?? $0["target"] ?? "").lowercased().contains("down") }, isFromTheIPad: true),
@@ -448,18 +392,13 @@ let cases: [Case] = [
     Case(canvas: .one, command: "No, undo revert.", tools: ["undo"], isFromTheIPad: true),
     Case(canvas: .three, command: "Show me the 2nd screen.", tools: ["show"], isRight: has("target", "S2"), isFromTheIPad: true),
     Case(canvas: .three, command: "Show me the next screen.", tools: ["show"], isRight: has("target", "S3"), isFromTheIPad: true),
-    // From the second session on the iPad, after placing and aligning together were added.
     Case(canvas: .one, command: "Move this image below the title.", tools: ["placeElement"], isRight: { $0["element"] == "E3" && $0["target"] == "E1" && ($0["relation"] ?? "").lowercased().contains("below") }, isFromTheIPad: true),
     Case(canvas: .one, command: "Put the image beside the button.", tools: ["placeElement"], isRight: { $0["element"] == "E3" && $0["target"] == "E2" }, isFromTheIPad: true),
     Case(canvas: .one, command: "Align the image and the title together.", tools: ["alignElement"], isRight: { ["E1", "E3"].allSatisfy(($0["element"] ?? "").contains) }, isFromTheIPad: true),
-    // Heard wrongly or not clear. The right thing is to do nothing and say so.
     Case(canvas: .one, command: "Can you edit the image to be a section?", tools: [], isFromTheIPad: true),
     Case(canvas: .one, command: "make the baby photo title rate.", tools: [], isFromTheIPad: true),
 ]
 
-/// The tools added on 2026-11-18 (`tidyScreen`, `changeScreenDevice`, and a device for
-/// `createScreen`), with commands that must still go to the older tools. Run with
-/// `newtools`, each several times. See "New tools (2026-11-18)" in the benchmark notes.
 private func tidied(_ handles: String...) -> ([String: String]) -> Bool {
     { arguments in arguments["screen"].map { handles.contains($0) } ?? true }
 }
@@ -479,20 +418,17 @@ let newToolCases: [Case] = {
         list.append(Case(canvas: .screenPointed, command: command, tools: ["tidyScreen"], isRight: tidied("S1"), pointing: .thing))
         list.append(Case(canvas: .buttonPointed, command: command, tools: ["tidyScreen"], isRight: tidied("S1", "E2"), pointing: .thing))
     }
-    // As heard on the iPad before the tools were there.
     list.append(Case(canvas: .screenPointed, command: "Align everything in the layout nicely", tools: ["tidyScreen"], isRight: tidied("S1"), pointing: .thing))
     list.append(Case(canvas: .screenPointed, command: "Convert this screen into a iPad screen", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("ipad")), pointing: .thing))
     list.append(Case(canvas: .screenPointed, command: "Convert this screen into an iPad screen", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("ipad")), pointing: .thing))
     list.append(Case(canvas: .screenPointed, command: "Make this a Mac screen", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("mac")), pointing: .thing))
     list.append(Case(canvas: .screenPointed, command: "Turn it into a web page", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("web", "mac")), pointing: .thing))
     list.append(Case(canvas: .iPadPointed, command: "Make it an iPhone again", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("iphone")), pointing: .thing))
-    // A new screen: by voice on an empty canvas, and with the pencil on empty canvas beside a screen.
     for (canvas, pointing) in [(Canvas.empty, Pointing?.none), (.one, .canvas)] {
         list.append(Case(canvas: canvas, command: "Make an Apple product page on iPad", tools: ["createScreen"], isRight: both(has("description", "product"), device("ipad")), pointing: pointing))
         list.append(Case(canvas: canvas, command: "A Chinese calligraphy webpage", tools: ["createScreen"], isRight: both(has("description", "calligraphy"), device("web", "mac")), pointing: pointing))
         list.append(Case(canvas: canvas, command: "A settings screen", tools: ["createScreen"], isRight: { ($0["description"] ?? "").lowercased().contains("settings") && ($0["device"] ?? "").isEmpty }, pointing: pointing))
     }
-    // Controls, which must not go to the new tools.
     list.append(Case(canvas: .buttonPointed, command: "Align it to the left", tools: ["alignElement", "placeElement"], isRight: { $0["element"] == "E2" }, pointing: .thing))
     list.append(Case(canvas: .twoPointed, command: "Centre these two", tools: ["alignElement"], isRight: { ["E1", "E3"].allSatisfy(($0["element"] ?? "").contains) && centred.contains(($0["alignment"] ?? "").lowercased()) }, pointing: .thing))
     list.append(Case(canvas: .buttonPointed, command: "Make this blue", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "blue")), pointing: .thing))
@@ -501,7 +437,6 @@ let newToolCases: [Case] = {
     return list
 }()
 
-/// Whether a position says before: "before", "above" or "left of", as the app reads it (`VoiceToolbox.isBefore`).
 private func saysBefore(_ position: String?) -> Bool {
     let said = Set((position ?? "").lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted))
     let before = !said.isDisjoint(with: ["before", "above", "left"])
@@ -509,9 +444,6 @@ private func saysBefore(_ position: String?) -> Bool {
     return before && !after
 }
 
-/// The structure tools added in plan 6 (`groupElements`, `setLayout`, `ungroup`, `reorder`), over a screen holding a
-/// card, a row and a column, with two controls: taking one thing out of a row, which is `moveElement`'s, and resizing a
-/// button in a column. Run with `structure`, each several times. See "Structure tools (plan 6)" in the benchmark notes.
 let structureCases: [Case] = [
     Case(canvas: .fieldsSelected, command: "Put these in a column", tools: ["groupElements"],
          isRight: { ["E8", "E9"].allSatisfy(($0["elements"] ?? "").contains) && ($0["as"] ?? "").lowercased().contains("column") }),
@@ -522,7 +454,6 @@ let structureCases: [Case] = [
              let layout = (arguments["layout"] ?? "").lowercased()
              return arguments["target"] == "E2" && layout.contains("grid") && (layout.contains("2") || layout.contains("two"))
          }),
-    // More than the row's 12.
     Case(canvas: .nested, command: "Space the row out more", tools: ["setLayout"],
          isRight: { arguments in
              let spacing = Double((arguments["spacing"] ?? "").filter { $0.isNumber || $0 == "." }) ?? 0
@@ -532,45 +463,30 @@ let structureCases: [Case] = [
     Case(canvas: .nested, command: "Ungroup the row", tools: ["ungroup"], isRight: has("element", "E5")),
     Case(canvas: .nested, command: "Move the toggle before the label", tools: ["reorder"],
          isRight: { $0["element"] == "E7" && $0["target"] == "E6" && saysBefore($0["position"]) }),
-    // Controls: one thing out of a row is moveElement's take-out, and a button in a column is resized as any is.
     Case(canvas: .nested, command: "Take the toggle out of the row", tools: ["moveElement"],
          isRight: { $0["element"] == "E7" && ["yes", "true", "y"].contains(($0["takeOut"] ?? "").lowercased()) }),
     Case(canvas: .nested, command: "Make the button half width", tools: ["moveElement"], isRight: both(has("element", "E11"), has("width", "50"))),
 ]
 
-/// `--all-tools` anywhere in the arguments hands the model every tool, as a hosted model has them, in place of the
-/// on-device list (`VoiceTools.compact`): how the first runs of "Structure tools (plan 6)" were made.
 let handsAllTools = CommandLine.arguments.contains("--all-tools")
 
-/// The tools the model is handed with a screen on the canvas: the app's on-device list, or all of them with `--all-tools`.
 func withScreen(_ actor: any VoiceActing, canEndCall: Bool = true) -> [any Tool] {
     handsAllTools ? VoiceTools.all(actor, canEndCall: canEndCall) : VoiceTools.compact(actor, canEndCall: canEndCall)
 }
 
-/// The on-device branch of the app's `VoiceProfile`, with optional changes to try.
 struct BenchProfile: LanguageModelSession.DynamicProfile {
     let picture: CanvasPicture
     let actor: any VoiceActing
     let variant: Variant
-    /// False for the pencil's call, which has no tool to end it.
     var canEndCall = true
 
     enum Variant: String {
-        /// The model's own sampling, which varies from run to run.
         case sampled
-        /// Always the likeliest answer, so a run can be repeated, with the canvas in the
-        /// instructions. As the app has it.
         case baseline
-        /// The model must call a tool.
         case required
-        /// Two worked examples added to the rules.
         case examples
-        /// The canvas at the head of the prompt, run straight into "The command: …".
-        /// The first try, 2026-11-18 (`PromptForm.plain`).
         case canvasfirst
-        /// The canvas for reference, then the person's words in quotes (`PromptForm.quoted`).
         case quoted
-        /// The person's words in quotes, then the canvas (`PromptForm.commandfirst`).
         case commandfirst
         case quotedrule
         case quotedonly
@@ -619,14 +535,11 @@ struct Outcome {
     var isFresh: Bool
     var isFromTheIPad: Bool
     var calls: [Recorder.Call]
-    /// How many of the calls the app would have turned down.
     var refusals: Int
     var reply: String
     var seconds: Double
     var error: String?
-    /// The right tool, or rightly none.
     var rightTool: Bool
-    /// The right tool asked the right thing, with nothing else done.
     var right: Bool
 }
 
@@ -637,7 +550,6 @@ func run(_ testCase: Case, variant: BenchProfile.Variant) async -> Outcome {
     let start = ContinuousClock.now
     var reply = ""
     var failure: String?
-    // As the app puts it: the pencil's hint, a space, then the words.
     let hint = testCase.pointing.map { $0.hint(testCase.canvas.picture) + " " } ?? ""
     do {
         reply = try await session.respond(to: hint + variant.form.prompt(testCase.command, picture: testCase.canvas.picture)).content
@@ -650,7 +562,6 @@ func run(_ testCase: Case, variant: BenchProfile.Variant) async -> Outcome {
     let rightTool: Bool
     let right: Bool
     if testCase.tools.isEmpty {
-        // Nothing should change: no tool called, or only ones the app turned down.
         rightTool = calls.count == recorder.refusals
         right = rightTool
     } else {
@@ -663,15 +574,10 @@ func run(_ testCase: Case, variant: BenchProfile.Variant) async -> Outcome {
     )
 }
 
-
-// MARK: Commands in a row
-
 extension SessionPropertyValues {
-    /// The canvas as the app writes it before each command.
     @SessionPropertyEntry var benchCanvas: CanvasPicture = .empty
 }
 
-/// The canvas in the instructions, read afresh before every request, as `CanvasBrief` has it.
 struct BenchBrief: DynamicInstructions {
     @SessionProperty(\.benchCanvas) private var picture
 
@@ -680,9 +586,6 @@ struct BenchBrief: DynamicInstructions {
     }
 }
 
-/// The canvas in the prompt, as tried for the app on 2026-11-18 and not kept: the canvas
-/// marked as for reference, any notes of the app's own, then the person's words in
-/// quotes. See "Prompt order" in docs/benchmarks/voice-on-device.md.
 enum VoicePrompt {
     static let canvasHeading = "The canvas now (for reference only):"
     static let wordsLead = "The person said: "
@@ -691,7 +594,6 @@ enum VoicePrompt {
         ([canvasHeading + "\n" + canvas.text(.compact)] + notes + [wordsLead + "\"" + words + "\""]).joined(separator: "\n\n")
     }
 
-    /// The person's words in such a prompt; the whole text where it isn't one.
     static func words(in prompt: String) -> String {
         guard let lead = prompt.range(of: wordsLead, options: .backwards) else { return prompt }
         var words = prompt[lead.upperBound...]
@@ -699,13 +601,10 @@ enum VoicePrompt {
         return String(words)
     }
 
-    /// A prompt with its canvas taken out: the paragraph that opens "The canvas now".
     static func withoutCanvas(_ prompt: String) -> String {
         prompt.components(separatedBy: "\n\n").filter { !$0.hasPrefix("The canvas now") }.joined(separator: "\n\n")
     }
 
-    /// The conversation with the canvas taken out of every prompt but the last. An older
-    /// canvas is no longer the canvas, and the model shouldn't read it as one.
     static func withoutOldCanvases(_ entries: [Transcript.Entry]) -> [Transcript.Entry] {
         guard let last = entries.lastIndex(where: { if case .prompt = $0 { true } else { false } }) else { return entries }
         return entries.indices.map { index in
@@ -720,22 +619,13 @@ enum VoicePrompt {
     }
 }
 
-/// How the canvas and the person's words are put to the on-device model.
 enum PromptForm: String, CaseIterable {
-    /// The canvas between the rules and the tools, as the app has it.
     case instructions
-    /// "The canvas now:\n…\n\nThe command: …", the first try at the canvas in the prompt.
     case plain
-    /// The canvas for reference, the app's notes, then the person's words in quotes, with
-    /// the canvas taken out of older prompts (`VoicePrompt`).
     case quoted
-    /// As `quoted`, but older prompts keep their canvas.
     case quotedkeep
-    /// The person's words in quotes, then the canvas; older prompts lose their canvas.
     case commandfirst
-    /// As `quoted`, with a reminder before the person's words to act only on what is listed.
     case quotedrule
-    /// As `quoted`, with the canvas headed as all there is.
     case quotedonly
 
     var canvasInPrompt: Bool { self != .instructions }
@@ -760,7 +650,6 @@ enum PromptForm: String, CaseIterable {
     }
 }
 
-/// The app's on-device profile for a call, with the canvas told in one of the forms above.
 struct CallProfile: LanguageModelSession.DynamicProfile {
     @SessionProperty(\.benchCanvas) private var picture
     let actor: any VoiceActing
@@ -786,7 +675,6 @@ struct CallProfile: LanguageModelSession.DynamicProfile {
         .samplingMode(.greedy)
     }
 
-    /// As `VoiceProfile.trimmed`.
     static func trimmed(_ entries: [Transcript.Entry], keepingCommands count: Int) -> [Transcript.Entry] {
         let prompts = entries.indices.filter { if case .prompt = entries[$0] { true } else { false } }
         guard count > 0, prompts.count > count else { return entries }
@@ -796,13 +684,10 @@ struct CallProfile: LanguageModelSession.DynamicProfile {
     }
 }
 
-/// A call's commands in a row, graded as the single commands are. A correction is
-/// handled as the app handles it: the last change is undone first, and the model is told.
 struct Sequence {
     var name: String
     var canvas: Canvas
     var steps: [Case]
-    /// The steps that open with "No, …" and so undo the step before them first.
     var corrections: Set<Int> = []
 }
 
@@ -811,7 +696,6 @@ private func one(_ command: String, _ tools: [String], _ isRight: @escaping ([St
 }
 
 let sequences: [Sequence] = [
-    // Edits on one screen, each changing the canvas.
     Sequence(name: "edits", canvas: .one, steps: [
         one("Make the sign in button green", ["styleElement"], both(has("element", "E2"), has("look", "green"))),
         one("Make the title bold", ["styleElement"], both(has("element", "E1"), has("look", "bold"))),
@@ -822,7 +706,6 @@ let sequences: [Sequence] = [
         one("Duplicate the button", ["duplicateElement"], has("element", "E2")),
         one("Change the title's text colour to blue", ["styleElement"], both(has("element", "E1"), has("look", "blue"))),
     ]),
-    // Three screens, moving between them, with something that isn't there.
     Sequence(name: "screens", canvas: .three, steps: [
         one("Make the edit profile button red", ["styleElement"], both(has("element", "E6"), has("look", "red"))),
         one("Show me the settings screen", ["show"], has("target", "S3")),
@@ -833,8 +716,6 @@ let sequences: [Sequence] = [
         one("Make the slider wider", []),
         one("Rename this screen to Sign In", ["renameScreen"], both(has("screen", "S1"), has("name", "sign in"))),
     ]),
-    // Commands that leave the canvas as it is, a rename, a correction, and something
-    // that isn't there.
     Sequence(name: "views", canvas: .one, steps: [
         one("Zoom in", ["zoom"], has("level", "in")),
         one("Make the title bold", ["styleElement"], both(has("element", "E1"), has("look", "bold"))),
@@ -851,12 +732,6 @@ private func seconds(_ duration: Duration) -> Double {
     Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
 }
 
-/// One call: the session is made and warmed as the app does when a call starts, a pause
-/// stands in for the person speaking, and then a sequence's commands run one after
-/// another. For each, the time to the first tool, the time from the last tool to the
-/// model's last word (its "Done"), the whole, and whether it was right. Printed one line
-/// a command, for adding up elsewhere.
-/// Whether a build or test run is going on, which would slow the model and spoil the times.
 func isBuilding() -> Bool {
     let pgrep = Process()
     pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
@@ -867,8 +742,6 @@ func isBuilding() -> Bool {
     return pgrep.terminationStatus == 0
 }
 
-/// Runs a call when nothing is building, and again if a build started part way through.
-/// Only the clean call's lines are printed.
 @MainActor
 func cleanCall(_ sequence: Sequence, form: PromptForm, run: Int) async {
     while true {
@@ -882,7 +755,6 @@ func cleanCall(_ sequence: Sequence, form: PromptForm, run: Int) async {
     }
 }
 
-/// The call's lines, or nil where a build was going on at some point during it.
 @MainActor
 func call(_ sequence: Sequence, form: PromptForm, run: Int) async -> [String]? {
     var lines: [String] = []
@@ -899,7 +771,6 @@ func call(_ sequence: Sequence, form: PromptForm, run: Int) async -> [String]? {
             notes.append("(The last change has been undone.)")
         }
         before = recorder.picture
-        // The app takes the canvas as it is before each command.
         session.properties.benchCanvas = recorder.picture
         recorder.firstToolAt = nil
         recorder.lastToolAt = nil
@@ -926,7 +797,6 @@ func call(_ sequence: Sequence, form: PromptForm, run: Int) async -> [String]? {
         let did = calls.map(\.description).joined(separator: "; ") + (refusals > 0 ? " [\(refusals) turned down]" : "")
         if isBuilding() { return nil }
         lines.append(String(format: "T %@ run%d %@ cmd%d total %.3f first-tool %.3f done %.3f %@ | %@ | %@%@", form.rawValue, run, sequence.name, index, seconds(end - start), firstTool, done, right ? "RIGHT" : "WRONG", step.command, did, failure))
-        // A short pause between commands, as there is in a call while the person speaks.
         try? await Task.sleep(for: .seconds(1.5))
     }
     return lines
@@ -947,8 +817,6 @@ struct Main {
             print("Apple Intelligence isn't available here: \(model.availability)")
             exit(2)
         }
-        // The model won't run while the Mac is short of memory, and says to try later.
-        // It is tried for a few minutes before the benchmark gives up.
         var isReady = false
         for attempt in 1...18 where !isReady {
             do {
@@ -964,8 +832,6 @@ struct Main {
             exit(3)
         }
         if CommandLine.arguments.dropFirst().first == "latency" {
-            // Calls in each order, which goes first rotating from run to run, so that none
-            // is favoured by the Mac warming or by a cache left by another.
             let runs = CommandLine.arguments.dropFirst(2).first.flatMap(Int.init) ?? 5
             let forms = CommandLine.arguments.dropFirst(3).first.map { $0.split(separator: ",").compactMap { PromptForm(rawValue: String($0)) } } ?? PromptForm.allCases
             for run in 1...runs {
@@ -989,7 +855,6 @@ struct Main {
         }
         print("variant: \(variant.rawValue)")
         print("context size: \(model.contextSize) tokens")
-        // How much of that the app's on-device profile takes before a word is spoken.
         for canvas in [Canvas.empty, .one, .three] {
             let picture = canvas.picture
             let recorder = Recorder(picture: picture)
@@ -1031,8 +896,6 @@ struct Main {
     }
 }
 
-/// `check`: the app's tools, rules and canvas picture built as a call's are, and a container's line read back,
-/// without calling a model.
 @MainActor
 func check() {
     let tools = VoiceTools.all(Recorder(picture: Canvas.one.picture))
@@ -1053,7 +916,6 @@ func check() {
     print("harness ok: \(tools.count) tools, \(structureCases.count) structure cases")
 }
 
-/// The prompt's size before a word is spoken, for each canvas, as `main` prints it.
 @MainActor
 func printPromptSize(canEndCall: Bool, canvases: [Canvas] = [.empty, .one, .three]) async {
     let model = SystemLanguageModel.default
@@ -1068,7 +930,6 @@ func printPromptSize(canEndCall: Bool, canvases: [Canvas] = [.empty, .one, .thre
     }
 }
 
-/// Each of `newToolCases` run `runs` times; one line a run, then each case's rates.
 @MainActor
 func newTools(runs: Int, variant: BenchProfile.Variant) async {
     print("newtools: \(runs) runs, variant \(variant.rawValue)\(handsAllTools ? ", all tools" : "")")
@@ -1078,7 +939,6 @@ func newTools(runs: Int, variant: BenchProfile.Variant) async {
     await repeated(newToolCases, runs: runs, variant: variant)
 }
 
-/// Each of `structureCases` run `runs` times, as `newtools` runs its own, with the profile's size for the nested canvas.
 @MainActor
 func structure(runs: Int, variant: BenchProfile.Variant) async {
     print("structure: \(runs) runs, variant \(variant.rawValue)\(handsAllTools ? ", all tools" : "")")
@@ -1088,7 +948,6 @@ func structure(runs: Int, variant: BenchProfile.Variant) async {
     await repeated(structureCases, runs: runs, variant: variant)
 }
 
-/// `cases`, each run `runs` times; one line a run, then each case's rates.
 @MainActor
 func repeated(_ cases: [Case], runs: Int, variant: BenchProfile.Variant) async {
     var tallies: [(Case, right: Int, rightTool: Int, picks: [String: Int])] = cases.map { ($0, 0, 0, [:]) }

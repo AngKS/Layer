@@ -3,11 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-// Blocks in the catalogue (spec §7): each a `BlockSpec` in its own file, listed by `Catalogue.blocks`, whose template
-// builds an ordinary container of catalogue kinds, marked as the block and holding its properties as flat keys.
-
 @Suite struct BlockSpecTests {
-    /// Every leaf in `node`, depth first.
     private static func leaves(_ node: LayerNode) -> [LayerNode] {
         node.isContainer ? node.children.flatMap(leaves) : [node]
     }
@@ -19,8 +15,6 @@ import Testing
     private static func stack(_ node: LayerNode) -> LayerNode.Stack? {
         if case .stack(let stack) = node.resolvedLayout { stack } else { nil }
     }
-
-    // MARK: - The catalogue
 
     @Test func theSixBlocksAreListedOnceEach() {
         #expect(Catalogue.blocks.map(\.id) == ["imageGallery", "profileHeader", "listSection", "statRow", "emptyState", "bottomActionBar"])
@@ -63,8 +57,6 @@ import Testing
         }
         #expect(Set(Catalogue.propertyTypes.keys.map(\.rawValue)).isDisjoint(with: LayerNode.ownKeys))
     }
-
-    // MARK: - Templates
 
     @Test func everyTemplateIsAMarkedContainerOfOrdinaryCatalogueKinds() {
         for block in Catalogue.blocks {
@@ -177,8 +169,6 @@ import Testing
         #expect(two.children.map(\.content.buttonLook) == [nil, .plain])
     }
 
-    // MARK: - Words
-
     @Test func lookWordsSetABlocksProperties() {
         let gallery = Catalogue.imageGallery
         #expect(gallery.values(fromLook: ["3 columns", "6"]) == [.columns: .number(3), .count: .number(6)])
@@ -208,8 +198,6 @@ import Testing
         let empty = LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("bell"), .action: .bool(false)])
         #expect(Catalogue.emptyState.lookWords(for: empty.content) == ["symbol bell", "no action"])
     }
-
-    // MARK: - The file
 
     @Test func aPlacedBlockIsWrittenAndReadBackWithItsMarkAndProperties() throws {
         let gallery = LayerNode.block(Catalogue.imageGallery, setting: [.columns: .number(4), .count: .number(3)])

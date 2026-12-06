@@ -4,12 +4,7 @@ import Testing
 
 private final class ComponentCodeBundleMarker {}
 
-/// The six components together (plan 4, Task 11): one screen holding all six, column and free, written with structure
-/// and with exact positions, byte for byte (`Goldens/Code/components-structure.swift.txt` and `components-exact.swift.txt`).
-/// They are made again by running this suite with TEST_RUNNER_LAYER_RECORD_CODE set to a folder on this Mac, then copying
-/// the files written there into `Goldens/Code/`.
 @Suite struct ComponentCodeTests {
-    /// Every screen's code, each after a line naming it, as `SwiftUIExportTests` joins them.
     private static func everyScreensCode(_ content: TreeContent, settings: CodeSettings) -> String {
         content.screens.indices
             .map { "// ----- \(content.screens[$0].name)\n" + SwiftUIExportTests.code(content, screen: $0, settings: settings) }

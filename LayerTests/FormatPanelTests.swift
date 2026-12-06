@@ -4,12 +4,9 @@ import UIKit
 @testable import Layer
 
 extension Tag {
-    /// A test of how the system behaves, which the app relies on, rather than of the app.
     @Tag static var describesSwiftUI: Self
 }
 
-/// Two elements' X, as the Format panel shows one of them: the field is bound to whichever
-/// is selected now, and every value set on each is noted.
 @MainActor @Observable
 private final class TwoElements {
     var isSecondSelected = false
@@ -19,11 +16,8 @@ private final class TwoElements {
     var setOnSecond: [CGFloat] = []
 }
 
-/// A number field being typed into, bound as the Format panel binds its fields: afresh on
-/// every update, to what is selected then, reading the value it had at that update.
 private struct TypingIntoTheSelection: View {
     let elements: TwoElements
-    /// As the Rotation field does: from 0 to 360, past one end round to the other.
     var wraps = false
 
     var body: some View {
@@ -36,8 +30,6 @@ private struct TypingIntoTheSelection: View {
     }
 }
 
-/// The X field of a real element, bound as the Format panel binds it: reading the frame the
-/// element had at the last update, and setting it as one adjustment, which undoes as a step.
 private struct TypingIntoAnElement: View {
     let model: AppModel
     let id: UUID
@@ -51,7 +43,6 @@ private struct TypingIntoAnElement: View {
     }
 }
 
-/// SwiftUI's own formatted text field, bound the same way.
 private struct PlainFieldOnTheSelection: View {
     let elements: TwoElements
 
@@ -66,10 +57,6 @@ private struct PlainFieldOnTheSelection: View {
 }
 
 extension HostedWindowSuites {
-    /// A number typed into the Format panel goes to the element that was selected as typing
-    /// began, even when another is tapped on the canvas before typing ends: tapping the canvas
-    /// doesn't end typing, and the panel's fields are bound to whatever is selected (audit M5).
-    /// Hosted in a window, so that SwiftUI's own text field decides when what is typed is set.
     @MainActor
     @Suite("Typing into the Format panel")
     struct TypingIntoTheFormatPanelTests {
@@ -79,13 +66,10 @@ extension HostedWindowSuites {
             window.rootViewController = host
             window.makeKeyAndVisible()
             host.view.layoutIfNeeded()
-            // Before the field takes the keyboard: the on-screen keyboard coming up held the
-            // main thread, and the suites alongside, for half a second at a time.
             for field in Self.textFields(in: host.view) { quiet(field) }
             return (window, host.view)
         }
 
-        /// Lets SwiftUI catch up: its tasks, focus and updates.
         private func settle(_ view: UIView) async throws {
             for _ in 0..<5 {
                 try await Task.sleep(for: .milliseconds(30))
@@ -93,7 +77,6 @@ extension HostedWindowSuites {
             }
         }
 
-        /// The text field the number is typed into, once it has taken the keyboard.
         private func focusedField(in view: UIView) async throws -> UITextField {
             for _ in 0..<40 {
                 if let field = Self.textFields(in: view).first(where: \.isFirstResponder) { return field }
@@ -109,17 +92,11 @@ extension HostedWindowSuites {
             (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(textFields(in:))
         }
 
-        /// Types over what the field shows.
         private func type(_ text: String, into field: UITextField) {
             field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
             field.insertText(text)
         }
 
-        /// What the fix has to deal with, as SwiftUI does it: a formatted field sets its value as
-        /// the text changes, not only as typing ends. Bound to another value mid-typing, it shows
-        /// that value in place of what was typed, and what is typed next goes to the new value.
-        /// This describes SwiftUI, not the app (iOS 27): a later iOS may fail it while the app is
-        /// fine, and then the tests after it say whether the app still is.
         @Test(.tags(.describesSwiftUI))
         func swiftUIsFormattedFieldSetsAsItIsTypedAndFollowsANewBinding() async throws {
             let elements = TwoElements()
@@ -153,15 +130,12 @@ extension HostedWindowSuites {
             #expect(elements.first == 10, "nothing is set while it is typed")
             #expect(elements.setOnFirst.isEmpty)
 
-            // The second element is tapped on the canvas: the panel now shows it, and binds the
-            // field being typed in to it. What is being typed stays, and is still the first's.
             elements.isSecondSelected = true
             try await settle(view)
             #expect(field.isFirstResponder)
             #expect(field.text == "100")
             type("250", into: field)
 
-            // The keyboard is put away, which ends typing.
             field.resignFirstResponder()
             try await settle(view)
             #expect(elements.first == 250)
@@ -169,8 +143,6 @@ extension HostedWindowSuites {
             #expect(elements.setOnSecond.isEmpty)
         }
 
-        /// Not a number, or an endless one, isn't set: a frame that isn't finite can't be saved,
-        /// and scrubbing it traps (audit M18).
         @Test(arguments: ["nan", "NaN", "inf", "-inf", "1e999"], [false, true])
         func aNumberThatIsntFiniteIsntSet(_ typed: String, wraps: Bool) async throws {
             let elements = TwoElements()
@@ -186,9 +158,6 @@ extension HostedWindowSuites {
             #expect(elements.first.isFinite)
         }
 
-        /// Nothing is set while a number is typed, however many digits go in: the element only
-        /// changes, once, as typing ends, so that a group doesn't shrink to its smallest at
-        /// the first digit deleted and the panel isn't rebuilt under the keyboard.
         @Test func nothingIsSetUntilTypingEndsAndThenOnce() async throws {
             let elements = TwoElements()
             let (window, view) = try await host(TypingIntoTheSelection(elements: elements))
@@ -205,7 +174,6 @@ extension HostedWindowSuites {
             #expect(elements.first == 100)
         }
 
-        /// Text that isn't a number leaves the value as it was.
         @Test func textThatIsntANumberSetsNothing() async throws {
             let elements = TwoElements()
             let (window, view) = try await host(TypingIntoTheSelection(elements: elements))
@@ -218,9 +186,6 @@ extension HostedWindowSuites {
             #expect(elements.first == 10)
         }
 
-        /// Undo pressed while the field has the keyboard takes back the step before, and the
-        /// number typed, set as typing ends, is a step of its own that undo takes back and
-        /// redo puts back.
         @Test func undoWhileTheFieldIsFocusedThenTheTypedNumberIsOneStep() async throws {
             let model = AppModel(document: LayerDocument())
             let undo = UndoManager()
@@ -253,7 +218,6 @@ extension HostedWindowSuites {
             #expect(x() == 100)
         }
 
-        /// Return ends typing as well, and sets the number on the same element.
         @Test func returnSetsItOnWhatWasSelectedWhenTypingBegan() async throws {
             let elements = TwoElements()
             let (window, view) = try await host(TypingIntoTheSelection(elements: elements))
@@ -273,7 +237,6 @@ extension HostedWindowSuites {
     }
 }
 
-/// A field's value, and every value set on it.
 @MainActor
 final class ScrubbedField {
     var value: CGFloat
@@ -289,8 +252,6 @@ final class ScrubbedField {
     }
 }
 
-/// The pencil hovering, as the window's hover recogniser tells the panel's bridge: in a
-/// state, at a roll of the barrel.
 private final class PencilHovering: UIHoverGestureRecognizer {
     var now: UIGestureRecognizer.State = .possible
     var roll: CGFloat = 0
@@ -306,37 +267,28 @@ private final class PencilHovering: UIHoverGestureRecognizer {
     }
 }
 
-/// The ruler that scrubs a field: rolled by the pencil's barrel after a squeeze, or dragged
-/// by a finger holding the field (audit M8).
 @MainActor
 @Suite("Scrubbing a field")
 struct ScrubbingAFieldTests {
-    /// Only a roll made while the pencil stays in hover range turns the value. Turned in the
-    /// hand while out of range, or while touching the canvas, it jumped by as much.
     @Test func rollWhileThePencilIsAwayIsntCounted() {
         let scrubber = Scrubber()
         let rotation = ScrubbedField(0)
-        // Squeezed over the Rotation field, one degree a step: its ruler is up.
         scrubber.begin(rotation.target("Rotation", at: CGRect(x: 0, y: 0, width: 80, height: 32)))
         scrubber.hover(.began, roll: .degrees(0))
         scrubber.hover(.changed, roll: .degrees(5))
         #expect(rotation.value == 5)
 
-        // Out of range, turned in the hand, and back.
         scrubber.hover(.ended, roll: .degrees(5))
         scrubber.hover(.began, roll: .degrees(60))
         #expect(rotation.value == 5)
         scrubber.hover(.changed, roll: .degrees(62))
         #expect(rotation.value == 7)
-        // Cancelled, as when the pencil touches down, the same.
         scrubber.hover(.cancelled, roll: .degrees(62))
         scrubber.hover(.began, roll: .degrees(140))
         scrubber.hover(.changed, roll: .degrees(141))
         #expect(rotation.value == 8)
     }
 
-    /// The same, through the bridge that follows the pencil's hover in the window: what the
-    /// recogniser says reaches the scrubber with its state (review m9 b).
     @Test func theBridgePassesTheHoversStateOn() {
         let scrubber = Scrubber()
         let bridge = PencilBridge.BridgeView()
@@ -351,8 +303,6 @@ struct ScrubbingAFieldTests {
         #expect(rotation.value == 7)
     }
 
-    /// While the pencil's ruler is up on one field, a finger holding another scrubs that one:
-    /// the pencil's is put away first.
     @Test func aFingerHoldingAnotherFieldScrubsThatOne() {
         let scrubber = Scrubber()
         var begins = 0
@@ -365,22 +315,17 @@ struct ScrubbingAFieldTests {
         let opacityTarget = opacity.target("Opacity", at: CGRect(x: 90, y: 0, width: 80, height: 32), range: 5...100)
         scrubber.begin(rotationTarget)
 
-        // Three steps' worth of finger, as the field's hold gesture reports it.
         scrubber.fingerDragged(opacityTarget, by: 3 * Scrubber.pointsPerStep)
         #expect(rotation.sets.isEmpty)
         #expect(opacity.value == 53)
         #expect(scrubber.target?.label == "Opacity")
         #expect(begins == 2 && ends == 1, "the pencil's scrub ended, and the finger's began")
 
-        // The finger goes on holding: it is the same scrub.
         scrubber.fingerDragged(opacityTarget, by: 5 * Scrubber.pointsPerStep)
         #expect(opacity.value == 55)
         #expect(begins == 2)
     }
 
-    /// A ruler put away under a finger that goes on dragging (a squeeze that keeps it, Draw
-    /// coming on) comes back from the value it was left at, counting the drag from there:
-    /// not the whole drag over again (final review M6).
     @Test func aRulerRestartedUnderADraggingFingerCountsFromWhereItRestarted() {
         let scrubber = Scrubber()
         let opacity = ScrubbedField(50)
@@ -389,20 +334,17 @@ struct ScrubbingAFieldTests {
         #expect(opacity.value == 53)
 
         scrubber.end()
-        // The finger is still down, and has dragged a little further.
         scrubber.fingerDragged(target, by: 4 * Scrubber.pointsPerStep)
         #expect(opacity.value == 53, "the restarted ruler hasn't moved yet")
         scrubber.fingerDragged(target, by: 6 * Scrubber.pointsPerStep)
         #expect(opacity.value == 55)
 
-        // A new touch counts from its own start.
         scrubber.fingerLifted(.panel)
         #expect(scrubber.target == nil)
         scrubber.fingerDragged(target, by: 2 * Scrubber.pointsPerStep)
         #expect(opacity.value == 57)
     }
 
-    /// A zoom scrub is no edit: only a panel field's scrub opens and closes one.
     @Test func aZoomScrubIsNoEdit() {
         let scrubber = Scrubber()
         var begins = 0
@@ -480,9 +422,6 @@ struct ScrubbingAFieldTests {
         #expect(scrubber.wantsSqueeze == false)
     }
 
-    /// The bridge that plays a step's tick sits behind the canvas, so it is told where the
-    /// field is in the window: a panel field's frame is in the panel's space, which starts at
-    /// `panelOrigin`; the zoom control's is in the window already.
     @Test func aStepsTickIsFeltWhereItsFieldIsInTheWindow() {
         let scrubber = Scrubber()
         var points: [CGPoint] = []
@@ -516,11 +455,6 @@ struct ScrubbingAFieldTests {
     }
 }
 
-/// The Format panel's own changes beside a drag, under the store's edits that each have an
-/// identity of their own: a number typed (as `TypedNumber` sets it, through the panel's
-/// `adjusting`), the pencil's scrub of one field and a finger's of another (M8's hold) are
-/// each a step of their own, and none ends the drag, which stays one step (merge with
-/// main's concurrent edits).
 @MainActor
 @Suite("The panel's changes beside a drag")
 struct PanelChangesBesideADragTests {
@@ -543,7 +477,6 @@ struct PanelChangesBesideADragTests {
         let titleBefore = try #require(frame(title))
         let buttonBefore = try #require(frame(button.node))
 
-        // A finger drags the button, as a drag on it does: read from the tree as the drag begins.
         let drags = CanvasDrags()
         model.drags = drags
         let owner = CanvasDrags.Owner()
@@ -554,8 +487,6 @@ struct PanelChangesBesideADragTests {
         }
         drag(by: 10)
 
-        // Meanwhile the pencil scrubs the title's width; then a finger holds its Y and scrubs
-        // that, which puts the pencil's ruler away.
         let scrubber = Scrubber()
         scrubber.onBegin = { model.beginScrubbing() }
         scrubber.onEnd = { model.endScrubbing() }
@@ -572,10 +503,8 @@ struct PanelChangesBesideADragTests {
         scrubber.end()
         drag(by: 20)
 
-        // Then the title's X is typed, as TypedNumber sets it.
         model.adjusting { model.store.update(title) { $0.frame.origin.x = 100 } }
 
-        // The drag goes on, and drops; the panel's pause then ends its own step.
         drag(by: 30)
         drags.dropElement(button, findsNewHome: false, owner: owner, model: model)
         for _ in 0..<100 where model.store.isEditing { try await Task.sleep(for: .milliseconds(20)) }
@@ -583,8 +512,6 @@ struct PanelChangesBesideADragTests {
         let moved = try #require(frame(button.node))
         #expect(moved.minX == buttonBefore.minX + 30)
 
-        // Undo takes each back on its own, the last first: the typed number, the finger's
-        // scrub, the pencil's, then the whole drag, frames before and after them alike.
         undo.undo()
         #expect(frame(title)?.minX == titleBefore.minX)
         #expect(frame(title)?.minY == titleBefore.minY + 3)
@@ -600,8 +527,6 @@ struct PanelChangesBesideADragTests {
 }
 
 extension HostedWindowSuites {
-    /// Where the Format panel's space starts in the window, measured by UIKit: in a sheet,
-    /// SwiftUI's global space is the sheet's, not the window's.
     @MainActor
     @Suite("The panel's place in the window")
     struct PanelOriginTests {
@@ -618,7 +543,6 @@ extension HostedWindowSuites {
             panel.addSubview(reporter)
             window.layoutIfNeeded()
             #expect(scrubber.panelOrigin == CGPoint(x: 16, y: 434))
-            // The sheet pulled up: told again as it is laid out.
             sheet.frame = CGRect(x: 0, y: 100, width: 1000, height: 700)
             reporter.setNeedsLayout()
             window.layoutIfNeeded()
@@ -627,7 +551,6 @@ extension HostedWindowSuites {
     }
 }
 
-/// What typing a number into a Format field comes to, as typing ends.
 @MainActor
 @Suite("A number typed into a Format field")
 struct NumberDraftTests {
@@ -651,9 +574,6 @@ struct NumberDraftTests {
         #expect(draft.committed(in: wide, wraps: false) == nil)
     }
 
-    /// The field can be removed rather than blurred (a tap on empty canvas closes the panel,
-    /// another kind of thing swaps the settings), so it commits as it disappears; and when it
-    /// blurred first, the disappearing doesn't commit again.
     @Test func whatIsTypedCommitsOnceHoweverTypingEnds() {
         var removed = NumberDraft(353)
         removed.text = "706"

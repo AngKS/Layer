@@ -14,7 +14,6 @@ struct AssetLibraryTests {
     }
 
     @Test func groupsAreOrderedByTheirStrongestMatch() {
-        // "toggle" is a component by name, and only a term elsewhere.
         #expect(AssetLibrary.searchEverywhere("toggle").first?.tab == .components)
     }
 
@@ -83,12 +82,9 @@ struct AssetLibraryTests {
         #expect(AssetLibrary.customSymbol("not.a.real.symbol.at.all") == nil)
     }
 
-    /// Return in the search field places the best match; with nothing found it writes the
-    /// screen the words describe, but not while one is being written already.
     @Test func returnPlacesTheFirstResultWhenThereAreMatches() throws {
         let first = try #require(AssetLibrary.searchEverywhere("toggle").first?.assets.first)
         #expect(AssetLibrary.submitAction(for: "toggle", firstResult: first, canGenerate: true, isGenerating: false) == .place(first))
-        // Placing doesn't wait on a generation.
         #expect(AssetLibrary.submitAction(for: "toggle", firstResult: first, canGenerate: true, isGenerating: true) == .place(first))
     }
 
@@ -96,9 +92,7 @@ struct AssetLibraryTests {
         let search = "  a checkout page with saved cards "
         #expect(AssetLibrary.searchEverywhere(search).isEmpty)
         #expect(AssetLibrary.submitAction(for: search, firstResult: nil, canGenerate: true, isGenerating: false) == .generate("a checkout page with saved cards"))
-        // Where the library can't write a screen, Return does nothing.
         #expect(AssetLibrary.submitAction(for: search, firstResult: nil, canGenerate: false, isGenerating: false) == .nothing)
-        // Nor with nothing searched.
         #expect(AssetLibrary.submitAction(for: "   ", firstResult: nil, canGenerate: true, isGenerating: false) == .nothing)
     }
 
@@ -108,10 +102,8 @@ struct AssetLibraryTests {
 
     @Test func clearingTheSearchReturnsToTheTabThatWasOpen() {
         #expect(AssetLibrary.listing(for: "", openTab: .shapes) == .tab(.shapes))
-        // A search lists every tab's finds, whichever tab its best match is in…
         #expect(AssetLibrary.bestTab(for: "mac") != .shapes)
         #expect(AssetLibrary.listing(for: "mac", openTab: .shapes) == .searchResults)
-        // …and cleared, or left with only spaces, the tab that was open is back.
         #expect(AssetLibrary.listing(for: "  ", openTab: .shapes) == .tab(.shapes))
     }
 
@@ -159,16 +151,12 @@ struct AddingAssetsTests {
         let model = makeModel()
         let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: CGPoint(x: 100, y: 0), scale: 1))).id
         let button = try #require(AssetLibrary.asset(id: "component:button"))
-        // Dropped near the screen's right edge: a full-width button can't sit centred there.
         model.addAsset(button, at: CGPoint(x: 470, y: 400))
         let added = try #require(model.selectedNode)
         #expect(added.ref.host == .screen(screen))
         #expect(added.frame.minX >= 0 && added.frame.maxX <= DeviceFrame.iPhone.size.width)
     }
 
-    /// A text, a sticky note, a component, a symbol, a shape or a picture the design has no room for says why, as a
-    /// refused screen does, and opens nothing for typing: the text selected before is left as it was, not opened in its
-    /// place (plan 6 final review B, M6).
     @Test func aThingRefusedAtTheCapSaysWhyAndOpensNothing() throws {
         let model = makeModel()
         let store = model.store
@@ -218,8 +206,6 @@ struct AddingAssetsTests {
         #expect(model.store.tree.screens.isEmpty)
     }
 
-    /// A template comes in on the design's own numbers, as a generated or imported screen does; its thumbnail stays on
-    /// the standard ones (final review B-m1).
     @Test func aTemplateTakesTheDesignsTokens() throws {
         let model = makeModel()
         model.store.updateCanvas { $0.tokens.rhythm = [4, 10, 20, 40] }
@@ -247,7 +233,6 @@ struct AddingAssetsTests {
         let iMac = try #require(AssetLibrary.asset(id: "frame:imac"))
         model.addAsset(iMac)
         let screen = try #require(model.store.tree.screens.last?.id)
-        // New frames come in unselected.
         #expect(model.selection == nil)
         #expect(model.store.device(of: screen)?.family == .desktop)
         let frame = try #require(model.store.canvasFrame(ofScreen: screen))
@@ -296,12 +281,9 @@ struct ShapeTests {
         let lines = code.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         #expect(lines.contains("Ellipse()"))
         #expect(lines.contains(".frame(width: 80, height: 80)"))
-        // The outline is drawn inside the frame, half the line's width in from each edge.
         #expect(lines.contains("path.addLines([CGPoint(x: 50, y: 1.5), CGPoint(x: 98.5, y: 98.5), CGPoint(x: 1.5, y: 98.5)])"))
         #expect(lines.contains { $0.hasPrefix(".stroke(") && $0.contains("lineWidth: 3") })
     }
-
-    // MARK: Pinned before the component catalogue's recipes (plan 2, Task 1)
 
     @Test func theComponentsTabIsAsItWas() {
         let rows = AssetLibrary.components.map { "\($0.id) | \($0.name) | \($0.section) | \($0.keywords.joined(separator: ", ")) | \($0.kind.rawValue)" }
@@ -332,13 +314,11 @@ struct ShapeTests {
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Picker Menu", "Toggle",
             "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar", "Image", "Avatar", "Sticky Note",
-            // The blocks (spec §11), after the kinds.
             "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
     }
 
     @Test func everyComponentIsMadeAsBefore() throws {
-        // id: kind, text, look, isOn, radius, size.
         let table: [(id: String, kind: ElementKind, text: String, look: ButtonLook?, isOn: Bool, radius: CGFloat?, size: CGSize)] = [
             ("title", .title, "Title", nil, true, nil, CGSize(width: 228, height: 40)),
             ("body", .body, "A short description goes here, a line or two that says what this is.", nil, true, nil,

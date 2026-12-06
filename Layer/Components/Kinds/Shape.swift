@@ -1,8 +1,6 @@
 import CoreGraphics
 
 extension Catalogue {
-    /// What it is drawn as is the element's own `shape`. Not something a sketch is read
-    /// as, nor written in a generated screen: shapes are added from the library.
     static let shape = ComponentSpec(
         name: "Shape", symbol: "square.on.circle", promptName: "shape",
         writtenNames: [],

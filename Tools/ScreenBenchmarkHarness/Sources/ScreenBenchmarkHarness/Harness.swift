@@ -1,8 +1,6 @@
 import Foundation
 @_weakLinked import FoundationModels
 
-/// Measures how models write whole screens, with the app's own prompts and parsers: each screen is printed with its
-/// scores, then a summary line. See `run.sh` for the modes and docs/benchmarks/screen-prompt.md for what was measured.
 @main struct Harness {
     static func main() async {
         let arguments = Array(CommandLine.arguments.dropFirst())
@@ -34,10 +32,6 @@ import Foundation
         argument.flatMap(Int.init).map { max($0, 1) } ?? 1
     }
 
-    // MARK: Check
-
-    /// Scores the canned answers, each streamed a line at a time as a model would write it. No model runs. Each passes
-    /// when its reader handed on a screen and the whole answer is valid.
     private static func check() -> Bool {
         var outline = Summary(label: "check outline")
         var a2ui = Summary(label: "check a2ui")
@@ -67,12 +61,6 @@ import Foundation
         return ok
     }
 
-    // MARK: Scoring again
-
-    /// Scores again, with today's readers, every A2UI answer a `hosted` run printed to `log`: the text between a
-    /// "=== … a2ui · <brief>" line and its "--- valid=" line. An answer that ended in ERR has no such line and isn't
-    /// scored. No model runs. Each answer's new score is printed, then how many are valid now and how many were then,
-    /// then how many lines the reader read only once a closing pair too many was taken out, and in how many answers.
     private static func rescore(log path: String) {
         guard let log = try? String(contentsOfFile: path, encoding: .utf8) else {
             print("ERR can't read \(path)")
@@ -83,8 +71,6 @@ import Foundation
         var answer: [String]?
         for line in log.components(separatedBy: "\n") {
             if line.hasPrefix("=== ") {
-                // Every header ends the answer before it: one that printed ERR has no "--- valid=" line, and an outline
-                // answer after it mustn't be read as part of it.
                 answer = line.contains(" a2ui · ") ? [] : nil
                 if answer != nil { print(line) }
             } else if line.hasPrefix("--- valid="), let text = answer {
@@ -103,10 +89,6 @@ import Foundation
         print("rescore: closing pairs mended \(mended.reduce(0, +)) lines in \(mended.filter { $0 > 0 }.count) answers")
     }
 
-    // MARK: Models
-
-    /// The on-device model, as the app asks it (`ScreenGenerator`): the compact outline prompt, the description as
-    /// the message, and the session's own options.
     private static func onDevice(runs: Int) async {
         let model = SystemLanguageModel.default
         guard case .available = model.availability else {
@@ -127,9 +109,6 @@ import Foundation
         print(summary.line)
     }
 
-    /// A model LM Studio serves on this Mac, through `HostedModelClient`, with no key: the full prompt in `format`,
-    /// sent as the app sends it (`HostedLanguageModel`), the instructions as the system prompt, and A2UI at its own
-    /// temperature (`A2UIPrompt.temperature`), as `ScreenGenerator` asks for it.
     private static func hosted(model: String, format: Format, runs: Int) async {
         var summary = Summary(label: "LM Studio \(model) \(format.rawValue)")
         for brief in Briefs.all {
@@ -138,9 +117,6 @@ import Foundation
         print(summary.line)
     }
 
-    /// Both formats, one after the other on each brief, A2UI first on the odd ones (the first, third...), so that
-    /// neither format always meets a model warmed or cooled by the other. Each format's summary as `hosted` prints it,
-    /// then the default `HostedFormatRule` chooses from them (My call 8).
     private static func hostedBoth(model: String, runs: Int) async {
         var outline = Summary(label: "LM Studio \(model) outline")
         var a2ui = Summary(label: "LM Studio \(model) a2ui")
@@ -163,7 +139,6 @@ import Foundation
         print(HostedFormatRule.line(outline: result(outline), a2ui: result(a2ui)))
     }
 
-    /// One answer from the hosted model in `format`, scored into `summary`.
     private static func hostedRun(_ brief: String, model: String, format: Format, into summary: inout Summary) async {
         let instructions = format == .outline ? ScreenPrompt.instructions(.full, for: brief) : A2UIPrompt.instructions(for: brief)
         let conversation = HostedConversation(
@@ -190,10 +165,6 @@ import Foundation
         }
     }
 
-    /// Runs one answer through the app's stream reader as it arrives, timing the first screen handed on (what the
-    /// canvas first shows), when the answer itself began (after any reasoning) and the end, then scores the whole
-    /// answer. `answer` hands each answer-so-far to `take` and
-    /// returns the output tokens, when the model says.
     private static func measure(
         _ brief: String, _ format: Format, into summary: inout Summary,
         answer: (_ take: (String) -> Void) async throws -> Int?

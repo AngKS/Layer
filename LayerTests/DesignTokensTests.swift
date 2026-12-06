@@ -8,7 +8,6 @@ import Testing
         try TreeManifest.decode(TreeManifest.encode(content, fileName: nil)).content
     }
 
-    /// A design's file with `tokens` as given JSON in its settings: `null` when nil.
     private static func file(tokens: [String: Any]?) throws -> Data {
         let data = try TreeManifest.encode(TreeContent(), fileName: nil)
         var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -74,9 +73,6 @@ import Testing
         #expect(allBad.rhythm == DesignTokens.standard.rhythm)
     }
 
-    /// JSON can't carry a number that isn't finite to the tokens: the file's own decoder refuses
-    /// 1e999 outright. A decoder that reads "inf" and "nan" as numbers hands them on, and each is
-    /// read as the standard's, as a step of the rhythm, a card's padding and a radius.
     @Test func nonFiniteNumbersReadAsTheStandardOnes() throws {
         let json = Data(#"{"rhythm":["inf",8,"nan","-inf"],"card":{"padding":"inf","radius":"nan"},"cornerRadii":{"small":"nan"},"textSizes":{"title":"inf"}}"#.utf8)
         let decoder = JSONDecoder()

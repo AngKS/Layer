@@ -3,7 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A store holding `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoManager) {
     var tree = tree
@@ -15,7 +14,6 @@ private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoMa
     return (store, undo)
 }
 
-/// An app showing `tree`, laid out as a file read lays it out.
 @MainActor
 private func makeModel(_ tree: TreeContent) -> AppModel {
     var tree = tree
@@ -34,7 +32,6 @@ private func leaf(_ kind: ElementKind = .text, _ frame: CGRect, text: String = "
     return node
 }
 
-/// A text sized to fit its words on both axes, as one in a row usually is.
 private func fittingText(_ text: String) -> LayerNode {
     var node = leaf(.text, .zero, text: text)
     node.width = LayerNode.Sizing(.fit)
@@ -42,7 +39,6 @@ private func fittingText(_ text: String) -> LayerNode {
     return node
 }
 
-/// A container, fixed at `frame` unless it `fits` what it holds.
 private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout? = nil, frame: CGRect = .zero,
                        fits: Bool = false, _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: kind)
@@ -56,7 +52,6 @@ private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout?
     return node
 }
 
-/// An iPhone screen at the canvas's origin, drawn at its own size, so that its points are the canvas's.
 private func screen(_ children: [LayerNode], layout: LayerNode.Layout? = nil) -> TreeScreen {
     var screen = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil)
     screen.root.layout = layout
@@ -84,13 +79,9 @@ private func close(_ a: CGRect, _ b: CGRect, within tolerance: CGFloat) -> Bool 
         && abs(a.width - b.width) <= tolerance && abs(a.height - b.height) <= tolerance
 }
 
-/// The canvas's reads and writes on the tree (plan 4, Task 1): a node's own pose and placement from the
-/// index, a frame placed through its parent's inverse, and the selection read from the tree alone.
 @Suite("The canvas on the tree")
 @MainActor
 struct CanvasOnTheTreeTests {
-    // MARK: Own poses
-
     @Test func ownPosesAddUpThroughUprightContainers() throws {
         let x = leaf(.text, CGRect(x: 10, y: 20, width: 30, height: 40))
         let y = leaf(.text, CGRect(x: 0, y: 0, width: 10, height: 10))
@@ -127,8 +118,6 @@ struct CanvasOnTheTreeTests {
         #expect(pose.frame == CGRect(x: 100, y: 100, width: 150, height: 150))
         #expect(store.index.placement(of: note.id, in: store.tree) == Placement(origin: .zero, scale: 0.5))
     }
-
-    // MARK: Placing
 
     @Test func placingAFreeChildWritesOnlyIt() throws {
         let x = leaf(.text, CGRect(x: 10, y: 20, width: 30, height: 40))
@@ -181,7 +170,6 @@ struct CanvasOnTheTreeTests {
         let t1 = fittingText("Hello"), t2 = fittingText("There")
         let strip = container(.group, row(), frame: CGRect(x: 20, y: 100, width: 0, height: 0), fits: true, [t1, t2])
 
-        // A size change fixes that axis, and the row keeps it.
         let (sized, _) = makeStore(design([screen([strip])]))
         let own = try #require(sized.index.ownPose(of: t1.id, in: sized.tree)).frame
         sized.place(t1.id, at: CGRect(origin: own.origin, size: CGSize(width: own.width + 40, height: own.height)))
@@ -191,7 +179,6 @@ struct CanvasOnTheTreeTests {
         #expect(wider.frame.width == own.width + 40)
         #expect(sized.parent(of: t1.id) == .node(strip.id))
 
-        // A new origin takes it out to the free root, where it was put, fixed both ways.
         let (moved, _) = makeStore(design([screen([strip])]))
         let screenID = try #require(moved.tree.screens.first?.id)
         let from = try #require(moved.index.ownPose(of: t1.id, in: moved.tree)).frame
@@ -203,8 +190,6 @@ struct CanvasOnTheTreeTests {
         #expect(moved.index.ownPose(of: t1.id, in: moved.tree)?.frame == asked)
         #expect(out.width.mode == .fixed && out.height.mode == .fixed)
 
-        // In a column root there is nowhere to take it out to: the origin is dropped and the engine lays it
-        // back, while a size change still fixes its axis (F20).
         let (laidOut, _) = makeStore(design([screen([strip], layout: column())]))
         let before = try #require(laidOut.node(t1.id))
         let there = try #require(laidOut.index.ownPose(of: t1.id, in: laidOut.tree)).frame
@@ -217,8 +202,6 @@ struct CanvasOnTheTreeTests {
         #expect(fixed.frame.width == there.width + 40)
         #expect(laidOut.parent(of: t1.id) == .node(strip.id))
     }
-
-    // MARK: Grouping
 
     @Test func groupableTakesAMinimum() throws {
         let t = leaf(.text, CGRect(x: 20, y: 400, width: 80, height: 20))
@@ -235,8 +218,6 @@ struct CanvasOnTheTreeTests {
         #expect(store.groupable(both, minimum: 2, refusingAllOfAFreeGroup: true) == nil)
         #expect(store.groupable(both, minimum: 2, refusingAllOfAFreeGroup: false) == [a.id, b.id])
     }
-
-    // MARK: Reading the selection
 
     @Test func refsComeFromTheIndex() throws {
         let text = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 20))
@@ -301,8 +282,6 @@ struct CanvasOnTheTreeTests {
         #expect(loose.placement == Placement(origin: .zero, scale: 1))
     }
 
-    // MARK: Screens
-
     @Test func aCustomFrameFromTheLibraryMakesAScreenOfIt() throws {
         try withOwnSettings { settings in
             let model = AppModel(document: LayerDocument(), settings: settings)
@@ -328,7 +307,6 @@ struct CanvasOnTheTreeTests {
 
         store.updateTreeScreen(id) { screen in
             screen.name = "Settings"
-            // What the root holds isn't the screen's own: it stays as it is.
             screen.root.children.removeAll()
         }
 

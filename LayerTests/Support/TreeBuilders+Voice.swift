@@ -3,12 +3,7 @@ import Foundation
 import Testing
 @testable import Layer
 
-// What only the voice tests need beyond `TreeBuilders.swift` (plan 6, Tasks 7 and 8).
-
 extension TreeFixture {
-    /// `loginWithACardAndARow()` with two texts on its root below the row (plan 6, Task 8): `x`, "Terms" at
-    /// (20, 400, 100, 24), and `y`, "Privacy" at (140, 400, 100, 24), 20 apart. Captured, they are E8 and E9, and the
-    /// sticky note on the canvas is E10. Adding them is no step: the history starts empty.
     @MainActor
     static func loginWithTwoTexts() -> (login: Login, x: UUID, y: UUID) {
         let login = loginWithACardAndARow()

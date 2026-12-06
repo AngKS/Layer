@@ -4,7 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// A store holding `tree`, laid out as a file read lays it out, with an undo history of its own.
 @MainActor
 private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoManager) {
     var tree = tree
@@ -23,7 +22,6 @@ private func leaf(_ kind: ElementKind = .text, _ frame: CGRect, text: String = "
     return node
 }
 
-/// A container sized to fit on both axes.
 private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout? = nil, frame: CGRect = .zero,
                        _ children: [LayerNode]) -> LayerNode {
     var node = LayerNode(kind: kind)
@@ -35,7 +33,6 @@ private func container(_ kind: ElementKind = .group, _ layout: LayerNode.Layout?
     return node
 }
 
-/// An iPhone screen at the canvas's origin, drawn at its own size, so that its points are the canvas's.
 private func screen(_ children: [LayerNode], layout: LayerNode.Layout? = nil) -> TreeScreen {
     var screen = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil)
     screen.root.layout = layout
@@ -62,13 +59,9 @@ private func close(_ a: CGPoint, _ b: CGPoint, within tolerance: CGFloat = 0.001
     abs(a.x - b.x) < tolerance && abs(a.y - b.y) < tolerance
 }
 
-/// The store's verbs on the tree, which plan 3 builds on: each is one change, and what the tree
-/// can't hold is refused (plan 2, Task 9).
 @Suite("The tree's verbs")
 @MainActor
 struct TreeVerbTests {
-    // MARK: Add and replace
-
     @Test func addingASubtreeKeepsItsIDsAndLaysItOut() throws {
         let title = leaf(.title, CGRect(x: 0, y: 0, width: 200, height: 40), text: "Settings")
         let (store, undo) = makeStore(design([screen([title], layout: column())]))
@@ -87,7 +80,6 @@ struct TreeVerbTests {
         let kept = try #require(root.children.last)
         #expect(root.children.map(\.id) == [title.id, added.id])
         #expect(TreeEdit.ids(in: kept) == TreeEdit.ids(in: added))
-        // The engine's frames, as a full layout of the same tree gives them.
         var expected = before
         expected.screens[0].root.children.append(added)
         TreeRules.apply(to: &expected, after: nil)
@@ -171,9 +163,6 @@ struct TreeVerbTests {
         #expect(store.node(g.id)?.name == nil)
     }
 
-    /// A kind changes within its sort: a leaf's to a leaf's, a container's to a container's. A leaf
-    /// made a group would be an empty group, which the rules would take away with the leaf; a
-    /// container made a leaf would hold what a leaf can't. The rest of the change is made.
     @Test func anUpdateKeepsAKindWithinItsSort() throws {
         let a = leaf(.text, CGRect(x: 0, y: 0, width: 40, height: 20))
         let b = leaf(.text, CGRect(x: 0, y: 40, width: 40, height: 20))
@@ -200,8 +189,6 @@ struct TreeVerbTests {
         #expect(store.node(g.id)?.children.map(\.id) == [a.id, b.id])
     }
 
-    /// A screen the design can't take is refused with nil, never an id: refused for its id, the id
-    /// it brought names the screen already there, and a caller writing to it would write there.
     @Test func aRefusedScreenGivesNoID() throws {
         let (store, _) = makeStore(design([screen([leaf(.title, CGRect(x: 0, y: 0, width: 200, height: 40), text: "First")])]))
         let first = try #require(store.tree.screens.first)
@@ -217,8 +204,6 @@ struct TreeVerbTests {
         #expect(store.tree == before)
         #expect(store.tree.screens.first?.name == first.name)
     }
-
-    // MARK: Move
 
     @Test func movingKeepsThePlaceOnTheCanvasInAFreeParent() throws {
         let x = leaf(.text, CGRect(x: 40, y: 40, width: 20, height: 20))
@@ -271,12 +256,10 @@ struct TreeVerbTests {
     }
 
     @Test func movesTheTreeCantHoldAreRefused() throws {
-        // A free container holding another, which holds two things.
         let inner = container(.group, frame: CGRect(x: 0, y: 0, width: 100, height: 100),
                               [leaf(.text, CGRect(x: 0, y: 0, width: 40, height: 20)), leaf(.text, CGRect(x: 0, y: 40, width: 40, height: 20))])
         let outer = container(.group, frame: CGRect(x: 20, y: 100, width: 200, height: 200),
                               [inner, leaf(.text, CGRect(x: 120, y: 0, width: 40, height: 20))])
-        // Columns 1 to 32 deep, the deepest empty: whatever goes in it would be at 33.
         var deepest = container(.group, column(), [])
         for _ in 1..<TreeRules.maximumDepth { deepest = container(.group, column(), [deepest]) }
         let chainIDs = TreeEdit.ids(in: deepest)
@@ -295,11 +278,8 @@ struct TreeVerbTests {
 
         #expect(store.tree == before)
         #expect(!undo.canUndo)
-        // One level less is held.
         #expect(store.move(t.id, to: .node(chainIDs[chainIDs.count - 2])))
     }
-
-    // MARK: Wrap
 
     @Test func wrappingInAFreeGroupMovesNothing() throws {
         let a = leaf(.text, CGRect(x: 20, y: 20, width: 50, height: 30))
@@ -392,8 +372,6 @@ struct TreeVerbTests {
         #expect(store.index[g]?.hostShape.rect == CGRect(x: 0, y: 0, width: 300, height: 250))
     }
 
-    // MARK: Unwrap and layout
-
     @Test func unwrappingBakesTheTurnAndPassesLockAndHideDown() throws {
         var t1 = leaf(.text, CGRect(x: 0, y: 0, width: 60, height: 20))
         t1.rotation = 10
@@ -452,8 +430,6 @@ struct TreeVerbTests {
         #expect(store.isLaidOut(rootID))
     }
 
-    // MARK: Reconcile
-
     #if DEBUG
     @Test func reconcileIsOneChangeAndOneRulesPass() throws {
         let line = container(.group, row(), [leaf(.text, CGRect(x: 0, y: 0, width: 40, height: 20), text: "A"),
@@ -480,7 +456,6 @@ struct TreeVerbTests {
         let target = screen([leaf(.text, CGRect(x: 20, y: 100, width: 80, height: 20))])
         let (store, undo) = makeStore(design([target]))
         let before = store.tree
-        // A leaf 32 below its top: 33 below the root.
         var deep = leaf(.text, CGRect(x: 0, y: 0, width: 40, height: 20))
         for _ in 0..<TreeRules.maximumDepth { deep = container(.group, column(), [deep]) }
         let tooDeep = deep
@@ -492,7 +467,6 @@ struct TreeVerbTests {
     }
 
     @Test func reconcileRefusesADesignOfMoreThan5000Nodes() throws {
-        // 2 roots, 1 text and 4,990 leaves: 4,993 nodes.
         let crowd = (0..<4_990).map { _ in leaf(.text, CGRect(x: 0, y: 0, width: 10, height: 10)) }
         let target = screen([leaf(.text, CGRect(x: 20, y: 100, width: 80, height: 20))])
         let (store, undo) = makeStore(design([target, screen(crowd)]))
@@ -536,8 +510,6 @@ struct TreeVerbTests {
         #expect(store.index.count == 2 + 4)
     }
 
-    // MARK: Duplicate and delete
-
     @Test func aDuplicatedContainerHasNewIDsThroughout() throws {
         let inner = container(.card, column(spacing: 8), [leaf(.text, CGRect(x: 0, y: 0, width: 60, height: 20)),
                                                           leaf(.text, CGRect(x: 0, y: 0, width: 60, height: 20))])
@@ -554,7 +526,6 @@ struct TreeVerbTests {
         #expect(TreeEdit.ids(in: copy).count == TreeEdit.ids(in: kept).count)
         #expect(copy.frame == kept.frame.offsetBy(dx: 16, dy: 16))
         #expect(!copy.isLocked)
-        // On top of what is on the screen.
         #expect(store.tree.screens.first?.root.children.last?.id == copyID)
         undo.undo()
         #expect(store.node(copyID) == nil)
@@ -603,8 +574,6 @@ struct TreeVerbTests {
     }
     #endif
 
-    // MARK: Screens
-
     @Test func aLockedScreensNodesAreNotLockedByIt() throws {
         let text = leaf(.text, CGRect(x: 20, y: 100, width: 80, height: 20))
         var locked = screen([container(.group, frame: CGRect(x: 20, y: 100, width: 80, height: 60),
@@ -627,16 +596,12 @@ struct TreeVerbTests {
         #expect(store.device(of: UUID()) == nil)
     }
 
-    /// A device of the design's own that a file held broken (`DeviceFrame.problems`) makes no screen, however a screen is
-    /// added: the store refuses it, as it refuses a device change to it (plan 6, Task 7 review). One that can be used
-    /// still makes one.
     @Test func aScreenOnADeviceThatCantBeUsedIsRefused() throws {
         let huge = DeviceFrame.custom(name: "Huge", size: CGSize(width: 1e300, height: 1e300), family: .other)
         let kiosk = DeviceFrame.custom(name: "Kiosk", size: CGSize(width: 600, height: 400), family: .other)
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
         let store = model.store
-        // As a file holds them: one given to the design by hand is checked first.
         store.changeTree(writing: 0) { $0.settings.customDevices += [huge, kiosk] }
 
         #expect(store.addScreen(huge, at: Placement(origin: .zero, scale: 1)) == nil)
@@ -644,7 +609,6 @@ struct TreeVerbTests {
         #expect(model.addFrame(huge) == nil)
         model.generateScreen(from: "a shop", device: huge)
         #expect(model.generation == nil)
-        // As the device new screens are made on: a sketched screen, and a template.
         store.changeTree(writing: 0) { $0.settings.sketchDeviceID = huge.id }
         #expect(store.addScreen(from: CGRect(x: 0, y: 0, width: 200, height: 400)) == nil)
         model.addTemplate("Product")
@@ -654,8 +618,6 @@ struct TreeVerbTests {
         #expect(store.device(of: made.id) == kiosk)
     }
 
-    /// One of the design's own devices that a file held broken (`DeviceFrame.problems`), 1 point across with no room
-    /// inside, and a screen on it, written as a file holds them: the store refuses neither when they are read.
     private func designWithAScreenOnASliver() -> (model: AppModel, sliver: DeviceFrame, screen: TreeScreen.ID) {
         let sliver = DeviceFrame.custom(name: "Sliver", size: CGSize(width: 1, height: 1920), family: .other)
         let model = AppModel(document: LayerDocument())
@@ -668,9 +630,6 @@ struct TreeVerbTests {
         return (model, sliver, screen.id)
     }
 
-    /// A copy keeps its original's device, even one that can't be used: duplicating chooses no new device, so the
-    /// store's refusal of one for a new screen doesn't take Duplicate away (plan 6, Task 11 fix round, I1). The popover's
-    /// Duplicate copies it as the store's does.
     @Test func aScreenOnADeviceThatCantBeUsedIsStillCopied() throws {
         let (model, sliver, screen) = designWithAScreenOnASliver()
         let store = model.store
@@ -686,9 +645,6 @@ struct TreeVerbTests {
         #expect(store.tree.screens.allSatisfy { $0.deviceID == sliver.id })
     }
 
-    /// Screens laid out off the main actor, as the A2UI import and Siri's Build Screen add them, are refused on a device
-    /// that can't be used, as `addScreen(_:)` refuses one; another of the same call is still added (Task 11 fix round,
-    /// I2).
     @Test func aLaidOutScreenOnADeviceThatCantBeUsedIsLeftOut() throws {
         let (model, sliver, _) = designWithAScreenOnASliver()
         let store = model.store
@@ -700,8 +656,6 @@ struct TreeVerbTests {
         #expect(store.tree.screens.count == 2)
     }
 
-    /// A frame or a template dropped from the library that the store refuses says why, naming the device (Task 11 fix
-    /// round, M2).
     @Test func aRefusedLibraryDropSaysWhy() throws {
         let (model, sliver, _) = designWithAScreenOnASliver()
         let before = model.store.tree
@@ -719,8 +673,6 @@ struct TreeVerbTests {
         #expect(before.screens == named.screens)
     }
 
-    /// A frame from the library is the store's empty screen: its root takes the screen's id, and what comes back is the
-    /// screen as the store holds it, laid out on the design's own device (plan 6 final review B, M5).
     @Test func aLibraryFrameIsTheStoresEmptyScreen() throws {
         let model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)

@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A phone screen at the canvas's origin, at scale 1, so a sketch's canvas points are its screen points: what
-/// `changeKind(of:to:fallback:)` lays a node out from when it has no sketch of its own.
 @MainActor
 private func makeStore() -> (store: DesignStore, screen: TreeScreen.ID, undo: UndoManager) {
     let undo = UndoManager()
@@ -35,7 +33,6 @@ struct ChangedKindTests {
         #expect(store.ownFrame(changed) == expected.frame)
         #expect(button.content.text == "Continue")
         #expect(store.node(field.id) == button)
-        // It is the same element, in the same place among the others.
         #expect(changed == field.id)
         #expect(store.screenLeaves(screen).map(\.id) == [title.id, field.id])
     }
@@ -46,7 +43,6 @@ struct ChangedKindTests {
         store.update(field.id) { $0.content.text = "Sign in" }
 
         #expect(store.changeKind(of: field.id, to: .button, fallback: boxSketch).flatMap { store.node($0)?.content.text } == "Sign in")
-        // A kind that shows no words drops them.
         #expect(store.changeKind(of: field.id, to: .image, fallback: boxSketch).flatMap { store.node($0)?.content.text } == "")
     }
 
@@ -108,9 +104,6 @@ struct KindSuggestionTests {
         #expect(model.suggestion == nil)
     }
 
-    /// Taking the suggestion lays the element out again from where it was sketched. Moved,
-    /// resized or turned since, or with its screen moved, taking it threw that away and
-    /// could put the element off its screen (G6). The offer goes once that happens.
     @Test(arguments: ["moved", "resized", "turned", "screen moved"])
     func aSuggestionGoesOnceItsElementOrScreenIsMoved(change: String) throws {
         let (model, ref, suggestion) = try makeModel()
@@ -128,7 +121,6 @@ struct KindSuggestionTests {
         #expect(model.store.node(ref.node) == changed)
     }
 
-    /// Words put on it, as Magic Pen does just after offering, don't take the offer away.
     @Test func aSuggestionStaysWhenOnlyItsWordsChange() throws {
         let (model, ref, suggestion) = try makeModel()
         model.offer(suggestion)
@@ -157,8 +149,6 @@ struct SketchReadingLogTests {
         )
     }
 
-    /// The log on disk keeps every launch's readings, but a correction rewrote the file
-    /// from this launch's readings alone, and every earlier launch's were lost (G8).
     @Test func aCorrectionKeepsEarlierLaunchesReadings() async throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("readings-\(UUID().uuidString).jsonl")
         defer { try? FileManager.default.removeItem(at: file) }

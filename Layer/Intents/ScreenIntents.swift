@@ -2,9 +2,6 @@
 import CoreGraphics
 import Foundation
 
-// Actions on device screens. Changes run in the foreground so that the person sees them
-// land on the canvas, and each undoes as one step.
-
 struct AddScreenIntent: AppIntent, UndoableIntent {
     static let title: LocalizedStringResource = "Add Screen"
     static let description = IntentDescription(
@@ -57,8 +54,6 @@ struct AddScreenIntent: AppIntent, UndoableIntent {
         let id = try DesignActions.edit(model, undoManager: undoManager, actionName: "Add Screen") { () throws -> TreeScreen.ID in
             var screen = TreeScreen(name: named ?? "Screen \(model.store.tree.screens.count + 1)", origin: placement.origin,
                                     scale: placement.scale, deviceID: frame == .iPhone ? nil : frame.id)
-            // A screen's root takes the screen's identifier, as one the canvas adds does. `init` keeps a root to a
-            // built-in device only: this one may be the design's own.
             screen.root.id = screen.id
             screen.keepRootToDevice(frame)
             guard let id = model.store.addScreen(screen) else { throw LayerIntentError.designTooLarge }
@@ -144,10 +139,7 @@ struct BuildScreenIntent: AppIntent, UndoableIntent {
     }
 }
 
-/// Why Build Screen made nothing from A2UI.
 enum BuildScreenError: LocalizedError, Equatable {
-    /// The JSON made no screen. Carries what the importer said about it: the missing root's message when it said one,
-    /// else its first diagnostic's.
     case nothingInA2UI(String)
 
     var errorDescription: String? {
@@ -158,15 +150,11 @@ enum BuildScreenError: LocalizedError, Equatable {
 }
 
 extension BuildScreenIntent {
-    /// A screen a build made or rebuilt, and what it couldn't bring in or put right, in sentences
-    /// (`UnfixedIssue.report`): nil when there is neither.
     struct Built: Equatable {
         var screen: TreeScreen.ID
         var report: String?
     }
 
-    /// What Build Screen says of a screen it built: its name and how many elements are on it, then what the build
-    /// couldn't bring in or put right, as a generation's status says it (spec §9). Nil when the screen has gone.
     @MainActor
     static func dialog(for built: Built, in model: AppModel) -> String? {
         guard let screen = model.store.treeScreen(built.screen) else { return nil }
@@ -175,16 +163,12 @@ extension BuildScreenIntent {
         return built.report.map { "\(said) \($0)" } ?? said
     }
 
-    /// `build(_:on:name:device:in:undoManager:)` with the device as the intent's parameters give it: `custom`, one of
-    /// the design's own by name (`DesignActions.device(_:custom:in:)`), else `choice`. The device is looked up only for
-    /// a new screen, which is the only build that uses it: rebuilding `target` never fails on a name it wouldn't use.
     @MainActor
     static func build(_ layout: String, on target: TreeScreen.ID?, name: String?, device choice: DeviceChoice, custom: String?,
                       in model: AppModel, undoManager: UndoManager?) async throws -> TreeScreen.ID {
         try await built(layout, on: target, name: name, device: choice, custom: custom, in: model, undoManager: undoManager).screen
     }
 
-    /// `build(_:on:name:device:custom:in:undoManager:)`, with what the build couldn't bring in or put right.
     @MainActor
     static func built(_ layout: String, on target: TreeScreen.ID?, name: String?, device choice: DeviceChoice, custom: String?,
                       in model: AppModel, undoManager: UndoManager?) async throws -> Built {
@@ -192,30 +176,12 @@ extension BuildScreenIntent {
         return try await built(layout, on: target, name: name, device: device, in: model, undoManager: undoManager)
     }
 
-    /// `built(_:on:name:device:in:undoManager:)`'s screen.
     @MainActor
     static func build(_ layout: String, on target: TreeScreen.ID?, name: String?, device: DeviceFrame, in model: AppModel,
                       undoManager: UndoManager?) async throws -> TreeScreen.ID {
         try await built(layout, on: target, name: name, device: device, in: model, undoManager: undoManager).screen
     }
 
-    /// What `perform` does. `layout` is A2UI JSON when `A2UIImporter.looksLikeA2UI`, else the outline, read off the
-    /// main actor with the design's tokens. All the work off the main actor is done again when the design's settings
-    /// change meanwhile. One step through `DesignActions.edit` ("Build Screen").
-    ///
-    /// A new screen (no `target`) is laid out off the main actor and added. It is on `device`, and with no `name` takes
-    /// the surface's own when the A2UI carries one (F3), on one line of at most 40 characters. An existing one is
-    /// written as a generation's update is, by a `GenerationWriter` whose reconciler adopts it (call 7): merged and
-    /// laid out off the main actor, then committed. When the person changed the screen meanwhile, the writer merges
-    /// again over it as it is then, and the rules lay that out (call 1).
-    ///
-    /// What the build couldn't bring in or put right comes back with the screen (`Built.report`), as a generation's
-    /// status says it (spec §9).
-    ///
-    /// Siri sees leaves only. A build the design has no room for (more than 5,000 things, or nested deeper than 32)
-    /// changes nothing and throws `designTooLarge`. A new screen on a device of the design's own that can't be used
-    /// (`DeviceFrame.problems`), such as a New Screens device a file held broken, throws `deviceNotFound` before
-    /// anything is read or laid out, as the store would refuse it.
     @MainActor
     static func built(_ layout: String, on target: TreeScreen.ID?, name: String?, device: DeviceFrame, in model: AppModel,
                       undoManager: UndoManager?) async throws -> Built {
@@ -227,7 +193,6 @@ extension BuildScreenIntent {
         return try await rebuild(target, from: layout, in: model, undoManager: undoManager)
     }
 
-    /// A new screen built from `layout`, with what its layout couldn't put right: all of it is the build's.
     @MainActor
     private static func buildScreen(_ layout: String, name: String?, device: DeviceFrame, in model: AppModel,
                                     undoManager: UndoManager?) async throws -> Built {
@@ -252,13 +217,9 @@ extension BuildScreenIntent {
         return Built(screen: id, report: UnfixedIssue.report(leftOut: made.read.leftOut, made.unfixed))
     }
 
-    /// The screen `target` rebuilt from `layout`, with what the build couldn't put right among what it wrote: what the
-    /// person made there is never checked, as a generation's isn't.
     @MainActor
     private static func rebuild(_ target: TreeScreen.ID, from layout: String, in model: AppModel,
                                 undoManager: UndoManager?) async throws -> Built {
-        // Read and laid out again whenever the design's settings change meanwhile, so the commit lays nothing out
-        // unless the screen itself changed.
         var writer: GenerationWriter
         var prepared: GenerationWriter.Prepared
         var settings: CanvasSettings
@@ -285,7 +246,6 @@ extension BuildScreenIntent {
         return Built(screen: id, report: UnfixedIssue.report(leftOut: leftOut, prepared.unfixed))
     }
 
-    /// The new screen a build makes, named, placed and on `device`.
     @MainActor
     private static func newScreen(_ made: Made, name: String?, device: DeviceFrame, in model: AppModel) -> TreeScreen {
         let given = name?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -294,18 +254,13 @@ extension BuildScreenIntent {
         let placement = DesignActions.placementForNewScreen(device, in: model)
         var screen = TreeScreen(name: chosen ?? "Screen \(model.store.tree.screens.count + 1)", origin: placement.origin,
                                 scale: placement.scale, deviceID: device == .iPhone ? nil : device.id)
-        // Set after: `init` keeps a root to a built-in device only, and this one is laid out for the design's own.
         screen.root = made.laidOut
         return screen
     }
 
-    /// A layout read into a generated root: pure, for off the main actor.
     fileprivate struct Read: Sendable {
         var generated: LayerNode
-        /// The name the A2UI's surface gives its screen, as it was written.
         var surfaceName: String?
-        /// How many parts of the A2UI couldn't be brought in, as a generation counts them: every diagnostic but a
-        /// button's action, which Layer never runs. None for the outline, which reads every line it can.
         var leftOut = 0
 
         init(_ layout: String, tokens: DesignTokens) throws {
@@ -319,19 +274,16 @@ extension BuildScreenIntent {
                 surfaceName = screen.name
                 leftOut = imported.diagnostics.count { $0.reason != .actionNotRun }
             } else {
-                // Read as a generated outline: its look's numbers are passed over (spec §14).
                 generated = Outline.parse(layout, isComplete: true, tokens: tokens, readsLookNumbers: false)
                 guard generated.leafCount > 0 else { throw LayerIntentError.invalidScreenDescription }
             }
         }
     }
 
-    /// A new screen's root, read and laid out for the design's settings.
     fileprivate struct Made: Sendable {
         var read: Read
         var settings: CanvasSettings
         var laidOut: LayerNode
-        /// What is still wrong with it as laid out (`UnfixedIssue`).
         var unfixed: [UnfixedIssue: [UUID]]
     }
 }
@@ -436,12 +388,6 @@ struct ChangeScreenDeviceIntent: AppIntent, UndoableIntent {
         return .result(dialog: "\(said)")
     }
 
-    /// Draws the screen as `custom`, one of the design's own devices by name, when it is given, else as `choice`, as one
-    /// step, "Change Device" (`DesignStore.changeDevice(of:to:)`): what a free root holds follows its placement intent,
-    /// and any other root is laid out again. Returns the dialog, which takes "an" before a device name that starts with
-    /// a vowel letter, and "a" otherwise: "an iPhone", "an iPad", "a MacBook Air 13″", "a Kiosk" (F23).
-    ///
-    /// Throws `deviceNotFound` for a name the design has no device of its own called, and `screenNotFound`.
     @MainActor
     static func change(_ screen: TreeScreen.ID, to choice: DeviceChoice, custom: String?, in model: AppModel,
                        undoManager: UndoManager?) throws -> String {
@@ -476,11 +422,6 @@ struct DuplicateScreenIntent: AppIntent, UndoableIntent {
         return .result(value: entity, dialog: "Made \(entity.name).")
     }
 
-    /// Copies a screen with everything on it to its right, as one step, "Duplicate Screen"
-    /// (`DesignStore.duplicateTreeScreen`). Returns the copy's id.
-    ///
-    /// Throws `screenNotFound` for a screen that has gone, and `designTooLarge` when the design can't hold the copy:
-    /// past 5,000 things, the store makes none. The copy keeps the screen's device, whatever it is.
     @MainActor
     static func duplicate(_ screen: TreeScreen.ID, in model: AppModel, undoManager: UndoManager?) throws -> TreeScreen.ID {
         guard model.store.treeScreen(screen) != nil else { throw LayerIntentError.screenNotFound }

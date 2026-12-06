@@ -4,8 +4,6 @@ import SwiftUI
 import Testing
 @testable import Layer
 
-/// The canvas's stand-ins for plan 4's view types, drawn from hand-made recipes in Layer's palette, over white, read
-/// pixel by pixel (Tasks 2 and 3).
 @MainActor
 @Suite struct StandInTests {
     private func picture(_ name: String) throws -> Picture {
@@ -47,7 +45,6 @@ import Testing
             let picture = try picture(name)
             #expect(picture.width == 300 && picture.height == 32, Comment(rawValue: name))
         }
-        // The slider's value, not a number, is its lowest: the knob at the start, inside the frame.
         let slider = try picture("odd-slider")
         #expect(slider.shows(0xFFFFFF, at: 14, 16))
         #expect(slider.shows(0xE2DFD8, at: 200, 16))
@@ -65,9 +62,7 @@ import Testing
     }
 }
 
-/// The parts' stand-ins (Task 3).
 extension StandInTests {
-    /// Every channel of every pixel of `made` drawn over white.
     private func pixels(_ made: HandMadeRecipes.Made) throws -> [UInt8] {
         let renderer = ImageRenderer(content: HandMadeRecipes.view(made).background(Color.white).environment(ImageLibrary()))
         renderer.scale = 1
@@ -106,8 +101,6 @@ extension StandInTests {
         }
     }
 
-    /// Whether anything is drawn along the rows from `top` up to `bottom`: a channel under 215, darker than a shadow
-    /// over white.
     private static func isMarked(_ picture: Picture, rows top: CGFloat, _ bottom: CGFloat) -> Bool {
         stride(from: Int(top), to: min(Int(bottom), picture.height), by: 1).contains { y in
             (0..<picture.width).contains { x in picture.pixel(CGFloat(x), CGFloat(y)).contains { $0 < 215 } }

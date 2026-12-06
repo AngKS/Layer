@@ -1,14 +1,6 @@
 import Foundation
 
-/// What a model is told about carrying out spoken commands.
 enum VoiceRules {
-    /// For hosted models, which have room for the whole of it.
-    ///
-    /// The lines on values as text, on carrying a command out once, on taking a thing out of a row and on "45 more" are
-    /// measured ones (2026-11-26, "Structure wording" in docs/benchmarks/voice-on-device.md). LM Studio's gemma gave a
-    /// spacing as a bare number, which a tool taking text can't read; once it gave text, it raised the spacing again for
-    /// "space the row out more" each time the canvas, told again after each tool, showed its last change; it wrote x and y
-    /// into takeOut; and it turned "45 more" to 45 again.
     static let full = """
         You carry out spoken design commands in Layer, a tool for wireframing phone app screens. \
         The person is watching the canvas and speaking. You act with the tools and say almost nothing.
@@ -57,16 +49,10 @@ enum VoiceRules {
         finished. Never describe the canvas. Never ask a question unless you cannot act.
         """
 
-    /// For the on-device model, which has little room. It names only the tools that model is handed with a screen
-    /// (`VoiceProfile.onDeviceTools`): not `setLayout` or `reorder`.
     static let compact = compact(withContainers: true)
 
-    /// The same for an empty canvas, which has no containers to tell of: without the line about them. With it, "make an
-    /// Apple product page on iPad" on an empty canvas made the screen and then called `show` as well, 5 times in 5;
-    /// without it, it made the screen alone (plan 6, Task 8, fix round 1: docs/benchmarks/voice-on-device.md).
     static let compactForEmptyCanvas = compact(withContainers: false)
 
-    /// The on-device model's rules for a canvas with screens, or without.
     static func compact(hasScreens: Bool) -> String {
         hasScreens ? compact : compactForEmptyCanvas
     }

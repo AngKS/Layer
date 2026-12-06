@@ -3,15 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Spoken commands carried out by a real model in LM Studio on this Mac, through the
-/// agent, the profile and the tools exactly as a call runs them. Asked for with:
-///
-///     TEST_RUNNER_LAYER_LMSTUDIO=google/gemma-4-26b-a4b xcodebuild test \
-///       -only-testing:LayerTests/VoiceAgentLiveTests ...
-///
-/// It needs LM Studio's server running with that model downloaded, and a model that can
-/// call tools. Each command prints a line beginning `VOICE-LIVE` with how it went and
-/// how long it took, which is what `docs/benchmarks/voice-agent.md` is written from.
 @Suite(
     "Voice commands with a real model in LM Studio", .serialized,
     .enabled(if: ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] != nil && HostedLanguageModel.isSupported, "set TEST_RUNNER_LAYER_LMSTUDIO=<model id> to run")
@@ -26,15 +17,10 @@ struct VoiceAgentLiveTests {
         return (app, screen, VoiceAgent(model: app))
     }
 
-    /// Runs a command and prints how it went.
     private func say(_ command: String, to agent: VoiceAgent) async -> VoiceOutcome {
         await sayCounting(command, to: agent).outcome
     }
 
-    /// Runs a command, prints how it went, and says how many calls the model made for it. A command the agent stopped
-    /// after five calls in a row that changed nothing is marked `STOPPED going nowhere`, told to the person, or `STOPPED
-    /// done already`, ended as done (`VoiceAgent.Stop`). A line beginning `VOICE-LIVE calls` gives each call's arguments
-    /// and reply, a call the repeat guard left alone marked `LEFT ALONE`, so a runaway can be told from a size taken back.
     private func sayCounting(_ command: String, to agent: VoiceAgent) async -> (outcome: VoiceOutcome, calls: Int) {
         var steps: [String] = []
         agent.onStep = { steps.append($0) }
@@ -111,14 +97,10 @@ struct VoiceAgentLiveTests {
         let outcome = await say("Make the slider wider", to: agent)
         #expect(app.store.tree.screens == before.screens)
         #expect(outcome.lines.isEmpty)
-        // Said by the model, in words: a model that couldn't be reached leaves the
-        // design alone too, and must not pass for one that declined.
         #expect(outcome.problem == nil)
         #expect(!outcome.said.isEmpty)
     }
 
-    /// The tree fixture (a card, a row of "Wi-Fi" and a toggle) with two texts below the row, "Terms" and "Privacy", on
-    /// the model of the run (plan 6, Task 8).
     private func designWithARow() -> (login: TreeFixture.Login, x: UUID, y: UUID, agent: VoiceAgent) {
         let (login, x, y) = TreeFixture.loginWithTwoTexts()
         login.model.setModelChoice(.hosted(.lmStudio, model: model))
@@ -158,23 +140,15 @@ struct VoiceAgentLiveTests {
         let made = try #require(app.store.tree.screens.last)
         print("VOICE-LIVE new screen “\(made.name)”: \(made.root.leaves.map { "\($0.kind.rawValue) \($0.content.text)" })")
         #expect(made.root.leaves.count >= 3)
-        // The whole of it is one step to undo.
         app.store.undoManager?.undo()
         #expect(app.store.tree.screens.count == 1)
     }
-
-    // MARK: Commands that call one tool more than once
-
-    // The full rules tell a hosted model to carry a command out once and not to call a tool on the same thing twice
-    // (2026-11-26, "Structure wording"). These commands need a tool more than once, or one call that does the work of
-    // two, and are judged by where the design ends up.
 
     @Test func twoChangesAreUndone() async throws {
         let (app, screen, agent) = design()
         let leaves = app.store.screenLeaves(screen)
         let title = try #require(leaves.first { $0.kind == .title })
         let button = try #require(leaves.first { $0.kind == .button })
-        // Two changes made by hand, each a step of its own.
         app.store.update(title.id) { $0.content.text = "Hello" }
         app.store.update(button.id) { $0.content.text = "Ahoy" }
         let outcome = await say("Undo the last two changes", to: agent)
@@ -206,7 +180,6 @@ struct VoiceAgentLiveTests {
         #expect(outcome.lines.count <= 2, "a call for each turn at most")
     }
 
-    /// The same, in words the rules don't quote.
     @Test func anotherTurnIsAddedToATurn() async throws {
         let (app, screen, agent) = design()
         let button = try #require(app.store.screenLeaves(screen).first { $0.kind == .button })
@@ -219,15 +192,9 @@ struct VoiceAgentLiveTests {
         #expect(outcome.lines.count <= 2, "a call for each turn at most")
     }
 
-    // Two changes to one element in one command (fix round 2), judged by the end state and by the changes made: at most
-    // one for each change asked for. "Bigger" and "down" are each one step; made again and again, they ended far past
-    // what was asked, as "space the row out more" did, until the toolbox left a change made again alone (Task A). The
-    // calls, which a change left alone still costs, are printed beside the changes.
-
     @Test func aTitleIsMadeBiggerAndBold() async throws {
         let (app, screen, agent) = design()
         let title = try #require(app.store.screenLeaves(screen).first { $0.kind == .title })
-        // Regular to start with, so that "bold" has something to do: a title is bold by default.
         app.store.update(title.id) { $0.style.fontWeight = .regular }
         let tokens = app.store.tree.settings.tokens
         let size = try #require(app.store.node(title.id)).resolvedFontSize(tokens: tokens)
@@ -244,7 +211,6 @@ struct VoiceAgentLiveTests {
         #expect(outcome.lines.count <= 2, "a change for each change asked for at most")
     }
 
-    /// "Half as wide" is half the button's own 353 points, or half the screen's 393 as "half width" is: either is taken.
     @Test func aButtonIsMovedDownAndHalved() async throws {
         let (app, screen, agent) = design()
         let button = try #require(app.store.screenLeaves(screen).first { $0.kind == .button })
@@ -261,24 +227,6 @@ struct VoiceAgentLiveTests {
     }
 }
 
-/// The voice harness's structure cases (`Tools/VoiceBenchmarkHarness/run.sh structure`), put to a real model in LM Studio
-/// set up exactly as a hosted model is in a call: the app's own profile, so the full rules, the whole canvas and all 25
-/// tools, at the app's own settings, carried out by the app's own toolbox on a design built as the harness's canvas is
-/// told, the canvas taken again after each tool as a call takes it, and a change made again left alone as a call's
-/// toolbox leaves it for a hosted model (`VoiceToolbox.guardsRepeats`). Asked for as `VoiceAgentLiveTests` is, and run
-/// with `-only-testing:LayerTests/VoiceStructureLiveTests`.
-///
-/// Each case runs three times, each on a fresh design in a fresh session. What the model asks for is scored as the
-/// harness scores it: "right tool" is a first call to the right tool, and the harness's "right" is the right tool with
-/// the right arguments and no other call. A tool asked for with arguments that can't be read, such as a number where it
-/// takes text, counts as that tool picked and not right: in the app the command would change nothing. Where the design
-/// ends up is scored too, as each case's `isDone` says: "right" here is the harness's right with the design where the
-/// command asked for it, so a run that ends in "Done" with nothing done is never right. A line beginning
-/// `VOICE-STRUCTURE` is printed for each run, and one beginning `VOICE-STRUCTURE-SUM` for each case and for the eight,
-/// which "Structure wording (2026-11-26)" and "Repeat guard (2026-11-27)" in docs/benchmarks/voice-on-device.md are
-/// written from. Each run also says how many calls the guard left alone ("guarded"), and the most calls in a row that
-/// changed nothing, with `WOULD-STOP` and its kind (`VoiceAgent.Stop`) where that reached the five after which a call's
-/// agent stops a command: this suite runs the toolbox without the agent, so it counts the stop rather than making it.
 @Suite(
     "Structure commands with a real model in LM Studio", .serialized,
     .enabled(if: ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] != nil && HostedLanguageModel.isSupported, "set TEST_RUNNER_LAYER_LMSTUDIO=<model id> to run")
@@ -286,28 +234,19 @@ struct VoiceAgentLiveTests {
 @MainActor
 struct VoiceStructureLiveTests {
     let model = ProcessInfo.processInfo.environment["LAYER_LMSTUDIO"] ?? ""
-    /// Three, or `TEST_RUNNER_LAYER_STRUCTURE_RUNS`.
     static let runs = max(1, ProcessInfo.processInfo.environment["LAYER_STRUCTURE_RUNS"].flatMap(Int.init) ?? 3)
-    /// With `TEST_RUNNER_LAYER_STRUCTURE_ONLY=<words>`, only the cases whose command holds those words, such as "take the
-    /// toggle", to run one case more times than the rest.
     static let only = ProcessInfo.processInfo.environment["LAYER_STRUCTURE_ONLY"]?.lowercased()
 
     static func isAsked(_ testCase: Case) -> Bool {
         only.map { testCase.command.lowercased().contains($0) } ?? true
     }
 
-    /// The design a case is spoken over.
     enum Design {
-        /// The harness's "Account" screen, nothing selected.
         case account
-        /// The same, with its two text fields selected.
         case fieldsSelected
-        /// The harness's "Login" screen, with the button selected.
         case login
     }
 
-    /// A design made for a case, and its things by name: on "Account", `title`, `card`, `about`, `body`, `row`, `label`,
-    /// `toggle`, `email`, `password`, `column`, `button` and `forgot`; on "Login", `title`, `button` and `image`.
     @MainActor
     struct Built {
         let app: AppModel
@@ -319,13 +258,11 @@ struct VoiceStructureLiveTests {
 
         func node(_ name: String) -> LayerNode? { store.node(id(name)) }
 
-        /// The container `name` is in, if it is in one.
         func container(of name: String) -> LayerNode? {
             guard case .node(let parent)? = store.parent(of: id(name)) else { return nil }
             return store.node(parent)
         }
 
-        /// Whether `names`, in that order, are all that one row or column holds.
         func areAll(_ names: [String], in axis: LayerNode.Axis) -> Bool {
             guard let holder = container(of: names[0]), case .stack(let stack)? = holder.layout else { return false }
             return stack.axis == axis && holder.children.map(\.id) == names.map(id)
@@ -337,14 +274,9 @@ struct VoiceStructureLiveTests {
         var design = Design.account
         var tool: String
         var isRight: ([String: String]) -> Bool
-        /// Whether the design is where the command asked for it, and what it shows, in a few words. The calls are there for
-        /// a case whose end can't be told from the design alone: a spacing raised once, not again and again.
         var isDone: @MainActor (Built, [RecordingToolbox.Call]) -> (Bool, String)
     }
 
-    /// The harness's `structureCases` (Tools/VoiceBenchmarkHarness/Harness.swift, `structureCases`), with the same canvas
-    /// and selection and, copied clause by clause, the same test of the arguments: change one, change the other. The
-    /// harness is built apart from the app, so it can't share them.
     static let cases: [Case] = [
         Case(command: "Put these in a column", design: .fieldsSelected, tool: "groupElements",
              isRight: { ["E8", "E9"].allSatisfy(($0["elements"] ?? "").contains) && ($0["as"] ?? "").lowercased().contains("column") },
@@ -359,8 +291,6 @@ struct VoiceStructureLiveTests {
             guard case .grid(let grid)? = built.node("card")?.layout else { return (false, "the card: \(describe(built.node("card")))") }
             return (grid.columns == 2, "the card: \(describe(built.node("card")))")
         }),
-        // More than the row's 12. Done is one raise made, to no more than 48: a spacing raised again and again isn't what
-        // was asked, wherever it ends. A call the guard left alone raised nothing, and isn't counted.
         Case(command: "Space the row out more", tool: "setLayout", isRight: { arguments in
             let spacing = Double((arguments["spacing"] ?? "").filter { $0.isNumber || $0 == "." }) ?? 0
             let keepsTheRow = arguments["layout"].map { $0.lowercased().contains("row") } ?? true
@@ -382,7 +312,6 @@ struct VoiceStructureLiveTests {
             let after = !said.isDisjoint(with: ["after", "below", "under", "beneath", "underneath", "right"])
             return arguments["element"] == "E7" && arguments["target"] == "E6" && before && !after
         }, isDone: { built, _ in (built.areAll(["toggle", "label"], in: .horizontal), "the row: \(describe(built.node("row")))") }),
-        // Controls: one thing out of a row is moveElement's take-out, and a button in a column is resized as any is.
         Case(command: "Take the toggle out of the row", tool: "moveElement",
              isRight: { $0["element"] == "E7" && ["yes", "true", "y"].contains(($0["takeOut"] ?? "").lowercased()) },
              isDone: { built, _ in
@@ -397,9 +326,6 @@ struct VoiceStructureLiveTests {
              }),
     ]
 
-    /// A control beyond the eight, for wording that sends "put these in a column" to `groupElements`: "stack", as the
-    /// harness's command from the iPad says it, over its "Login" screen. The harness counts `stackElements` right. Done is
-    /// the three in a column, or one under another with even gaps. Scored apart from the eight.
     static let stackControl = Case(
         command: "Stack the title, the button and the image into a column.", design: .login, tool: "stackElements",
         isRight: { ($0["direction"] ?? "").lowercased().contains("column") && ["E1", "E2", "E3"].allSatisfy(($0["elements"] ?? "").contains) },
@@ -412,7 +338,6 @@ struct VoiceStructureLiveTests {
         }
     )
 
-    /// A container or leaf in a few words: its kind, and its layout.
     static func describe(_ node: LayerNode?) -> String {
         guard let node else { return "none" }
         switch node.layout {
@@ -423,15 +348,9 @@ struct VoiceStructureLiveTests {
         }
     }
 
-    /// A fresh design for a case, as a call captures it, its screen in view: S1 "Account" holds E1 the title "Account";
-    /// E2 a free card holding E3 "About me" and E4 the body; E5 a row 12 apart, centred, holding E6 "Wi-Fi" and E7 a
-    /// toggle; E8 and E9 the text fields "Email" and "Password"; and E10 a column 12 apart holding E11 the "Sign in"
-    /// button and E12 "Forgot password?". Or S1 "Login": E1 the title "Welcome back", E2 the "Sign in" button,
-    /// selected, and E3 an image. `VoiceStructureDesignTests` checks each is told as the harness tells its canvas.
     static func make(_ design: Design) -> Built {
         let app = AppModel(document: LayerDocument())
         app.phoneLine = PhoneLine()
-        // Seen at zoom 1 from the canvas's origin, where the screen is: in view, as the harness's are.
         app.canvasSize = CGSize(width: 1210, height: 834)
         app.viewport = Viewport(offset: .zero, scale: 1)
         let nodes: [String: LayerNode]
@@ -499,24 +418,17 @@ struct VoiceStructureLiveTests {
             + "guarded \(eight.guarded) (most in a run \(eight.mostGuarded)), would stop \(eight.wouldStopGoingNowhere) going nowhere "
             + "and \(eight.wouldStopDoneAlready) done already, model \(model)")
         if Self.isAsked(Self.stackControl) { _ = await scored(Self.stackControl, failures: &failures) }
-        // A model that couldn't be reached mustn't pass for one that picked badly.
         #expect(failures.isEmpty, "\(failures)")
     }
 
     struct Score {
-        /// The harness's right, with the design where the command asked for it.
         var right = 0
         var harnessRight = 0
         var rightTool = 0
-        /// The design where the command asked for it, whatever was called.
         var done = 0
-        /// The model answered without a problem while the design wasn't where the command asked for it.
         var falseDone = 0
-        /// Calls the guard left alone as repeats, and the most in one run.
         var guarded = 0
         var mostGuarded = 0
-        /// Runs with five calls in a row that changed nothing, where a call's agent would have stopped the command: told
-        /// to the person as going nowhere, or ended as done already.
         var wouldStopGoingNowhere = 0
         var wouldStopDoneAlready = 0
 
@@ -533,7 +445,6 @@ struct VoiceStructureLiveTests {
         }
     }
 
-    /// Runs a case `runs` times, each on a fresh design in a fresh session, and prints each run and the case's sum.
     private func scored(_ testCase: Case, failures: inout [String]) async -> Score {
         var score = Score()
         var picks: [String: Int] = [:]
@@ -542,7 +453,6 @@ struct VoiceStructureLiveTests {
             let handles = VoiceHandles()
             let toolbox = VoiceToolbox(model: built.app, handles: handles)
             toolbox.reset()
-            // As a call's agent sets it for a hosted model, which is told the canvas again after each tool.
             toolbox.guardsRepeats = true
             toolbox.spokenCommand = testCase.command
             let recorder = RecordingToolbox(toolbox)
@@ -551,7 +461,6 @@ struct VoiceStructureLiveTests {
             let session = LanguageModelSession(profile: VoiceProfile(
                 actor: recorder, hooks: VoiceHooks(willRun: { _ in }, didRun: {
                     await looker.look()
-                    // Before the model is asked again with this tool's result.
                     await QuietWindow.wait()
                 }, mayRun: { true }), turns: turns
             ))
@@ -568,8 +477,6 @@ struct VoiceStructureLiveTests {
                 calls = recorder.calls
                 answered = true
             } catch let error as LanguageModelSession.ToolCallError {
-                // The model asked for a tool whose arguments couldn't be read, such as a number where the tool takes
-                // text: that tool was picked, wrongly asked, and in the app the command would change nothing.
                 calls = recorder.calls + [.init(tool: error.tool.name, arguments: ["unreadable": "\(error.underlyingError)"], line: "")]
                 said = "UNREADABLE"
             } catch {
@@ -590,8 +497,6 @@ struct VoiceStructureLiveTests {
             let guarded = calls.filter { VoiceToolbox.isRepeatRefusal($0.line) }.count
             score.guarded += guarded
             score.mostGuarded = max(score.mostGuarded, guarded)
-            // The longest stretch of calls in a row that changed nothing, refused or left alone, and the stop a call's
-            // agent would have made at the first stretch of five, as it decides it.
             var (idle, mostIdle, idleRefused, changedAny) = (0, 0, false, false)
             var stop: VoiceAgent.Stop?
             for call in calls {
@@ -631,12 +536,9 @@ struct VoiceStructureLiveTests {
     }
 }
 
-/// The hosted structure measurement's designs, told as the voice harness tells its canvases, so that the hosted and
-/// on-device numbers are for the same screen. Run in CI: they call no model.
 @Suite("The hosted structure measurement's designs")
 @MainActor
 struct VoiceStructureDesignTests {
-    /// Copied from Tools/VoiceBenchmarkHarness/Harness.swift, `Canvas.account`: change one, change the other.
     static let harnessAccount = CanvasPicture.Screen(
         handle: "S1", name: "Account", size: CGSize(width: 393, height: 852), visibleShare: 1,
         elements: [
@@ -658,7 +560,6 @@ struct VoiceStructureDesignTests {
         ]
     )
 
-    /// Copied from Tools/VoiceBenchmarkHarness/Harness.swift, `Canvas.login`, with its button selected as `.one` has it.
     static let harnessLogin = CanvasPicture.Screen(
         handle: "S1", name: "Login", size: CGSize(width: 393, height: 852), visibleShare: 1,
         elements: [
@@ -668,8 +569,6 @@ struct VoiceStructureDesignTests {
         ]
     )
 
-    /// The two ways the app's "Account" is told apart from the harness's, both of them the app's own say: its toggle is
-    /// the accent colour, not green, and the label in the row is centred across the row's 31 points, at 272.5, told 273.
     static func harnessAccountAsTheAppTellsIt(fieldsSelected: Bool) -> CanvasPicture {
         var screen = harnessAccount
         screen.elements[2].children[1].look = ["colour accent", "on"]
@@ -693,9 +592,6 @@ struct VoiceStructureDesignTests {
     }
 }
 
-/// LM Studio is shared with other work on this Mac, some of it timed. With `TEST_RUNNER_LAYER_QUIET_FILE=<path>`, the
-/// live suites send it nothing while that file exists: they wait before each command, and the structure suite also
-/// before each request after a tool. Without it, they never wait.
 enum QuietWindow {
     static let path = ProcessInfo.processInfo.environment["LAYER_QUIET_FILE"]
 
@@ -712,7 +608,6 @@ enum QuietWindow {
     }
 }
 
-/// Takes the canvas again for the model's next look, as a call does after each tool a hosted model runs.
 @MainActor
 final class CanvasLooker {
     let app: AppModel
@@ -729,14 +624,12 @@ final class CanvasLooker {
     }
 }
 
-/// The app's own toolbox, with each call the model asks for written down as it goes through, and the line it answered.
 @MainActor
 final class RecordingToolbox: VoiceActing {
     struct Call: CustomStringConvertible {
         var tool: String
         var arguments: [String: String]
         var line: String
-        /// Whether the call made a change, a line the pill shows (`VoiceToolbox.lines`), or was refused (`failures`).
         var changed = false
         var refused = false
 
@@ -748,7 +641,6 @@ final class RecordingToolbox: VoiceActing {
 
     let inner: VoiceToolbox
     private(set) var calls: [Call] = []
-    /// How many lines and refusals the toolbox had by the last call written down.
     private var linesSeen = 0
     private var failuresSeen = 0
 
@@ -769,7 +661,6 @@ final class RecordingToolbox: VoiceActing {
         do {
             return note("createScreen", arguments, try await inner.createScreen(name: name, description: description, device: device))
         } catch {
-            // Written down before it is passed on, so a call that threw is still counted.
             _ = note("createScreen", arguments, "threw: \(error)")
             throw error
         }

@@ -6,8 +6,6 @@ import Testing
 @testable import Layer
 
 @Suite struct A2UIExportTests {
-    // MARK: - The export
-
     @Test func everyExportedComponentValidates() throws {
         let profile = try Self.screen("design-profile")
         let messages = A2UIExporter.messages(for: profile, surfaceID: "profile")
@@ -25,7 +23,6 @@ import Testing
             #expect(throws: Never.self) { _ = try AgentToRendererMessage.parseAll(message, protocolVersion: .v10) }
         }
 
-        // Ids: root, then "n_" and the node's UUID in lower-case hex without dashes.
         let ids = components.compactMap { $0["id"]?.string }
         #expect(ids.contains("root"))
         #expect(Set(ids).count == ids.count)
@@ -39,7 +36,6 @@ import Testing
         #expect(result.screens.count == 1)
         #expect(result.diagnostics.isEmpty, "\(result.diagnostics)")
         let root = try #require(result.screens.first?.root)
-        // A screen root's padding is written by TreeRules from its device, not by an import.
         Self.expectSame(root, profile, isRoot: true)
     }
 
@@ -53,7 +49,6 @@ import Testing
         #expect(root.children.count == sketch.children.count)
         #expect(root.children.map(\.frame) == sketch.children.map(\.frame))
         Self.expectSame(root, sketch, isRoot: true)
-        // A free screen root is a LayerFree, with the children's places in Layer's look.
         #expect(Self.components(in: A2UIExporter.messages(for: sketch, surfaceID: "sketch")).first?["component"]?.string == "LayerFree")
     }
 
@@ -89,7 +84,6 @@ import Testing
         #expect(rowComponent?["align"]?.string == "center")
         let wide = components.first { $0["text"]?.string == "Wide" }
         #expect(wide?["weight"]?.numeric == 2)
-        // The card's child is a Column holding the card's children, and the button says Go in a Text child.
         let cardComponent = try #require(components.first { $0["component"]?.string == "Card" })
         let inner = try #require(components.first { $0["id"]?.string == cardComponent["child"]?.string })
         #expect(inner["component"]?.string == "Column")
@@ -100,7 +94,6 @@ import Testing
         let label = components.first { $0["id"]?.string == button["child"]?.string }
         #expect(label?["component"]?.string == "Text")
         #expect(label?["text"]?.string == "Go")
-        // Every component carries Layer's look.
         for component in components {
             let look = component["@metadata"]?.object?["extensions"]?.object?["layer"]
             #expect(look != nil || component["id"]?.string?.hasSuffix("_label") == true || component["id"]?.string?.hasSuffix("_layout") == true)
@@ -183,7 +176,6 @@ import Testing
             node.content.buttonLook = look
             return node
         }
-        // A button with no look is filled: the screen's primary action.
         var root = LayerNode(kind: .group)
         root.layout = .stack(.init(axis: .vertical))
         root.children = [button("Go", nil), button("Back", .bordered), button("Skip", .plain), button("Buy", .filled)]
@@ -191,7 +183,6 @@ import Testing
         let variants = Self.components(in: messages).filter { $0["component"]?.string == "Button" }.compactMap { $0["variant"]?.string }
         #expect(variants == ["primary", "default", "borderless", "primary"])
 
-        // Back through Layer's look it is the same button; read as plain A2UI, primary is filled.
         let lines = A2UIExporter.jsonLines(for: root, surfaceID: "s")
         let same = try #require(A2UIImporter.importJSON(Data(lines.utf8)).screens.first?.root)
         #expect(same.children.map(\.content.buttonLook) == [nil, .bordered, .plain, .filled])
@@ -208,7 +199,6 @@ import Testing
     }
 
     @Test func aScreensNameAndDeviceRoundTrip() throws {
-        // Ruling M2: in createSurface.metadata.extensions.layer.
         var title = LayerNode(kind: .title)
         title.content.text = "Checkout"
         var screen = TreeScreen(name: "Checkout", origin: .zero, scale: 1, deviceID: "ipad-mini")
@@ -231,15 +221,11 @@ import Testing
         #expect(imported.deviceID == "ipad-mini")
         Self.expectSame(imported.root, screen.root, isRoot: true)
 
-        // A surface that doesn't say leaves both to the importer's caller.
         let plain = A2UIImporter.importJSON(Data(A2UIExporter.jsonLines(for: screen.root, surfaceID: "s").utf8))
         #expect(plain.screens.first?.name == nil)
         #expect(plain.screens.first?.deviceID == nil)
     }
 
-    // MARK: - Helpers
-
-    /// The components of the `updateComponents` message.
     private static func components(in messages: [OrderedJSON.JSONValue]) -> [[String: OrderedJSON.JSONValue]] {
         messages.compactMap { $0.object?["updateComponents"]?.object?["components"]?.array }.flatMap { $0 }
             .compactMap(\.object).map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key, $0.value) }) }
@@ -251,8 +237,6 @@ import Testing
         return try #require(content.screens.first).root
     }
 
-    /// Both trees the same in every node's kind, layout, padding, sizing, content, style and name,
-    /// and in the frames of the children of free containers. Ids and `source` are ignored.
     private static func expectSame(_ got: LayerNode, _ want: LayerNode, isRoot: Bool = false, path: String = "root") {
         #expect(got.kind == want.kind, "\(path) kind")
         #expect(got.resolvedLayout == want.resolvedLayout, "\(path) layout")

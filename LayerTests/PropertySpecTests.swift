@@ -2,15 +2,8 @@ import CoreGraphics
 import Testing
 @testable import Layer
 
-// What each kind holds, as its catalogue entry declares it: the seven values a node had fields for before properties,
-// with what each reads as when nothing is held, what a new one starts with, what the Format panel and voice call it, and
-// how the outline writes it. The table below is written out field by field, so the factories and the catalogue are both
-// held to it rather than to each other.
-
-/// The words a body starts with.
 private let bodySentence = "A short description goes here, a line or two that says what this is."
 
-/// The plan's table of the seven properties, one row each, as literal values.
 private enum Row {
     static func text(_ placeholder: String) -> PropertySpec {
         PropertySpec(key: "text", type: .text, defaultValue: .text(""), placeholder: .text(placeholder),
@@ -46,7 +39,6 @@ private enum Row {
                                          ]))
 }
 
-/// Every kind's properties, in `ElementKind.allCases` order, as the plan lists them.
 private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec])] = [
     (.title, [Row.text("Title")]),
     (.body, [Row.text(bodySentence)]),
@@ -152,7 +144,6 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     }
 
     @Test func eachPropertyIsAsTheTableSays() {
-        // The factories are the table's rows.
         #expect(PropertySpec.text(placeholder: "Sign in") == Row.text("Sign in"))
         #expect(PropertySpec.symbolName == Row.symbol)
         #expect(PropertySpec.picture == Row.picture)
@@ -161,13 +152,11 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         #expect(PropertySpec.progress == Row.progress)
         #expect(PropertySpec.buttonLook == Row.buttonLook)
 
-        // So is every kind's every property, with its own placeholder and label.
         #expect(everyKindsProperties.map(\.kind) == ElementKind.allCases)
         for (kind, properties) in everyKindsProperties {
             #expect(kind.spec.properties == properties, "\(kind)")
         }
 
-        // The keys are the file's keys, in the order it has always written them.
         #expect(PropertyKey.slots.map(\.rawValue) == ["text", "symbol", "shape", "imageID", "isOn", "value", "buttonLook"])
     }
 
@@ -199,8 +188,6 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             + Catalogue.blocks.flatMap { block in block.propertySpecs.map { (block.id, $0) } }
         for (owner, property) in declared {
             #expect(Catalogue.propertyTypes[property.key]?.storage == property.type.storage, "\(owner) \(property.key.rawValue)")
-            // A choice is read from the file against the first declaration's words (`Content(properties:)`), so a key
-            // declared again, as an image's and a gallery's aspect, has the same words, or one's file wouldn't read.
             if case .choice(let words) = property.type {
                 guard case .choice(let first)? = Catalogue.propertyTypes[property.key] else {
                     Issue.record("\(owner) \(property.key.rawValue) is first declared as no choice")
@@ -215,7 +202,6 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
     }
 
     @Test func eachLookWordMeansOneThing() {
-        // Every (key, value) each look word names, over every kind.
         var meanings: [String: [(key: PropertyKey, value: PropertyValue)]] = [:]
         var choices = 0
         for kind in ElementKind.allCases {
@@ -228,7 +214,6 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                         meanings[word, default: []].append((property.key, entry.value))
                     }
                 }
-                // A choice's look words name the values its type lists, and no others.
                 if case .choice(let words) = property.type {
                     choices += 1
                     let named = table.compactMap { entry -> String? in
@@ -240,8 +225,6 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                 }
             }
         }
-        // Twenty-nine: eight for on and off, ten for a button's look, plan 4's list row's four for its chevron, and seven
-        // for an image's aspect.
         #expect(meanings.count == 29)
         #expect(choices > 0)
         for (word, named) in meanings {

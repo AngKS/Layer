@@ -1,13 +1,9 @@
 import Foundation
 
-/// What iCloud says about a design's file.
 enum SyncState: Equatable, Sendable {
-    /// Kept on this iPad only: in On My iPad, or in a folder iCloud doesn't sync.
-    /// `canUseICloud` is false when nobody is signed in to iCloud.
     case local(canUseICloud: Bool)
     case upToDate
     case uploading
-    /// In iCloud Drive with changes that haven't gone up yet, as when offline.
     case waitingToUpload
     case failed(String)
 
@@ -41,17 +37,11 @@ enum SyncState: Equatable, Sendable {
         }
     }
 
-    /// Whether it is worth looking again soon.
     var isInFlux: Bool { self == .uploading || self == .waitingToUpload }
 }
 
-/// A design's file as iCloud sees it: whether it has synced, and what to do when two
-/// devices have each saved a version of their own.
 enum CloudFile {
-    /// Asks the system where a design's file stands. Quick, but it talks to another
-    /// process, so not for the main thread.
     static func syncState(of url: URL) -> SyncState {
-        // A URL remembers what it was last told; a fresh one asks again.
         var url = url
         url.removeAllCachedResourceValues()
         let keys: Set<URLResourceKey> = [
@@ -65,8 +55,6 @@ enum CloudFile {
         return values.ubiquitousItemIsUploading == true ? .uploading : .waitingToUpload
     }
 
-    /// Makes sure Layer's folder exists in iCloud Drive, which is what makes it show up
-    /// in Files and as the place new designs are saved. Does nothing without iCloud.
     static func prepareContainer() {
         settling.async {
             guard let container = FileManager.default.url(forUbiquityContainerIdentifier: nil) else { return }
@@ -74,12 +62,8 @@ enum CloudFile {
         }
     }
 
-    /// Where versions are settled, one design at a time.
     private static let settling = DispatchQueue(label: "kahshin.Layer.settlingVersions", qos: .utility)
 
-    /// Settles every design in Layer's iCloud folder that two devices saved at once, not
-    /// just the one that is open. A conflicted file left unresolved anywhere in the folder
-    /// can leave the document browser unable to make new designs. Off the main thread.
     nonisolated static func settleConflicts(in folder: URL) {
         guard let items = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsPackageDescendants, .skipsHiddenFiles]) else { return }
         for case let url as URL in items where url.pathExtension == "layer" {
@@ -89,20 +73,11 @@ enum CloudFile {
         }
     }
 
-    /// The name for a version of a design kept aside as a copy.
     static func copyName(for name: String, savedOn device: String?) -> String {
         guard let device, !device.isEmpty else { return "\(name) (other version)" }
         return "\(name) (from \(DesignFileName.fileName(for: device)))"
     }
 
-    /// Settles a design that was edited on two devices before they could sync. iCloud
-    /// has already chosen which version is the design; every other version is saved
-    /// beside it as a design of its own, so that nothing anyone drew is lost. Returns the
-    /// names of the copies it made, which is empty when there was nothing to settle.
-    ///
-    /// Settling is done one at a time, on a queue of its own. The system says a file changed
-    /// several times around a conflict and the save after it, and two checks settling the
-    /// same conflict at once each copied its versions.
     static func keepConflictingVersions(of url: URL, resolving resolve: @escaping @Sendable (URL) -> [String] = keepConflictingVersionsNow) async -> [String] {
         await withCheckedContinuation { continuation in
             settling.async {
@@ -111,7 +86,6 @@ enum CloudFile {
         }
     }
 
-    /// The work of `keepConflictingVersions(of:)`, done on the calling thread.
     nonisolated static func keepConflictingVersionsNow(of url: URL) -> [String] {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
@@ -132,7 +106,6 @@ enum CloudFile {
             NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: destination, options: .forReplacing, error: &coordinationError) { to in
                 isCopied = (try? FileManager.default.copyItem(at: version.url, to: to)) != nil
             }
-            // A version that couldn't be copied is left unresolved rather than thrown away.
             guard isCopied else { continue }
             version.isResolved = true
             copies.append(destination.deletingPathExtension().lastPathComponent)

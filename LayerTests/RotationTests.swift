@@ -68,8 +68,6 @@ struct RotationGeometryTests {
         #expect(try JSONDecoder().decode(LayerNode.self, from: upright).rotation == nil)
     }
 
-    /// An angle read from a file, written by hand or by a later Layer, is kept as one set
-    /// here is: from 0 up to 360, nothing when upright, and upright when it isn't a number.
     @Test func anAngleReadFromAFileIsKeptAsAnyOther() throws {
         var turned = element()
         turned.setRotation(30)
@@ -93,9 +91,6 @@ private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: C
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: kind.placeholder, tint: Theme.accent)
 }
 
-/// A board with a screen at (100, 50), drawn at half size, that holds a title, some body
-/// text and a button, and a sticky note on the open canvas beside it. Changes made after
-/// it is set up can be undone.
 @MainActor
 private struct TurnBoard {
     let model: AppModel
@@ -157,14 +152,12 @@ struct TurnedThingsOnTheBoardTests {
         let board = TurnBoard()
         board.turn(board.button, to: 45)
         let shape = try #require(board.store.canvasShape(of: .element(board.button)))
-        // The turned corners go round all of it, though only a quarter of its upright frame.
         #expect(board.store.things(enclosedBy: shape.corners) == [.element(board.button)])
     }
 
     @Test func aLassoRoundOnlyTheEmptyCornersDoesNot() throws {
         let board = TurnBoard()
         board.turn(board.button, to: 45)
-        // The upright frame's corners go round the button's empty corners and a quarter of it.
         let frame = TurnedRect(rect: try #require(board.store.canvasShape(of: .element(board.button))).rect, degrees: 0)
         #expect(board.store.things(enclosedBy: frame.corners).isEmpty)
     }
@@ -176,8 +169,6 @@ struct TurnedThingsOnTheBoardTests {
         #expect(board.canvasFrame(board.note) == TurnedRect(rect: rect, degrees: 30).bounds)
     }
 
-    /// What the design covers, for its thumbnail, its share picture and zoom to fit, takes in
-    /// a turned note's corners where it lies at the board's edge.
     @Test func whatTheDesignCoversTakesInATurnedShape() throws {
         let board = TurnBoard()
         board.turn(board.note, to: 45)
@@ -202,8 +193,6 @@ struct TurnedThingsOnTheBoardTests {
 
     @Test func aligningLinesUpTheTurnedShapesBoxes() throws {
         let board = TurnBoard()
-        // A long thing stood on end: its box is far narrower than its frame, and it is
-        // not the leftmost, so it has to move.
         let long = board.store.addOnCanvas(element(.button, 500, 300, 200, 40), scale: 1)
         board.turn(long, to: 90)
         let second = board.store.addOnCanvas(element(.stickyNote, 300, 100, 140, 130), scale: 1)
@@ -222,13 +211,10 @@ struct TurningOneElementTests {
         let before = TurnedRect(rect: frame, degrees: 30).corner(.topLeft)
         let after = TurnedRect(rect: resized, degrees: 30).corner(.topLeft)
         #expect(abs(after.x - before.x) <= 0.01 && abs(after.y - before.y) <= 0.01)
-        // The drag goes along the box's own axes: (40, 30) turned back by 30° is about
-        // (49.6, 6.0), where taken as it was on the glass it would be 40 and 30.
         #expect(resized.size == CGSize(width: 250, height: 56))
     }
 
     @Test func resizingAnUprightBoxIsAsBefore() {
-        // Off whole points, which resizing an upright box rounds and keeping a corner exactly wouldn't.
         let frame = CGRect(x: 100.4, y: 80.3, width: 200, height: 50)
         let drag = CGSize(width: 13.6, height: -7.2)
         for corner in ElementLayout.Corner.allCases {
@@ -242,7 +228,6 @@ struct TurningOneElementTests {
         board.model.selection = .element(board.note)
         #expect(board.model.beginTurn())
         #expect(board.model.isTurning && board.model.isAdjusting)
-        // A second turn doesn't begin while one is under way.
         #expect(!board.model.beginTurn())
         board.model.turnSelection(by: 10, snaps: false)
         board.model.turnSelection(by: 20, snaps: false)
@@ -267,9 +252,6 @@ struct TurningOneElementTests {
         board.model.endTurn()
     }
 
-    /// Taken hold of on a mark (upright, say), the knob holds there for its first few degrees
-    /// without a tick: the tick is for snapping to a mark on the way, not for the angle it
-    /// started at. Back into that mark once it has left it, it ticks.
     @Test func noTickForTheMarkATurnStartsOn() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -285,7 +267,6 @@ struct TurningOneElementTests {
         #expect(board.model.snappedTurn == 0)
         board.model.endTurn()
 
-        // From 43°, near the 45 mark, and for several things at once.
         board.turn(board.note, to: 43)
         board.model.beginTurn()
         board.model.turnSelection(by: 3, snaps: true)
@@ -326,7 +307,6 @@ struct TurningOneElementTests {
         board.model.rotateSelection(by: 15)
         #expect(board.rotation(of: board.note) == nil)
 
-        // With an element that could turn on its own, the screen alone is what stops it.
         board.store.update(board.note.node) { $0.isLocked = false }
         let before = board.store.tree
         board.model.selection = .screen(board.screen)
@@ -341,16 +321,11 @@ struct TurningOneElementTests {
         #expect(board.store.tree == before)
     }
 
-    /// A turn made while a spoken command works is a step of its own, which neither ends
-    /// the command's nor joins it (C1, V1). The command, finished last and touching
-    /// nothing the turn did, is taken back first.
     @Test func aTurnDuringASpokenCommandIsAStepOfItsOwn() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
-        // A spoken command holds its step open while it works.
         board.store.beginHeldEdit()
         board.store.actingForCommand { board.store.update(board.title.node) { $0.frame.origin.x += 10 } }
-        // Ending a turn that never began leaves the command's step alone.
         board.model.endTurn()
         #expect(board.store.isHoldingEdit)
         board.model.beginTurn()
@@ -372,7 +347,6 @@ struct TurningOneElementTests {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
         board.model.beginTurn()
-        // A command starts and finishes while the knob is still being turned.
         board.store.beginHeldEdit()
         board.model.turnSelection(by: 10, snaps: false)
         board.store.endHeldEdit()
@@ -389,7 +363,6 @@ struct TurningOneElementTests {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
         board.model.beginTurn()
-        // A command starts while the knob is being turned, and is still working when it is let go.
         board.store.beginHeldEdit()
         board.model.turnSelection(by: 20, snaps: false)
         board.model.endTurn()
@@ -406,9 +379,6 @@ struct TurningOneElementTests {
         #expect(board.rotation(of: board.note) == nil)
     }
 
-    /// A turn begun while a finger drags the note, which then lets go: each is a step of its
-    /// own, and the drag's end doesn't end the turn. (A drag the twist itself cuts short is
-    /// one step with the twist: see `aTwistAfterTheFingerBeganDraggingIsOneUndoStep`.)
     @Test func aTurnBegunDuringADragLeavesTheDragItsOwnStep() throws {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -433,7 +403,6 @@ struct TurningOneElementTests {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
         board.model.beginTurn()
-        // One command comes and goes mid-turn, and another starts before the turn ends.
         board.store.beginHeldEdit()
         board.store.endHeldEdit()
         board.store.beginHeldEdit()
@@ -448,19 +417,15 @@ struct TurningOneElementTests {
         #expect(board.rotation(of: board.note) == nil)
     }
 
-    /// A finger moves the title and lets go while the knob is held during a command: the
-    /// move, the turn and the command are a step each, and none ends another.
     @Test func aTurnStaysOneStepWhenAnotherEditEndsInsideIt() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
         board.store.beginHeldEdit()
         board.model.beginTurn()
-        // Another finger moves the title and lets go while the knob is still held.
         board.store.beginEdit()
         board.store.update(board.title.node) { $0.frame.origin.x += 10 }
         board.store.endEdit()
         board.model.turnSelection(by: 10, snaps: false)
-        // The command finishes before the knob is let go.
         board.store.endHeldEdit()
         let mark = board.store.historyMark
         board.model.turnSelection(by: 20, snaps: false)
@@ -478,11 +443,9 @@ struct TurningOneElementTests {
     @Test func endingAHoldNoCommandOpenedLeavesTheTurnsStepOpen() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
-        // A finger was already moving the note when the turn began, and has let go.
         board.store.beginEdit()
         board.model.beginTurn()
         board.store.endEdit()
-        // A hold is ended though no command has one open; then a command does start.
         board.store.endHeldEdit()
         board.store.beginHeldEdit()
         board.model.turnSelection(by: 20, snaps: false)
@@ -496,8 +459,6 @@ struct TurningOneElementTests {
         #expect(board.rotation(of: board.note) == nil)
     }
 
-    /// A second finger drags a corner handle and lets go while the knob is held: a step of
-    /// its own, which leaves the turn's open.
     @Test func aHandleDraggedAndLetGoDuringATurnIsAStepOfItsOwn() throws {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -524,7 +485,6 @@ struct TurningOneElementTests {
         let frame = try #require(board.store.placed(board.note)).frame
         board.model.beginTurn()
         board.model.turnSelection(by: 10, snaps: false)
-        // A second finger starts dragging a handle, and is still dragging when the knob is let go.
         board.store.beginEdit()
         board.store.update(board.note.node) { $0.frame.size.width += 20 }
         let mark = board.store.historyMark
@@ -540,9 +500,6 @@ struct TurningOneElementTests {
         #expect(board.rotation(of: board.note) == nil)
     }
 
-    /// The knob is let go while another finger still drags what it turned: the drag is still
-    /// adjusting the selection, so the action bar stays away, the guides stay up and the
-    /// screen it came from stays on top until it is dropped (audit C9).
     @Test func lettingGoOfTheKnobMidDragLeavesTheSelectionBeingAdjusted() throws {
         let board = TurnBoard()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -560,8 +517,6 @@ struct TurningOneElementTests {
         #expect(!board.model.isAdjusting)
     }
 
-    /// A screen being written is a step of its own (`AppModel.generateScreen`): a turn
-    /// made meanwhile is another, and no line written after the turn is a step of its own.
     @Test func aTurnWhileAScreenIsGeneratedIsAStepOfItsOwn() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -575,7 +530,6 @@ struct TurningOneElementTests {
         board.store.act(for: generation) { board.store.update(board.title.node) { $0.frame.origin.x += 10 } }
         #expect(board.store.historyMark == mark, "nothing is a step of its own while the screen is still being written")
         board.store.endEdit(generation)
-        // Finished last, and touching nothing the turn did, the screen's step is taken back first.
         board.undo.undo()
         #expect(board.store.placed(board.title)?.frame.minX == 80)
         #expect(board.rotation(of: board.note) == 20)
@@ -588,12 +542,10 @@ struct TurningOneElementTests {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
         let frame = try #require(board.store.placed(board.note)).frame
-        // One finger was already moving the note when the turn began, and that drag ends.
         board.store.beginEdit()
         board.store.update(board.note.node) { $0.frame.origin.x += 3 }
         board.model.beginTurn()
         board.store.endEdit()
-        // A command starts during the turn, and is still working when the turn ends.
         board.store.beginHeldEdit()
         board.model.turnSelection(by: 20, snaps: false)
         board.model.endTurn()
@@ -612,9 +564,6 @@ struct TurningOneElementTests {
         #expect(!board.undo.canUndo)
     }
 
-    /// The format panel's pause ends its own step, made just before a turn or during it,
-    /// and the turn's end ends the turn's: a panel that took the turn for another's edit
-    /// by hand used to leave the step open for good once the turn ended.
     @Test(arguments: [true, false])
     func aPanelChangeAroundATurnLeavesNoEditOpen(panelFirst: Bool) async throws {
         let board = TurnBoard()
@@ -636,8 +585,6 @@ struct TurningOneElementTests {
             try await Task.sleep(for: .milliseconds(20))
         }
         #expect(!board.store.isEditing)
-        // The panel's change and the turn are a step each, neither left open: one undo
-        // takes back one of them, whole, and leaves the other.
         board.undo.undo()
         let titleBack = board.store.placed(board.title)?.frame.minX == 80
         let turnBack = board.rotation(of: board.note) == nil
@@ -647,7 +594,6 @@ struct TurningOneElementTests {
         #expect(!board.undo.canUndo)
     }
 
-    /// A turn the knob left live as the design closes is ended with it, as a drag is.
     @Test func closingMidTurnEndsTheTurn() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -659,12 +605,7 @@ struct TurningOneElementTests {
         #expect(board.model.document.current.content.node(board.note.node)?.rotation == 20)
     }
 
-    /// What the knob was turning let go of mid-turn, by the Pencil landing on it with the
-    /// palette up for one, the turn ends with it: the knob goes, and may never hear its drag
-    /// end. Left open, it kept the popover away, refused every other turn, and made each
-    /// later change part of its step.
     @Test func aTurnEndsWhenWhatItTurnsIsLetGo() throws {
-        // The Pencil's first touch turns Finger Draws off: in settings of the test's own.
         try withOwnSettings { settings in
             let board = TurnBoard(settings: settings)
             board.model.selection = .element(board.note)
@@ -675,12 +616,10 @@ struct TurningOneElementTests {
             #expect(board.model.selection == nil)
             #expect(!board.model.isTurning && !board.model.isAdjusting)
             #expect(!board.store.isEditing)
-            // The next change is a step of its own.
             board.turn(board.title, to: 10)
             board.undo.undo()
             #expect(board.rotation(of: board.title) == nil)
             #expect(board.rotation(of: board.note) == 20)
-            // And two fingers, or the knob, can turn what is selected next.
             board.model.selection = .element(board.title)
             #expect(board.model.beginTwist())
             board.model.endTwist()
@@ -689,8 +628,6 @@ struct TurningOneElementTests {
         }
     }
 
-    /// Something else selected mid-turn, by a finger tapping it say, the turn ends too: what
-    /// it was turning is no longer selected.
     @Test func aTurnEndsWhenSomethingElseIsSelected() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -698,13 +635,10 @@ struct TurningOneElementTests {
         board.model.turnSelection(by: 20, snaps: false)
         board.model.selection = .element(board.title)
         #expect(!board.model.isTurning && !board.store.isEditing)
-        // What the knob's drag goes on to do turns nothing.
         #expect(!board.model.turnSelection(by: 30, snaps: false))
         #expect(board.rotation(of: board.title) == nil && board.rotation(of: board.note) == 20)
     }
 
-    /// Two fingers end their own turn as they lift, wherever the selection has gone meanwhile:
-    /// the drags they make until then are left alone.
     @Test func aTwistEndsItsTurnOnlyAsItsFingersLift() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -739,7 +673,6 @@ struct TurningOneElementTests {
     @Test func theKnobHangsBelowTheElementInItsOwnAxes() throws {
         let board = TurnBoard()
         board.model.viewport = Viewport(offset: CGPoint(x: 40, y: 20), scale: 2)
-        // The button is 168.5 by 30 on the canvas: stood on end, its own bottom faces left.
         board.turn(board.button, to: 90)
         board.model.selection = .element(board.button)
         let shape = board.model.viewport.viewShape(for: try #require(board.model.selectionShape))
@@ -750,7 +683,6 @@ struct TurningOneElementTests {
 
     @Test func thePopoverKeepsClearOfTheKnob() throws {
         let board = TurnBoard()
-        // Turned a little, the note's knob hangs below the box round its shape.
         board.turn(board.note, to: 10)
         board.model.selection = .element(board.note)
         let knob = try #require(board.model.knobViewPoint)
@@ -764,12 +696,10 @@ struct TurningOneElementTests {
         let board = TurnBoard()
         board.turn(board.button, to: 90)
         let rect = try #require(board.model.viewRect(of: .element(board.button)))
-        // Stood on end, the 168.5 by 30 button takes up a box 30 wide and 168.5 tall.
         #expect(abs(rect.width - 30) < 0.01 && abs(rect.height - 168.5) < 0.01)
     }
 }
 
-/// An element's frame, in its host's points, and its angle, as the design keeps them.
 private struct Placed: Equatable {
     var frame: CGRect
     var rotation: Double?
@@ -780,31 +710,24 @@ private extension TurnBoard {
         refs.map { ref in store.placed(ref).map { Placed(frame: $0.frame, rotation: Rotation.kept($0.degrees)) } }
     }
 
-    /// The middle of an element on the canvas, which it turns about on its own.
     func centre(of ref: NodeRef) -> CGPoint {
         store.canvasShape(of: .element(ref))?.centre ?? CGPoint(x: CGFloat.nan, y: .nan)
     }
 
-    /// An element's own frame on the canvas, before it is turned.
     func canvasRect(_ ref: NodeRef) -> CGRect {
         store.canvasShape(of: .element(ref))?.rect ?? .null
     }
 
-    /// Selects several elements together, as a lasso round them would.
     func select(_ refs: [NodeRef]) {
         model.selection = CanvasSelection(refs.map { .element($0) })
     }
 
-    /// One turn of the knob: taken hold of, turned through each angle in turn (each the
-    /// whole turn since it was taken hold of), and let go.
     func knobTurn(_ angles: Double...) {
         model.beginTurn()
         for angle in angles { model.turnSelection(by: angle, snaps: true) }
         model.endTurn()
     }
 
-    /// A drawing on the open canvas off whole points: where it is doesn't survive the
-    /// arithmetic of being turned there and back unless it is put back exactly.
     func addDrawing() -> NodeRef {
         store.addOnCanvas(element(.drawing, 612.37, 288.91, 87.13, 41.77), scale: 1)
     }
@@ -819,7 +742,6 @@ private func isClose(_ a: CGPoint, _ b: CGPoint, within slack: CGFloat = 1) -> B
 struct TurningSeveralThingsTests {
     @Test func turningSeveralThingsAndBackPutsEverythingExactlyWhereItWas() throws {
         let board = TurnBoard()
-        // Two on the half-size screen, a note and a drawing on the open canvas.
         let things = [board.title, board.button, board.note, board.addDrawing()]
         board.select(things)
         let before = board.placed(things)
@@ -827,7 +749,6 @@ struct TurningSeveralThingsTests {
         board.model.turnSelection(by: 37, snaps: true)
         for (ref, was) in zip(things, before) {
             #expect(board.rotation(of: ref) == 37)
-            // Each has gone round the middle of them all, not stayed about its own.
             #expect(board.placed([ref])[0]?.frame != was?.frame)
         }
         board.model.turnSelection(by: 0, snaps: true)
@@ -853,7 +774,6 @@ struct TurningSeveralThingsTests {
 
     @Test func severalThingsTurnAboutTheMiddleOfTheirOutline() throws {
         let board = TurnBoard()
-        // Two notes of different sizes, neither in the middle of the pair.
         let other = board.store.addOnCanvas(element(.stickyNote, 720, 330, 100, 60), scale: 1)
         let things = [board.note, other]
         board.select(things)
@@ -873,7 +793,6 @@ struct TurningSeveralThingsTests {
         board.store.update(board.note.node) { $0.isLocked = true }
         board.select([board.title, board.button, board.note])
         let note = board.placed([board.note])
-        // The note is far to the right: the middle the others turn about is pulled towards it.
         let outline = board.canvasFrame(board.title).union(board.canvasFrame(board.button)).union(board.canvasFrame(board.note))
         let pivot = CGPoint(x: outline.midX, y: outline.midY)
         let turning = [board.title, board.button]
@@ -893,21 +812,17 @@ struct TurningSeveralThingsTests {
         board.select([board.button, far])
         let outline = board.canvasFrame(board.button).union(board.canvasFrame(far))
         let wanted = Rotation.rotate(board.centre(of: board.button), about: CGPoint(x: outline.midX, y: outline.midY), by: 90)
-        // A quarter turn swings the button's middle well off its screen.
         let screen = try #require(board.store.treeScreen(board.screen))
         #expect(!screen.canvasFrame(on: board.store.tree.device(of: screen)).contains(wanted))
         board.knobTurn(90)
         #expect(board.rotation(of: board.button) == 90)
         #expect(isClose(board.centre(of: board.button), wanted))
-        // It still belongs to the screen, overhanging it.
         #expect(board.store.hostScreen(of: board.button.node) == board.screen)
         #expect(board.model.selection == CanvasSelection([.element(board.button), .element(far)]))
     }
 
     @Test func afterAMoveTheyTurnAboutTheirNewMiddle() throws {
         let board = TurnBoard()
-        // Angles that differ, so that after the turn their outline, formed afresh, would be
-        // upright with another middle: only the pivot moved with them turns them back.
         board.turn(board.note, to: 20)
         let things = [board.title, board.button, board.note]
         board.select(things)
@@ -939,7 +854,6 @@ struct TurningSeveralThingsTests {
         board.select(things)
         let before = things.map(board.canvasRect)
         board.knobTurn(30)
-        // A finger's drag is seldom a whole number of points.
         let delta = CGSize(width: 33.3, height: 12.7)
         board.model.selectionWillMove()
         var origins: [CanvasSelection: CGPoint] = [:]
@@ -952,7 +866,6 @@ struct TurningSeveralThingsTests {
         board.knobTurn(-30)
         for (ref, was) in zip(things, before) {
             let frame = board.placed([ref])[0]?.frame ?? .null
-            // Back upright, each is on whole points of its own, as if it had been moved upright.
             #expect(frame.minX == frame.minX.rounded() && frame.minY == frame.minY.rounded())
             #expect(isClose(board.canvasRect(ref).origin, CGPoint(x: was.minX + delta.width, y: was.minY + delta.height)))
         }
@@ -976,7 +889,6 @@ struct TurningSeveralThingsTests {
 
     @Test func theKnobsDoubleTapReturnsEverythingToWhereTheSelectionFormed() {
         let board = TurnBoard()
-        // One of them is turned already: it goes back to its own angle, not upright.
         board.turn(board.note, to: 15)
         let things = [board.title, board.button, board.note]
         board.select(things)
@@ -993,11 +905,6 @@ struct TurningSeveralThingsTests {
         #expect(board.placed(things) == turned)
     }
 
-    /// VoiceOver's Reset rotation, on several things just selected, stands each upright about
-    /// its own centre in one step, as the Rotation field set to 0 does: the knob's double tap
-    /// has nothing to put back there, and an action that did nothing would read as broken.
-    /// Turned together since, it first puts them back where the selection formed, as the
-    /// double tap does.
     @Test func voiceOversResetStandsEachUprightWhenNothingIsTurnedTogether() {
         let board = TurnBoard()
         board.turn(board.title, to: 30)
@@ -1034,11 +941,9 @@ struct TurningSeveralThingsTests {
         board.model.resetSelectionTurn()
         #expect(board.store.tree == before)
         #expect(!board.store.isHoldingEdit)
-        // It is still outlined, upright, round everything in it.
         let area = try #require(board.store.canvasFrame(of: selection))
         #expect(board.model.selectionShape == TurnedRect(rect: area, degrees: 0))
 
-        // Without the screen, the same sort of selection turns.
         board.select([board.title, board.note])
         #expect(board.model.canTurnSelection)
         #expect(board.model.knobViewPoint != nil)
@@ -1057,9 +962,7 @@ struct TurningSeveralThingsTests {
         let shape = try #require(board.model.selectionShape)
         #expect(shape.degrees == 30)
         #expect(isClose(shape.centre, pivot))
-        // Selected again, the selection has formed anew: its knob starts from 0.
         #expect(board.model.selectionTurn == 0)
-        // Once their angles differ, the outline stands upright round them.
         board.store.update(other.node) { $0.rotation = 45 }
         #expect(try #require(board.model.selectionShape).degrees == 0)
     }
@@ -1069,7 +972,6 @@ struct TurningSeveralThingsTests {
         let things = [board.title, board.button, board.note]
         board.select(things)
         board.knobTurn(30)
-        // Locked from its row in the layers list, which leaves the selection as it is.
         board.model.toggleLock(board.button)
         let button = board.placed([board.button])
         board.knobTurn(20)
@@ -1098,9 +1000,6 @@ struct TurningSeveralThingsTests {
         let things = [board.button, far]
         board.select(things)
         let before = things.map(board.canvasRect)
-        // The quarter turn swings the button's middle off its screen (see
-        // `turningNeverMovesAnElementOffItsScreen`); dragged a little and dropped there, it
-        // belongs to the open canvas.
         board.knobTurn(90)
         let delta = CGSize(width: 10, height: 6)
         board.model.selectionWillMove()
@@ -1114,7 +1013,6 @@ struct TurningSeveralThingsTests {
         board.model.rehostSelection()
         let button = NodeRef(host: .canvas, node: board.button.node)
         #expect(board.model.selection == CanvasSelection([.element(button), .element(far)]))
-        // Still the same turn: the knob reads it, and a double tap undoes it.
         #expect(board.model.selectionTurn == 90)
         board.model.resetSelectionTurn()
         for (ref, was) in zip([button, far], before) {
@@ -1124,8 +1022,6 @@ struct TurningSeveralThingsTests {
         }
     }
 
-    /// Several things dropped onto other hosts by a drag while they turn are still the same
-    /// things: though the selection now names them differently, the turn goes on.
     @Test func aTurnGoesOnWhenADragGivesWhatItTurnsToAnotherHost() {
         let board = TurnBoard()
         let far = board.store.addOnCanvas(element(.stickyNote, 1200, 600, 140, 130), scale: 1)
@@ -1189,7 +1085,6 @@ struct RotationFieldTests {
         for steps in 1...31 { scrubber.scrub(to: steps) }
         #expect(ticks == [15, 30])
         scrubber.end()
-        // Wrapping back past zero.
         scrubber.begin(Scrubber.Target(
             label: "Rotation", unit: "°", frame: .zero, range: 0...360,
             get: { 3 }, set: { value = $0 },
@@ -1214,7 +1109,6 @@ struct RotationFieldTests {
         #expect(Rotation.shown(359.4) == 359)
         #expect(Rotation.shown(0.4) == 0)
         #expect(Rotation.shown(0.6) == 1)
-        // A scrub starting from what is shown starts from 0, not 360.
         #expect(Scrubber.value(from: Rotation.shown(359.6), steps: -1, in: 0...360, wraps: true) == 359)
     }
 
@@ -1227,15 +1121,12 @@ struct RotationFieldTests {
     }
 }
 
-/// A finger `length` points from the origin, `degrees` clockwise from pointing right.
 private func finger(at degrees: Double, _ length: Double) -> CGPoint {
     let radians = degrees * .pi / 180
     return CGPoint(x: length * cos(radians), y: length * sin(radians))
 }
 
 private extension TurnBoard {
-    /// A finger dragging an element by `dx` across the glass so far, from `start`, as
-    /// `SelectionLayer`'s drag reports it.
     func drag(_ drags: CanvasDrags, _ ref: NodeRef, by dx: CGFloat, from start: CGPoint, owner: CanvasDrags.Owner) {
         guard store.placed(ref) != nil else { return }
         drags.moveNode(ref, by: CGSize(width: dx, height: 0), startingAt: start, owner: owner, model: model) { placed in
@@ -1251,20 +1142,16 @@ private extension TurnBoard {
 @MainActor
 @Suite("The two-finger twist")
 struct TwistTests {
-    // MARK: Turn or pinch
-
     @Test func twoFingersThatTurnFirstAreATwist() {
         let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
         let now = (CGPoint(x: 0, y: 0), CGPoint(x: 98.48, y: 17.36))
         #expect(TwistClassifier.decide(from: start, to: now) == .twist)
-        // Clockwise on the screen, where y points down.
         #expect(abs(TwistClassifier.turn(from: start, to: now) - 10) <= 0.1)
     }
 
     @Test func twoFingersThatSpreadFirstAreAPinch() {
         let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), CGPoint(x: 112, y: 0))) == .pinch)
-        // Closing in is a pinch too.
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), CGPoint(x: 88, y: 0))) == .pinch)
     }
 
@@ -1274,7 +1161,6 @@ struct TwistTests {
     }
 
     @Test func aTurnPastTheWrapIsMeasuredTheShortWay() {
-        // The line between the fingers goes from 175° round past 180° to -175°.
         let start = (CGPoint(x: 0, y: 0), finger(at: 175, 100))
         let now = (CGPoint(x: 0, y: 0), finger(at: -175, 100))
         #expect(abs(abs(TwistClassifier.turn(from: start, to: now)) - 10) <= 0.1)
@@ -1283,36 +1169,27 @@ struct TwistTests {
 
     @Test func whenBothCrossAtOnceTheOneFurtherPastItsMarkWins() {
         let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
-        // Turned twice the mark, spread a quarter past it.
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), finger(at: 16, 110))) == .twist)
-        // Turned a quarter past the mark, spread twice it.
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), finger(at: 10, 116))) == .pinch)
     }
 
     @Test func twoFingersThatMoveTogetherFirstAreAPan() {
         let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 15, y: 0), CGPoint(x: 115, y: 0))) == .pan)
-        // Drifting 6° as they go, 20 points.
         let drifted = finger(at: 6, 100)
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 20, y: 0), CGPoint(x: 20 + drifted.x, y: drifted.y))) == .pan)
-        // One still and the other going round it 10°: the point between them moves about 9.
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), finger(at: 10, 100))) == .twist)
     }
 
     @Test func aMoveAndATurnTogetherGoToTheOneFurtherPastItsMark() {
-        /// Two fingers 100 points apart about `centre`, their line `degrees` from level.
         func fingers(about centre: CGPoint, at degrees: Double) -> (CGPoint, CGPoint) {
             let half = finger(at: degrees, 50)
             return (CGPoint(x: centre.x - half.x, y: centre.y - half.y), CGPoint(x: centre.x + half.x, y: centre.y + half.y))
         }
         let start = fingers(about: CGPoint(x: 50, y: 0), at: 0)
-        // Turned 10° about the point between them (1.25 of the mark) while it moved 18 (1.5).
         #expect(TwistClassifier.decide(from: start, to: fingers(about: CGPoint(x: 68, y: 0), at: 10)) == .pan)
-        // The same turn while it moved 13 (1.08).
         #expect(TwistClassifier.decide(from: start, to: fingers(about: CGPoint(x: 63, y: 0), at: 10)) == .twist)
     }
-
-    // MARK: Where the fingers land
 
     @Test func aFingerIsOnTheSelectionWithinEightPointsOfItsTurnedShape() {
         let board = TurnBoard()
@@ -1320,35 +1197,22 @@ struct TwistTests {
         let middle = CGPoint(x: 1100, y: 310)
         #expect(!board.model.isOnSelection(middle), "nothing is selected")
         board.model.selection = .element(board.note)
-        // The note, 140 by 130 at (500, 100) on the canvas, is 280 by 260 at (960, 180) in the view.
         #expect(board.model.isOnSelection(middle))
         #expect(board.model.isOnSelection(CGPoint(x: 953, y: 310)), "7 points left of it")
         #expect(!board.model.isOnSelection(CGPoint(x: 950, y: 310)), "10 points left of it")
         #expect(board.model.isOnSelection(CGPoint(x: 1100, y: 447)), "7 points below it")
         #expect(!board.model.isOnSelection(CGPoint(x: 1100, y: 450)), "10 points below it")
-        // Turned, its upright box's corner is well off it, and its own corner reaches far
-        // above that box.
         board.turn(board.note, to: 45)
         #expect(!board.model.isOnSelection(CGPoint(x: 962, y: 182)))
         #expect(board.model.isOnSelection(CGPoint(x: 1093, y: 128)))
         #expect(board.model.isOnSelection(middle))
-        // A control floating over it is not on it.
         board.model.chromeFrames["selection actions"] = CGRect(x: 1050, y: 280, width: 100, height: 60)
         #expect(!board.model.isOnSelection(middle))
     }
 
-    // MARK: The twist and the drag under the first finger
-
-    /// The first finger is already moving the button when the twist is told apart. The
-    /// turn begins first, so the move joins its step; then the drag ends, and the button
-    /// lands on the screen it lies over, in that step, as a drop would land it (audit C4).
-    /// The second finger turns about the first, which stays still, and lifts, ending the
-    /// twist; the first then moves on and lifts. SwiftUI still reports that drag, and its
-    /// end, but neither moves the button nor lands it again.
     @Test func aTwistAfterTheFingerBeganDraggingIsOneUndoStep() throws {
         let board = TurnBoard()
         board.store.updateCanvas { $0.snapsToGuides = false }
-        // On the open canvas over the screen: dropped, it would join the screen.
         let button = board.store.addOnCanvas(element(.button, 130, 200, 120, 40), scale: 1)
         board.undo.removeAllActions()
         let drags = CanvasDrags()
@@ -1372,7 +1236,6 @@ struct TwistTests {
 
         board.model.twist(by: 20)
         board.model.endTwist()
-        // SwiftUI goes on with the drag as its view had it, on the open canvas, until it lifts.
         drags.moveNode(button, by: CGSize(width: 15, height: 0), startingAt: finger, owner: owner, model: board.model) { placed in
             drags.moveRule(for: placed, model: board.model)
         }
@@ -1387,8 +1250,6 @@ struct TwistTests {
         #expect(!board.undo.canUndo, "the move, its landing and the turn were one step")
     }
 
-    /// The finger that was dragging lands again, after the twist, whether SwiftUI cancelled
-    /// the drag the twist ended or went on reporting it until the finger lifted.
     @Test(arguments: [true, false])
     func theDragAfterATwistMoves(swiftUICancelled: Bool) throws {
         let board = TurnBoard()
@@ -1399,8 +1260,6 @@ struct TwistTests {
         let owner = CanvasDrags.Owner()
         board.drag(drags, board.note, by: 4, from: CGPoint(x: 560, y: 160), owner: owner)
         board.model.beginTwist()
-        // A quarter turn, which leaves the box round it on whole points: a drag moves that
-        // box, rounded, and the box round any other angle would come out a fraction off.
         board.model.twist(by: 90)
         if swiftUICancelled {
             drags.cancel(owner, model: board.model)
@@ -1419,9 +1278,6 @@ struct TwistTests {
         #expect(board.rotation(of: board.note) == 90)
     }
 
-    /// The first finger hadn't moved far enough to be a drag when the twist began. When it
-    /// does, it is one of the twisting fingers: its drag is left alone until it lifts, even
-    /// once the other has lifted and ended the twist.
     @Test func aDragTheTwistingFingersBeginIsLeftAloneUntilTheyLift() throws {
         let board = TurnBoard()
         board.store.updateCanvas { $0.snapsToGuides = false }
@@ -1436,7 +1292,6 @@ struct TwistTests {
         #expect(board.model.beginTwist())
         board.drag(drags, board.note, by: 6, from: finger, owner: owner)
         #expect(!drags.isDragging)
-        // A quarter turn, which leaves the box round it on whole points (see above).
         board.model.twist(by: 90)
         board.model.endTwist()
         board.drag(drags, board.note, by: 25, from: finger, owner: owner)
@@ -1445,7 +1300,6 @@ struct TwistTests {
         drags.dropElement(board.note, findsNewHome: true, owner: owner, model: board.model)
         #expect(!board.store.isEditing && !board.model.isAdjusting)
 
-        // Landed again, it drags.
         board.drag(drags, board.note, by: 10, from: CGPoint(x: 700, y: 300), owner: owner)
         #expect(board.frame(of: board.note) == frame.offsetBy(dx: 10, dy: 0))
         drags.dropElement(board.note, findsNewHome: true, owner: owner, model: board.model)
@@ -1457,7 +1311,6 @@ struct TwistTests {
         #expect(!board.undo.canUndo)
     }
 
-    /// The knob's turn under way is the knob's: two fingers neither turn it nor end it.
     @Test func aTwistLeavesATurnItDidNotBeginAlone() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -1472,10 +1325,6 @@ struct TwistTests {
         #expect(!board.store.isEditing)
     }
 
-    // MARK: Ending
-
-    /// A turn whose end was never heard is ended when the tool changes, as a drag is: left
-    /// live, its part of the step would stay open for good.
     @Test func changingTheToolEndsATurnLeftLive() {
         let board = TurnBoard()
         board.model.tool = .select
@@ -1491,9 +1340,6 @@ struct TwistTests {
         #expect(board.rotation(of: board.note) == nil)
     }
 
-    /// Undo while one element is being twisted takes back the twist so far; the fingers
-    /// turning on make a fresh step from the angle it had when the twist began. Nothing is
-    /// left open, and the next twist is a step of its own.
     @Test func undoDuringATwistLeavesNothingOpen() {
         let board = TurnBoard()
         board.model.selection = .element(board.note)
@@ -1517,9 +1363,6 @@ struct TwistTests {
         #expect(board.rotation(of: board.note) == nil)
     }
 
-    /// Undo while several things are being twisted puts them back, and the rest of that
-    /// twist leaves them there, as anything else that changes them mid-turn does. The next
-    /// twist turns them from where undo put them: it doesn't jump on from the undone turn.
     @Test func undoDuringATwistOfSeveralThingsLeavesNoJump() {
         let board = TurnBoard()
         let things = [board.title, board.button, board.note]
@@ -1545,10 +1388,6 @@ struct TwistTests {
         #expect(board.placed(things) == before)
     }
 
-    // MARK: The recogniser
-
-    /// The recogniser on a view, with two fingers down on the selection: the second landed
-    /// 0.1 s after the first, 100 points to its right.
     private func twoFingersDown() -> (TwistGestureRecognizer, UIView, FakeTouch, FakeTouch) {
         let twist = TwistGestureRecognizer()
         twist.isOnSelection = { _, _ in true }
@@ -1562,8 +1401,6 @@ struct TwistTests {
         return (twist, view, first, second)
     }
 
-    /// The recogniser begins as its tracker finds a twist, already turned as far as the
-    /// fingers have since both landed; changes as they turn on; and ends as one lifts.
     @Test func theRecogniserBeginsChangesAndEndsWithItsFingers() {
         let (twist, view, first, second) = twoFingersDown()
         second.point = finger(at: 5, 100)
@@ -1582,26 +1419,18 @@ struct TwistTests {
         withExtendedLifetime((view, first)) {}
     }
 
-    /// What is selected may change between the fingers landing and turning (a screen
-    /// selected by a drag in its margin, say). The twist then fails rather than begin: begun
-    /// with nothing to turn, it held off the canvas's pan and pinch, and the fingers did nothing.
-    /// (Failed outside a real event, as here, UIKit reports it as possible again at once.)
     @Test func aTwistThatCanNoLongerTurnFailsRatherThanBegins() {
         let (twist, view, first, second) = twoFingersDown()
         twist.canTurn = { false }
         second.point = finger(at: 12, 100)
         twist.touchesMoved([second], with: FakeEvent(time: 0.2))
         #expect(twist.state == .failed || twist.state == .possible)
-        // It never begins, however far they turn on.
         second.point = finger(at: 30, 100)
         twist.touchesMoved([second], with: FakeEvent(time: 0.3))
         #expect(twist.state == .failed || twist.state == .possible)
         withExtendedLifetime((view, first)) {}
     }
 
-    /// A third finger ends the twist: whatever the fingers are doing now, it isn't this one.
-    /// (Called outside a real event, as here, UIKit reports the cancel of a twist whose
-    /// beginning it never delivered as a failure; either way it is over.)
     @Test func aThirdFingerEndsATwist() {
         let (twist, view, first, second) = twoFingersDown()
         second.point = finger(at: 12, 100)
@@ -1613,10 +1442,6 @@ struct TwistTests {
         withExtendedLifetime((view, first)) {}
     }
 
-    // MARK: Telling a twist from the fingers
-
-    /// Two fingers on the selection that then turn 12° twist it, unless something about
-    /// them already said they aren't a twist: then the turn that follows changes nothing.
     @Test(arguments: [
         "none", "first off the selection", "nothing turnable", "second too late", "second off the selection",
         "first drifted", "first alone too long", "pinched first", "third finger first",
@@ -1663,8 +1488,6 @@ struct TwistTests {
         }
     }
 
-    /// The fingers' turn is counted from where they were as the second landed, so that the
-    /// selection catches up with the 8° it took to tell; and it goes on past a half turn.
     @Test func theTrackersTurnCatchesUpAndGoesOnPastAHalfTurn() {
         var tracker = TwistTracker()
         tracker.landed(at: .zero, time: 0, first: .zero, isOnSelection: true, canTurn: true)
@@ -1679,15 +1502,10 @@ struct TwistTests {
         }
         #expect(tracker.verdict == .twist)
         #expect(abs(tracker.turn - 210) < 0.01)
-        // Spread apart once it twists, it goes on twisting.
         tracker.moved(first: .zero, second: finger(at: 210, 150), time: 0.4)
         #expect(tracker.verdict == .twist)
     }
 
-    // MARK: Two fingers that move together
-
-    /// Two fingers on the selection, `apart` points apart, the second landing 0.1 s after
-    /// the first.
     private func trackerWithTwoFingersDown(apart: Double = 100) -> TwistTracker {
         var tracker = TwistTracker()
         tracker.landed(at: .zero, time: 0, first: .zero, isOnSelection: true, canTurn: true)
@@ -1695,24 +1513,18 @@ struct TwistTests {
         return tracker
     }
 
-    /// Moved together 15 points, without turning, they are scrolling the canvas: the twist
-    /// fails, and the canvas's pan, which waits for it, takes over.
     @Test func twoFingersThatMoveTogetherArentATwist() {
         var tracker = trackerWithTwoFingersDown()
         tracker.moved(first: CGPoint(x: 15, y: 0), second: CGPoint(x: 115, y: 0), time: 0.2)
         #expect(tracker.verdict == .notATwist)
     }
 
-    /// One finger still and the other going round it 10° moves the point between them about
-    /// 9 points: less past the pan's mark than the turn is past its own, so it twists.
     @Test func aTwistAboutOneFingerIsStillATwist() {
         var tracker = trackerWithTwoFingersDown()
         tracker.moved(first: .zero, second: finger(at: 10, 100), time: 0.2)
         #expect(tracker.verdict == .twist)
     }
 
-    /// Moved together 20 points while drifting 6°, they are scrolling; and drifting on past
-    /// 8° as they go doesn't make them a twist after all.
     @Test func fingersThatMoveTogetherAndDriftArentATwist() {
         var tracker = trackerWithTwoFingersDown()
         let drifted = finger(at: 6, 100)
@@ -1723,9 +1535,6 @@ struct TwistTests {
         #expect(tracker.verdict == .notATwist)
     }
 
-    /// Fingers far apart, going 10° round one still finger, move the point between them
-    /// further than 12 points (about 17 at 200 apart, 26 at 300), but no further past the
-    /// pan's mark, which grows with their spread, than at 100 apart: it is still a twist.
     @Test(arguments: [200.0, 300.0])
     func aTwistAboutOneFingerFarFromTheOtherIsStillATwist(apart: Double) {
         var tracker = trackerWithTwoFingersDown(apart: apart)
@@ -1733,7 +1542,6 @@ struct TwistTests {
         #expect(tracker.verdict == .twist)
     }
 
-    /// Fingers 300 points apart, moved together 40 points without turning, are scrolling.
     @Test func fingersFarApartThatMoveTogetherArentATwist() {
         var tracker = trackerWithTwoFingersDown(apart: 300)
         tracker.moved(first: CGPoint(x: 40, y: 0), second: CGPoint(x: 340, y: 0), time: 0.2)
@@ -1741,7 +1549,6 @@ struct TwistTests {
     }
 }
 
-/// A finger on the glass, where a test puts it.
 private final class FakeTouch: UITouch {
     var point: CGPoint
     private let time: TimeInterval
@@ -1770,14 +1577,9 @@ private final class FakeEvent: UIEvent {
 @MainActor
 @Suite("The twist on the ink canvas")
 struct TwistOnTheInkCanvasTests {
-    /// The twist asks the model, in the canvas view's own points, whether a finger is on the
-    /// selection and whether it can turn; and the canvases it holds off can zoom, so their
-    /// pinch was there to be held off.
     @Test func theTwistAsksTheModelInTheCanvasViewsPoints() throws {
         let board = TurnBoard()
         let coordinator = InkCanvas.Coordinator(model: board.model)
-        // The canvas view sits 100 points down the window, below a bar. The twist is on the
-        // window, and tells points in it; a plain view stands in for the window here.
         let window = UIView(frame: CGRect(x: 0, y: 0, width: 1210, height: 934))
         let container = UIView(frame: CGRect(x: 0, y: 100, width: 1210, height: 834))
         window.addSubview(container)
@@ -1788,7 +1590,6 @@ struct TwistOnTheInkCanvasTests {
         #expect(!coordinator.twist.canTurn())
         board.model.selection = .element(board.note)
         #expect(coordinator.twist.canTurn())
-        // The note is at (500, 100) to (640, 230) in the canvas view.
         #expect(coordinator.twist.isOnSelection(CGPoint(x: 570, y: 265), nil))
         #expect(!coordinator.twist.isOnSelection(CGPoint(x: 570, y: 165), nil), "that is 35 points above it")
         board.model.beginTurn()
@@ -1796,9 +1597,6 @@ struct TwistOnTheInkCanvasTests {
         board.model.endTurn()
     }
 
-    /// Fingers on a sheet or a popover lying over the selection are on that, not on the
-    /// selection: they don't turn what is hidden under it, as the Pencil there doesn't let
-    /// go of it. In a narrow window, the panels are sheets over the canvas.
     @Test func fingersOnASheetOverTheSelectionArentOnIt() async throws {
         let board = TurnBoard()
         let coordinator = InkCanvas.Coordinator(model: board.model)
@@ -1812,7 +1610,6 @@ struct TwistOnTheInkCanvasTests {
         window.addSubview(sheet)
         window.addGestureRecognizer(coordinator.twist)
         board.model.selection = .element(board.note)
-        // The note is at (500, 100) to (640, 230) in the canvas view.
         let onTheNote = CGPoint(x: 570, y: 165)
         #expect(coordinator.twist.isOnSelection(onTheNote, container))
         #expect(!coordinator.twist.isOnSelection(onTheNote, sheet))

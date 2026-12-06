@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// A2UI brought in by a drop, a paste or Files: imported and laid out off the main actor, then made new screens in one
-/// undo step, with what wasn't brought in as it was written listed by reason (plan 3, Task 10; calls 17 and 18).
 @MainActor
 @Suite struct A2UIImportFlowTests {
     private static let basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -46,7 +44,6 @@ import Testing
         let (model, _) = makeModel()
         let login = try fixture("a2ui-scaffold-simple-login-form")
 
-        // `importA2UI`'s two halves, with the new-screen device made the iPad while the first works off the main actor.
         let settings = model.store.tree.settings
         let prepared = await Task.detached { AppModel.preparedA2UI(login, settings: settings) }.value
         model.store.updateCanvas { $0.sketchDeviceID = "ipad" }
@@ -130,7 +127,6 @@ import Testing
         let untitled = await model.importA2UI(Data(surface("plain", column(saying: "Hello")).utf8))
         #expect(name(of: untitled.screens.first, in: model) == "A2UI Screen")
 
-        // Its words, at most 40 characters of them.
         let words = "A title that goes on well past forty characters"
         let long = await model.importA2UI(Data(surface("long", column(saying: "# " + words)).utf8))
         #expect(name(of: long.screens.first, in: model) == String(words.prefix(40)))
@@ -138,7 +134,6 @@ import Testing
 
     @Test func layersOwnExportComesBackAsItWas() async throws {
         var screen = try profileScreen()
-        // Neither the title's words nor the new-screen device, so neither can come from call 18's defaults.
         screen.name = "Exported Profile"
         screen.deviceID = "ipad"
         let lines = A2UIExporter.jsonLines(for: screen, surfaceID: "profile")
@@ -164,8 +159,6 @@ import Testing
         #expect(CanvasDrop.payload(of: []) == nil)
     }
 
-    /// A file larger than Layer reads A2UI is never read: its size alone says so. This one can't be read at all, so
-    /// reading it would say that instead (final review B-I1).
     @Test func aFilePastTheByteCapIsRefusedUnread() async throws {
         let (model, undo) = makeModel()
         let huge = try Self.unreadableFile(bytes: A2UIImporter.maximumBytes + 1)
@@ -179,14 +172,12 @@ import Testing
         #expect(report.groups.flatMap(\.diagnostics).map(\.message) == ["This is larger than 16 MB, so it isn't read."])
         #expect(report.needsShowing)
 
-        // A file inside the cap is read and imported.
         let login = FileManager.default.temporaryDirectory.appendingPathComponent("Login-\(UUID().uuidString).json")
         try fixture("a2ui-scaffold-simple-login-form").write(to: login)
         defer { try? FileManager.default.removeItem(at: login) }
         #expect(await model.importA2UI(contentsOf: login).screens.count == 1)
     }
 
-    /// A file dropped on the canvas that is larger than Layer reads A2UI isn't read either, and the drop says so.
     @Test func aDroppedFilePastTheByteCapIsRefusedUnread() throws {
         let huge = try Self.unreadableFile(bytes: A2UIImporter.maximumBytes + 1)
         defer { try? FileManager.default.removeItem(at: huge) }
@@ -197,7 +188,6 @@ import Testing
         #expect(dropped.text == nil)
         #expect(CanvasDrop.payload(ofDropped: [dropped]) == .tooLarge)
 
-        // A file inside the cap is read as its text, and is A2UI.
         let a2ui = #"{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"\#(Self.basic)"}}"#
         let small = FileManager.default.temporaryDirectory.appendingPathComponent("Small-\(UUID().uuidString).json")
         try Data(a2ui.utf8).write(to: small)
@@ -207,7 +197,6 @@ import Testing
         #expect(CanvasDrop.payload(ofDropped: [read, dropped]) == .a2ui(Data(a2ui.utf8)))
     }
 
-    /// A surface's own name is made one line of at most 40 characters, as a name from its title is (final review B-m3).
     @Test func aSurfacesOwnNameIsOneLineOfAtMost40Characters() async throws {
         let (model, _) = makeModel()
         let named = #"""
@@ -221,11 +210,8 @@ import Testing
         #expect(name(of: report.screens.first, in: model) == String(words.prefix(40)))
     }
 
-    /// A screen the design can't take is said with the reason it can't: here, the nodes it would take the design past,
-    /// written as a number is (final review B-m4).
     @Test func aScreenTheDesignCantTakeIsSaidWithItsReason() async throws {
         let (model, _) = makeModel()
-        // A screen of 4,998 texts, laid out as it is given: 4,999 nodes.
         var crowd = TreeScreen(name: "Crowd", origin: .zero, scale: 1, deviceID: nil)
         crowd.root.children = (0..<4_998).map { _ in
             var text = LayerNode(kind: .text)
@@ -242,8 +228,6 @@ import Testing
         #expect(!said.contains("can't hold") && !said.contains("what a screen can't"), "\(said)")
     }
 
-    /// A surface laid out on the design's New Screens device, one of its own that a file held broken (`problems`), isn't
-    /// imported: the report names the device, not the design's size (plan 6, Task 11 fix round, I2).
     @Test func aScreenOnADeviceThatCantBeUsedIsSaidWithItsDevice() async throws {
         let (model, undo) = makeModel()
         let sliver = DeviceFrame.custom(name: "Sliver", size: CGSize(width: 1, height: 1920), family: .other)
@@ -267,9 +251,6 @@ import Testing
         #expect(A2UIImportReport.title(for: .duplicateID) == "IDs used twice")
     }
 
-    // MARK: - Helpers
-
-    /// A file of `bytes` bytes that can't be read: sparse, so nothing is written to the disk, and readable by no one.
     private static func unreadableFile(bytes: Int) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Huge-\(UUID().uuidString).json")
         try #require(FileManager.default.createFile(atPath: url.path, contents: Data("{".utf8)))
@@ -295,14 +276,12 @@ import Testing
         return try Data(contentsOf: url)
     }
 
-    /// The design fixture's first screen, as plan 1's export tests read it.
     private func profileScreen() throws -> TreeScreen {
         let url = try #require(Bundle(for: ImportFlowBundleMarker.self).url(forResource: "design-profile", withExtension: "json"))
         let (content, _) = try TreeManifest.decode(try Data(contentsOf: url))
         return try #require(content.screens.first)
     }
 
-    /// One surface on the Basic Catalog, as two lines: createSurface, then updateComponents holding `components`.
     private func surface(_ id: String, _ components: String) -> String {
         """
         {"version":"1.0","createSurface":{"surfaceId":"\(id)","catalogId":"\(Self.basic)"}}
@@ -310,7 +289,6 @@ import Testing
         """
     }
 
-    /// A root column holding one text, which is a title when its Markdown is a heading.
     private func column(saying text: String) -> String {
         ##"{"id":"root","component":"Column","children":["t"]},{"id":"t","component":"Text","text":"\##(text)"}"##
     }
@@ -319,14 +297,10 @@ import Testing
         model.store.tree.screens.first { $0.id == screen }?.name
     }
 
-    /// The nodes that aren't containers, in reading order.
     private func leaves(of node: LayerNode) -> [LayerNode] {
         node.children.flatMap { $0.isContainer ? leaves(of: $0) : [$0] }
     }
 
-    /// Plan 1's `A2UIExportTests.expectSame` (F4): both trees the same in every node's kind, layout, padding (but the
-    /// root's, which `TreeRules` writes), sizing, content, style and name, and in the frames of free containers'
-    /// children. Ids and `source` are ignored.
     private static func expectSame(_ got: LayerNode, _ want: LayerNode, isRoot: Bool = false, path: String = "root") {
         #expect(got.kind == want.kind, "\(path) kind")
         #expect(got.resolvedLayout == want.resolvedLayout, "\(path) layout")

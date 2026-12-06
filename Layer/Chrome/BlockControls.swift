@@ -1,16 +1,9 @@
 import SwiftUI
 
-// A block's live properties in the Format panel (spec §11): shown for a block's container, above its layout, one control
-// for each, each set through `AppModel.setBlockProperty` in the panel's run of changes. A block whose container has been
-// laid out another way than its template lays it shows none (spec, Edge cases).
-
-/// One live property's control.
 enum BlockControl: Equatable {
-    /// A whole number, moved one at a time within `range`.
     case stepper(label: String, range: ClosedRange<Int>)
     case toggle(label: String)
 
-    /// The control for `property`; nil for a type a block's live property doesn't have yet.
     init?(_ property: BlockProperty) {
         switch property.spec.type {
         case .number(let range, _):

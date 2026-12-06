@@ -4,8 +4,6 @@ import PencilKit
 import Testing
 @testable import Layer
 
-/// A straight pen stroke between two canvas points. Each gets a later creation date,
-/// which is how strokes are told apart.
 private nonisolated(unsafe) var lastStrokeDate = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
 private func stroke(from start: CGPoint, to end: CGPoint) -> PKStroke {
@@ -20,7 +18,6 @@ private func stroke(from start: CGPoint, to end: CGPoint) -> PKStroke {
     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: lastStrokeDate))
 }
 
-/// An X drawn at a place on the canvas: two strokes that cross.
 private func cross(at origin: CGPoint, size: CGFloat = 60) -> [PKStroke] {
     [
         stroke(from: origin, to: CGPoint(x: origin.x + size, y: origin.y + size)),
@@ -90,7 +87,6 @@ struct DrawingElementTests {
 
 @Suite("Keeping drawings and the ink canvas in step")
 struct DrawingSyncTests {
-    /// The canvas as it is once it shows `content`.
     private func canvas(showing content: TreeContent, with sync: inout DrawingSync, holding current: [PKStroke] = []) -> [PKStroke] {
         sync.strokes(showing: content, on: current) ?? current
     }
@@ -109,7 +105,6 @@ struct DrawingSyncTests {
         #expect(drawing.kind == .drawing)
         #expect(drawing.strokeCount == 2)
         #expect(sync.drawing(owning: strokes[0].key) == drawing.id)
-        // The canvas already shows what the design now holds: nothing to put there.
         let toShow = sync.strokes(showing: content, on: strokes)
         #expect(toShow == nil)
     }
@@ -186,7 +181,6 @@ struct DrawingSyncTests {
 
         #expect(shown.map(\.key) == strokes.map(\.key), "the same strokes, in the same order")
         #expect(close(try #require(InkGeometry.bounds(of: shown)), try #require(content.node(id)).frame))
-        // Now that the canvas shows it, the two agree again.
         let more = sync.strokes(showing: content, on: shown)
         #expect(more == nil)
         let changes = sync.changes(for: shown, in: content)
@@ -206,7 +200,6 @@ struct DrawingSyncTests {
         content.update(locked) { $0.isLocked = true }
         held = canvas(showing: content, with: &sync, holding: held)
         #expect(held.map(\.key) == second.map(\.key), "a locked drawing is out of the eraser's reach")
-        // Its strokes leaving the canvas is not the drawing being erased.
         let afterLocking = sync.changes(for: held, in: content)
         #expect(afterLocking.isEmpty)
         #expect(content.node(locked) != nil)
@@ -289,7 +282,6 @@ struct DrawingStoreTests {
         let keys = (original.canvasStrokes + copied.canvasStrokes).map(\.key)
         #expect(Set(keys).count == 4, "no two strokes on the canvas may be taken for the same one")
 
-        // On the canvas, with a stroke then drawn elsewhere, the two stay two drawings.
         var sync = DrawingSync()
         let toShow = sync.strokes(showing: store.tree, on: [])
         var held = try #require(toShow)
@@ -324,7 +316,6 @@ struct DrawingFileTests {
         let ink = try #require(package.fileWrappers?[DesignPackage.ink]?.fileWrappers)
         #expect(ink[drawing.id.uuidString]?.regularFileContents == drawing.content.ink)
         #expect(package.fileWrappers?["drawing.data"] == nil, "ink is no longer one drawing for the whole board")
-        // The design file itself lists the drawing without its ink.
         let design = try #require(package.fileWrappers?[DesignPackage.design]?.regularFileContents)
         #expect(!String(decoding: design, as: UTF8.self).contains("\"ink\""))
     }
@@ -380,9 +371,6 @@ struct TurnedDrawingTests {
     }
 
     @Test func erasingPartOfATurnedDrawingLeavesTheRestWhereItWas() throws {
-        // An L with a third stroke down its right side: what is left once that is
-        // erased sits off the middle of the frame, and at 20 degrees one turn can't be
-        // mistaken for two.
         var content = TreeContent()
         var drawing = try #require(LayerNode.drawing([
             stroke(from: CGPoint(x: 400, y: 300), to: CGPoint(x: 460, y: 300)),
@@ -413,10 +401,6 @@ struct TurnedDrawingTests {
         }
     }
 
-    /// A rub of the eraser still to be followed as a turn lands on the same drawing (two
-    /// hands, or a spoken command mid-rub): its strokes on the canvas still lie at the angle
-    /// they were last placed at. They go back upright by that angle, not the new one, so the
-    /// difference isn't turned into the ink, and the turn's angle stays.
     @Test func inkFollowedAsATurnLandsGoesBackUprightByTheAngleItLies() throws {
         var content = TreeContent()
         var drawing = try #require(LayerNode.drawing([
@@ -430,7 +414,6 @@ struct TurnedDrawingTests {
         var sync = DrawingSync()
         let first = sync.strokes(showing: content, on: [])
         let kept = Array(try #require(first).dropLast())
-        // The turn lands before the canvas has shown it.
         content.update(drawing.id) { $0.rotation = 50 }
 
         sync.changes(for: kept, in: content).apply(to: &content)
@@ -441,13 +424,11 @@ struct TurnedDrawingTests {
         func ends(_ stroke: PKStroke) -> [CGPoint] {
             [stroke.path.first!, stroke.path.last!].map { $0.location.applying(stroke.transform) }
         }
-        // Its ink is still upright: the L's arms lie along its own axes.
         var upright = after
         upright.setRotation(0)
         for arm in upright.canvasStrokes.map(ends) {
             #expect(min(abs(arm[0].x - arm[1].x), abs(arm[0].y - arm[1].y)) <= 0.5, "\(arm) is askew")
         }
-        // At the angle the canvas showed, it is where the rub left it.
         var asShown = after
         asShown.setRotation(20)
         for before in kept {
@@ -494,9 +475,6 @@ struct TurnedDrawingTests {
     }
 }
 
-/// The Magic Pen's canvas stops taking the Pencil mid-stroke when Draw goes off, by a
-/// palette flick, a call or a spoken command. PencilKit may never say that stroke ended,
-/// and while the pen was thought down nothing was read again (C-M5).
 @Suite("The Magic Pen put away mid-stroke")
 @MainActor
 struct MagicPenPutAwayTests {
@@ -509,15 +487,11 @@ struct MagicPenPutAwayTests {
 
         coordinator.apply(.select)
         #expect(!model.isPenDown)
-        // And the end, if it does come, changes nothing.
         coordinator.canvasViewDidEndUsingTool(coordinator.sketchCanvas)
         #expect(!model.isPenDown)
     }
 }
 
-/// One use of a tool on the document canvas, a pen stroke or a rub of the eraser, is
-/// followed at its first change and then once more when it ends: the eraser changes the strokes many times on the way, and
-/// each change wrote the whole drawing out again (C-M6).
 @Suite("Ink followed once a tool is put down")
 @MainActor
 struct InkFollowedAtTheEndTests {
@@ -535,7 +509,6 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
         coordinator.documentCanvas.drawing = PKDrawing(strokes: strokes)
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
-        // The first change is followed at once, for the use's step; the rest wait.
         #expect(model.store.tree.canvasLeaves.first?.strokeCount == 1, "followed once more only when the tool is put down")
 
         coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
@@ -544,8 +517,6 @@ struct InkFollowedAtTheEndTests {
         #expect(model.store.historyMark == mark + 1)
     }
 
-    /// The design changing mid-use (a spoken command, say) shows its drawings on the canvas:
-    /// the ink not yet followed is followed first, not drawn over.
     @Test func inkNotYetFollowedIsKeptWhenTheDesignChangesMidUse() {
         let model = AppModel(document: LayerDocument())
         let coordinator = InkCanvas.Coordinator(model: model)
@@ -560,7 +531,6 @@ struct InkFollowedAtTheEndTests {
         #expect(model.store.tree.canvasLeaves.first?.strokeCount == 2)
     }
 
-    /// The design closes, or the app goes, mid-stroke: the tool's end may never be heard.
     @Test func inkNotYetFollowedGoesIntoTheDesignWhenItCloses() {
         let model = AppModel(document: LayerDocument())
         let coordinator = InkCanvas.Coordinator(model: model)
@@ -573,9 +543,6 @@ struct InkFollowedAtTheEndTests {
         #expect(model.document.current.content.canvasLeaves.first?.strokeCount == 2)
     }
 
-    /// Undo pressed mid-rub takes back the rub so far, and only that, as it did when every
-    /// change was followed at once. The ink waiting was dropped, and undo took back the
-    /// step before instead.
     @Test func undoMidUseTakesBackTheToolUseSoFar() {
         let model = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -598,7 +565,6 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
     }
 
-    /// Undo mid-rub takes back the whole rub so far, and redo puts all of it back.
     @Test func redoAfterUndoMidUsePutsBackEverything() {
         let model = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -624,9 +590,6 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
     }
 
-    /// Undo mid-use opens a fresh edit with no step in the history yet. Ink drawn after it
-    /// and not yet followed can't join a step as redo begins: registered then, it would be
-    /// taken for redo's own. It is dropped, and redo puts back what undo took (final fix 14).
     @Test func inkAfterAnUndoMidUseIsNotTakenForRedosStep() {
         let model = AppModel(document: LayerDocument())
         let undo = UndoManager()
@@ -648,7 +611,6 @@ struct InkFollowedAtTheEndTests {
         #expect(model.store.tree.canvasLeaves.isEmpty)
         #expect(model.store.isEditing && !model.store.editIsInHistory)
 
-        // Still in use: more ink, waiting to be followed, and then redo.
         let later = cross(at: CGPoint(x: 600, y: 600))
         coordinator.documentCanvas.drawing = PKDrawing(strokes: later)
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
@@ -656,7 +618,6 @@ struct InkFollowedAtTheEndTests {
         #expect(model.store.tree.canvasLeaves.count == 1)
         #expect(model.store.tree.canvasLeaves.first?.strokeCount == 2)
         coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
-        // Undo once more takes back the use, and nothing else is left in the history.
         undo.undo()
         #expect(model.store.tree.canvasLeaves.isEmpty)
     }

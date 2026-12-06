@@ -2,10 +2,6 @@ import Foundation
 import Testing
 @testable import Layer
 
-/// Runs the actions themselves inside the running app, as Siri and Shortcuts would: they
-/// make a real design through the document browser, open it, and change it.
-/// Skipped under the CI test plan (it sets LAYER_CI): driving the document browser fails
-/// intermittently on fresh simulators, and a flaky test shouldn't block a TestFlight build.
 @Suite(
     "Siri actions in the running app", .serialized,
     .disabled(if: ProcessInfo.processInfo.environment["LAYER_CI"] != nil, "Flaky on CI simulators")
@@ -73,7 +69,6 @@ struct SiriIntentsLiveTests {
         let unstyled = model.store.screenLeaves(login.id).first { $0.kind == .button }
         #expect(unstyled?.style.fontWeight == nil)
 
-        // The design is found again by name, as Siri would find it.
         let found = try await DesignQuery().entities(matching: String(name.suffix(6)))
         #expect(found.contains { $0.id == designID })
 
