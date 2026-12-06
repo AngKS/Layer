@@ -1,34 +1,4 @@
 #!/bin/bash
-# Runs every measurement of the semantic-tree spec's section 13 on this worktree, quietly, and prints only what the
-# benchmark doc needs:
-#   - the 1-minute load average before each timed run;
-#   - every "BENCH ..." line the tests print;
-#   - the canvas workout's CPU Time, Peak (physical memory) and Clock Monotonic Time: the median of 3 runs, each run the
-#     average of 5 iterations with its relative standard deviation (Release, CanvasBenchmarkUITests/testCanvasWorkout);
-#   - "measure ok: <n> lines" when everything passed. Any failure prints the tail of its log and exits non-zero.
-#
-# Usage: scripts/measure-semantic-tree.sh [--quick] [--simulator <name>] [--main <worktree>]
-#   --quick            leaves out the workout and the load check. Use it to see that every row runs; never to record.
-#   --simulator <name> the simulator to time in. Default "Layer iPad Pro 11 (st2-lane-c)"
-#                      (19CD922B-1564-4FEF-A86A-4AF37B114B47), where every recorded number is measured.
-#   --main <worktree>  also runs, in a temporary copy of that worktree's HEAD, the store benchmark from plan 2 Task 1's
-#                      own file (the first commit that added LayerTests/StoreChangeBenchmarkTests.swift, found in this
-#                      branch's history) and the workout, under the same conditions. Their lines begin "[main] ".
-#
-# The conditions (global constraints, "Measuring"):
-#   - Without --quick, nothing is timed while the 1-minute load is 20 or more, or while another xcodebuild runs: the
-#     script waits up to 15 minutes for the machine to settle, then refuses. Stop other lanes and LM Studio downloads
-#     first.
-#   - The unit benchmarks run in Debug, alone in their own invocations (the drag counters are process-wide), in this
-#     worktree with its own DerivedData (Layer-<worktree folder name>).
-#   - The workout needs Release, and Release can't compile LayerTests, so it is built in a temporary worktree of HEAD
-#     whose Layer scheme and TestPlans/Layer.xctestplan have LayerTests taken out, as the baseline's was, with a
-#     throwaway DerivedData. The app is uninstalled before the runs.
-#   - Committed files are never changed: `git status --porcelain` is the same before and after. A workout runs the
-#     committed HEAD, so commit first (the script says so when the tree is dirty).
-#
-# Test hooks, for developing this script: MEASURE_ALLOW_MISSING=1 lets the suites of a plan not yet merged (plan 5's
-# SketchConversionBudgetTests) be missing; MEASURE_BUILD_ONLY=1 builds the workout in its temporary worktree and stops there, running nothing.
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -74,11 +44,8 @@ fail() {
 
 git status --porcelain >"$WORK/status-before"
 
-# MARK: Load
-
 load1() { sysctl -n vm.loadavg | awk '{ print $2 }'; }
 
-# Prints the load before a timed run. Without --quick, waits for the machine to be quiet and refuses if it isn't.
 quiet_before() {
   local label="$1" waited=0 load
   while :; do
@@ -91,12 +58,8 @@ quiet_before() {
   echo "load before $label: $load"
 }
 
-# MARK: Running tests
-
-# xcodebuild's pass or failure, and that something ran: a run of 0 tests is a failure.
 tests_passed() { grep -Eq '\*\* TEST (EXECUTE )?SUCCEEDED \*\*' "$1" && grep -Eq 'Test run with [1-9][0-9]* tests?' "$1"; }
 
-# build_for_testing <dir> <derived data> <test plan> [configuration]
 build_for_testing() {
   local dir="$1" derived="$2" plan="$3" configuration="${4:-Debug}" log="$WORK/build-$RANDOM.log"
   (cd "$dir" && xcodebuild build-for-testing -project Layer.xcodeproj -scheme Layer -testPlan "$plan" \
@@ -104,8 +67,6 @@ build_for_testing() {
     -skipPackagePluginValidation) >"$log" 2>&1 || fail "the $configuration build in $dir" "$log"
 }
 
-# run_group <dir> <derived data> <label> <only-testing...>: one timed invocation of the unit tests. Its BENCH lines
-# are kept; $LAST_LOG is its log.
 LAST_LOG=""
 run_group() {
   local dir="$1" derived="$2" label="$3" prefix="$4" log="$WORK/group-$RANDOM.log" args=() item
@@ -120,7 +81,6 @@ run_group() {
   LAST_LOG="$log"
 }
 
-# Fails unless the lines kept by the last group include one starting with each pattern.
 require_lines() {
   local label="$1" pattern
   shift
@@ -129,9 +89,6 @@ require_lines() {
   done
 }
 
-# MARK: The workout
-
-# A temporary worktree of <repo>'s HEAD; its path in $TEMP_TREE.
 TEMP_TREE=""
 temporary_worktree() {
   TEMP_TREE="$WORK/tree-$RANDOM"
@@ -139,7 +96,6 @@ temporary_worktree() {
   TEMP_WORKTREES+=("$TEMP_TREE")
 }
 
-# Takes LayerTests out of the Layer scheme's build entries and out of TestPlans/Layer.xctestplan, in a temporary worktree.
 take_out_layer_tests() {
   python3 -I - "$1" <<'PYTHON' || fail "taking LayerTests out of the scheme and the Layer test plan"
 import json, re, sys
@@ -161,7 +117,6 @@ json.dump(plan, open(plan_path, "w"), indent=2)
 PYTHON
 }
 
-# workout <worktree whose HEAD to run> <label prefix>: builds Release in a temporary worktree and runs the workout 3 times.
 workout() {
   local source="$1" prefix="$2" derived="$WORK/dd-release-$RANDOM" tree run log metrics="$WORK/metrics-$RANDOM.txt"
   if [ -n "$(git -C "$source" status --porcelain)" ]; then
@@ -183,7 +138,6 @@ workout() {
       -skipPackagePluginValidation -only-testing:LayerUITests/CanvasBenchmarkUITests/testCanvasWorkout) >"$log" 2>&1 \
       || fail "${prefix}workout run $run" "$log"
     grep -Eq '\*\* TEST (EXECUTE )?SUCCEEDED \*\*' "$log" || fail "${prefix}workout run $run did not succeed" "$log"
-    # "... measured [CPU Time, s] average: 4.496, relative standard deviation: 8.7%, values: [...]"
     grep -E "measured \[.*\] average: " "$log" | sed -E 's/.*measured \[([^]]*)\] average: ([0-9.eE+-]+), relative standard deviation: ([0-9.eE+-]+)%.*/\1|\2|\3/' \
       | sed "s/\$/|$run/" >>"$metrics"
   done
@@ -210,8 +164,6 @@ if [ "${MEASURE_BUILD_ONLY:-0}" = 1 ]; then
   workout "$ROOT" ""
   exit 0
 fi
-
-# MARK: The unit measurements, on this worktree
 
 echo "measuring $(git rev-parse --short HEAD) in \"$SIM_NAME\" ($SIM_ID)$([ "$QUICK" = 1 ] && echo ", quick")"
 build_for_testing "$ROOT" "$DERIVED" CI
@@ -248,8 +200,6 @@ require_lines "the sketch reading" "${SKETCH_LINES[@]}"
 run_group "$ROOT" "$DERIVED" "generation through the reconciler" "" GenerationThroughTheReconcilerTests
 echo "generation: GenerationThroughTheReconcilerTests passed"
 
-# MARK: The workout, and main
-
 if [ "$QUICK" != 1 ]; then
   workout "$ROOT" ""
 fi
@@ -271,8 +221,6 @@ if [ -n "$MAIN" ]; then
     workout "$MAIN" "[main] "
   fi
 fi
-
-# MARK: The end
 
 git status --porcelain >"$WORK/status-after"
 cmp -s "$WORK/status-before" "$WORK/status-after" || fail "git status --porcelain changed while measuring"

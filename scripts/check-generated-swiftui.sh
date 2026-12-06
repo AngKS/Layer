@@ -1,11 +1,4 @@
 #!/bin/bash
-# Proves the SwiftUI Layer generates compiles. Runs GeneratedCodeExportTests, which writes the
-# code of the tree's designs (the fixtures and others built in code, free and laid-out screens,
-# custom frames and tokens) for each layout, title and preview setting, together and screen by
-# screen, into a temporary folder, then typechecks each folder's files with swiftc. Exits 0 only
-# when every file typechecks, and prints how many did.
-#
-# LAYER_SIMULATOR and LAYER_DERIVED_DATA override the simulator and DerivedData folder.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -23,7 +16,6 @@ TEST_RUNNER_LAYER_CODE_OUT="$OUT" xcodebuild test -project Layer.xcodeproj -sche
 
 SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 
-# Each folder's files are typechecked together, as one target holds them; several folders at once.
 folders=()
 for folder in "$OUT"/*/; do
   [ -d "$folder" ] || continue

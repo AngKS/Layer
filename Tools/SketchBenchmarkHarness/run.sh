@@ -1,18 +1,9 @@
 #!/bin/bash
-# Builds and runs the macOS sketch benchmark harness. Apple Intelligence calls fail in the
-# iPadOS Simulator (see memory note `layer-apple-intelligence-findings`), so the
-# model-dependent parts of the benchmark run here instead, compiling the real
-# `Layer/Sketch` files for macOS with stubs (Stubs.swift, Tools/Shared/) for the UIKit-only
-# types they transitively need.
-#
-# Usage: Tools/SketchBenchmarkHarness/run.sh <generate|run|check|structure|healthcheck> [args...]
 set -eu
 cd "$(dirname "$0")/../.."
 REPO_ROOT="$(pwd)"
 BIN="/tmp/SketchBenchmarkHarness"
 
-# Every file under Components, its kinds' entries in Kinds/ and any folder added later. A loop, not
-# `mapfile`: macOS's bash is 3.2.
 COMPONENTS=()
 while IFS= read -r file; do COMPONENTS+=("$file"); done < <(find "$REPO_ROOT/Layer/Components" -name '*.swift' | sort)
 

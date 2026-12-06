@@ -11,12 +11,7 @@ settings:
     CURRENT_PROJECT_VERSION: "6"
     TARGETED_DEVICE_FAMILY: "2"
     CODE_SIGN_STYLE: Automatic
-    # Kah Shin Ang's team. iCloud and TestFlight both need one.
     DEVELOPMENT_TEAM: 2A24G6YRY3
-# The official A2UI Swift SDK, used only where designs are imported and exported as A2UI 1.0.
-# Pinned by revision (tag v0.11.0+swift): its Swift API is pre-1.0 and changes by minor version.
-# Its build-tool plugin needs Xcode's one-time "Trust & Enable"; xcodebuild needs
-# -skipPackagePluginValidation.
 packages:
   A2UI:
     url: https://github.com/a2ui-project/a2ui
@@ -29,8 +24,6 @@ targets:
       - Layer
     settings:
       base:
-        # These identifiers are registered with Apple and can't be taken back: the
-        # iCloud container iCloud.kahshin.Layer below in particular can never be deleted.
         PRODUCT_BUNDLE_IDENTIFIER: kahshin.Layer
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
@@ -39,9 +32,7 @@ targets:
         CFBundleDisplayName: Layer
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # Layer uses no encryption of its own, which App Store Connect asks about for every build.
         ITSAppUsesNonExemptEncryption: false
-        # Plain http only on the local network, for a model served by LM Studio.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Layer connects to LM Studio on your computer when you choose one of its models.
@@ -55,7 +46,6 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-        # Document-based: designs live in Files, are opened in place, and are owned by Layer.
         UISupportsDocumentBrowser: true
         LSSupportsOpeningDocumentsInPlace: true
         CFBundleDocumentTypes:
@@ -65,7 +55,6 @@ targets:
             LSTypeIsPackage: true
             LSItemContentTypes:
               - kahshin.layer.design
-        # A design is a package: a folder that Files and iCloud treat as one document.
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: kahshin.layer.design
             UTTypeDescription: Layer Design
@@ -75,7 +64,6 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension:
                 - layer
-        # Gives Layer its own folder in iCloud Drive, visible in Files.
         NSUbiquitousContainers:
           iCloud.kahshin.Layer:
             NSUbiquitousContainerIsDocumentScopePublic: true
@@ -92,12 +80,10 @@ targets:
           - iCloud.kahshin.Layer
     dependencies:
       - target: LayerThumbnails
-      # Parsing and validation only: never A2UISwiftUI, BasicCatalogSwiftUI or MessageProcessor.
       - package: A2UI
         product: A2UISwiftCore
       - package: A2UI
         product: BasicCatalog
-  # Draws each design's picture in Files and in Layer's own document browser.
   LayerThumbnails:
     type: app-extension
     platform: iOS
@@ -106,7 +92,6 @@ targets:
       - path: Layer/Document/DesignPackage.swift
     settings:
       base:
-        # An extension's identifier starts with its app's.
         PRODUCT_BUNDLE_IDENTIFIER: kahshin.Layer.Thumbnails
     info:
       path: LayerThumbnails/Info.plist
@@ -155,13 +140,10 @@ schemes:
       config: Debug
     test:
       config: Debug
-      # Layer runs everything, as before. CI is for Xcode Cloud: unit tests only, with LAYER_CI set so
-      # SiriIntentsLiveTests (flaky: it drives the document browser) is skipped.
       testPlans:
         - path: TestPlans/Layer.xctestplan
           defaultPlan: true
         - path: TestPlans/CI.xctestplan
-    # Profiling and archiving measure and ship the optimised build.
     profile:
       config: Release
     archive:

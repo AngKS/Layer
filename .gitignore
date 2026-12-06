@@ -6,5 +6,4 @@ DerivedData/
 *.xcuserstate
 .claude/settings.local.json
 
-# Written by ci_scripts/ci_post_xcodebuild.sh during Xcode Cloud builds.
 TestFlight/
