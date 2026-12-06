@@ -49,8 +49,6 @@ final class DesignStore {
     static let undoLevels = 50
     /// Called with the new content after every change, including undo and redo.
     @ObservationIgnored var onChange: ((TreeContent) -> Void)?
-    /// Moves on whenever the history does: a step made, undone, redone or taken out. A
-    /// spoken correction checks it to be sure the step on top is still its command's.
     @ObservationIgnored private(set) var historyMark = 0
 
     /// Where every node is (`TreeIndex`), as last worked out, with the content it was worked out for and that content's
@@ -514,8 +512,6 @@ final class DesignStore {
             return
         }
         let renamed = step.renamed(name)
-        // The same step, where it was: the history hasn't moved, as far as anyone checking
-        // its mark (a spoken correction) is concerned.
         let mark = historyMark
         withdraw(step)
         register(renamed)
@@ -562,7 +558,7 @@ final class DesignStore {
             edit.step = nil
             return
         }
-        if edit.editor == .app { putOnTop(edit) }
+        if edit.editor == .app || !isInHistory(step) { putOnTop(edit) }
         // The step went in at the first change, which is when the system was told there
         // was something to save. An autosave since then saved only part of the edit, and
         // nothing else would tell it about the rest.
@@ -617,16 +613,11 @@ final class DesignStore {
     /// Whether the edit by hand begun last has put its step in the history yet.
     var editIsInHistory: Bool { edits.last { $0.editor != .app }?.step != nil }
 
-    /// Puts the step of the app's own work that has just finished, a screen written or a
-    /// spoken command, on top of the history, so that undo, or "No, …", takes it back first.
-    /// It went in at its first change, and steps by hand made since are above it. It moves
-    /// only when none of them touched what it did: taken back first then, it would take
-    /// away a screen with something added to it by hand, which would be left on nothing.
     private func putOnTop(_ edit: Edit) {
         // Not while something can be redone: registering a step clears Redo (review I-3).
         guard let step = edit.step, let undoManager, !undoManager.isUndoing, !undoManager.isRedoing, !undoManager.canRedo else { return }
         let above = edit.later.compactMap(\.step)
-        guard !above.isEmpty, !above.contains(where: { $0.touched.meets(step.touched) }) else { return }
+        guard !isInHistory(step) || (!above.isEmpty && !above.contains(where: { $0.touched.meets(step.touched) })) else { return }
         let moved = HistoryStep(runs: step.runs)
         moved.isCommand = step.isCommand
         moved.name = step.name
@@ -970,10 +961,11 @@ final class DesignStore {
         }
     }
 
-    /// The steps undo would take back, oldest first, as the history holds them: one is
-    /// added as it is registered, and taken off as it is undone or taken out. Those the
-    /// history lets go of, past its cap, go by themselves.
     @ObservationIgnored private var undoable: [Weak] = []
+
+    private func isInHistory(_ step: HistoryStep) -> Bool {
+        undoable.contains { $0.step === step }
+    }
 
     /// The step on top of the history: the one undo would take back.
     private var lastStep: HistoryStep? { undoable.last { $0.step != nil }?.step }
@@ -1054,6 +1046,10 @@ final class DesignStore {
             redoable.append(Weak(step: step))
         } else {
             undoable.append(Weak(step: step))
+            undoable.removeAll { $0.step == nil }
+            if undoManager.levelsOfUndo > 0, undoable.count > undoManager.levelsOfUndo {
+                undoable.removeFirst(undoable.count - undoManager.levelsOfUndo)
+            }
             if !undoManager.isRedoing { redoable = [] }
         }
         if !undoManager.isUndoing {

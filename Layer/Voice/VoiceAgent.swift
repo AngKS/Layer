@@ -123,12 +123,7 @@ final class VoiceAgent: VoiceCommandRunner {
         "the", "that", "this", "it", "one", "those", "these", "there", "here", "what", "like",
     ]
 
-    /// The history mark the last command left, when its step was the last in the history:
-    /// it stays on top for as long as the mark hasn't moved, and only then does a
-    /// correction undo it. A drag by hand since, or another call's command, moves it.
-    private var lastCommandStep: Int?
-    /// The screen the last command was for, or else the one screen it changed, with
-    /// `lastCommandStep`: a correction for one screen undoes only a change to that screen.
+    private var lastCommandEdit: DesignStore.Edit?
     private var lastCommandScope: TreeScreen.ID?
 
     /// The screen the command under way is for, when it can change nothing else: a change
@@ -260,7 +255,7 @@ final class VoiceAgent: VoiceCommandRunner {
         // changed says nothing either: ink drawn while a command that changed nothing
         // ran was undone as if it were the command's. A correction's own undo isn't a
         // change of the command's to correct again: it is no step of the command's.
-        lastCommandStep = model.store.isLastStep(edit) ? model.store.historyMark : nil
+        lastCommandEdit = model.store.isLastStep(edit) ? edit : nil
         // Squeezed over Login, "make it dark" changed Login alone: "No, lighter" typed in
         // Login's field may correct it.
         lastCommandScope = scopedScreen ?? model.store.onlyScreen(changedBy: edit)
@@ -282,7 +277,7 @@ final class VoiceAgent: VoiceCommandRunner {
         // Left to the model, it did what was meant and left the mistake.
         var prompt = command
         if let correction = Self.correction(in: command) {
-            let isOnTop = lastCommandStep == model.store.historyMark
+            let isOnTop = lastCommandEdit.map(model.store.isLastStep) ?? false
             // A correction for one screen corrects only a change to that screen: "No, …"
             // typed for Login never takes back a change just spoken to Profile.
             let isThisScreens = scopedScreen == nil || lastCommandScope == scopedScreen
@@ -291,7 +286,7 @@ final class VoiceAgent: VoiceCommandRunner {
             if isOnTop, isThisScreens {
                 VoiceLog.log.info("agent: a correction, so the last change is undone first")
                 _ = toolbox.undo()
-                lastCommandStep = nil
+                lastCommandEdit = nil
                 // For one screen, that is all a correction undoes.
                 if scopedScreen != nil { toolbox.correctionUndo = .alreadyDone }
                 if correction == .undoOnly {
