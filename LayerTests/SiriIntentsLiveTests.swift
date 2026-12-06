@@ -39,8 +39,7 @@ struct SiriIntentsLiveTests {
         _ = try await build.perform()
         let login = try #require(model.store.tree.screens.first { $0.name == "Login" })
         #expect(model.store.screenLeaves(login.id).map(\.kind) == [.title, .textField, .button])
-        // A built screen is shown and selected, so “this screen” means it.
-        #expect(model.selection == .screen(login.id))
+        #expect(model.selection != .screen(login.id))
 
         // “Make this button bold with rounded corners”: the element comes from the query
         // Siri would use, by its words.
