@@ -635,6 +635,35 @@ struct VoiceAgentTests {
         #expect(bench.button?.content.text == "Sign in")
     }
 
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aCorrectionUndoesTheCommandAfterALaterDragThatCameToNothing() async throws {
+        let bench = bench(["make the button blue": [Step(tool: "styleElement", arguments: #"{"element":"E2","look":"blue"}"#)]])
+        let image = try #require(bench.app.store.screenLeaves(bench.screen).last)
+        let ref = NodeRef(host: .screen(bench.screen), node: image.id)
+        _ = await bench.agent.run("make the button blue")
+        #expect(bench.button?.resolvedTint == ColourWords.parse("blue"))
+        let drag = bench.app.store.beginEdit()
+        bench.app.store.act(for: drag) { bench.app.store.update(ref.node) { $0.frame.origin.x = 60 } }
+        bench.app.store.act(for: drag) { bench.app.store.update(ref.node) { $0.frame.origin.x = image.frame.origin.x } }
+        bench.app.store.endEdit(drag)
+        _ = await bench.agent.run("No, that's wrong.")
+        #expect(bench.button?.resolvedTint == Theme.accent)
+    }
+
+    @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
+    func aCorrectionUndoesTheCommandAfterAGenerationThatWroteNothing() async throws {
+        let bench = bench(["make the button blue": [Step(tool: "styleElement", arguments: #"{"element":"E2","look":"blue"}"#)]])
+        let (stream, feed) = AsyncThrowingStream<ScreenGenerator.Update, any Error>.makeStream()
+        bench.app.screenStream = { _ in stream }
+        bench.app.generateScreen(from: "a settings screen")
+        _ = await bench.agent.run("make the button blue")
+        #expect(bench.button?.resolvedTint == ColourWords.parse("blue"))
+        feed.finish(throwing: URLError(.notConnectedToInternet))
+        await bench.app.waitForGeneration()
+        _ = await bench.agent.run("No, that's wrong.")
+        #expect(bench.button?.resolvedTint == Theme.accent)
+    }
+
     /// The corrections above with the history the document really has, which groups by
     /// event: the agent's work turns the run loop between its steps.
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))

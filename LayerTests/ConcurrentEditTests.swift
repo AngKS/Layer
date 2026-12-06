@@ -532,6 +532,30 @@ struct ConcurrentEditsGroupedByEventTests {
 
     /// A generation that writes nothing leaves no step, though its step is taken out in
     /// the group it went into, and a step by hand made meanwhile stays the only one.
+    @Test func aLongGenerationIsUndoneFirstAfterAHistoryFullOfStepsByHand() async throws {
+        let b = board()
+        let store = b.model.store
+        await clearHistory(b.undo)
+        b.model.generateScreen(from: "a settings screen")
+        let generated = try #require(b.model.generation?.screenID)
+        b.feed.yield(Self.written("title: Settings\n"))
+        #expect(await eventually { store.screenLeaves(generated).count == 1 })
+        let generatedTitle = try #require(store.screenLeaves(generated).first)
+        store.update(generatedTitle.id) { $0.content.text = "Mine" }
+        await nextEvent()
+        for n in 1..<DesignStore.undoLevels {
+            store.update(b.title.node) { $0.content.text = "Hand \(n)" }
+            await nextEvent()
+        }
+        b.feed.yield(Self.written("title: Settings\nbutton: Save\n"))
+        b.feed.finish()
+        await b.model.waitForGeneration()
+        await nextEvent()
+        b.undo.undo()
+        await nextEvent()
+        #expect(store.treeScreen(generated) == nil)
+    }
+
     @Test func aGenerationThatWritesNothingLeavesOnlyTheHandsStep() async throws {
         let b = board()
         await clearHistory(b.undo)
