@@ -1528,6 +1528,21 @@ struct PencilVoiceTests {
         bench.end()
     }
 
+    @Test func typedWordsGoBeforeASqueezeSentAfterThem() async {
+        let bench = Bench()
+        #expect(await bench.hold())
+        let typed = Task { await bench.pencil.submit("make it red", about: .screenEdit(bench.screen)) }
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await bench.hold())
+        bench.routes[1].send(.command("undo that"))
+        try? await Task.sleep(for: .milliseconds(50))
+        bench.routes[0].send(.nothingHeard)
+        #expect(await eventually { bench.runner.commands.count == 2 })
+        #expect(bench.runner.commands == ["make it red", "undo that"])
+        #expect(await typed.value != nil)
+        bench.end()
+    }
+
     /// A typed change keeps the pencil's call until its reply has shown, though Squeeze to
     /// Talk goes off while it runs: the field shows that reply.
     @Test func aTypedChangeKeepsItsCallUntilItsReplyHasShown() async {
