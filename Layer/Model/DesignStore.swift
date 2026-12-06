@@ -393,9 +393,6 @@ final class DesignStore {
             return
         }
         if edit.editor == .app || !isInHistory(step) { putOnTop(edit) }
-        // The step went in at the first change, which is when the system was told there
-        // was something to save. An autosave since then saved only part of the edit, and
-        // nothing else would tell it about the rest.
         markNeedsSaving()
     }
 
@@ -683,7 +680,6 @@ final class DesignStore {
         undoable.contains { $0.step === step }
     }
 
-    /// The step on top of the history: the one undo would take back.
     private var lastStep: HistoryStep? { undoable.last { $0.step != nil }?.step }
 
     @ObservationIgnored private var redoable: [Weak] = []

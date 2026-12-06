@@ -581,8 +581,6 @@ struct VoiceAgentTests {
         #expect(bench.button?.resolvedTint == Theme.accent)
     }
 
-    /// The corrections above with the history the document really has, which groups by
-    /// event: the agent's work turns the run loop between its steps.
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))
     func correctionsWorkWithAHistoryGroupedByEvent() async throws {
         let bench = bench([

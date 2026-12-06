@@ -459,8 +459,6 @@ struct ConcurrentEditsGroupedByEventTests {
         #expect(!b.undo.canUndo)
     }
 
-    /// A generation that writes nothing leaves no step, though its step is taken out in
-    /// the group it went into, and a step by hand made meanwhile stays the only one.
     @Test func aLongGenerationIsUndoneFirstAfterAHistoryFullOfStepsByHand() async throws {
         let b = board()
         let store = b.model.store

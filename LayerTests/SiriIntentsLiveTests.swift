@@ -44,8 +44,6 @@ struct SiriIntentsLiveTests {
         #expect(model.store.screenLeaves(login.id).map(\.kind) == [.title, .textField, .button])
         #expect(model.selection != .screen(login.id))
 
-        // “Make this button bold with rounded corners”: the element comes from the query
-        // Siri would use, by its words.
         let button = try #require(try await ElementQuery().entities(matching: "sign in").first { $0.designID == designID })
         let style = StyleElementIntent()
         style.element = button
@@ -63,7 +61,6 @@ struct SiriIntentsLiveTests {
         let words = DesignDescriber.describe(snapshot)
         #expect(words.contains("Login (iPhone): title “Welcome back”, text field “Email”, button “Sign in”"))
 
-        // Undo in Layer takes back the last change, the styling.
         OpenDesigns.shared.activated(model)
         _ = try await UndoIntent().perform()
         let unstyled = model.store.screenLeaves(login.id).first { $0.kind == .button }
@@ -72,7 +69,6 @@ struct SiriIntentsLiveTests {
         let found = try await DesignQuery().entities(matching: String(name.suffix(6)))
         #expect(found.contains { $0.id == designID })
 
-        // With another design open, opening this one by name puts the other away first.
         let otherName = "\(name) Other"
         let other = CreateDesignIntent()
         other.name = otherName

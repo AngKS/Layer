@@ -164,15 +164,7 @@ final class VoiceAgent: VoiceCommandRunner {
         let edit = model.store.beginHeldEdit(named: scopedScreen == nil ? nil : DesignStore.screenEditStepName)
         let outcome = await carryOut(command, hint: hint, in: session, on: model)
         model.store.endHeldEdit()
-        // A correction may undo the command's step only while that is the last step. What
-        // was done by hand meanwhile is a step of its own; if one is the last, "No, …"
-        // would undo the person's work in the command's place (V1). That the design
-        // changed says nothing either: ink drawn while a command that changed nothing
-        // ran was undone as if it were the command's. A correction's own undo isn't a
-        // change of the command's to correct again: it is no step of the command's.
         lastCommandEdit = model.store.isLastStep(edit) ? edit : nil
-        // Squeezed over Login, "make it dark" changed Login alone: "No, lighter" typed in
-        // Login's field may correct it.
         lastCommandScope = scopedScreen ?? model.store.onlyScreen(changedBy: edit)
         scopedScreen = nil
         if commandsInSession >= commandsPerSession {
@@ -189,15 +181,12 @@ final class VoiceAgent: VoiceCommandRunner {
         var prompt = command
         if let correction = Self.correction(in: command) {
             let isOnTop = lastCommandEdit.map(model.store.isLastStep) ?? false
-            // A correction for one screen corrects only a change to that screen: "No, …"
-            // typed for Login never takes back a change just spoken to Profile.
             let isThisScreens = scopedScreen == nil || lastCommandScope == scopedScreen
             let isAnotherScreens = isOnTop && !isThisScreens
             if isOnTop, isThisScreens {
                 VoiceLog.log.info("agent: a correction, so the last change is undone first")
                 _ = toolbox.undo()
                 lastCommandEdit = nil
-                // For one screen, that is all a correction undoes.
                 if scopedScreen != nil { toolbox.correctionUndo = .alreadyDone }
                 if correction == .undoOnly {
                     outcome.lines = toolbox.lines
