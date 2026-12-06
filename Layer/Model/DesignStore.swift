@@ -617,7 +617,14 @@ final class DesignStore {
         // Not while something can be redone: registering a step clears Redo (review I-3).
         guard let step = edit.step, let undoManager, !undoManager.isUndoing, !undoManager.isRedoing, !undoManager.canRedo else { return }
         let above = edit.later.compactMap(\.step)
-        guard !isInHistory(step) || (!above.isEmpty && !above.contains(where: { $0.touched.meets(step.touched) })) else { return }
+        let underWay = above.compactMap { step in edits.first { $0.step === step } }
+        let finished = above.filter { step in !underWay.contains { $0.step === step } }
+        guard !isInHistory(step) || (!finished.isEmpty && !finished.contains(where: { $0.touched.meets(step.touched) })) else { return }
+        for moving in [edit] + underWay { moveStepToTop(of: moving) }
+    }
+
+    private func moveStepToTop(of edit: Edit) {
+        guard let step = edit.step else { return }
         let moved = HistoryStep(runs: step.runs)
         moved.isCommand = step.isCommand
         moved.name = step.name

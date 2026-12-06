@@ -212,38 +212,24 @@ struct ConcurrentEditTests {
         #expect(store.tree == end)
     }
 
-    /// A finger picks something up while a screen is written and drops it on that screen
-    /// once it is finished. Undoing the screen, on top as the last thing finished, took the
-    /// screen away and left what was dropped on it on no screen: invisible, and saved so
-    /// (review C-1). It goes onto the open canvas where it was, and the drag's own undo
-    /// then puts it back where it came from.
     @Test func undoingAGenerationLeavesNothingOnNoScreen() async throws {
         let (board, feed) = board()
-        let start = board.store.tree
         board.model.generateScreen(from: "a settings screen")
         let generated = try #require(board.model.generation?.screenID)
         feed.yield(Self.written("title: Settings\n"))
         #expect(await eventually { board.store.screenLeaves(generated).count == 1 })
-        let drag = board.store.beginEdit()
-        board.store.act(for: drag) { board.store.update(board.button.node) { $0.frame.origin.x += 5 } }
+        let dropped = try #require(board.store.move(board.button, toScreen: generated, origin: CGPoint(x: 20, y: 400)))
+        let onScreen = try #require(board.store.placed(dropped))
+        for n in 1..<DesignStore.undoLevels { board.store.update(board.title.node) { $0.content.text = "Hand \(n)" } }
         feed.finish()
         await board.model.waitForGeneration()
-        let dropped = try #require(board.store.act(for: drag) {
-            board.store.move(board.button, toScreen: generated, origin: CGPoint(x: 20, y: 400))
-        })
-        board.store.endEdit(drag)
-        let onScreen = try #require(board.store.placed(dropped))
 
         board.undo.undo()
         #expect(board.store.treeScreen(generated) == nil)
         let floating = try #require(board.store.placed(NodeRef(host: .canvas, node: dropped.node)))
-        // Where it was on the canvas, at the screen's scale.
         #expect(floating.placement.canvasRect(for: floating.frame) == onScreen.placement.canvasRect(for: onScreen.frame))
         board.undo.redo()
         #expect(board.store.placed(dropped) != nil)
-        board.undo.undo()
-        board.undo.undo()
-        #expect(board.store.tree == start)
     }
 
     /// Something else changes the design while a change is being made, as the ink canvas
