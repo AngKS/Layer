@@ -44,7 +44,7 @@ extension Catalogue {
     }
 
     static func writtenKindNames(exposedTo audience: Exposure) -> [String] {
-        kinds(exposedTo: audience).compactMap { $0.spec.writtenNames.first }
+        kinds(exposedTo: audience).compactMap(\.spec.writtenNames.first)
     }
 
     static let libraryComponents: [(kind: ElementKind, section: LibrarySection, variant: LibraryVariant)] = {

@@ -1,7 +1,7 @@
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 @Suite("Carrying out a spoken command", .serialized)
 @MainActor

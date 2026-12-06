@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private func outline(_ text: String) -> LayerNode { Outline.parse(text, isComplete: true) }
 

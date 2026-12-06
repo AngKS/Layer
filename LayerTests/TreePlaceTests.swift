@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import PencilKit
 import Testing
-@testable import Layer
 
 @MainActor
 private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoManager) {

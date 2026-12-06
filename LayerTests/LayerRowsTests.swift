@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import Testing
 import UIKit
-@testable import Layer
 
 @MainActor
 private func makeStore(_ tree: TreeContent) -> DesignStore {
@@ -94,7 +94,8 @@ struct LayerRowsTests {
         let (content, screen) = design([x, y], root: column)
         let rows = lines(makeStore(content), .screen(screen), open: [])
         #expect(rows.map(\.id) == [x.id, y.id])
-        #expect(rows.allSatisfy { $0.isLayoutOrder })
+        let allInLayoutOrder = rows.allSatisfy(\.isLayoutOrder)
+        #expect(allInLayoutOrder)
     }
 
     @Test func anOverlayListsTopmostFirst() {

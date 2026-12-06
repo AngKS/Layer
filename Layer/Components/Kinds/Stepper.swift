@@ -44,7 +44,7 @@ extension Catalogue {
                 .ownTextStyle,
                 .ownTextColour,
                 .frame,
-            ]),
+                                       ]),
             frame: .init(inferred: .sizeOrFill, positioned: .size))
     )
 }

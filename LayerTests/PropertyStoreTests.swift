@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private struct Holder: Codable {
     static let types: [PropertyKey: PropertyType] = ["detail": .text, "amount": .fraction]

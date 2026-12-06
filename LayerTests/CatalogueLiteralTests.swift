@@ -1,7 +1,7 @@
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct CatalogueLiteralTests {
     @Test func siriOffersTheKindsTheCatalogueGivesIt() throws {
@@ -41,8 +41,8 @@ import Testing
     @Test func buildScreenNamesTheKindsAScreenIsWrittenWith() throws {
         let named = IntentMetadata.listedNames(in: try IntentMetadata.intentDescription("BuildScreenIntent"), after: "Kinds: ")
         let expected = Catalogue.kinds(exposedTo: .siri)
-            .filter { $0.spec.belongsOnScreens }
-            .compactMap { $0.spec.writtenNames.first }
+            .filter(\.spec.belongsOnScreens)
+            .compactMap(\.spec.writtenNames.first)
         #expect(expected.count == 19)
         #expect(Set(named) == Set(expected))
     }

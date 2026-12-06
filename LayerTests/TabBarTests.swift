@@ -1,9 +1,9 @@
 import A2UICore
 import CoreGraphics
 import Foundation
+@testable import Layer
 import OrderedJSON
 import Testing
-@testable import Layer
 
 @Suite @MainActor struct TabBarTests {
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite("Changes under way at once", .serialized)
 @MainActor

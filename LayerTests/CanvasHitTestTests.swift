@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import PencilKit
 import Testing
 import UIKit
-@testable import Layer
 
 private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> LayerNode {
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: kind.placeholder, tint: Theme.accent)

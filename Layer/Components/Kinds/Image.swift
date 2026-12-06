@@ -25,7 +25,7 @@ extension Catalogue {
                 .init(.scaledToFill),
                 .frame,
                 .init(.clipShape(cornerRadius: .style(.cornerRadius))),
-            ]),
+                                            ]),
             frame: .init(inferred: .size, positioned: .size))
     )
 }

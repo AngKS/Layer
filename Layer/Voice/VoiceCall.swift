@@ -164,7 +164,7 @@ final class VoiceCall {
         phase = .ended
         endReason = reason
         if case .continuous(let route) = listeningStyle { route.stop() }
-        for ear in [open].compactMap({ $0 }) + finishing { ear.close() }
+        for ear in [open].compactMap(\.self) + finishing { ear.close() }
         open = nil
         spare = nil
         finishing.removeAll()
@@ -300,7 +300,7 @@ final class VoiceCall {
     }
 
     func stopAllListening() {
-        for ear in [open].compactMap({ $0 }) + finishing { close(ear) }
+        for ear in [open].compactMap(\.self) + finishing { close(ear) }
         spare = nil
         if caption?.kind == .hearing { caption = nil }
     }

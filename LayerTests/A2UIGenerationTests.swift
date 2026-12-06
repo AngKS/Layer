@@ -1,7 +1,7 @@
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 @Suite("Screens written in A2UI")
 struct A2UIGenerationTests {
@@ -91,7 +91,7 @@ struct A2UIGenerationTests {
         }
         #expect(roots[0] == nil)
         #expect(roots.dropFirst().map { $0.map { leaves($0).map(\.kind) } } == [[.title], [.title, .textField], [.title, .textField, .button]])
-        let last = try #require(roots.compactMap { $0 }.last)
+        let last = try #require(roots.compactMap(\.self).last)
         #expect(leaves(last).map { $0.source?.key } == ["title", "email", "go"])
         let done = stream.take(text, isComplete: true)
         #expect(done == nil)

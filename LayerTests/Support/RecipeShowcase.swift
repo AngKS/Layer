@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import SwiftUI
 import UIKit
-@testable import Layer
 
 enum RecipeShowcase {
     struct Variant {

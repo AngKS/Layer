@@ -13,7 +13,7 @@ struct TreeReconciler: Sendable {
             fields.unreadChildren = []
             if !parentIsFree {
                 fields.frame = .zero
-            } else if node.isContainer && (node.width.mode == .fit || node.height.mode == .fit) {
+            } else if node.isContainer, node.width.mode == .fit || node.height.mode == .fit {
                 fields.frame.size = .zero
             }
             self.fields = fields
@@ -255,9 +255,9 @@ private struct Merging {
     func state(of key: String) -> State {
         switch written[key] {
         case nil: return .new(nil)
-        case .removedByRules(let id)?: return .new(id)
-        case .deletedByUser?: return .gone(found: false)
-        case .node(let id, let record)?:
+        case .removedByRules(let id): return .new(id)
+        case .deletedByUser: return .gone(found: false)
+        case .node(let id, let record):
             guard let placed = current[id] else { return .gone(found: true) }
             return isUnchanged(key, placed, since: record) ? .ours(id) : .theirs(id)
         }

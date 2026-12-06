@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 @Suite struct AspectSurfacesTests {
@@ -28,7 +28,7 @@ import Testing
         let order = [".scaledToFill()", box, ".aspectRatio(16 / 9, contentMode: .fit)", ".clipShape("]
         let places = order.map { line in wide.firstIndex { $0.hasPrefix(line) } }
         #expect(places.allSatisfy { $0 != nil }, "\(wide)")
-        #expect(places.compactMap { $0 } == places.compactMap { $0 }.sorted(), "\(wide)")
+        #expect(places.compactMap(\.self) == places.compactMap(\.self).sorted(), "\(wide)")
         #expect(!wide.contains { $0.contains("height:") }, "\(wide)")
 
         let square = Self.imageLines(in: Tests.code(Tests.design(Self.column, [Self.image("square")])))

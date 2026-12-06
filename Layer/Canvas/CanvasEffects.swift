@@ -98,7 +98,7 @@ struct RetraceView: View {
                 .blur(radius: 6)
             path.trim(from: 0, to: progress)
                 .stroke(accent, style: style)
-            Spark(points: effect.strokes.flatMap { $0 }, progress: progress)
+            Spark(points: effect.strokes.flatMap(\.self), progress: progress)
                 .foregroundStyle(accent)
         }
         .allowsHitTesting(false)

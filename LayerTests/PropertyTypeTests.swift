@@ -1,7 +1,7 @@
 import Foundation
+@testable import Layer
 import Testing
 import UIKit
-@testable import Layer
 
 private enum Specs {
     static let segments = PropertySpec.texts(.segments, default: ["Day", "Week", "Month"], maximum: 3, label: "Segments",

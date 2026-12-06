@@ -1,8 +1,8 @@
 import AppIntents
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite("Siri on the tree")
 @MainActor
@@ -24,7 +24,7 @@ struct SiriOnTheTreeTests {
         let login = TreeFixture.loginWithACardAndARow()
         let elements = try snapshot(login).elements
 
-        #expect(elements.map { $0.kind } == [.title, .text, .body, .text, .toggle, .stickyNote])
+        #expect(elements.map(\.kind) == [.title, .text, .body, .text, .toggle, .stickyNote])
         let leaves = [login.title, login.about, login.body, login.label, login.toggle, login.note]
         #expect(elements.count == leaves.count)
         for (element, leaf) in zip(elements, leaves) {

@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 @Suite("Voice's structure tools")

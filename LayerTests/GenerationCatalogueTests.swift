@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct GenerationCatalogueTests {
     private static let briefs = ["a profile", "notification settings", "a product page", "a checkout form",
@@ -14,7 +14,7 @@ import Testing
     }
 
     private static func onScreens(_ audience: Exposure) -> [ElementKind] {
-        Catalogue.kinds(exposedTo: audience).filter { $0.spec.belongsOnScreens }
+        Catalogue.kinds(exposedTo: audience).filter(\.spec.belongsOnScreens)
     }
 
     private static func blocks(in node: LayerNode) -> [LayerNode] {

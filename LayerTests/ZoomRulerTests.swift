@@ -1,6 +1,6 @@
-import Testing
-import SwiftUI
 @testable import Layer
+import SwiftUI
+import Testing
 
 @MainActor
 @Suite("Zoom stops")

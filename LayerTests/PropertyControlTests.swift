@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct PropertyControlTests {
     @Test func theFormatPanelOffersTodaysControls() {

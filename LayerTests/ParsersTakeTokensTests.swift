@@ -1,8 +1,8 @@
 import A2UICore
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct ParsersTakeTokensTests {
     private static let basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -62,7 +62,7 @@ import Testing
         for section in root.children { #expect(stackSpacing(section) == 10 || section.kind == .card || !gaps(section).isEmpty) }
         let column = try #require(root.children.first)
         #expect(stackSpacing(column) == 10)
-        let row = try #require(all(root).first { if case .stack(let s) = $0.resolvedLayout { return s.axis == .horizontal } else { return false } })
+        let row = try #require(all(root).first { if case .stack(let s) = $0.resolvedLayout { s.axis == .horizontal } else { false } })
         #expect(stackSpacing(row) == 10)
         let grid = try #require(all(root).first { !gaps($0).isEmpty })
         #expect(gaps(grid) == [10, 10])
@@ -82,7 +82,7 @@ import Testing
     @Test func theBlueprintsOtherRowSpellingsStillRead() throws {
         for text in ["row - button: A | button: B", "side by side: text: Wi-Fi | toggle"] {
             let root = Outline.parse(text, isComplete: true)
-            let row = try #require(all(root).first { if case .stack(let s) = $0.resolvedLayout { return s.axis == .horizontal } else { return false } })
+            let row = try #require(all(root).first { if case .stack(let s) = $0.resolvedLayout { s.axis == .horizontal } else { false } })
             #expect(row.children.count == 2, "\(text)")
         }
     }

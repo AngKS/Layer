@@ -97,12 +97,12 @@ final class DictationRoute: VoiceRoute {
                 self?.fail(saying: (error as? any LocalizedError)?.errorDescription ?? error.localizedDescription)
                 return nil
             }
-            guard let route = self, !route.isStopped else {
+            guard let self, !isStopped else {
                 recogniserInput.finish()
                 await recogniser.stop()
                 return nil
             }
-            route.recogniserIsListening = true
+            recogniserIsListening = true
             VoiceLog.log.info("route: recogniser listening after \(Self.milliseconds(since: asked), privacy: .public) ms")
             return phrases
         }
@@ -226,4 +226,3 @@ final class DictationRoute: VoiceRoute {
         stop()
     }
 }
-

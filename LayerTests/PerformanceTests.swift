@@ -1,8 +1,8 @@
 import CoreGraphics
+@testable import Layer
 import PencilKit
 import UIKit
 import XCTest
-@testable import Layer
 
 @MainActor
 final class DesignIndexerPerformanceTests: XCTestCase {

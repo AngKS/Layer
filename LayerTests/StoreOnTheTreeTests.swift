@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 private func makeStore(_ content: TreeContent = TreeContent()) -> (store: DesignStore, undo: UndoManager) {

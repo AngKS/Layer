@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private final class ComponentCodeBundleMarker {}
 

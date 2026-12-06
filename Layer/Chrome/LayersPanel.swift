@@ -114,7 +114,7 @@ private struct LayersList: View {
                             plainRow(line, selection: selection, hovered: hovered)
                         }
                     }
-                    if !drawings.isEmpty && !floating.isEmpty { LayerSubheading(name: "Elements") }
+                    if !drawings.isEmpty, !floating.isEmpty { LayerSubheading(name: "Elements") }
                     branch(floating, open: open, parent: nil, selection: selection, hovered: hovered)
                 }
             }

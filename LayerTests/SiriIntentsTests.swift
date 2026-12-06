@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import os
 import Testing
 import UIKit
-@testable import Layer
 
 @Suite("Written screens")
 struct WrittenScreenTests {

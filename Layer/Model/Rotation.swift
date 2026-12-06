@@ -38,4 +38,3 @@ extension Viewport {
         TurnedRect(rect: viewRect(for: canvas.rect), degrees: canvas.degrees)
     }
 }
-

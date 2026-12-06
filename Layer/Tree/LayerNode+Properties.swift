@@ -35,19 +35,19 @@ extension LayerNode.Content {
     private mutating func set(_ slot: Slot, to newValue: PropertyValue?) {
         switch (slot, newValue) {
         case (.text, nil): text = ""
-        case (.text, .text(let words)?): text = words
+        case (.text, .text(let words)): text = words
         case (.symbol, nil): symbol = nil
-        case (.symbol, .text(let name)?): symbol = name
+        case (.symbol, .text(let name)): symbol = name
         case (.shape, nil): shape = nil
-        case (.shape, .shape(let kind)?): shape = kind
+        case (.shape, .shape(let kind)): shape = kind
         case (.imageID, nil): imageID = nil
-        case (.imageID, .image(let id)?): imageID = id
+        case (.imageID, .image(let id)): imageID = id
         case (.isOn, nil): isOn = true
-        case (.isOn, .bool(let on)?): isOn = on
+        case (.isOn, .bool(let on)): isOn = on
         case (.value, nil): self.value = nil
-        case (.value, .number(let amount)?): self.value = amount
+        case (.value, .number(let amount)): self.value = amount
         case (.buttonLook, nil): buttonLook = nil
-        case (.buttonLook, .text(let word)?): if let look = ButtonLook(rawValue: word) { buttonLook = look }
+        case (.buttonLook, .text(let word)): if let look = ButtonLook(rawValue: word) { buttonLook = look }
         default: break
         }
     }
@@ -155,8 +155,8 @@ extension LayerNode.Content {
 
     func words(_ key: PropertyKey, among specs: [PropertySpec]) -> [String] {
         switch self[key] ?? specs.first(where: { $0.key == key })?.defaultValue {
-        case .texts(let words)?: words
-        case .items(let items)?: items.map(\.title)
+        case .texts(let words): words
+        case .items(let items): items.map(\.title)
         default: []
         }
     }
@@ -187,7 +187,7 @@ extension LayerNode {
                 break
             }
         }
-        if case .text(let words)? = content[spec.wordsKey] { return words } else { return "" }
+        return if case .text(let words)? = content[spec.wordsKey] { words } else { "" }
     }
 
     @discardableResult mutating func setWords(_ words: String) -> Bool {

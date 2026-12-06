@@ -6,7 +6,7 @@ enum SketchedNode {
         var node: LayerNode
         var landing: SketchLanding
         var takes: [UUID]
-        var behind: UUID? = nil
+        var behind: UUID?
     }
 
     static func make(_ kind: ElementKind, sketch: CGRect, in content: TreeContent, index: TreeIndex,

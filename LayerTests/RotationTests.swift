@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
-import UIKit
-import Testing
 @testable import Layer
+import Testing
+import UIKit
 
 @Suite("Rotation geometry")
 struct RotationGeometryTests {
@@ -1143,42 +1143,42 @@ private extension TurnBoard {
 @Suite("The two-finger twist")
 struct TwistTests {
     @Test func twoFingersThatTurnFirstAreATwist() {
-        let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
-        let now = (CGPoint(x: 0, y: 0), CGPoint(x: 98.48, y: 17.36))
+        let start = (CGPoint.zero, CGPoint(x: 100, y: 0))
+        let now = (CGPoint.zero, CGPoint(x: 98.48, y: 17.36))
         #expect(TwistClassifier.decide(from: start, to: now) == .twist)
         #expect(abs(TwistClassifier.turn(from: start, to: now) - 10) <= 0.1)
     }
 
     @Test func twoFingersThatSpreadFirstAreAPinch() {
-        let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
-        #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), CGPoint(x: 112, y: 0))) == .pinch)
-        #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), CGPoint(x: 88, y: 0))) == .pinch)
+        let start = (CGPoint.zero, CGPoint(x: 100, y: 0))
+        #expect(TwistClassifier.decide(from: start, to: (CGPoint.zero, CGPoint(x: 112, y: 0))) == .pinch)
+        #expect(TwistClassifier.decide(from: start, to: (CGPoint.zero, CGPoint(x: 88, y: 0))) == .pinch)
     }
 
     @Test func aLittleJitterIsUndecided() {
-        let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
+        let start = (CGPoint.zero, CGPoint(x: 100, y: 0))
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 1, y: 0), CGPoint(x: 101, y: 3))) == .undecided)
     }
 
     @Test func aTurnPastTheWrapIsMeasuredTheShortWay() {
-        let start = (CGPoint(x: 0, y: 0), finger(at: 175, 100))
-        let now = (CGPoint(x: 0, y: 0), finger(at: -175, 100))
+        let start = (CGPoint.zero, finger(at: 175, 100))
+        let now = (CGPoint.zero, finger(at: -175, 100))
         #expect(abs(abs(TwistClassifier.turn(from: start, to: now)) - 10) <= 0.1)
         #expect(TwistClassifier.decide(from: start, to: now) == .twist)
     }
 
     @Test func whenBothCrossAtOnceTheOneFurtherPastItsMarkWins() {
-        let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
-        #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), finger(at: 16, 110))) == .twist)
-        #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), finger(at: 10, 116))) == .pinch)
+        let start = (CGPoint.zero, CGPoint(x: 100, y: 0))
+        #expect(TwistClassifier.decide(from: start, to: (CGPoint.zero, finger(at: 16, 110))) == .twist)
+        #expect(TwistClassifier.decide(from: start, to: (CGPoint.zero, finger(at: 10, 116))) == .pinch)
     }
 
     @Test func twoFingersThatMoveTogetherFirstAreAPan() {
-        let start = (CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0))
+        let start = (CGPoint.zero, CGPoint(x: 100, y: 0))
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 15, y: 0), CGPoint(x: 115, y: 0))) == .pan)
         let drifted = finger(at: 6, 100)
         #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 20, y: 0), CGPoint(x: 20 + drifted.x, y: drifted.y))) == .pan)
-        #expect(TwistClassifier.decide(from: start, to: (CGPoint(x: 0, y: 0), finger(at: 10, 100))) == .twist)
+        #expect(TwistClassifier.decide(from: start, to: (CGPoint.zero, finger(at: 10, 100))) == .twist)
     }
 
     @Test func aMoveAndATurnTogetherGoToTheOneFurtherPastItsMark() {
@@ -1394,7 +1394,7 @@ struct TwistTests {
         twist.canTurn = { true }
         let view = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
         view.addGestureRecognizer(twist)
-        let first = FakeTouch(at: CGPoint(x: 0, y: 0), time: 0)
+        let first = FakeTouch(at: CGPoint.zero, time: 0)
         let second = FakeTouch(at: CGPoint(x: 100, y: 0), time: 0.1)
         twist.touchesBegan([first], with: FakeEvent(time: 0))
         twist.touchesBegan([second], with: FakeEvent(time: 0.1))

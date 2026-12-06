@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct BlockA2UITests {
     private static let blocks: [LayerNode] = [

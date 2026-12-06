@@ -1,10 +1,10 @@
 import CoreGraphics
+@testable import Layer
 import os
 import PencilKit
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, text: String? = nil) -> LayerNode {
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: text ?? kind.placeholder, tint: Theme.accent)
@@ -1439,7 +1439,7 @@ struct ResourceTests {
         #expect(UIImage(contentsOfFile: shared.path)?.size == picture.size)
     }
 
-    private nonisolated static func isMainThread() -> Bool { Thread.isMainThread }
+    nonisolated private static func isMainThread() -> Bool { Thread.isMainThread }
 
     @Test func theUndoHistoryIsCappedAtFiftySteps() {
         let store = DesignStore()

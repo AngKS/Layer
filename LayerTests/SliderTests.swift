@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite @MainActor struct SliderTests {
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {

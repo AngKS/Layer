@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import PencilKit
 import Testing
-@testable import Layer
 
 private func stroke(from start: CGPoint, to end: CGPoint, at seconds: Double) -> PKStroke {
     let points = (0...10).map { step in

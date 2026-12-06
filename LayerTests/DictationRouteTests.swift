@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 final class FakeAudioSource: VoiceAudioSource {
@@ -431,7 +431,7 @@ struct DictationRouteTests {
         return seen
     }
 
-    private nonisolated func commands(in events: [VoiceRouteEvent]) -> [String] {
+    nonisolated private func commands(in events: [VoiceRouteEvent]) -> [String] {
         events.compactMap { if case .command(let text) = $0 { text } else { nil } }
     }
 

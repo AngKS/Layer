@@ -59,10 +59,12 @@ struct TwistTracker {
         fingers += 1
         switch fingers {
         case 1:
-            guard canTurn(), isOnSelection() else { return verdict = .notATwist }
+            guard canTurn(), isOnSelection() else { verdict = .notATwist
+return }
             landing = (point, time)
         case 2:
-            guard let landing, time - landing.time <= Self.secondFingerWait, isOnSelection() else { return verdict = .notATwist }
+            guard let landing, time - landing.time <= Self.secondFingerWait, isOnSelection() else { verdict = .notATwist
+return }
             start = (first, point)
             last = start
         default:
@@ -125,7 +127,8 @@ final class TwistGestureRecognizer: UIGestureRecognizer {
                 at: point, time: touch.timestamp, first: first?.location(in: view) ?? point,
                 isOnSelection: isOnSelection(point, touch.view), canTurn: canTurn()
             )
-            if tracker.verdict == .notATwist { return fail() }
+            if tracker.verdict == .notATwist { fail()
+return }
         }
     }
 

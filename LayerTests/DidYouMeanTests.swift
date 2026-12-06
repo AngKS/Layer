@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private let fieldSketch = CGRect(x: 30, y: 300, width: 330, height: 44)
 

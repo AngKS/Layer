@@ -2,10 +2,10 @@ import A2UICore
 import BasicCatalog
 import CoreGraphics
 import Foundation
+@testable import Layer
 import OrderedJSON
 import Testing
 import UIKit
-@testable import Layer
 
 @Suite struct A2UIImportTests {
     private static let basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"

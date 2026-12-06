@@ -39,7 +39,7 @@ extension Catalogue {
                                       style: .segmented), modifiers: [
                 .init(.labelsHidden),
                 .frame,
-            ]),
+                                      ]),
             frame: .init(inferred: .sizeOrFill, positioned: .size))
     )
 }

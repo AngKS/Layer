@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct LayoutEngineFreeTests {
     private let measure = TextMeasure.shared
@@ -174,7 +174,7 @@ import Testing
         let laid = laidOut(column).node
 
         #expect(laid.children[1].frame == CGRect(x: 0, y: 50, width: 40, height: 30))
-        #expect(laid.children[1].children.map(\.frame.origin) == [CGPoint(x: 0, y: 0), CGPoint(x: 30, y: 20)])
+        #expect(laid.children[1].children.map(\.frame.origin) == [CGPoint.zero, CGPoint(x: 30, y: 20)])
     }
 
     @Test func badNumbersInAFreeGroupNeverMakeABadFrame() {
@@ -187,7 +187,8 @@ import Testing
             [$0.origin.x, $0.origin.y, $0.size.width, $0.size.height].allSatisfy(\.isFinite)
         })
         let turn = after.children[0].transformToParent
-        #expect([turn.a, turn.b, turn.c, turn.d, turn.tx, turn.ty].allSatisfy { $0.isFinite })
+        let allFinite = [turn.a, turn.b, turn.c, turn.d, turn.tx, turn.ty].allSatisfy(\.isFinite)
+        #expect(allFinite)
     }
 
     private func columnOfThree() -> LayerNode {

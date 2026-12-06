@@ -1,7 +1,7 @@
 import A2UICore
-import Foundation
 import A2UIJSON
 import BasicCatalog
+import Foundation
 import JSONSchema
 
 enum LayerCatalog {

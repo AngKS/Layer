@@ -58,7 +58,7 @@ enum GlyphTemplateGenerator {
             out.append(GlyphExample(glyph: glyph, strokes: strokes.map { $0.map { [$0.x, $0.y] } }))
         }
 
-        for (center, radius) in [(CGPoint(x: 0, y: 0), 15.0), (CGPoint(x: 50, y: 30), 22.0), (CGPoint(x: -20, y: 10), 10.0)] {
+        for (center, radius) in [(CGPoint.zero, 15.0), (CGPoint(x: 50, y: 30), 22.0), (CGPoint(x: -20, y: 10), 10.0)] {
             add("circle", [SketchSamples.circle(center: center, radius: radius)])
         }
 
@@ -78,7 +78,7 @@ enum GlyphTemplateGenerator {
             add("cross", SketchSamples.cross(rect))
         }
 
-        for (center, radius) in [(CGPoint(x: 0, y: 0), 4.0), (CGPoint(x: 5, y: -5), 3.0)] {
+        for (center, radius) in [(CGPoint.zero, 4.0), (CGPoint(x: 5, y: -5), 3.0)] {
             add("dot", [SketchSamples.circle(center: center, radius: radius)])
         }
 

@@ -547,7 +547,7 @@ struct AlignElementIntent: AppIntent, UndoableIntent {
         case .nothing(.gone), .nothing(.screen):
             throw LayerIntentError.elementNotFound
         case .setsLayout, .withItsScreen, .withEachOther:
-            DesignActions.edit(model, undoManager: undoManager, actionName: "Align") {
+            _ = DesignActions.edit(model, undoManager: undoManager, actionName: "Align") {
                 store.lineUp(thing, alignment)
             }
         }
@@ -556,10 +556,10 @@ struct AlignElementIntent: AppIntent, UndoableIntent {
     @MainActor
     private static func containerName(_ parent: UUID, of ref: NodeRef, in store: DesignStore) -> String {
         let word = switch store.node(parent)?.resolvedLayout {
-        case .stack(let stack)?: stack.axis == .horizontal ? "row" : "column"
-        case .grid?: "grid"
-        case .overlay?: "overlay"
-        case .free?, nil: "container"
+        case .stack(let stack): stack.axis == .horizontal ? "row" : "column"
+        case .grid: "grid"
+        case .overlay: "overlay"
+        case .free, nil: "container"
         }
         if case .screen? = store.parent(of: ref.node) { return "its screen's \(word)" }
         return word == "overlay" ? "an overlay" : "a \(word)"

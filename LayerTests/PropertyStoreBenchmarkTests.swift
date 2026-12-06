@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 @Suite("Property store benchmark", .serialized, .enabled(if: ProcessInfo.processInfo.environment["LAYER_BENCHMARK"] != nil))

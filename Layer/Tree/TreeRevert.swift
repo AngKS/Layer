@@ -68,7 +68,7 @@ extension LayerNode {
     }
 }
 
-fileprivate protocol RevertedFieldVisitor<Root> {
+private protocol RevertedFieldVisitor<Root> {
     associatedtype Root
     mutating func visit<Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, Value>)
     mutating func visitByKey<Key: Hashable, Value: Equatable>(_ name: String, _ field: WritableKeyPath<Root, [Key: Value]>)

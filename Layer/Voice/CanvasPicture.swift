@@ -18,7 +18,7 @@ struct CanvasPicture: Sendable, Equatable {
         var isSelected = false
         var isLocked = false
         var isHidden = false
-        var layout: String? = nil
+        var layout: String?
         var isContainer = false
         var children: [Element] = []
     }
@@ -31,7 +31,7 @@ struct CanvasPicture: Sendable, Equatable {
         var isSelected = false
         var isLocked = false
         var elements: [Element] = []
-        var layout: String? = nil
+        var layout: String?
     }
 
     var screens: [Screen] = []

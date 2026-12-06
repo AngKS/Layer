@@ -26,7 +26,7 @@ struct HostedSketchInterpreter: SketchInterpreter {
         let scored = request.scoredReadings
         let rankedLine = scored.isEmpty ? nil : "The rules' own ranked guesses, most likely first: "
             + scored.map { "\(SketchPrompt.name(for: $0.reading)) (score \(String(format: "%.2f", $0.score)))" }.joined(separator: ", ") + "."
-        let prompt = [SketchPrompt.describe(request), rankedLine].compactMap { $0 }.joined(separator: " ")
+        let prompt = [SketchPrompt.describe(request), rankedLine].compactMap(\.self).joined(separator: " ")
 
         let session = LanguageModelSession(model: model, instructions: SketchPrompt.instructions)
         let response = try await session.respond(to: prompt, schema: try Self.decisionSchema(for: names), options: options)

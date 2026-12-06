@@ -1,7 +1,7 @@
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 actor ToolLog {
     private(set) var calls: [String] = []

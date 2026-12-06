@@ -1,10 +1,10 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import PencilKit
 import Testing
-@testable import Layer
 
-private nonisolated(unsafe) var lastStrokeDate = Date(timeIntervalSinceReferenceDate: 800_000_000)
+nonisolated(unsafe) private var lastStrokeDate = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
 private func stroke(from start: CGPoint, to end: CGPoint) -> PKStroke {
     lastStrokeDate = lastStrokeDate.addingTimeInterval(1)
@@ -622,4 +622,3 @@ struct InkFollowedAtTheEndTests {
         #expect(model.store.tree.canvasLeaves.isEmpty)
     }
 }
-

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite @MainActor struct ComponentCoverageTests {
     private static let newKinds: [ElementKind] = [.segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar]

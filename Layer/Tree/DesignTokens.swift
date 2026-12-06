@@ -83,11 +83,11 @@ struct DesignTokens: Equatable, Sendable, Codable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let standard = DesignTokens.standard
-        let steps = ((try? container.decodeIfPresent([CGFloat].self, forKey: .rhythm)) ?? nil) ?? standard.rhythm
+        let steps = ((try? container.decodeIfPresent([CGFloat].self, forKey: .rhythm))) ?? standard.rhythm
         rhythm = Self.reading(rhythm: steps)
-        cornerRadii = ((try? container.decodeIfPresent(CornerRadii.self, forKey: .cornerRadii)) ?? nil) ?? standard.cornerRadii
-        card = ((try? container.decodeIfPresent(Card.self, forKey: .card)) ?? nil) ?? standard.card
-        textSizes = ((try? container.decodeIfPresent(TextSizes.self, forKey: .textSizes)) ?? nil) ?? standard.textSizes
+        cornerRadii = ((try? container.decodeIfPresent(CornerRadii.self, forKey: .cornerRadii))) ?? standard.cornerRadii
+        card = ((try? container.decodeIfPresent(Card.self, forKey: .card))) ?? standard.card
+        textSizes = ((try? container.decodeIfPresent(TextSizes.self, forKey: .textSizes))) ?? standard.textSizes
         unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
     }
 
@@ -103,12 +103,12 @@ struct DesignTokens: Equatable, Sendable, Codable {
 
 private extension KeyedDecodingContainer {
     func size(_ key: Key, standard: CGFloat) -> CGFloat {
-        guard let value = (try? decodeIfPresent(CGFloat.self, forKey: key)) ?? nil else { return standard }
+        guard let value = (try? decodeIfPresent(CGFloat.self, forKey: key)) else { return standard }
         return DesignTokens.reading(size: value, standard: standard)
     }
 
     func textSize(_ key: Key, standard: CGFloat) -> CGFloat {
-        guard let value = (try? decodeIfPresent(CGFloat.self, forKey: key)) ?? nil else { return standard }
+        guard let value = (try? decodeIfPresent(CGFloat.self, forKey: key)) else { return standard }
         return DesignTokens.reading(textSize: value, standard: standard)
     }
 }
@@ -133,7 +133,7 @@ extension DesignTokens.Card {
         let standard = Self()
         padding = container.size(.padding, standard: standard.padding)
         radius = container.size(.radius, standard: standard.radius)
-        fill = ((try? container.decodeIfPresent(RGBColor.self, forKey: .fill)) ?? nil) ?? standard.fill
+        fill = ((try? container.decodeIfPresent(RGBColor.self, forKey: .fill))) ?? standard.fill
     }
 }
 

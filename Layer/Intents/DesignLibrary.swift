@@ -61,7 +61,7 @@ enum DesignLibrary {
         return nil
     }
 
-    private nonisolated static func relativePath(_ path: String, inside folder: String) -> String? {
+    nonisolated private static func relativePath(_ path: String, inside folder: String) -> String? {
         let base = folder.hasSuffix("/") ? folder : folder + "/"
         guard path.hasPrefix(base) else { return nil }
         return String(path.dropFirst(base.count))
@@ -114,15 +114,15 @@ enum DesignLibrary {
 
     private static let listedSummaries = OSAllocatedUnfairLock<[URL: (stamp: Stamp, summary: DesignSummary?)]>(initialState: [:])
 
-    private nonisolated static func byName(_ url: URL, modified: Date?) -> DesignSummary {
+    nonisolated private static func byName(_ url: URL, modified: Date?) -> DesignSummary {
         DesignSummary(id: id(for: url), url: url, title: url.deletingPathExtension().lastPathComponent, modified: modified, content: TreeContent(), isRead: false)
     }
 
-    private nonisolated static func modified(of url: URL) -> Date? {
+    nonisolated private static func modified(of url: URL) -> Date? {
         try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
-    private nonisolated static func design(heldBy placeholder: URL) -> URL? {
+    nonisolated private static func design(heldBy placeholder: URL) -> URL? {
         let name = placeholder.lastPathComponent
         let suffix = ".layer.icloud"
         guard name.hasPrefix("."), name.hasSuffix(suffix), name.count > suffix.count + 1 else { return nil }

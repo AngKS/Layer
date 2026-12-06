@@ -82,7 +82,7 @@ enum StrokeScript {
             return [densified(points)]
         }
 
-        let name = String(line.prefix { $0.isLetter }).lowercased()
+        let name = String(line.prefix(while: \.isLetter)).lowercased()
         func need(_ count: Int, _ form: String) throws {
             guard numbers.count >= count else { throw Reason(text: "\(name) needs \(form).") }
         }

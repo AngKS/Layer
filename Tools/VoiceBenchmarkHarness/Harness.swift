@@ -155,7 +155,7 @@ final class Recorder: VoiceActing {
     }
 
     func setLayout(target: String, layout: String?, spacing: String?) -> String {
-        let said = [layout, spacing.map { "spacing \($0)" }].compactMap { $0 }.joined(separator: ", ")
+        let said = [layout, spacing.map { "spacing \($0)" }].compactMap(\.self).joined(separator: ", ")
         return note("setLayout", ["target": target, "layout": layout, "spacing": spacing], saying: "\(target) is now \(said).")
     }
 
@@ -313,7 +313,7 @@ struct Case {
     var isHeldBack = false
     var isFresh = false
     var isFromTheIPad = false
-    var pointing: Pointing? = nil
+    var pointing: Pointing?
 }
 
 private func has(_ key: String, _ words: String...) -> ([String: String]) -> Bool {

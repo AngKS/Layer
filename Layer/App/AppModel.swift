@@ -630,7 +630,7 @@ final class AppModel {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && $0.count <= 60 && seen.insert($0).inserted }
             .prefix(100)
-            .map { $0 }
+            .map(\.self)
     }
 
     @ObservationIgnored private var renaming: Task<Void, Never>?
@@ -1432,7 +1432,7 @@ final class AppModel {
     func turnSelection(by degrees: Double, snaps: Bool) -> Bool {
         let snapped: Double?
         switch turnStart {
-        case .element(let ref, let start, let own)?:
+        case .element(let ref, let start, let own):
             guard selection == .element(ref), let placed = store.placed(ref) else { return false }
             let (angle, isSnapped) = snaps ? Rotation.snapped(start + degrees) : (Rotation.normalized(start + degrees), false)
             let began = turnBegan.flatMap { $0.version == store.contentVersion ? $0.tree : nil }
@@ -1445,7 +1445,7 @@ final class AppModel {
             }
             turnBegan = began.map { ($0, store.contentVersion) }
             snapped = isSnapped ? angle : nil
-        case .several(let start)?:
+        case .several(let start):
             guard var session = turnSession, session.selection == selection, session.matches(store) else { return false }
             var turned = Rotation.normalized(start + degrees)
             let (angle, isSnapped) = snaps ? Rotation.snapped(session.outline.degrees + turned) : (0, false)

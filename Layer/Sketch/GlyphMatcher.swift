@@ -44,7 +44,7 @@ enum GlyphMatcher {
     }
 
     static func normalize(_ strokes: [[CGPoint]]) -> [CGPoint] {
-        let points = strokes.flatMap { $0 }
+        let points = strokes.flatMap(\.self)
         guard points.count >= 2 else { return points }
         let resampled = resample(points, to: resamplePoints)
         guard !resampled.isEmpty else { return [] }

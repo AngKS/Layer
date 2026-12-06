@@ -33,7 +33,7 @@ struct SketchObservation: Sendable, Equatable {
     var bounds: CGRect
     var form: Form
     var strokeCount: Int
-    var innerBounds: CGRect? = nil
+    var innerBounds: CGRect?
 }
 
 enum SketchAnalyzer {

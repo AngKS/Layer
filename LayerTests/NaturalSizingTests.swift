@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct NaturalSizingTests {
     @Test func everyKindSizesAsTheTableSays() {
@@ -43,7 +43,7 @@ import Testing
     }
 
     @Test func aKindTakesTheWidthOfferedByItsSizing() {
-        let taking = ElementKind.allCases.filter { $0.spec.natural.takesTheWidthOffered }
+        let taking = ElementKind.allCases.filter(\.spec.natural.takesTheWidthOffered)
         #expect(Set(taking) == [.title, .body, .text, .textField, .divider, .progress, .image, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar])
         for kind in ElementKind.allCases {
             #expect(NaturalSize.takesTheWidthOffered(kind) == kind.spec.natural.takesTheWidthOffered, Comment(rawValue: kind.rawValue))

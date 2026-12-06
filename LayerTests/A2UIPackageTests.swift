@@ -1,9 +1,9 @@
 import A2UICore
 import BasicCatalog
 import Foundation
+@testable import Layer
 import OrderedJSON
 import Testing
-@testable import Layer
 
 @Suite("A2UI package")
 struct A2UIPackageTests {

@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import PencilKit
 import Testing
-@testable import Layer
 
 @MainActor
 private func makeStore(_ tree: TreeContent) -> (store: DesignStore, undo: UndoManager) {
@@ -318,7 +318,7 @@ struct TreeVerbTests {
     }
 
     @Test func wrappingAsAGridReadsRowByRow() throws {
-        let cells = [CGPoint(x: 100, y: 0), CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 60), CGPoint(x: 0, y: 60)]
+        let cells = [CGPoint(x: 100, y: 0), CGPoint.zero, CGPoint(x: 100, y: 60), CGPoint(x: 0, y: 60)]
             .map { leaf(.image, CGRect(origin: $0, size: CGSize(width: 50, height: 50))) }
         let (store, _) = makeStore(design([screen(cells)]))
 

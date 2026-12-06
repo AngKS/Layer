@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct TreeRulesTests {
     private static func node(_ kind: ElementKind, _ frame: CGRect, turned degrees: Double? = nil,

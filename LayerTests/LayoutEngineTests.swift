@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct LayoutEngineTests {
     private let measure = TextMeasure.shared
@@ -164,7 +164,7 @@ import Testing
                          children: Array(repeating: shape(100, 30), count: 4))
         let (laid, diagnostics) = laidOut(cells)
         #expect(laid.children.map(\.frame.origin) == [
-            CGPoint(x: 0, y: 0), CGPoint(x: 110, y: 0), CGPoint(x: 0, y: 38), CGPoint(x: 110, y: 38)
+            CGPoint.zero, CGPoint(x: 110, y: 0), CGPoint(x: 0, y: 38), CGPoint(x: 110, y: 38)
         ])
         #expect(laid.children.allSatisfy { $0.frame.size == CGSize(width: 100, height: 30) })
         #expect(diagnostics.isEmpty)
@@ -365,7 +365,7 @@ import Testing
         #expect(laid.children[2].frame == CGRect(x: 0, y: 140, width: 0, height: 0))
         #expect(laid.children[3].frame.minY == 140)
 
-        #expect(laid.children[3].children.map(\.frame.origin) == [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 10), CGPoint(x: 0, y: 20)])
+        #expect(laid.children[3].children.map(\.frame.origin) == [CGPoint.zero, CGPoint(x: 0, y: 10), CGPoint(x: 0, y: 20)])
         let dozen = laid.children[4].children
         #expect(dozen[..<12].allSatisfy { $0.frame.minY == 0 })
         #expect(Set(dozen[..<12].map(\.frame.minX)).count == 12)

@@ -8,7 +8,7 @@ struct BlockSpec: Sendable {
     var writtenNames: [String]
     var modelDescription: String
     var exposure: Exposure
-    var screenRule: String? = nil
+    var screenRule: String?
     var library: LibraryEntry
     var properties: [BlockProperty]
     var standsOnTheScreen = false
@@ -17,8 +17,8 @@ struct BlockSpec: Sendable {
 }
 
 struct BlockRepeats: Sendable {
-    var holder: ElementKind? = nil
-    var item: ElementKind? = nil
+    var holder: ElementKind?
+    var item: ElementKind?
 }
 
 struct BlockProperty: Sendable {
@@ -26,7 +26,7 @@ struct BlockProperty: Sendable {
     var isLive = false
     var units: [String] = []
     var takesABareNumber = false
-    var reads: BlockReading? = nil
+    var reads: BlockReading?
 }
 
 enum BlockReading: Sendable {

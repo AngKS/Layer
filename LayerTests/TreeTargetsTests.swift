@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import PencilKit
 import Testing
 import UIKit
-@testable import Layer
 
 private func leaf(_ kind: ElementKind = .text, _ frame: CGRect, text: String = "Text") -> LayerNode {
     var node = LayerNode(kind: kind)

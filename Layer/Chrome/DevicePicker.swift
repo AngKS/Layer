@@ -8,7 +8,7 @@ struct DevicePicker: View {
     var tintsName = true
     let choose: (String?) -> Void
     let add: (DeviceFrame) -> Void
-    var present: ((CustomDeviceSheet.Purpose) -> Void)? = nil
+    var present: ((CustomDeviceSheet.Purpose) -> Void)?
     @State private var sheet: CustomDeviceSheet.Purpose?
 
     static func sections(_ settings: CanvasSettings) -> [(title: String, devices: [DeviceFrame])] {

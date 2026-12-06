@@ -35,8 +35,8 @@ extension DesignStore {
         case .node(let id): layout = node(id)?.resolvedLayout
         }
         switch layout {
-        case .stack?, .grid?: return true
-        case .free?, .overlay?, nil: return false
+        case .stack, .grid: return true
+        case .free, .overlay, nil: return false
         }
     }
 

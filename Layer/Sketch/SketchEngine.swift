@@ -152,7 +152,7 @@ final class SketchEngine {
     private func log(_ request: SketchRequest, chosen: SketchReading, escalated: Bool, decidedBy: String) async -> UUID? {
         guard case .onScreen(_, let existing, let size) = request.placement else { return nil }
         let scored = request.scoredReadings
-        let existingKinds: [String] = existing.map { $0.kind.rawValue }
+        let existingKinds: [String] = existing.map(\.kind.rawValue)
         let existingFrames: [[Double]] = existing.map { element -> [Double] in
             let frame = element.frame
             return [Double(frame.minX), Double(frame.minY), Double(frame.width), Double(frame.height)]
@@ -263,9 +263,9 @@ final class SketchEngine {
 
 struct SketchOutcome: Sendable, Equatable {
     var reading: SketchReading
-    var alternative: SketchReading? = nil
-    var logID: UUID? = nil
-    var recognizedText: String? = nil
+    var alternative: SketchReading?
+    var logID: UUID?
+    var recognizedText: String?
     var confidence: Double = 1
     var decidedBy: LayerNode.DecidedBy = .rules
 }

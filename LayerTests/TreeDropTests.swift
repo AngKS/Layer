@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private func leaf(_ frame: CGRect, text: String = "Text") -> LayerNode {
     var node = LayerNode(kind: .text)
@@ -86,7 +86,7 @@ struct TreeDropTests {
     }
 
     @Test func aGridsSlotIsByRowThenX() {
-        let origins = [CGPoint(x: 0, y: 0), CGPoint(x: 110, y: 0), CGPoint(x: 0, y: 38), CGPoint(x: 110, y: 38)]
+        let origins = [CGPoint.zero, CGPoint(x: 110, y: 0), CGPoint(x: 0, y: 38), CGPoint(x: 110, y: 38)]
         let cells = origins.map { leaf(CGRect(origin: $0, size: CGSize(width: 100, height: 30))) }
         let grid = LayerNode.Layout.grid(LayerNode.Grid(columns: 2, columnSpacing: 10, rowSpacing: 8))
 

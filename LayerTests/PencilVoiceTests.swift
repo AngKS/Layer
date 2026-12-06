@@ -1,9 +1,9 @@
 import Foundation
+@testable import Layer
 import os
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 @MainActor
 private final class SlowWarmingRunner: VoiceCommandRunner {
@@ -319,7 +319,7 @@ struct PencilVoiceTests {
         bench.pencil.hovered()
         #expect(await eventually { bench.runner.warmUps == 1 })
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(bench.runner.warmUps == 1 && !bench.routes.contains { $0.wasStarted })
+        #expect(bench.runner.warmUps == 1 && !bench.routes.contains(where: \.wasStarted))
         bench.end()
     }
 
@@ -331,7 +331,7 @@ struct PencilVoiceTests {
         bench.now += .milliseconds(200)
         bench.pencil.squeezeEnded()
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(bench.state == .gettingReady && !bench.routes.contains { $0.wasStarted })
+        #expect(bench.state == .gettingReady && !bench.routes.contains(where: \.wasStarted))
         slow.holdsWarmUp = false
         #expect(await eventually { bench.state == .listening && bench.routes.count == 1 })
         bench.end()
@@ -1285,7 +1285,8 @@ struct PencilVoiceTests {
         #expect(await eventually { bench.runner.commands == ["make the title red"] })
         #expect(bench.runner.targets == [.screenEdit(bench.screen)])
         #expect(bench.app.selection == nil)
-        #expect(!bench.routes.contains { $0.wasStarted })
+        let anyRouteStarted = bench.routes.contains(where: \.wasStarted)
+        #expect(!anyRouteStarted)
         #expect(await bench.pencil.submit("   ", about: .screenEdit(bench.screen)) == nil)
         bench.end()
     }
@@ -1399,7 +1400,7 @@ struct PencilVoiceTests {
         bench.pencil.prepare()
         #expect(await eventually { bench.runner.warmUps == 1 })
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(bench.runner.warmUps == 1 && !bench.routes.contains { $0.wasStarted })
+        #expect(bench.runner.warmUps == 1 && !bench.routes.contains(where: \.wasStarted))
         bench.end()
 
         let duringACall = Bench()

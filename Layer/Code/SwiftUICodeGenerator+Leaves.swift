@@ -71,10 +71,10 @@ extension SwiftUICodeGenerator {
         case .alignedWidth:
             return ([".frame(width: \(number(frame.width)), alignment: .\(leaf.resolvedTextAlignment.rawValue))"], nil)
         case Recipe.Frame.Inferred.title:
-            if centred && (leaf.textAlignment ?? .center) == .center {
+            if centred, (leaf.textAlignment ?? .center) == .center {
                 return ([".multilineTextAlignment(.center)"], ["    .frame(maxWidth: .infinity)"])
             }
-            let alignment = leaf.textAlignment.map { $0.rawValue } ?? "leading"
+            let alignment = leaf.textAlignment.map(\.rawValue) ?? "leading"
             return ([".frame(width: \(number(frame.width)), alignment: .\(alignment))"], nil)
         }
     }

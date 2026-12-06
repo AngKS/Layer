@@ -16,7 +16,8 @@ extension DesignStore {
                 }
                 built += build(sure, carryingRiders: true)
             }
-        } }
+        }
+        }
         return built
     }
 

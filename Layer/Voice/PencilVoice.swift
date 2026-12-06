@@ -477,9 +477,9 @@ final class PencilVoice {
     private func commandStarts(_ target: VoiceTarget?) {
         guard let model else { return }
         switch target {
-        case .thing(let thing)?: model.selection = thing
-        case .canvas?: model.selection = nil
-        case .screenEdit?, nil: break
+        case .thing(let thing): model.selection = thing
+        case .canvas: model.selection = nil
+        case .screenEdit, nil: break
         }
     }
 

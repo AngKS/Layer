@@ -72,7 +72,7 @@ struct RandomChanges {
             store.update(picked.node.id) { $0.isHidden.toggle() }
             return "hide"
         case 5:
-            guard let picked = all.filter({ $0.node.kind.hasText }).randomElement(using: &random) else { return "no words" }
+            guard let picked = all.filter(\.node.kind.hasText).randomElement(using: &random) else { return "no words" }
             let words = String(repeating: "word ", count: Int.random(in: 1...8, using: &random))
             store.update(picked.node.id) { $0.content.text = words }
             return "words"

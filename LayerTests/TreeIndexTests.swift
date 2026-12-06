@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite("Tree index")
 struct TreeIndexTests {
@@ -182,7 +182,7 @@ extension TreeIndexTests {
         card.rotation = 15
         card.children = [about, row]
         let title = node(.title, CGRect(x: 20, y: 80, width: 228, height: 40))
-        var free = TreeScreen(name: "Free", origin: CGPoint(x: 0, y: 0), scale: 1, deviceID: nil)
+        var free = TreeScreen(name: "Free", origin: CGPoint.zero, scale: 1, deviceID: nil)
         free.root.children = [title, card]
 
         var column = TreeScreen(name: "Column", origin: CGPoint(x: 500, y: 0), scale: 0.5, deviceID: nil)

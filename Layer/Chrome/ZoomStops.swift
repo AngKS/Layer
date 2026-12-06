@@ -6,7 +6,7 @@ enum ZoomStops {
     nonisolated static let pointsPerStop: CGFloat = 16
     nonisolated static let degreesPerStop = 10.0
 
-    private nonisolated static let onStopTolerance = log(1.02)
+    nonisolated private static let onStopTolerance = log(1.02)
 
     nonisolated static func scale(at index: Int) -> CGFloat {
         CGFloat(percents[min(max(index, 0), percents.count - 1)]) / 100
@@ -52,7 +52,7 @@ enum ZoomStops {
         scrubber.hovered = target()
     }
 
-    private nonisolated static let majorMarks: Set<Int> = {
+    nonisolated private static let majorMarks: Set<Int> = {
         #if DEBUG
         ZoomWork.majorSetsBuilt += 1
         #endif

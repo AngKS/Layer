@@ -16,7 +16,7 @@ enum TreeEdit {
             let horizontal = stack.axis == .horizontal
             return sorted(nodes) { horizontal ? ($0.frame.minX, $0.frame.minY) : ($0.frame.minY, $0.frame.minX) }
         case .grid:
-            return readingRows(nodes).flatMap { $0 }
+            return readingRows(nodes).flatMap(\.self)
         }
     }
 
@@ -155,7 +155,8 @@ extension TreeContent {
 
     mutating func changeChildren(on host: TreeIndex.Host, at path: [Int], _ body: (inout [LayerNode]) -> Void) {
         if host == .canvas, path.isEmpty {
-            guard !unreadCanvas.isEmpty else { return body(&canvas) }
+            guard !unreadCanvas.isEmpty else { body(&canvas)
+return }
             let before = canvas
             body(&canvas)
             let staying = Set(canvas.map(\.id))
@@ -173,7 +174,8 @@ extension TreeContent {
 
 private extension LayerNode {
     mutating func changeNode(at path: ArraySlice<Int>, _ body: (inout LayerNode) -> Void) {
-        guard let first = path.first else { return body(&self) }
+        guard let first = path.first else { body(&self)
+return }
         guard children.indices.contains(first) else { return }
         children[first].changeNode(at: path.dropFirst(), body)
     }

@@ -11,7 +11,7 @@ struct LibraryVariant: Equatable, Sendable {
     var name: String
     var keywords: [String]
     var properties: [PropertyKey: PropertyValue] = [:]
-    var cornerRadius: CGFloat? = nil
+    var cornerRadius: CGFloat?
 }
 
 enum LibrarySection: String, CaseIterable, Sendable {

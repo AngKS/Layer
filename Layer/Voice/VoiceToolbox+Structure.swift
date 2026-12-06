@@ -234,8 +234,8 @@ extension VoiceToolbox {
         case .canvas: nil
         }
         switch layout {
-        case .stack?, .grid?: return true
-        case .free?, .overlay?, nil: return false
+        case .stack, .grid: return true
+        case .free, .overlay, nil: return false
         }
     }
 

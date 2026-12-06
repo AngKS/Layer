@@ -78,10 +78,10 @@ extension LayerNode: KeepsUnknownKeys {
         switch part {
         case .layout:
             switch layout {
-            case .free?: ["type"]
-            case .stack?: ["type", "axis", "spacing", "alignment", "justify"]
-            case .grid?: ["type", "columns", "columnSpacing", "rowSpacing", "horizontal", "vertical"]
-            case .overlay?: ["type", "horizontal", "vertical"]
+            case .free: ["type"]
+            case .stack: ["type", "axis", "spacing", "alignment", "justify"]
+            case .grid: ["type", "columns", "columnSpacing", "rowSpacing", "horizontal", "vertical"]
+            case .overlay: ["type", "horizontal", "vertical"]
             case nil: nil
             }
         case .padding: ["top", "leading", "bottom", "trailing"]

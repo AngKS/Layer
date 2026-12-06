@@ -1,5 +1,5 @@
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct ScreenPromptWordingTests {
     private static let brief = "a settings screen for a podcast app"

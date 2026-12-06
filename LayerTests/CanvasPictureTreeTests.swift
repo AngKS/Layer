@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 @Suite("The canvas picture on the tree")
@@ -39,7 +39,7 @@ struct CanvasPictureTreeTests {
         }
         let toggle = lines.firstIndex { $0.hasPrefix("    E7 toggle x112 y320 w51 h31") }
         #expect(toggle != nil)
-        let places = expected.compactMap(lines.firstIndex(of:)) + [toggle].compactMap { $0 }
+        let places = expected.compactMap(lines.firstIndex(of:)) + [toggle].compactMap(\.self)
         #expect(places == Array((places.first ?? 0)..<(places.first ?? 0) + 7))
     }
 

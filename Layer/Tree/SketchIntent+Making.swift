@@ -107,7 +107,8 @@ private struct PlacementFollower {
             if isFree, let sketch = child.sketch {
                 let placed = Self.upright(child, in: now.own)
                 let prior = then.map { Was(host: host, frame: Self.upright($0.node, in: $0.toHost), kind: $0.node.kind,
-                                           sketch: $0.node.sketch) }
+                                           sketch: $0.node.sketch)
+                }
                     ?? elsewhere(child.id)
                 let moved = put.map { Self.upright($0.node, in: $0.toHost) } ?? placed
                 let placement = LayerNode.PlacementIntent.of(placed, screenWidth: device.size.width, margin: device.margin)

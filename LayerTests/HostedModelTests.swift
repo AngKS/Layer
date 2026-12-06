@@ -1,8 +1,8 @@
 import Foundation
 @_weakLinked import FoundationModels
+@testable import Layer
 import os
 import Testing
-@testable import Layer
 
 final class StubProvider: URLProtocol {
     struct Reply: Sendable {

@@ -47,7 +47,7 @@ extension TreeEdit {
         let across = rows.flatMap { row in zip(row, row.dropFirst()).map { $1.minX - $0.maxX } }
         let boxes = rows.map { $0.reduce(CGRect.null) { $0.union($1) } }
         let down = zip(boxes, boxes.dropFirst()).map { $1.minY - $0.maxY }
-        let flow = rows.flatMap { $0 }
+        let flow = rows.flatMap(\.self)
         let cellColumns = (0..<columns).map { column in stride(from: column, to: flow.count, by: columns).map { flow[$0] } }
         let cellRows = stride(from: 0, to: flow.count, by: columns).map { Array(flow[$0..<min($0 + columns, flow.count)]) }
         return LayerNode.Grid(

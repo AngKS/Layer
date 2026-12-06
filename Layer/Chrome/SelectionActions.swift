@@ -276,7 +276,7 @@ struct SelectionActions: View {
         return CGPoint(x: min(x + trailing / 2, max(right - whole, left + whole)), y: y)
     }
 
-    private nonisolated static let barSpace = "SelectionActions.bar"
+    nonisolated private static let barSpace = "SelectionActions.bar"
 }
 
 private struct TextEditor: View {

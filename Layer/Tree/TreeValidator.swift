@@ -27,7 +27,7 @@ enum TreeValidator {
                 break
             }
             if depth == TreeRules.maximumDepth + 1 { issues.append(Issue(node: node.id, kind: .tooDeep)) }
-            if depth > 0 && node.kind == .drawing { issues.append(Issue(node: node.id, kind: .notAllowedHere)) }
+            if depth > 0, node.kind == .drawing { issues.append(Issue(node: node.id, kind: .notAllowedHere)) }
             let spec = node.kind.spec
             if hasBadNumbers(node) || hasBadProperty(node, spec) { issues.append(Issue(node: node.id, kind: .badGeometry)) }
 

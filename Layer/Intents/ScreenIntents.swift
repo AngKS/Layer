@@ -250,7 +250,7 @@ extension BuildScreenIntent {
     private static func newScreen(_ made: Made, name: String?, device: DeviceFrame, in model: AppModel) -> TreeScreen {
         let given = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         let surface = made.read.surfaceName.flatMap(AppModel.screenName(from:))
-        let chosen = [given, surface].compactMap { $0 }.first { !$0.isEmpty }
+        let chosen = [given, surface].compactMap(\.self).first { !$0.isEmpty }
         let placement = DesignActions.placementForNewScreen(device, in: model)
         var screen = TreeScreen(name: chosen ?? "Screen \(model.store.tree.screens.count + 1)", origin: placement.origin,
                                 scale: placement.scale, deviceID: device == .iPhone ? nil : device.id)

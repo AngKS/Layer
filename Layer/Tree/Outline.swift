@@ -20,7 +20,7 @@ enum Outline {
         var node: LayerNode
         var depth: Int
         var joinsSection = false
-        var blockLines: [String]? = nil
+        var blockLines: [String]?
     }
 
     private struct Builder {
@@ -228,7 +228,8 @@ enum Outline {
     }
 
     private static func edit(_ path: [Int], in node: inout LayerNode, _ change: (inout LayerNode) -> Void) {
-        guard let first = path.first, node.children.indices.contains(first) else { return change(&node) }
+        guard let first = path.first, node.children.indices.contains(first) else { change(&node)
+return }
         if path.count == 1 { change(&node.children[first]) } else { edit(Array(path.dropFirst()), in: &node.children[first], change) }
     }
 
@@ -333,9 +334,9 @@ enum Outline {
                 if child.kind == .button {
                     switch child.content.buttonLook {
                     case nil: filled.append(childPath)
-                    case .filled?: filled.append(childPath); explicit.append(childPath)
-                    case .bordered?: if !inRow { bordered.append(childPath) }
-                    case .plain?: break
+                    case .filled: filled.append(childPath); explicit.append(childPath)
+                    case .bordered: if !inRow { bordered.append(childPath) }
+                    case .plain: break
                     }
                     if isBar, child.content.buttonLook == nil || child.content.buttonLook == .filled { inBar.append(childPath) }
                 } else {

@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import SwiftUI
 import Testing
-@testable import Layer
 
 @MainActor
 @Suite struct StandInTests {

@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 @MainActor
 @Suite struct RecipeAgreementTests {
@@ -149,10 +149,10 @@ import UIKit
                 let what = "\(kind.rawValue), \(input): canvas \(canvasChanged ? "changed" : "unchanged"), "
                     + "code \(codeChanged ? "changed" : "unchanged")"
                 switch Self.differences[kind]?[input] {
-                case .canvas?:
+                case .canvas:
                     listedSeen[kind, default: []].insert(input)
                     #expect(canvasChanged && !codeChanged, Comment(rawValue: what + "; listed as only the canvas"))
-                case .code?:
+                case .code:
                     listedSeen[kind, default: []].insert(input)
                     #expect(codeChanged && !canvasChanged, Comment(rawValue: what + "; listed as only the code"))
                 case nil:

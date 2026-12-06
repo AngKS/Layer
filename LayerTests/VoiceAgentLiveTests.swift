@@ -1,7 +1,7 @@
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 @Suite(
     "Voice commands with a real model in LM Studio", .serialized,
@@ -35,8 +35,8 @@ struct VoiceAgentLiveTests {
         let seconds = Double((ContinuousClock.now - start).components.attoseconds) / 1e18 + Double((ContinuousClock.now - start).components.seconds)
         let result = outcome.problem.map { "PROBLEM \($0)" } ?? (outcome.lines.isEmpty ? "SAID \(outcome.said)" : outcome.lines.joined(separator: " | "))
         let stopped = switch agent.stopped {
-        case .goingNowhere?: " STOPPED going nowhere"
-        case .doneAlready?: " STOPPED done already"
+        case .goingNowhere: " STOPPED going nowhere"
+        case .doneAlready: " STOPPED done already"
         case nil: ""
         }
         print("VOICE-LIVE \(String(format: "%.1f", seconds))s “\(command)” -> \(result) [steps: \(steps.joined(separator: ", "))]\(stopped)")
@@ -341,8 +341,8 @@ struct VoiceStructureLiveTests {
     static func describe(_ node: LayerNode?) -> String {
         guard let node else { return "none" }
         switch node.layout {
-        case .stack(let stack)?: return "\(node.kindName), \(stack.axis == .vertical ? "column" : "row") \(Int(stack.spacing)) apart"
-        case .grid(let grid)?: return "\(node.kindName), grid of \(grid.columns)"
+        case .stack(let stack): return "\(node.kindName), \(stack.axis == .vertical ? "column" : "row") \(Int(stack.spacing)) apart"
+        case .grid(let grid): return "\(node.kindName), grid of \(grid.columns)"
         case let other?: return "\(node.kindName), \(other)"
         case nil: return "\(node.kindName), free"
         }
@@ -512,13 +512,13 @@ struct VoiceStructureLiveTests {
                 }
             }
             switch stop {
-            case .goingNowhere?: score.wouldStopGoingNowhere += 1
-            case .doneAlready?: score.wouldStopDoneAlready += 1
+            case .goingNowhere: score.wouldStopGoingNowhere += 1
+            case .doneAlready: score.wouldStopDoneAlready += 1
             case nil: break
             }
             let wouldStop = switch stop {
-            case .goingNowhere?: " WOULD-STOP going nowhere"
-            case .doneAlready?: " WOULD-STOP done already"
+            case .goingNowhere: " WOULD-STOP going nowhere"
+            case .doneAlready: " WOULD-STOP done already"
             case nil: ""
             }
             let did = calls.isEmpty ? "no tool" : calls.map(\.description).joined(separator: "; ")

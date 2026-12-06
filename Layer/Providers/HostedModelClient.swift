@@ -1,5 +1,5 @@
-import os
 import Foundation
+import os
 
 struct HostedConversation: Equatable, Sendable {
     enum Role: String, Sendable { case user, assistant }

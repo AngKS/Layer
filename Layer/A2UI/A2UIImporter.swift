@@ -363,7 +363,7 @@ extension A2UIImporter {
                     message: "Layer never calls an agent's functions, so this answer is ignored."))
             }
         }
-        return surfaces.compactMap { $0 }
+        return surfaces.compactMap(\.self)
     }
 }
 
@@ -1164,13 +1164,13 @@ private struct ScreenBuilder {
 
     private mutating func string(_ written: OrderedJSON.JSONValue?, of id: String, field: String, at place: Place) -> String? {
         switch value(written, of: id, field: field, at: place) {
-        case .string(let text)?:
+        case .string(let text):
             return text
-        case .integer(let number)?:
+        case .integer(let number):
             return String(number)
-        case .number(let number)?:
+        case .number(let number):
             return number.rounded() == number && abs(number) < 1e15 ? String(Int(number)) : String(number)
-        case .boolean(let flag)?:
+        case .boolean(let flag):
             return String(flag)
         case nil:
             return nil

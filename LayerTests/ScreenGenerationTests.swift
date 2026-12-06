@@ -1,8 +1,8 @@
 import Combine
 import Foundation
 @_weakLinked import FoundationModels
-import Testing
 @testable import Layer
+import Testing
 
 @Suite("Reading a screen as it is written")
 struct ScreenStreamParsingTests {

@@ -1,9 +1,9 @@
 import A2UICore
 import CoreGraphics
 import Foundation
+@testable import Layer
 import OrderedJSON
 import Testing
-@testable import Layer
 
 @Suite struct A2UIExportTests {
     @Test func everyExportedComponentValidates() throws {
@@ -227,7 +227,7 @@ import Testing
     }
 
     private static func components(in messages: [OrderedJSON.JSONValue]) -> [[String: OrderedJSON.JSONValue]] {
-        messages.compactMap { $0.object?["updateComponents"]?.object?["components"]?.array }.flatMap { $0 }
+        messages.compactMap { $0.object?["updateComponents"]?.object?["components"]?.array }.flatMap(\.self)
             .compactMap(\.object).map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key, $0.value) }) }
     }
 

@@ -15,8 +15,8 @@ struct SketchRequest: Sendable {
     var observation: SketchObservation
     var placement: SketchPlacement
     var strokes: [[CGPoint]]
-    var prompt: String? = nil
-    var recognizedText: String? = nil
+    var prompt: String?
+    var recognizedText: String?
 
     var isAsked: Bool { prompt != nil }
 
@@ -104,7 +104,7 @@ enum SketchReading: Sendable, Equatable {
 
 struct SketchDecision: Sendable, Equatable {
     var chosen: SketchReading
-    var runnerUp: SketchReading? = nil
+    var runnerUp: SketchReading?
 }
 
 extension SketchDecision {

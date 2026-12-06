@@ -193,9 +193,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
         let across = Generator.alignmentName(horizontal: Generator.contentAlignment(of: screen.root).horizontal, vertical: nil)
             .map { ".frame(maxWidth: .infinity, alignment: .\($0))" }
         if let name = context.maxContentWidthNames[screen.id] {
-            return [across, ".frame(maxWidth: \(token(name)))", padding].compactMap { $0 }
+            return [across, ".frame(maxWidth: \(token(name)))", padding].compactMap(\.self)
         }
-        return [padding, across].compactMap { $0 }
+        return [padding, across].compactMap(\.self)
     }
 
     func pinned(of root: LayerNode) -> [LayerNode] {
@@ -297,7 +297,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
                 views = [spacer] + Array(views.map { [$0] }.joined(separator: [spacer])) + [spacer]
             }
         }
-        return [opening] + Generator.indented(views.flatMap { $0 }) + ["}"]
+        return [opening] + Generator.indented(views.flatMap(\.self)) + ["}"]
     }
 
     private static func roomLeft(in node: LayerNode, _ stack: LayerNode.Stack) -> CGFloat {
@@ -377,12 +377,12 @@ extension SwiftUICodeGenerator.ScreenWriter {
         if exactParts.contains(where: { $0 != nil }) {
             let alignment = Generator.alignmentName(horizontal: width.exact == nil ? nil : own.horizontal,
                                                     vertical: height.exact == nil ? nil : own.vertical)
-            frames.append(".frame(\((exactParts + [alignment.map { "alignment: .\($0)" }]).compactMap { $0 }.joined(separator: ", ")))")
+            frames.append(".frame(\((exactParts + [alignment.map { "alignment: .\($0)" }]).compactMap(\.self).joined(separator: ", ")))")
         }
         let flexibleParts = [width.flexible ? "maxWidth: .infinity" : nil, height.flexible ? "maxHeight: .infinity" : nil]
         if flexibleParts.contains(where: { $0 != nil }) {
             let alignment = Generator.alignmentName(horizontal: width.flexible ? width.edge : nil, vertical: height.flexible ? height.edge : nil)
-            frames.append(".frame(\((flexibleParts + [alignment.map { "alignment: .\($0)" }]).compactMap { $0 }.joined(separator: ", ")))")
+            frames.append(".frame(\((flexibleParts + [alignment.map { "alignment: .\($0)" }]).compactMap(\.self).joined(separator: ", ")))")
         }
         found.lines = frames
         return found
@@ -404,11 +404,11 @@ extension SwiftUICodeGenerator.ScreenWriter {
     private func heldToItsSize(_ node: LayerNode, stretched: (across: Bool, down: Bool)) -> [String] {
         let children = node.children.filter(isWritten)
         let frames = children.map { Self.sizingFrames(of: $0, in: node) }
-        let down = node.height.mode == .fit && !stretched.down && frames.contains { $0.growsDown }
+        let down = node.height.mode == .fit && !stretched.down && frames.contains(where: \.growsDown)
         var across = false
         if case .stack(let stack) = node.resolvedLayout, stack.axis == .vertical, stack.alignment == .fill,
            node.width.mode == .fit, !stretched.across, !children.contains(where: { Self.fills($0.width) }) {
-            across = frames.contains { $0.growsAcross }
+            across = frames.contains(where: \.growsAcross)
         }
         guard across || down else { return [] }
         return ["    .fixedSize(horizontal: \(across), vertical: \(down))"]
@@ -427,7 +427,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
         let own = Generator.contentAlignment(of: node)
         let alignment = Generator.alignmentName(horizontal: width == nil ? nil : own.horizontal, vertical: height == nil ? nil : own.vertical)
         let parts = [width.map { "width: \(Generator.number($0))" }, height.map { "height: \(Generator.number($0))" }, alignment.map { "alignment: .\($0)" }]
-        return held + [".frame(\(parts.compactMap { $0 }.joined(separator: ", ")))"]
+        return held + [".frame(\(parts.compactMap(\.self).joined(separator: ", ")))"]
     }
 }
 

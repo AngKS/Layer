@@ -139,7 +139,8 @@ enum RecipePrinter {
                 "    }",
                 "        .frame(maxWidth: .infinity)",
                 "        .foregroundStyle(\(index == chosen ? ".tint" : ".secondary"))",
-            ] }
+            ]
+            }
             return ["HStack(spacing: 0) {"] + columns + ["}"] + modifiers("    ")
         }
     }

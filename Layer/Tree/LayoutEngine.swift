@@ -246,7 +246,7 @@ enum LayoutEngine {
             }
         }
         guard let room else { return sizes.map { $0 ?? 0 } }
-        var left = max(0, room - gaps(spacing, kids.count) - sizes.compactMap { $0 }.reduce(0, +))
+        var left = max(0, room - gaps(spacing, kids.count) - sizes.compactMap(\.self).reduce(0, +))
         let sharing = kids.indices.filter { sizes[$0] == nil && sizing(kids[$0]).mode == .fit }
         let ideals = sharing.map { size($0, nil) }
         let order = sharing.indices.sorted { (ideals[$0], $0) < (ideals[$1], $1) }

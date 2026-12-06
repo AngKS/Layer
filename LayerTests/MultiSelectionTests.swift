@@ -1,11 +1,11 @@
 import CoreGraphics
 import Foundation
-import UIKit
+@testable import Layer
 import Observation
 import os
 import PencilKit
 import Testing
-@testable import Layer
+import UIKit
 
 private func element(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> LayerNode {
     .leaf(kind, frame: CGRect(x: x, y: y, width: width, height: height), text: kind.placeholder, tint: Theme.accent)
@@ -177,7 +177,7 @@ struct EnclosureTests {
 
     @Test func aLoopThatBendsBackOnItselfLeavesOutTheHollow() {
         let bend = [
-            CGPoint(x: 0, y: 0), CGPoint(x: 50, y: 0), CGPoint(x: 50, y: 50),
+            CGPoint.zero, CGPoint(x: 50, y: 0), CGPoint(x: 50, y: 50),
             CGPoint(x: 100, y: 50), CGPoint(x: 100, y: 100), CGPoint(x: 0, y: 100),
         ]
         #expect(Enclosure.contains(bend, CGPoint(x: 25, y: 25)))
@@ -186,7 +186,7 @@ struct EnclosureTests {
     }
 
     @Test func aLineGoesRoundNothing() {
-        let line = [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 100)]
+        let line = [CGPoint.zero, CGPoint(x: 100, y: 100)]
         #expect(!Enclosure.contains(line, CGPoint(x: 50, y: 50)))
         #expect(Enclosure.coverage(of: CGRect(x: 40, y: 40, width: 20, height: 20), by: line) == 0)
     }

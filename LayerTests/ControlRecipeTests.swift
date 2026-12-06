@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct ControlRecipeTests {
     private func lines(_ name: String, frames: [String] = []) -> [String] {

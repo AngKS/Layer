@@ -50,7 +50,7 @@ enum ScreenPrompt {
             toldBlocks.isEmpty ? nil : ([Self.blockForm] + toldBlocks.map { hint($0) }).joined(separator: "\n"),
             "Write only the lines: no introduction, no explanation, no markdown.",
         ]
-        return PromptOverrides.text(.screenGrammar, default: parts.compactMap { $0 }.joined(separator: "\n\n"))
+        return PromptOverrides.text(.screenGrammar, default: parts.compactMap(\.self).joined(separator: "\n\n"))
     }
 
     private static let blockForm = """
@@ -108,8 +108,8 @@ enum ScreenPrompt {
 
     static func hint(_ block: BlockSpec) -> String {
         let under = block.template(LayerNode.Content(), .standard).leaves
-            .filter { $0.kind.spec.hasWords }
-            .compactMap { $0.kind.spec.writtenNames.first }
+            .filter(\.kind.spec.hasWords)
+            .compactMap(\.kind.spec.writtenNames.first)
         var line = hint(name: block.writtenNames[0], names: block.writtenNames, description: block.modelDescription,
                         sample: sampleLine(block))
         if !under.isEmpty { line += "; under it: \(under.joined(separator: ", "))" }

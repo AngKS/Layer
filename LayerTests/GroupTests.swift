@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 extension OrderBoard {
     @discardableResult
@@ -247,7 +247,8 @@ struct GroupModelTests {
         #expect(reopened.node(notes.node)?.children.map { $0.name ?? "" } == ["note 1", "note 2"])
         #expect(reopened.node(g.node)?.rotation == 30)
         #expect(reopened.node(g.node)?.isHidden == true)
-        #expect((reopened.listed(on: board.screen) + reopened.listed(on: nil)).allSatisfy { $0.unknownKeys.values.isEmpty })
+        let noUnknownKeys = (reopened.listed(on: board.screen) + reopened.listed(on: nil)).allSatisfy(\.unknownKeys.values.isEmpty)
+        #expect(noUnknownKeys)
 
         let written = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(board.store.tree)) as? [String: Any])
         func everyNode(_ nodes: [[String: Any]]) -> [[String: Any]] {

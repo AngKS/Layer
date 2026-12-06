@@ -270,7 +270,7 @@ enum StructureInference {
 
         init(_ all: [Obstacle]) {
             self.all = all
-            buckets = all.count < fewestSorted ? nil : ShapeBuckets(all.map { $0.shape })
+            buckets = all.count < fewestSorted ? nil : ShapeBuckets(all.map(\.shape))
         }
 
         func meet(_ box: CGRect, under: [CGRect], ignoring: (UUID) -> Bool) -> Bool {
@@ -441,7 +441,7 @@ enum StructureInference {
         private func inside() -> [Decision] {
             let items = parent.children.indices.map { Item(node: parent.children[$0], isNew: true, place: $0) }
             let rule = Rule.column(mode)
-            guard items.allSatisfy({ $0.node.isArrangeable }),
+            guard items.allSatisfy(\.node.isArrangeable),
                   let column = candidates(among: items, rule: rule, obstacles: Obstacles([])).first, column.items.count == items.count
             else { return [] }
             let gap = median(column.gaps)
@@ -504,7 +504,7 @@ enum StructureInference {
                                                   facts: facts, rule: rule, obstacles: obstacles)
             }
             var chosen: [Candidate] = []
-            while let best = found.lazy.compactMap({ $0 }).min(by: {
+            while let best = found.lazy.compactMap(\.self).min(by: {
                 ranks($0.items, $0.confidence, before: $1.items, $1.confidence, facts)
             }) {
                 chosen.append(best)
@@ -656,7 +656,7 @@ enum StructureInference {
             var best: GridCandidate?
             for first in rows.indices where rows[first].count >= C.gridLeastColumns {
                 for last in (first + 1)..<rows.count {
-                    let inRows = rows[first...last].flatMap { $0 }
+                    let inRows = rows[first...last].flatMap(\.self)
                     let columns = inRows.count < best?.items.count ?? 0 ? [] : clusters(inRows, facts, by: { $0.minX })
                     for left in columns.indices where columns[left].count >= C.gridLeastRows {
                         var total = columns[left].count
@@ -693,7 +693,7 @@ enum StructureInference {
             }
 
             let frames = indices.map { facts[$0].frame }
-            let middleWidth = median(frames.map { $0.width }), middleHeight = median(frames.map { $0.height })
+            let middleWidth = median(frames.map(\.width)), middleHeight = median(frames.map(\.height))
             guard middleWidth > 0, middleHeight > 0 else { return nil }
             let sizeError = frames.map {
                 max(abs($0.width - middleWidth) / middleWidth, abs($0.height - middleHeight) / middleHeight)
@@ -714,7 +714,7 @@ enum StructureInference {
             guard !obstacles.meet(box, under: [box], ignoring: { ids.contains($0) }) else { return nil }
 
             let kind = Structure.Kind.grid(columns: columns.count)
-            let members = cells.flatMap { $0 }
+            let members = cells.flatMap(\.self)
             guard let replaced = self.replacing(members, facts, kind: kind) else { return nil }
             if cells[cells.count - 1].count < columns.count,
                !replaced.contains(where: { growing[$0]?.kind == kind }) { return nil }
@@ -764,9 +764,9 @@ enum StructureInference {
 
         private func decision(confidence: Double, rhythm: Structure, exact: Structure) -> Decision? {
             switch decide(confidence: confidence, rhythmMove: rhythm.movement, medianMove: exact.movement, mode: mode) {
-            case .applyRhythm?: .apply(rhythm)
-            case .applyMedian?: .apply(exact)
-            case .offer?: .offer(rhythm)
+            case .applyRhythm: .apply(rhythm)
+            case .applyMedian: .apply(exact)
+            case .offer: .offer(rhythm)
             case nil: nil
             }
         }

@@ -1,6 +1,6 @@
 import CoreGraphics
-import Testing
 @testable import Layer
+import Testing
 
 private let bodySentence = "A short description goes here, a line or two that says what this is."
 

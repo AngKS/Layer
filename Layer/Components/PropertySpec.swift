@@ -89,7 +89,7 @@ struct PropertySpec: Equatable, Sendable {
     var label: String
     var spokenName: String
     var outline: OutlineForm
-    var within: NumberBounds? = nil
+    var within: NumberBounds?
     var modelDescription = ""
 }
 

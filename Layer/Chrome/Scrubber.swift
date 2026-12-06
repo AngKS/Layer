@@ -17,8 +17,8 @@ final class Scrubber {
         var wraps = false
         var ticksEvery = 1
         var owner: Owner = .panel
-        var text: ((CGFloat) -> String)? = nil
-        var majorMarks: Set<Int>? = nil
+        var text: ((CGFloat) -> String)?
+        var majorMarks: Set<Int>?
 
         func shown(_ value: CGFloat) -> String {
             text?(value) ?? "\(Int(value)) \(unit)"

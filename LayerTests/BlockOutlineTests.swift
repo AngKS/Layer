@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 @Suite struct BlockOutlineTests {
@@ -160,7 +160,8 @@ import Testing
         for placed in blocks {
             let shown = try #require(laid.children.first { $0.id == placed.id })
             let element = try #require(elements.first { $0.kind == placed.block?.writtenNames[0] && $0.children.count == shown.leaves.count
-                && zip($0.children, shown.leaves).allSatisfy { $0.text == $1.writtenWords } })
+                && zip($0.children, shown.leaves).allSatisfy { $0.text == $1.writtenWords }
+            })
             let lines = Self.outline(element).joined(separator: "\n")
             let read = try #require(Self.blocks(in: Outline.parse(lines, isComplete: true)).first, "\(lines)")
             #expect(read.block?.id == placed.block?.id, "\(lines)")

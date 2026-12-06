@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite @MainActor struct ComponentRoundTripTests {
     private static func firstLeaf(in node: LayerNode) -> LayerNode? {

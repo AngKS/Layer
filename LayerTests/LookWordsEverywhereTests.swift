@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct LookWordsEverywhereTests {
     private func node(_ kind: ElementKind) -> LayerNode {

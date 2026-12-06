@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct DeviceFrameTests {
     private static func watch(margin: CGFloat = 8) -> DeviceFrame {

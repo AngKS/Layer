@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private final class ExportBundleMarker {}
 
@@ -53,7 +53,7 @@ struct SwiftUIExportTests {
         content.settings.customDevices = customDevices
         for (index, root) in roots.enumerated() {
             var screen = TreeScreen(name: names?[index] ?? "Screen \(index + 1)", origin: CGPoint(x: CGFloat(index) * 1000, y: 0),
-                                    scale: 1, deviceID: devices?[index] ?? nil)
+                                    scale: 1, deviceID: devices?[index])
             screen.root.layout = root.layout
             screen.root.children = root.children
             content.screens.append(screen)
@@ -681,10 +681,11 @@ struct SwiftUIExportTests {
             return false
         }
         #expect(first.children.contains { isRow($0) && $0.children.count == 3 && $0.children.contains { $0.width.mode != .fit } })
-        #expect(layouts.contains { if case .grid(let grid) = $0 { return grid.columns == 3 } else { return false } })
+        #expect(layouts.contains { if case .grid(let grid) = $0 { grid.columns == 3 } else { false } })
         #expect(first.children.contains { $0.resolvedLayout == .overlay(LayerNode.Alignment()) && $0.children.count == 2 })
         let freeGroup = try #require(first.children.first { $0.kind == .group && $0.resolvedLayout == .free })
-        #expect(freeGroup.children.contains { $0.isHidden })
+        let holdsAHiddenChild = freeGroup.children.contains(where: \.isHidden)
+        #expect(holdsAHiddenChild)
         #expect(freeGroup.children.contains { $0.rotation == 30 })
         let outer = try #require(first.children.first { $0.kind == .card })
         #expect(outer.children.contains { $0.kind == .card })

@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 enum VoiceFixture {
@@ -1212,7 +1212,6 @@ private final class SlowRunner: VoiceCommandRunner {
     }
 
     func run(_ command: String) async -> VoiceOutcome { VoiceOutcome() }
-
 }
 
 @Suite("Commands from recognised speech")

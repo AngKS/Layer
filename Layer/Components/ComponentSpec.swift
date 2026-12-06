@@ -5,13 +5,13 @@ struct ComponentSpec: Sendable {
     var symbol: String
     var promptName: String
     var writtenNames: [String]
-    var sketchHint: String? = nil
+    var sketchHint: String?
 
     var exposure: Exposure = []
-    var siriName: String? = nil
+    var siriName: String?
     var purposeNames: [String] = []
-    var modelDescription: String? = nil
-    var screenRule: String? = nil
+    var modelDescription: String?
+    var screenRule: String?
     var sample: [PropertyKey: PropertyValue] = [:]
 
     var properties: [PropertySpec] = []
@@ -27,8 +27,8 @@ struct ComponentSpec: Sendable {
 
     var natural: NaturalSizing
     var keepsItsShape = false
-    var wordsInset: CGFloat? = nil
-    var designTextSize: DesignTextSize? = nil
+    var wordsInset: CGFloat?
+    var designTextSize: DesignTextSize?
 
     var runsAcross = false
     var keepsSketchedPosition = false
@@ -45,14 +45,14 @@ struct ComponentSpec: Sendable {
     var alignsWithItsContainer = false
     var hasEffects = true
     var traits: Traits = [.border]
-    var marks: Marks? = nil
+    var marks: Marks?
 
-    var minimumFontSize: CGFloat? = nil
-    var minimumHeight: CGFloat? = nil
+    var minimumFontSize: CGFloat?
+    var minimumHeight: CGFloat?
 
-    var library: LibraryEntry? = nil
+    var library: LibraryEntry?
 
-    var a2ui: A2UIMapping? = nil
+    var a2ui: A2UIMapping?
 
     var recipe: Recipe
 }

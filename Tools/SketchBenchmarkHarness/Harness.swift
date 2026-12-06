@@ -227,7 +227,7 @@ struct SketchBenchmarkHarness {
 
     static func handwritingTest() async {
         let h: [[CGPoint]] = [
-            [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 40)],
+            [CGPoint.zero, CGPoint(x: 0, y: 40)],
             [CGPoint(x: 20, y: 0), CGPoint(x: 20, y: 40)],
             [CGPoint(x: 0, y: 20), CGPoint(x: 20, y: 20)],
         ]
@@ -237,7 +237,7 @@ struct SketchBenchmarkHarness {
         } else {
             print("\"HI\"-shaped strokes: no text recognised")
         }
-        if let text = await HandwritingRecognizer.recognize([SketchSamples.circle(center: CGPoint(x: 0, y: 0), radius: 15)]) {
+        if let text = await HandwritingRecognizer.recognize([SketchSamples.circle(center: CGPoint.zero, radius: 15)]) {
             print("circle-shaped stroke recognised as: \"\(text)\"")
         } else {
             print("circle-shaped stroke: no text recognised")
@@ -248,7 +248,7 @@ struct SketchBenchmarkHarness {
         GlyphMatcher.templatesFileOverride = URL(fileURLWithPath: templatesPath)
         let cases: [(String, [[CGPoint]])] = [
             ("fresh circle r18", [SketchSamples.circle(center: CGPoint(x: 100, y: 100), radius: 18)]),
-            ("fresh circle r9, jittered", [SketchSamples.circle(center: CGPoint(x: 0, y: 0), radius: 9)].seededJitter(amount: 3, seed: 42)),
+            ("fresh circle r9, jittered", [SketchSamples.circle(center: CGPoint.zero, radius: 9)].seededJitter(amount: 3, seed: 42)),
             ("fresh square r2", [SketchSamples.box(CGRect(x: 0, y: 0, width: 26, height: 26), radius: 2)]),
             ("fresh square r2, jittered", [SketchSamples.box(CGRect(x: 0, y: 0, width: 26, height: 26), radius: 2)].seededJitter(amount: 3, seed: 7)),
             ("fresh tick", [SketchSamples.tick(CGRect(x: 0, y: 0, width: 28, height: 28))]),

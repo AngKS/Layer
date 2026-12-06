@@ -262,4 +262,3 @@ struct UndoControl: View {
             .merge(with: center.publisher(for: DesignStore.historyDidChange, object: undoManager))
     }
 }
-

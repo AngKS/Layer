@@ -21,8 +21,8 @@ struct Look: Equatable, Sendable {
 
     func apply(to node: inout LayerNode) {
         switch width {
-        case .fill?: node.width = LayerNode.Sizing(.fill(weight: 1))
-        case .fit?: node.width = LayerNode.Sizing(.fit)
+        case .fill: node.width = LayerNode.Sizing(.fill(weight: 1))
+        case .fit: node.width = LayerNode.Sizing(.fit)
         case nil: break
         }
         if let tint { node.style.tint = tint }
@@ -53,12 +53,12 @@ struct Look: Equatable, Sendable {
         func rank(_ key: PropertyKey) -> Int {
             let spec = specs.first { $0.key == key }
             switch spec?.outline {
-            case .from?: return 0
-            case .to?: return 1
+            case .from: return 0
+            case .to: return 1
             default: break
             }
             switch spec?.type.storage {
-            case .texts?, .items?: return 2
+            case .texts, .items: return 2
             default: return 3
             }
         }

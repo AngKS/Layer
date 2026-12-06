@@ -44,7 +44,7 @@ enum ScreenGenerator {
 
     struct Request: Equatable, Sendable {
         var description: String
-        var board: String? = nil
+        var board: String?
         var choice: ModelChoice
         var tokens = DesignTokens.standard
     }
@@ -105,4 +105,3 @@ enum ScreenGenerator {
         return LanguageModelSession(instructions: instructions)
     }
 }
-

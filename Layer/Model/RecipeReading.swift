@@ -205,10 +205,10 @@ struct RecipeReading {
     private static func isFull(_ value: PropertyValue?) -> Bool {
         switch value {
         case nil: false
-        case .text(let words)?: !words.isEmpty
-        case .texts(let words)?: !words.isEmpty
-        case .items(let items)?: !items.isEmpty
-        case .bool?, .number?, .shape?, .image?: true
+        case .text(let words): !words.isEmpty
+        case .texts(let words): !words.isEmpty
+        case .items(let items): !items.isEmpty
+        case .bool, .number, .shape, .image: true
         }
     }
 

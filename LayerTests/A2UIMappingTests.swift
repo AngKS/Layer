@@ -1,7 +1,7 @@
 import BasicCatalog
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct A2UIMappingTests {
     @Test func everyLeafKindIsMappedInLayersCatalogue() {

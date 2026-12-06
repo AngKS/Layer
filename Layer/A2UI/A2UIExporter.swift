@@ -221,7 +221,6 @@ private struct Writer {
     private static func length(_ value: CGFloat) -> Double {
         value.isFinite ? max(Double(value), 0) : 0
     }
-
 }
 
 private extension JSONValue {

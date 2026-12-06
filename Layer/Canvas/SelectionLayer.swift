@@ -159,7 +159,6 @@ struct SelectionLayer: View {
             .position(x: outer.midX, y: outer.midY)
             .allowsHitTesting(false)
     }
-
 }
 
 struct SelectionSummary: View {
@@ -411,14 +410,14 @@ final class CanvasDrags {
             store.update(ref.node) { $0.pin = nil }
         }
         switch target {
-        case .insert(let parent, let index, _)?:
+        case .insert(let parent, let index, _):
             let isWhereItIs = store.parent(of: ref.node) == parent && store.index[ref.node]?.siblingIndex == index
             if !isWhereItIs { store.move(ref.node, to: parent, at: index) }
-        case .free(let host)? where lift != nil:
+        case .free(let host) where lift != nil:
             guard let lift, let placement = store.placed(ref.node)?.placement else { return }
             let letGo = CGPoint(x: lift.start.midX + lift.translation.width, y: lift.start.midY + lift.translation.height)
             store.takeOut(ref.node, to: host, centredAt: placement.canvasPoint(for: letGo))
-        case .free?, nil:
+        case .free, nil:
             if !stayingInItsGroup { store.rehost(ref) }
         }
     }

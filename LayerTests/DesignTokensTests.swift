@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct DesignTokensTests {
     private static func roundTrip(_ content: TreeContent) throws -> TreeContent {

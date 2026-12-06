@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct PropertyLookWordsTests {
     private static func applying(_ word: String, to node: LayerNode) -> LayerNode {

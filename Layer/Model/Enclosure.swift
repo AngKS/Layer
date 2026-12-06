@@ -49,9 +49,9 @@ enum Enclosure {
             }
         }
         let inside = samples.map { contains(loop, $0) }
-        if inside.allSatisfy({ $0 }) { return 1 }
+        if inside.allSatisfy(\.self) { return 1 }
         if !inside.contains(true) { return 0 }
-        return CGFloat(inside.dropFirst(corners.count).filter { $0 }.count) / CGFloat(across * across)
+        return CGFloat(inside.dropFirst(corners.count).filter(\.self).count) / CGFloat(across * across)
     }
 
     static func coverage(of shape: TurnedRect, by loop: [CGPoint], across: Int = 8) -> CGFloat {
@@ -70,9 +70,9 @@ enum Enclosure {
             }
         }
         let inside = samples.map { contains(loop, $0) }
-        if inside.allSatisfy({ $0 }) { return 1 }
+        if inside.allSatisfy(\.self) { return 1 }
         if !inside.contains(true) { return 0 }
-        return CGFloat(inside.dropFirst(corners.count).filter { $0 }.count) / CGFloat(across * across)
+        return CGFloat(inside.dropFirst(corners.count).filter(\.self).count) / CGFloat(across * across)
     }
 
     static func coverage(of points: [CGPoint], by loop: [CGPoint]) -> CGFloat {

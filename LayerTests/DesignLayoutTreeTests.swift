@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private final class DesignLayoutTreeBundleMarker {}
 
@@ -208,7 +208,7 @@ struct DesignLayoutTreeTests {
                                            alignment: LayerNode.Alignment(horizontal: .start, vertical: .end)))
         grid.padding = LayerNode.Padding(top: -0.0, leading: 1.0 / 3, bottom: 12.000000000000002, trailing: 0)
         grid.width = LayerNode.Sizing(.fill(weight: 1.0 / 3), minimum: -0.0, maximum: 1e308)
-        grid.height = LayerNode.Sizing(.fit, minimum: 4.9e-324)
+        grid.height = LayerNode.Sizing(.fit, minimum: .leastNonzeroMagnitude)
         grid.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
         var card = LayerNode(kind: .card)
         card.layout = .overlay(LayerNode.Alignment(horizontal: .end, vertical: .start))
@@ -259,7 +259,7 @@ struct DesignLayoutTreeTests {
                                            alignment: LayerNode.Alignment(horizontal: .start, vertical: .end)))
         grid.padding = LayerNode.Padding(top: -0.0, leading: 1.0 / 3, bottom: 12.000000000000002, trailing: 1e12)
         grid.width = LayerNode.Sizing(.fill(weight: 1.0 / 3), minimum: -0.0, maximum: 1e308)
-        grid.height = LayerNode.Sizing(.fit, minimum: 4.9e-324)
+        grid.height = LayerNode.Sizing(.fit, minimum: .leastNonzeroMagnitude)
         grid.frame = CGRect(x: 1e12, y: -1e12, width: 300, height: 200)
         grid.children = [leaf]
         var card = LayerNode(kind: .card)

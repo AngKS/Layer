@@ -36,7 +36,7 @@ struct BlockControls: View {
     private func control(for property: BlockProperty, of block: BlockSpec) -> some View {
         let key = property.spec.key
         switch BlockControl(property) {
-        case .stepper(let label, let range)?:
+        case .stepper(let label, let range):
             let count = block.count(key, in: node.content)
             PanelRow(label) {
                 Text("\(count)")
@@ -51,7 +51,7 @@ struct BlockControls: View {
                 .labelsHidden()
                 .accessibilityValue("\(count)")
             }
-        case .toggle(let label)?:
+        case .toggle(let label):
             Toggle(label, isOn: Binding(
                 get: { block.isOn(key, in: node.content) },
                 set: { model.setBlockProperty(key, to: .bool($0), of: node.id) }

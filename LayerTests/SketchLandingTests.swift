@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private func leaf(_ kind: ElementKind, _ frame: CGRect) -> LayerNode {
     var node = LayerNode(kind: kind)

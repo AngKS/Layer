@@ -186,7 +186,7 @@ extension VoiceToolbox {
         let width = widthNote == nil ? words.width : nil
         let pinNote = words.pinned.flatMap { pinRefusal($0, for: found) }
         let pinned = pinNote == nil ? words.pinned : nil
-        let notes = [widthNote, pinNote].compactMap { $0 }
+        let notes = [widthNote, pinNote].compactMap(\.self)
         let refused = notes.isEmpty ? nil : notes.joined(separator: " ")
         let restyled = rest == Look() ? [] : found.node.kind == .group ? found.node.leaves.map(\.id) : [found.id]
         guard width != nil || pinned != nil || !restyled.isEmpty else {
@@ -258,7 +258,7 @@ extension VoiceToolbox {
                 if given[3] != nil, found.node.aspectRatio != nil, case .text(let word)? = found.node.content[.aspect] {
                     let shapeNote = "\(handle) keeps its \(word) shape, so its height follows its width. Give it a width, or make it any aspect first."
                     given[3] = nil
-                    heldNote = [heldNote, shapeNote].compactMap { $0 }.joined(separator: " ")
+                    heldNote = [heldNote, shapeNote].compactMap(\.self).joined(separator: " ")
                     if !given.contains(where: { $0 != nil }), let heldNote { return failed(heldNote) }
                 }
                 let isPositioned = given[0] != nil || given[1] != nil

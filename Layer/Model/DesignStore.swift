@@ -209,7 +209,8 @@ final class DesignStore {
         let aligned = ElementLayout.aligned(shape, alignment, in: tree.device(of: screen).size)
         let distance = CGSize(width: aligned.minX - shape.minX, height: aligned.minY - shape.minY)
         guard placed.node.isContainer else {
-            return place(ref.node, at: placed.frame.offsetBy(dx: distance.width, dy: distance.height))
+            place(ref.node, at: placed.frame.offsetBy(dx: distance.width, dy: distance.height))
+            return
         }
         let box = placed.canvasShape.bounds, scale = screen.placement.scale
         position([.element(ref): CGPoint(x: box.minX + distance.width * scale, y: box.minY + distance.height * scale)])

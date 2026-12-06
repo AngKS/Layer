@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite @MainActor struct PropertyOutlineTests {
     private static func picture(of leaves: [LayerNode], loose: [LayerNode] = []) -> CanvasPicture {

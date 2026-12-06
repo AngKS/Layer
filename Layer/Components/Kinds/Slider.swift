@@ -42,7 +42,7 @@ extension Catalogue {
                                       step: .property(.step)), modifiers: [
                 .tintIfNotItsKinds,
                 .frame,
-            ]),
+                                      ]),
             frame: .init(inferred: .sizeOrFill, positioned: .size))
     )
 }

@@ -206,7 +206,7 @@ extension VoiceToolbox {
             let listed = words.count > 1 ? words.dropLast().joined(separator: ", ") + " or " + (words.last ?? "") : words.joined()
             return "\(named) \(found.count > 1 ? "are" : "is") in the \(placer.word) \(placer.handle), which aligns what it holds only to the \(listed)."
         case .allPlaced:
-            guard let placed = found.first(where: { $0.placed.isLaidOut }), let placer = placer(of: placed) else { break }
+            guard let placed = found.first(where: \.placed.isLaidOut), let placer = placer(of: placed) else { break }
             return alignedLine(handle(of: placed), placer)
         case .gone, .screen:
             break

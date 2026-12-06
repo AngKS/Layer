@@ -1,7 +1,7 @@
+@testable import Layer
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 @Suite("Icons named loosely")
 struct SystemSymbolTests {

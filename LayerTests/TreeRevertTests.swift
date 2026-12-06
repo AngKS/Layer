@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct TreeRevertTests {
     private static func node(_ kind: ElementKind = .body, _ frame: CGRect = CGRect(x: 0, y: 0, width: 10, height: 10),
@@ -431,7 +431,7 @@ import Testing
         after.screens[0].root.children = [bAlone, aOut]
         var current = after
         var bIn = bAlone
-        bIn.frame.origin = CGPoint(x: 0, y: 0)
+        bIn.frame.origin = CGPoint.zero
         var aHolding = aOut
         aHolding.children = [l1, bIn]
         current.screens[0].root.children = [aHolding]

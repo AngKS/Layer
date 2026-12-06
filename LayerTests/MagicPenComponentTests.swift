@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 private func request(_ paths: [[CGPoint]], existing: [ExistingElement] = []) throws -> SketchRequest {
     let observation = try #require(SketchAnalyzer.observe(SketchSamples.strokes(paths)))

@@ -1,9 +1,9 @@
 import CoreGraphics
+@testable import Layer
 import PencilKit
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 extension HostedWindowSuites {
     @MainActor

@@ -74,7 +74,7 @@ enum AssetLibrary {
         let keywords: [String]
         let kind: ElementKind
         var properties: [PropertyKey: PropertyValue] = [:]
-        var cornerRadius: CGFloat? = nil
+        var cornerRadius: CGFloat?
 
         init(kind: ElementKind, section: LibrarySection, variant: LibraryVariant) {
             id = variant.id
@@ -296,11 +296,7 @@ enum AssetLibrary {
             var score = 0
             var matchesAll = true
             for word in query {
-                if nameWords.contains(word) { score += 4 }
-                else if asset.terms.contains(word) { score += 3 }
-                else if nameWords.contains(where: { $0.hasPrefix(word) }) { score += 2 }
-                else if asset.terms.contains(where: { $0.hasPrefix(word) }) { score += 1 }
-                else { matchesAll = false; break }
+                if nameWords.contains(word) { score += 4 } else if asset.terms.contains(word) { score += 3 } else if nameWords.contains(where: { $0.hasPrefix(word) }) { score += 2 } else if asset.terms.contains(where: { $0.hasPrefix(word) }) { score += 1 } else { matchesAll = false; break }
             }
             guard matchesAll else { continue }
             score = score * 100 - nameWords.count

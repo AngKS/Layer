@@ -339,7 +339,7 @@ extension CanvasSettings {
         background = try container.decodeIfPresent(RGBColor.self, forKey: .background)
         sketchDeviceID = try container.decodeIfPresent(String.self, forKey: .sketchDeviceID)
         code = try container.decodeIfPresent(CodeSettings.self, forKey: .code) ?? CodeSettings()
-        tokens = ((try? container.decodeIfPresent(DesignTokens.self, forKey: .tokens)) ?? nil) ?? .standard
+        tokens = ((try? container.decodeIfPresent(DesignTokens.self, forKey: .tokens))) ?? .standard
         unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
         (customDevices, unreadDevices) = Self.readDevices(in: container)
         do {

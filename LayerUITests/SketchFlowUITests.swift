@@ -1540,7 +1540,8 @@ final class SketchFlowUITests: XCTestCase {
     }
 
     private func dragRow(_ label: String, onto target: String, index: Int = 0, dy: CGFloat = 0) {
-        guard let from = layerRow(label), let to = layerRow(target, index: index) else { return XCTFail("rows \(label), \(target) should be listed") }
+        guard let from = layerRow(label), let to = layerRow(target, index: index) else { XCTFail("rows \(label), \(target) should be listed")
+return }
         from.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
             .press(forDuration: 0.8, thenDragTo: to.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).withOffset(CGVector(dx: 0, dy: dy)))
         usleep(800_000)

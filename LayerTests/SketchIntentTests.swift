@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct SketchIntentTests {
     @Test func theConventionsAreTheSpecs() {

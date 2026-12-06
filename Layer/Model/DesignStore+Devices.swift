@@ -117,7 +117,8 @@ extension DesignStore {
                 content.settings.customDevices[index] = device
             }
             for each in reflows { reflow(each.screen, to: each.frames) }
-        } }
+        }
+        }
     }
 
     func isCustomDeviceInUse(_ id: String) -> Bool {
@@ -148,7 +149,8 @@ extension DesignStore {
         asOneStep { keepingPlacementIntents {
             updateTreeScreen(screenID) { $0.deviceID = new.id == DeviceFrame.iPhone.id ? nil : new.id }
             reflow(screenID, to: frames)
-        } }
+        }
+        }
     }
 
     private func reflow(_ screenID: TreeScreen.ID, to frames: [UUID: CGRect]) {

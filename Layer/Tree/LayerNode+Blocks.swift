@@ -71,9 +71,9 @@ extension LayerNode {
             }
         }
         if let first = place.first {
-            children[first].children = kids.flatMap { $0 } + rest
+            children[first].children = kids.flatMap(\.self) + rest
         } else {
-            children = kids.flatMap { $0 } + rest
+            children = kids.flatMap(\.self) + rest
         }
         content = values
         followColumns(from: before.layout, to: after.layout)
@@ -145,10 +145,10 @@ extension LayerNode {
         for property in block.properties {
             let read: Int
             switch property.reads {
-            case .gridColumns?:
+            case .gridColumns:
                 guard case .grid(let grid) = resolvedLayout else { continue }
                 read = grid.columns
-            case .childCount?:
+            case .childCount:
                 guard let holder = blockHolder else { continue }
                 read = block.repeats.item.map { item in holder.children.count { $0.kind == item } } ?? holder.children.count
             case nil:

@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 @MainActor @Suite struct NodeViewTests {
     static let red = 0xFF0000

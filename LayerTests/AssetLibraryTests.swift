@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import Testing
 import UIKit
-@testable import Layer
 
 @Suite("The asset library")
 struct AssetLibraryTests {

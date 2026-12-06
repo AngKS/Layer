@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @MainActor
 func withOwnSettings<T>(test: String = #function, file: String = #fileID, _ body: (UserDefaults) throws -> T) rethrows -> T {

@@ -1,9 +1,9 @@
 import CoreGraphics
+@testable import Layer
 import PencilKit
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 private func stroke(from start: CGPoint, length: CGFloat) -> PKStroke {
     let points: [PKStrokePoint] = (0..<12).map { (index: Int) -> PKStrokePoint in

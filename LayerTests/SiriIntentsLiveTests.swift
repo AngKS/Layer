@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite(
     "Siri actions in the running app", .serialized,

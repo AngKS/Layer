@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Layer
+import Testing
 
 @Suite struct StructureGridTests {
     private func node(_ kind: ElementKind, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> LayerNode {
@@ -47,7 +47,7 @@ import Testing
 
     private func structure(_ decision: StructureInference.Decision?) -> StructureInference.Structure? {
         switch decision {
-        case .apply(let structure)?, .offer(let structure)?: structure
+        case .apply(let structure), .offer(let structure): structure
         case nil: nil
         }
     }

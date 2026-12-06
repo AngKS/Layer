@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import Testing
 import UIKit
-@testable import Layer
 
 @Suite struct LayerNodeTests {
     private func decode(_ json: String) throws -> LayerNode {

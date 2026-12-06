@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
+@testable import Layer
 import SwiftUI
 import Testing
 import UIKit
-@testable import Layer
 
 @MainActor
 struct PerformanceFixTests {
@@ -176,7 +176,7 @@ extension PerformanceFixTests {
         let looked = GroupWork.leavesLookedAt
         let found = TreeTargets(board.store.tree, index: board.store.index, entered: []).byHost
         #expect(GroupWork.leavesLookedAt - looked == 3, "leaves looked at for 4 groups holding 7: \(GroupWork.leavesLookedAt - looked)")
-        #expect(found.values.joined().count > 0)
+        #expect(!found.values.joined().isEmpty)
     }
 
     @Test func whatCanBeTouchedIsAsItWasForGroupsHiddenAndGoneInto() {

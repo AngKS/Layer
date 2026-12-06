@@ -86,8 +86,8 @@ struct ScreenEditField: View {
         if let whyUnavailable { return .unavailable(whyUnavailable) }
         if !draft.isBlank { return .draft(draft.text) }
         switch line {
-        case .reply(let text)?: return .reply(text)
-        case .problem(let text)?: return .problem(text)
+        case .reply(let text): return .reply(text)
+        case .problem(let text): return .problem(text)
         case .working, nil: return .idle
         }
     }

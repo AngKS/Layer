@@ -1,8 +1,8 @@
 import CoreGraphics
-import Testing
 import Foundation
-import PencilKit
 @testable import Layer
+import PencilKit
+import Testing
 
 private func observe(_ paths: [[CGPoint]]) -> SketchObservation? {
     SketchAnalyzer.observe(SketchSamples.strokes(paths))
@@ -214,7 +214,7 @@ private struct SlowInterpreter: SketchInterpreter {
 
 private struct StubInterpreter: SketchInterpreter {
     let answer: SketchReading
-    var runnerUp: SketchReading? = nil
+    var runnerUp: SketchReading?
     let calls: CallCounter
 
     func read(_ request: SketchRequest) async throws -> SketchReading {
