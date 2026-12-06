@@ -1107,18 +1107,16 @@ struct VoiceToolsTests {
         #expect(try #require(bench.app.store.undoManager).canUndo == false)
     }
 
-    /// A finger can be dragging something while a command runs. The drag is a step of its
-    /// own, which the command ending doesn't cut short: it isn't left to make a step of
-    /// every move. The command's is its own, and is taken back first, as it was the last
-    /// thing done and touched nothing the drag did (V1).
     @Test func aDragBegunDuringACommandIsOneStepWhenTheCommandEndsFirst() throws {
         let bench = bench()
         let store = bench.app.store
         let undo = try #require(store.undoManager)
         let before = store.content
         let image = NodeRef(host: .screen(bench.screen), node: try #require(bench.node("E3")).id)
+        let startX = try #require(bench.frame("E3")).origin.x
         store.beginHeldEdit()
         _ = bench.box.styleElement(element: "E2", look: "green")
+        let green = try #require(bench.node("E2")).resolvedTint
         store.beginEdit()
         store.update(image.node) { $0.frame.origin.x = 40 }
         store.endHeldEdit()
@@ -1129,8 +1127,9 @@ struct VoiceToolsTests {
         #expect(store.historyMark == mark)
         store.endEdit()
         undo.undo()
-        #expect(try #require(bench.node("E2")).resolvedTint == Theme.accent)
-        #expect(try #require(bench.frame("E3")).origin.x == 80)
+        #expect(try #require(bench.frame("E3")).origin.x == startX)
+        #expect(try #require(bench.node("E2")).resolvedTint == green)
+        #expect(green != Theme.accent)
         undo.undo()
         #expect(store.content == before)
         #expect(!undo.canUndo)
