@@ -25,7 +25,15 @@ final class DesignFilePerformanceTests: XCTestCase {
         let strokes = (0..<strokeCount).map { index in
             let rect = CGRect(x: CGFloat(index % 10) * 40, y: CGFloat(index / 10) * 60, width: 320, height: 40)
             let points = SketchSamples.wave(rect, humps: 6).enumerated().map { offset, point in
-                PKStrokePoint(location: point, timeOffset: Double(offset) * 0.008, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+                PKStrokePoint(
+                    location: point,
+                    timeOffset: Double(offset) * 0.008,
+                    size: CGSize(width: 2, height: 2),
+                    opacity: 1,
+                    force: 1,
+                    azimuth: 0,
+                    altitude: .pi / 2
+                )
             }
             let path = PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSinceReferenceDate: Double(index)))
             return PKStroke(ink: PKInk(.monoline, color: .black), path: path)
@@ -38,9 +46,13 @@ final class DesignFilePerformanceTests: XCTestCase {
         var saved = try file.wrapper()
 
         measure {
-            for index in 0..<30 {
-                file.content.title = "Board \(index)"
-                saved = try! file.wrapper(replacing: saved)
+            do {
+                for index in 0..<30 {
+                    file.content.title = "Board \(index)"
+                    saved = try file.wrapper(replacing: saved)
+                }
+            } catch {
+                XCTFail("saving failed: \(error)")
             }
         }
     }
@@ -50,7 +62,15 @@ final class DesignFilePerformanceTests: XCTestCase {
 final class InkCanvasPerformanceTests: XCTestCase {
     private func stroke(_ points: [CGPoint], key: Double) -> PKStroke {
         let controlPoints = points.enumerated().map { index, point in
-            PKStrokePoint(location: point, timeOffset: Double(index) * 0.008, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+            PKStrokePoint(
+                location: point,
+                timeOffset: Double(index) * 0.008,
+                size: CGSize(width: 2, height: 2),
+                opacity: 1,
+                force: 1,
+                azimuth: 0,
+                altitude: .pi / 2
+            )
         }
         let path = PKStrokePath(controlPoints: controlPoints, creationDate: Date(timeIntervalSinceReferenceDate: key))
         return PKStroke(ink: PKInk(.monoline, color: .black), path: path)
@@ -85,7 +105,15 @@ final class InkBoardPerformanceTests: XCTestCase {
         (0..<count).map { index in
             let rect = CGRect(x: origin.x + CGFloat(index % 5) * 30, y: origin.y + CGFloat(index / 5) * 12, width: 160, height: 10)
             let points = SketchSamples.wave(rect, humps: 4).enumerated().map { offset, point in
-                PKStrokePoint(location: point, timeOffset: Double(offset) * 0.008, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+                PKStrokePoint(
+                    location: point,
+                    timeOffset: Double(offset) * 0.008,
+                    size: CGSize(width: 2, height: 2),
+                    opacity: 1,
+                    force: 1,
+                    azimuth: 0,
+                    altitude: .pi / 2
+                )
             }
             let path = PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSinceReferenceDate: firstKey + Double(index)))
             return PKStroke(ink: PKInk(.pen, color: .black), path: path)

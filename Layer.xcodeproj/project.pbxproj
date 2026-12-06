@@ -2513,6 +2513,7 @@
 			);
 			dependencies = (
 				CC91FDFCA1F03A527D9811E2 /* PBXTargetDependency */,
+				C64D5C060D4EE770F9359D84 /* PBXTargetDependency */,
 			);
 			name = LayerTests;
 			packageProductDependencies = (
@@ -2534,6 +2535,7 @@
 			);
 			dependencies = (
 				40575D63698B3F04ECAD0C17 /* PBXTargetDependency */,
+				88F930F2A7FC7F32D32DE01B /* PBXTargetDependency */,
 			);
 			name = Layer;
 			packageProductDependencies = (
@@ -2553,6 +2555,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				19073C227B88D749622EDD1B /* PBXTargetDependency */,
 			);
 			name = LayerThumbnails;
 			packageProductDependencies = (
@@ -2571,6 +2574,7 @@
 			);
 			dependencies = (
 				ACDD9F36C4592C1549D541E6 /* PBXTargetDependency */,
+				69B420A8285EE88F3C905888 /* PBXTargetDependency */,
 			);
 			name = LayerUITests;
 			packageProductDependencies = (
@@ -2618,6 +2622,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				2C82F68626D53AC7CB812A9B /* XCRemoteSwiftPackageReference "a2ui" */,
+				1B0DC865F6864F085114EEBF /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E4D3259FC6F5764E809EEEBB /* Products */;
@@ -3406,15 +3411,31 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		19073C227B88D749622EDD1B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 7A160648D367A1ADE2ECBAB6 /* SwiftLintBuildToolPlugin */;
+		};
 		40575D63698B3F04ECAD0C17 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = B437CFEE064BE68A8EE183F4 /* LayerThumbnails */;
 			targetProxy = 84FBDE25B7ECD71751783D43 /* PBXContainerItemProxy */;
 		};
+		69B420A8285EE88F3C905888 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 56F2D43318BF36D308CDE941 /* SwiftLintBuildToolPlugin */;
+		};
+		88F930F2A7FC7F32D32DE01B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 7FB6FB5907041F4B617AAC54 /* SwiftLintBuildToolPlugin */;
+		};
 		ACDD9F36C4592C1549D541E6 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 944FA9C730AD3B52FFBCC7C3 /* Layer */;
 			targetProxy = 0498323FB8AD2FD7D14510E0 /* PBXContainerItemProxy */;
+		};
+		C64D5C060D4EE770F9359D84 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 97BDA0B3AE9448CB18956F1E /* SwiftLintBuildToolPlugin */;
 		};
 		CC91FDFCA1F03A527D9811E2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -3736,6 +3757,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		1B0DC865F6864F085114EEBF /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SimplyDanny/SwiftLintPlugins";
+			requirement = {
+				kind = exactVersion;
+				version = 0.65.1;
+			};
+		};
 		2C82F68626D53AC7CB812A9B /* XCRemoteSwiftPackageReference "a2ui" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/a2ui-project/a2ui";
@@ -3751,6 +3780,26 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2C82F68626D53AC7CB812A9B /* XCRemoteSwiftPackageReference "a2ui" */;
 			productName = A2UISwiftCore;
+		};
+		56F2D43318BF36D308CDE941 /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B0DC865F6864F085114EEBF /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
+		};
+		7A160648D367A1ADE2ECBAB6 /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B0DC865F6864F085114EEBF /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
+		};
+		7FB6FB5907041F4B617AAC54 /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B0DC865F6864F085114EEBF /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
+		};
+		97BDA0B3AE9448CB18956F1E /* SwiftLintBuildToolPlugin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1B0DC865F6864F085114EEBF /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */;
+			productName = "plugin:SwiftLintBuildToolPlugin";
 		};
 		982B5ECF556A4A3E146AC53E /* BasicCatalog */ = {
 			isa = XCSwiftPackageProductDependency;

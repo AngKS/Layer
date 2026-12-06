@@ -154,8 +154,13 @@ actor PreparedOnce<Key: Hashable & Sendable, Value: Sendable> {
     private var made: [Key: Task<Value, any Error>] = [:]
 
     func value(for key: Key, making make: @escaping @Sendable () async throws -> Value) async throws -> Value {
-        let task = made[key] ?? Task { try await make() }
-        made[key] = task
+        let task: Task<Value, any Error>
+        if let running = made[key] {
+            task = running
+        } else {
+            task = Task { try await make() }
+            made[key] = task
+        }
         do {
             return try await task.value
         } catch {

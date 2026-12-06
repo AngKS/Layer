@@ -111,7 +111,9 @@ struct ScreenPromptTests {
     }
 
     @Test func theOnDeviceModelIsToldOnlyTheDescription() {
-        #expect(ScreenPrompt.request("a calligraphy webpage", board: "S1 \"Trip planner\": title \"Plan your trip\"", room: .compact) == "a calligraphy webpage")
+        #expect(
+            ScreenPrompt.request("a calligraphy webpage", board: "S1 \"Trip planner\": title \"Plan your trip\"", room: .compact) == "a calligraphy webpage"
+        )
     }
 }
 
@@ -170,7 +172,9 @@ struct LMStudioLiveTests {
         var pieces: [String] = []
         var thought = ""
         let conversation = HostedConversation(system: nil, messages: [.init(role: .user, text: "Reply with exactly the two words: Sign in")])
-        for try await event in HostedModelClient.stream(conversation, schema: nil, maximumTokens: nil, temperature: nil, provider: .lmStudio, model: model, key: nil) {
+        for try await event in HostedModelClient.stream(
+            conversation, schema: nil, maximumTokens: nil, temperature: nil, provider: .lmStudio, model: model, key: nil
+        ) {
             switch event {
             case .text(let piece): pieces.append(piece)
             case .reasoning(let piece): thought += piece

@@ -263,7 +263,7 @@ private struct PanelOriginReporting: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGPoint.self, of: { $0.frame(in: .global).origin }) { moved = $0 }
+            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { moved = $0 }
             .background { PanelOriginReporter(scrubber: scrubber, owner: owner, moved: moved) }
     }
 }

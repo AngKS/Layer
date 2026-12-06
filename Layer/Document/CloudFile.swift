@@ -65,7 +65,9 @@ enum CloudFile {
     private static let settling = DispatchQueue(label: "kahshin.Layer.settlingVersions", qos: .utility)
 
     nonisolated static func settleConflicts(in folder: URL) {
-        guard let items = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsPackageDescendants, .skipsHiddenFiles]) else { return }
+        guard let items = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: nil, options: [.skipsPackageDescendants, .skipsHiddenFiles]
+        ) else { return }
         for case let url as URL in items where url.pathExtension == "layer" {
             if NSFileVersion.unresolvedConflictVersionsOfItem(at: url)?.isEmpty == false {
                 _ = keepConflictingVersionsNow(of: url)

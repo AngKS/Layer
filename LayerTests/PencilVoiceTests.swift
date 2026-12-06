@@ -582,8 +582,12 @@ struct PencilVoiceTests {
         let frame = CGRect(origin: origin, size: Self.bubbleSize)
         #expect(!frame.intersects(button) && !frame.intersects(actions))
         let screen = CGRect(x: 300, y: 100, width: 400, height: 650)
-        let onScreen = CGRect(origin: PencilVoiceBubble.origin(
-            anchor: tip, azimuth: .degrees(45), size: Self.bubbleSize, in: Self.bounds, topInset: 80, avoiding: [actions], subject: screen), size: Self.bubbleSize)
+        let onScreen = CGRect(
+            origin: PencilVoiceBubble.origin(
+                anchor: tip, azimuth: .degrees(45), size: Self.bubbleSize, in: Self.bounds, topInset: 80, avoiding: [actions], subject: screen
+            ),
+            size: Self.bubbleSize
+        )
         #expect(!onScreen.intersects(actions))
         #expect(Self.distance(from: tip, to: onScreen) >= 28 - 0.01)
     }
@@ -604,7 +608,10 @@ struct PencilVoiceTests {
         var sides: Set<[Bool]> = []
         for size in sizes {
             #expect(!PencilVoiceBubble.isBlocked(turn: turn, anchor: tip, azimuth: .degrees(45), size: size, in: bounds, topInset: 88, avoiding: [actions]))
-            let frame = CGRect(origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(45), turn: turn, size: size, in: bounds, topInset: 88), size: size)
+            let frame = CGRect(
+                origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(45), turn: turn, size: size, in: bounds, topInset: 88),
+                size: size
+            )
             #expect(!frame.intersects(actions) && !frame.intersects(button))
             sides.insert([frame.midX < tip.x, frame.midY < tip.y])
         }
@@ -618,10 +625,16 @@ struct PencilVoiceTests {
         let working = CGSize(width: 80, height: 48)
         let sizes = PencilVoiceBubble.plannedSizes(showsWords: false, largestMeasured: .zero)
         let planned = PencilVoiceBubble.turn(anchor: tip, azimuth: .degrees(0), sizes: sizes, in: bounds, topInset: 80, avoiding: chrome)
-        let plannedFrame = CGRect(origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(0), turn: planned, size: working, in: bounds, topInset: 80), size: working)
+        let plannedFrame = CGRect(
+            origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(0), turn: planned, size: working, in: bounds, topInset: 80),
+            size: working
+        )
         #expect(Self.distance(from: tip, to: plannedFrame) < 14 || chrome.contains { $0.intersects(plannedFrame) })
         let turn = PencilVoiceBubble.turn(anchor: tip, azimuth: .degrees(0), sizes: sizes, actual: working, in: bounds, topInset: 80, avoiding: chrome)
-        let frame = CGRect(origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(0), turn: turn, size: working, in: bounds, topInset: 80), size: working)
+        let frame = CGRect(
+            origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(0), turn: turn, size: working, in: bounds, topInset: 80),
+            size: working
+        )
         #expect(Self.distance(from: tip, to: frame) >= 14 - 0.01)
         #expect(!chrome.contains { $0.intersects(frame) })
         #expect(!PencilVoiceBubble.isBlocked(turn: turn, anchor: tip, azimuth: .degrees(0), size: working, in: bounds, topInset: 80, avoiding: chrome))
@@ -630,10 +643,17 @@ struct PencilVoiceTests {
     @Test func aSideOnWhatIsSpokenAboutIsBlockedOnlyIfAnotherSideMissesIt() {
         let tip = CGPoint(x: 500, y: 400)
         let size = CGSize(width: 200, height: 52)
-        let opposite = CGRect(origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(45), turn: 0, size: size, in: Self.bounds, topInset: 80), size: size)
-        #expect(PencilVoiceBubble.isBlocked(turn: 0, anchor: tip, azimuth: .degrees(45), size: size, in: Self.bounds, topInset: 80, avoiding: [], subject: opposite))
+        let opposite = CGRect(
+            origin: PencilVoiceBubble.origin(anchor: tip, azimuth: .degrees(45), turn: 0, size: size, in: Self.bounds, topInset: 80),
+            size: size
+        )
+        #expect(PencilVoiceBubble.isBlocked(
+            turn: 0, anchor: tip, azimuth: .degrees(45), size: size, in: Self.bounds, topInset: 80, avoiding: [], subject: opposite
+        ))
         let screen = CGRect(x: 100, y: 0, width: 800, height: 800)
-        #expect(!PencilVoiceBubble.isBlocked(turn: 0, anchor: tip, azimuth: .degrees(45), size: size, in: Self.bounds, topInset: 80, avoiding: [], subject: screen))
+        #expect(!PencilVoiceBubble.isBlocked(
+            turn: 0, anchor: tip, azimuth: .degrees(45), size: size, in: Self.bounds, topInset: 80, avoiding: [], subject: screen
+        ))
     }
 
     @Test func theBubbleShowsTheNewestWholeWords() {
@@ -2115,7 +2135,8 @@ struct ScreenEditorTests {
 
     @Test func theDesignHasOneScreenEditor() {
         let bench = Bench()
-        #expect(bench.app.screenEditor === bench.app.screenEditor)
+        let first = bench.app.screenEditor
+        #expect(bench.app.screenEditor === first)
     }
 }
 

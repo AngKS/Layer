@@ -111,7 +111,7 @@ enum TreeDrop {
         }
 
         func taking(_ container: LayerNode, as parent: NodeParent, host: TreeIndex.Host, placement: Placement?,
-                            scale: CGFloat) -> Target? {
+                    scale: CGFloat) -> Target? {
             guard let entry = index[container.id], !entry.isLockedWithAncestors, !entry.isHiddenWithAncestors,
                   entry.depth + 1 + mover.levels <= TreeRules.maximumDepth, !mover.holdsDrawing else { return nil }
             if case .screen = host, !mover.goesOnScreens { return nil }

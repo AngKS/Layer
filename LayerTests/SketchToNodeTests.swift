@@ -280,7 +280,7 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(made.layout == nil)
         #expect(made.padding == LayerNode.Padding(all: 16))
         #expect(made.style.tint == nil)
-        #expect(made.content.text == "")
+        #expect(made.content.text.isEmpty)
         #expect(made.sketch?.originalBounds == CGRect(x: 10, y: 100, width: 373, height: 120))
         #expect(made.sketch?.confidence == 0.95)
 
@@ -475,7 +475,7 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(card == CGRect(x: 202, y: 300, width: 160, height: 120 + 2 * padding))
         #expect(store.placed(cells[0])?.frame == before[0])
         #expect(store.placed(cells[1])?.frame == CGRect(x: 202 + padding, y: 300 + padding, width: 160 - 2 * padding,
-                                                         height: 120))
+                                                        height: 120))
         #expect(store.placed(cells[2])?.frame == before[2]?.offsetBy(dx: 0, dy: 2 * padding))
         #expect(store.placed(cells[3])?.frame == before[3]?.offsetBy(dx: 0, dy: 2 * padding))
         let laidGrid = try #require(store.placed(grid.id)?.frame)

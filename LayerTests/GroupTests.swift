@@ -331,7 +331,14 @@ struct GroupModelTests {
 
         let drags = CanvasDrags()
         let owner = CanvasDrags.Owner()
-        drags.moveNode(board.b, by: CGSize(width: 40, height: 40), startingAt: CGPoint(x: 1, y: 1), findsNewHome: false, owner: owner, model: board.model) { _ in
+        drags.moveNode(
+            board.b,
+            by: CGSize(width: 40, height: 40),
+            startingAt: CGPoint(x: 1, y: 1),
+            findsNewHome: false,
+            owner: owner,
+            model: board.model
+        ) { _ in
             { origin, translation in
                 (ElementLayout.resizedTurned(origin, degrees: before.degrees, from: .bottomRight, by: translation, kind: before.node.kind), [])
             }
@@ -378,7 +385,7 @@ struct GroupModelTests {
             if case .element(let ref) = thing { ref.node } else { nil }
         }
         #expect(unlocked == [board.a.node])
-        board.model.changeNodes([board.a.node, board.b.node], unlockedOnly: true, where: { _ in true }) { $0.style.opacity = 0.5 }
+        board.model.changeNodes([board.a.node, board.b.node], unlockedOnly: true, where: { _ in true }, { $0.style.opacity = 0.5 })
 
         #expect(board.store.node(board.a.node)?.style.opacity == 0.5)
         #expect(board.store.node(board.b.node)?.style.opacity == nil)
@@ -528,14 +535,14 @@ struct GroupCommandTests {
         let g = try #require(board.model.selectedNode?.ref)
         #expect(board.screenOrder(calling: [g: "G"]) == ["A", "C", "B", "D", "G", "E"])
         #expect(board.undo.canUndo)
-        #expect(board.undo.undoActionName == "")
+        #expect(board.undo.undoActionName.isEmpty)
 
         board.undo.undo()
 
         #expect(!board.undo.canUndo)
         #expect(board.store.tree == before)
         #expect(board.screenOrder == ["A", "B", "C", "D", "E"])
-        #expect(board.store.listed(on: .screen(board.screen)).filter { $0.kind == .group }.isEmpty)
+        #expect(!board.store.listed(on: .screen(board.screen)).contains { $0.kind == .group })
         #expect(board.store.container(of: board.b.node) == nil)
         #expect(board.store.container(of: board.d.node) == nil)
 
@@ -591,7 +598,7 @@ struct GroupCommandTests {
 
         board.model.ungroupSelection()
         #expect(board.screenOrder == ["A", "C", "B", "D", "E"])
-        #expect(board.undo.undoActionName == "")
+        #expect(board.undo.undoActionName.isEmpty)
 
         board.undo.undo()
 

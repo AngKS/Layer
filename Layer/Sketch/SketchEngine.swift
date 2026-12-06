@@ -224,7 +224,10 @@ final class SketchEngine {
     static func isUsableTitle(_ title: String) -> Bool {
         guard !title.isEmpty, title.count <= 48, title.split(separator: " ").count <= 6 else { return false }
         let lowered = title.lowercased()
-        let refusals = ["sorry", "i can't", "i cannot", "i can’t", "i'm unable", "i’m unable", "unable to", "as an ai", "i apologize", "can't help", "can’t help", "not able to"]
+        let refusals = [
+            "sorry", "i can't", "i cannot", "i can’t", "i'm unable", "i’m unable",
+            "unable to", "as an ai", "i apologize", "can't help", "can’t help", "not able to"
+        ]
         return !refusals.contains { lowered.contains($0) } && !title.hasSuffix("?")
     }
 

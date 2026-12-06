@@ -110,7 +110,7 @@ import UIKit
         #expect(node.layout == nil)
         #expect(node.resolvedLayout == .free)
         #expect(node.frame == .zero)
-        #expect(node.children == [])
+        #expect(node.children.isEmpty)
         #expect(node.isLocked == false)
         #expect(node.content.isOn)
     }
@@ -122,7 +122,7 @@ import UIKit
     @Test func theCardHasAQuietCatalogueEntry() {
         let spec = ElementKind.card.spec
         #expect(spec.name == "Card")
-        #expect(spec.writtenNames == [])
+        #expect(spec.writtenNames.isEmpty)
         #expect(spec.isAskedForOnScreens == false)
         guard case .points(let radius) = spec.cornerRadius else {
             Issue.record("the card's corner radius should be in points")

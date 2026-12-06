@@ -69,8 +69,8 @@ import Testing
 
         var button = LayerNode.standard(.button)
         button.content.buttonLook = nil
-        #expect(LookWords.words(for: button) == [])
-        #expect(LookWords.words(for: Self.starting(.button, buttonLook: .filled)) == [])
+        #expect(LookWords.words(for: button).isEmpty)
+        #expect(LookWords.words(for: Self.starting(.button, buttonLook: .filled)).isEmpty)
         #expect(LookWords.words(for: Self.starting(.button, buttonLook: .bordered)) == ["bordered"])
 
         var progress = LayerNode.standard(.progress)
@@ -80,7 +80,7 @@ import Testing
         #expect(LookWords.words(for: Self.starting(.progress, value: .nan)) == ["0%"])
 
         #expect(LookWords.words(for: Self.starting(.shape, isOn: false)) == ["off"])
-        #expect(LookWords.words(for: LayerNode.standard(.text)) == [])
+        #expect(LookWords.words(for: LayerNode.standard(.text)).isEmpty)
     }
 
     @Test @MainActor func voiceSaysAChangedPropertyAsBefore() {

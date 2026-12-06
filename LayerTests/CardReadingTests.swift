@@ -70,7 +70,10 @@ struct CardReadingTests {
             let before = try #require(score(of: other.reading, in: without))
             #expect(other.score <= SketchConventions.cardElsewhere * before + 1e-9, "\(other.reading)")
         }
-        #expect(scored.dropFirst().map { SketchPrompt.name(for: $0.reading) }.sorted() == without.scoredReadings.map { SketchPrompt.name(for: $0.reading) }.sorted())
+        #expect(
+            scored.dropFirst().map { SketchPrompt.name(for: $0.reading) }.sorted() ==
+                without.scoredReadings.map { SketchPrompt.name(for: $0.reading) }.sorted()
+        )
         #expect(!RuleInterpreter().isCloseCall(with))
     }
 

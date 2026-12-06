@@ -28,7 +28,14 @@ struct UndoNameTests {
         func drag(by dx: CGFloat, findsNewHome: Bool = true) {
             let owner = CanvasDrags.Owner()
             for step in 1...3 {
-                drags.moveNode(button, by: CGSize(width: dx * CGFloat(step) / 3, height: 0), startingAt: .zero, findsNewHome: findsNewHome, owner: owner, model: model) { placed in
+                drags.moveNode(
+                    button,
+                    by: CGSize(width: dx * CGFloat(step) / 3, height: 0),
+                    startingAt: .zero,
+                    findsNewHome: findsNewHome,
+                    owner: owner,
+                    model: model
+                ) { placed in
                     drags.moveRule(for: placed, model: model)
                 }
             }

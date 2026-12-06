@@ -31,16 +31,16 @@ import Testing
                 body(&node)
                 return true
             }
-            for index in node.children.indices {
-                if visit(&node.children[index]) { return true }
+            for index in node.children.indices where visit(&node.children[index]) {
+                return true
             }
             return false
         }
-        for index in content.screens.indices {
-            if visit(&content.screens[index].root) { return }
+        for index in content.screens.indices where visit(&content.screens[index].root) {
+            return
         }
-        for index in content.canvas.indices {
-            if visit(&content.canvas[index]) { return }
+        for index in content.canvas.indices where visit(&content.canvas[index]) {
+            return
         }
     }
 

@@ -115,7 +115,10 @@ enum DesignLibrary {
     private static let listedSummaries = OSAllocatedUnfairLock<[URL: (stamp: Stamp, summary: DesignSummary?)]>(initialState: [:])
 
     nonisolated private static func byName(_ url: URL, modified: Date?) -> DesignSummary {
-        DesignSummary(id: id(for: url), url: url, title: url.deletingPathExtension().lastPathComponent, modified: modified, content: TreeContent(), isRead: false)
+        DesignSummary(
+            id: id(for: url), url: url, title: url.deletingPathExtension().lastPathComponent,
+            modified: modified, content: TreeContent(), isRead: false
+        )
     }
 
     nonisolated private static func modified(of url: URL) -> Date? {

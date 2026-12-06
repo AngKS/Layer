@@ -38,10 +38,10 @@ struct ScreenEditField: View {
                 .fill(Color(uiColor: .secondarySystemBackground))
                 .padding(.vertical, 4)
         }
-        .onGeometryChange(for: CGPoint.self, of: { proxy in
+        .onGeometryChange(for: CGPoint.self) { proxy in
             let frame = proxy.frame(in: .global)
             return CGPoint(x: frame.midX, y: frame.midY)
-        }) { middle = $0 }
+        } action: { middle = $0 }
         .gesture(TapGesture().onEnded { startTyping() }, isEnabled: !isTyping && canType(shown))
         .gesture(hold, isEnabled: canHold(shown))
         .onChange(of: isHeld) { _, held in held ? beginHold() : endHold() }

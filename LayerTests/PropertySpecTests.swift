@@ -124,7 +124,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             PropertyItem(title: "Home", symbol: "house"), PropertyItem(title: "Search", symbol: "magnifyingglass"),
             PropertyItem(title: "Profile", symbol: "person"),
         ]), placeholder: nil, label: "Tabs", spokenName: "tabs", outline: .words,
-                     modelDescription: "Its tabs, left to right, each a title and an SF Symbol."),
+            modelDescription: "Its tabs, left to right, each a title and an SF Symbol."),
         PropertySpec(key: "selection", type: .index(into: "items"), defaultValue: .number(0), placeholder: nil,
                      label: "Selected", spokenName: "selected tab", outline: .selected,
                      modelDescription: "Which tab is chosen, counted from 0."),

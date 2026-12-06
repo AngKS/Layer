@@ -36,7 +36,10 @@ struct ZoomControl: View {
         .accessibilityLabel("Zoom")
         .accessibilityValue(model.isCanvasLocked ? "\(percent) percent, canvas locked" : "\(percent) percent")
         .accessibilityAdjustableAction { direction in
-            let stop = ZoomStops.step(from: model.zoomScale, requested: requestedStop, isGliding: model.ink?.isGliding ?? false, by: direction == .increment ? 1 : -1)
+            let stop = ZoomStops.step(
+                from: model.zoomScale, requested: requestedStop,
+                isGliding: model.ink?.isGliding ?? false, by: direction == .increment ? 1 : -1
+            )
             requestedStop = stop
             model.ink?.zoom(to: stop)
         }
@@ -44,7 +47,7 @@ struct ZoomControl: View {
             wasHeld = false
             showsMenu = true
         }
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
             case .active: ZoomStops.hover(scrubber, frame: frame) { target }

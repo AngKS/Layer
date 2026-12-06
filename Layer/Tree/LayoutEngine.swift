@@ -199,8 +199,9 @@ enum LayoutEngine {
     private static func widths(of kids: [LayerNode], in stack: LayerNode.Stack, box: CGFloat?, stretching: Bool,
                                measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
         guard stack.axis == .vertical else {
-            return mainSizes(of: kids, sizing: \.width, room: box, spacing: stack.spacing,
-                             takesTheRoomOffered: { takesTheWidthOffered(kids[$0]) }) { index, offered in
+            return mainSizes(of: kids, sizing: \.width, room: box, spacing: stack.spacing) {
+                takesTheWidthOffered(kids[$0])
+            } size: { index, offered in
                 width(of: kids[index], offered: offered, measure: measure, tokens: tokens)
             }
         }
@@ -216,8 +217,9 @@ enum LayoutEngine {
     private static func heights(of kids: [LayerNode], widths: [CGFloat], in stack: LayerNode.Stack, box: CGFloat?,
                                 measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
         guard stack.axis == .horizontal else {
-            return mainSizes(of: kids, sizing: heightSizing(of:), room: box, spacing: stack.spacing,
-                             takesTheRoomOffered: { _ in false }) { index, offered in
+            return mainSizes(of: kids, sizing: heightSizing(of:), room: box, spacing: stack.spacing) { _ in
+                false
+            } size: { index, offered in
                 height(of: kids[index], width: widths[index], offered: offered, measure: measure, tokens: tokens)
             }
         }

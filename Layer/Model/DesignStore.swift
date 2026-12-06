@@ -711,7 +711,9 @@ final class DesignStore {
         }
         stepsToWithdraw.append(step)
         guard groupCloseObserver == nil else { return }
-        groupCloseObserver = NotificationCenter.default.addObserver(forName: .NSUndoManagerDidCloseUndoGroup, object: undoManager, queue: nil) { [weak self, weak undoManager] _ in
+        groupCloseObserver = NotificationCenter.default.addObserver(
+            forName: .NSUndoManagerDidCloseUndoGroup, object: undoManager, queue: nil
+        ) { [weak self, weak undoManager] _ in
             MainActor.assumeIsolated {
                 guard let self, let undoManager, undoManager.groupingLevel == 0 else { return }
                 for step in self.stepsToWithdraw { undoManager.removeAllActions(withTarget: step) }

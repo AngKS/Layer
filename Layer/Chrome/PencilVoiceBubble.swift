@@ -293,7 +293,10 @@ struct PencilVoiceWords: View {
         .animation(.smooth(duration: 0.3), value: words)
         .frame(width: Self.width, alignment: .leading)
         .mask {
-            LinearGradient(stops: [.init(color: words.hasPrefix("…") ? .clear : .black, location: 0), .init(color: .black, location: 0.12)], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(
+                stops: [.init(color: words.hasPrefix("…") ? .clear : .black, location: 0), .init(color: .black, location: 0.12)],
+                startPoint: .leading, endPoint: .trailing
+            )
         }
         .accessibilityLabel(words)
     }

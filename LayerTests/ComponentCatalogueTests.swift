@@ -162,13 +162,18 @@ struct ComponentCatalogueTests {
     }
 
     @Test func aGroupIsAKindNothingIsSketchedAsOrWrittenAs() {
-        #expect(LookWords.kindWords.first { $0.kind == .group }?.words == [])
+        #expect(LookWords.kindWords.first { $0.kind == .group }?.words.isEmpty == true)
         #expect(LookWords.kind(named: "group") != .group)
         #expect(LookWords.kind(named: "Group") != .group)
         #expect(!ScreenPrompt.kindNames(.full).contains { LookWords.kind(named: $0) == .group })
         #expect(!ScreenPrompt.kindNames(.full).contains("group"))
         let observation = SketchObservation(bounds: CGRect(x: 0, y: 0, width: 10, height: 10), form: .scribble, strokeCount: 1)
-        let onScreen = SketchRequest(observation: observation, placement: .onScreen(local: CGRect(x: 0, y: 0, width: 10, height: 10), existing: []), strokes: [], prompt: "")
+        let onScreen = SketchRequest(
+            observation: observation,
+            placement: .onScreen(local: CGRect(x: 0, y: 0, width: 10, height: 10), existing: []),
+            strokes: [],
+            prompt: ""
+        )
         #expect(!onScreen.askedCandidates.contains(.element(.group)))
         #expect(ElementKind.group.rawValue == "group")
         #expect(ElementKind.group.layerName == "Group")

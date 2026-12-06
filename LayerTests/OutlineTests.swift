@@ -211,7 +211,8 @@ import Testing
     }
 
     @Test func aVeryDeepOutlineIsBounded() {
-        let text = (0..<200).map { String(repeating: "  ", count: $0) + "column:" }.joined(separator: "\n") + "\n" + String(repeating: "  ", count: 200) + "text: deep"
+        let text = (0..<200).map { String(repeating: "  ", count: $0) + "column:" }.joined(separator: "\n") +
+            "\n" + String(repeating: "  ", count: 200) + "text: deep"
         let root = Outline.parse(text, isComplete: true)
         var depth = 0
         var node = root

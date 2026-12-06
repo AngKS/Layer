@@ -122,7 +122,7 @@ import Foundation
         var a2ui = Summary(label: "LM Studio \(model) a2ui")
         for (index, brief) in Briefs.all.enumerated() {
             for _ in 0..<runs {
-                if index % 2 == 0 {
+                if index.isMultiple(of: 2) {
                     await hostedRun(brief, model: model, format: .a2ui, into: &a2ui)
                     await hostedRun(brief, model: model, format: .outline, into: &outline)
                 } else {

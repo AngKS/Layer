@@ -314,7 +314,8 @@ private struct LayerHeadingRow: View, Equatable {
     let isHovered: Bool
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.countedAs == b.countedAs && a.name == b.name && a.symbol == b.symbol && a.target == b.target && a.isSelected == b.isSelected && a.isHovered == b.isHovered
+        a.countedAs == b.countedAs && a.name == b.name && a.symbol == b.symbol
+            && a.target == b.target && a.isSelected == b.isSelected && a.isHovered == b.isHovered
     }
 
     var body: some View {
@@ -411,10 +412,16 @@ private struct LayerRow: View, Equatable {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(line.name)
-            .accessibilityValue(rowValue(isGroup: false, isHidden: line.isHidden, isDimmed: line.isDimmed, isLocked: line.isLocked, isLockedByGroup: line.isLockedByAncestor))
+            .accessibilityValue(rowValue(
+                isGroup: false, isHidden: line.isHidden, isDimmed: line.isDimmed,
+                isLocked: line.isLocked, isLockedByGroup: line.isLockedByAncestor
+            ))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
 
-            rowToggles(model: model, ref: line.ref, name: line.name, isLocked: line.isLocked, isHidden: line.isHidden, isLockedByGroup: line.isLockedByAncestor, isSelected: isSelected)
+            rowToggles(
+                model: model, ref: line.ref, name: line.name, isLocked: line.isLocked,
+                isHidden: line.isHidden, isLockedByGroup: line.isLockedByAncestor, isSelected: isSelected
+            )
             Spacer().frame(width: 4)
         }
         .opacity(line.isDimmed ? 0.5 : 1)
@@ -476,10 +483,16 @@ private struct ContainerLayerRow: View, Equatable {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(line.name)
-            .accessibilityValue(rowValue(isGroup: true, isHidden: line.isHidden, isDimmed: line.isDimmed, isLocked: line.isLocked, isLockedByGroup: line.isLockedByAncestor))
+            .accessibilityValue(rowValue(
+                isGroup: true, isHidden: line.isHidden, isDimmed: line.isDimmed,
+                isLocked: line.isLocked, isLockedByGroup: line.isLockedByAncestor
+            ))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
 
-            rowToggles(model: model, ref: line.ref, name: line.name, isLocked: line.isLocked, isHidden: line.isHidden, isLockedByGroup: line.isLockedByAncestor, isSelected: isSelected)
+            rowToggles(
+                model: model, ref: line.ref, name: line.name, isLocked: line.isLocked,
+                isHidden: line.isHidden, isLockedByGroup: line.isLockedByAncestor, isSelected: isSelected
+            )
             Spacer().frame(width: 4)
         }
         .opacity(line.isDimmed ? 0.5 : 1)

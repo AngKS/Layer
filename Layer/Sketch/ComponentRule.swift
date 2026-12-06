@@ -13,7 +13,13 @@ func smoothGate(_ value: Double, softness: Double) -> Double {
 
 func smoothRange(_ value: Double, range: ClosedRange<Double>, softness: Double) -> Double {
     let distance: Double
-    if value < range.lowerBound { distance = range.lowerBound - value } else if value > range.upperBound { distance = value - range.upperBound } else { return 1 }
+    if value < range.lowerBound {
+        distance = range.lowerBound - value
+    } else if value > range.upperBound {
+        distance = value - range.upperBound
+    } else {
+        return 1
+    }
     let scaled = distance / max(softness, 1e-6)
     return exp(-scaled * scaled)
 }

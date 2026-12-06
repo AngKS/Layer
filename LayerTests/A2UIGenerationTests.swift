@@ -684,7 +684,10 @@ extension HostedModelTests {
             #""callFunction":{"@call":"openUrl","args":{"url":"https://example.com"},"catalogId":"urn:layer:a2ui:catalog:1"}}}"#
         StubProvider.answer(with: .init(body: SSE.openAI(text: (A2UIGenerationTests.signIn + [call]).map { $0 + "\n" })))
         var updates: [ScreenGenerator.Update] = []
-        for try await update in ScreenGenerator.stream(ScreenGenerator.Request(description: "a sign-in screen", choice: .hosted(.openAI, model: "m")), format: .a2ui) {
+        for try await update in ScreenGenerator.stream(
+            ScreenGenerator.Request(description: "a sign-in screen", choice: .hosted(.openAI, model: "m")),
+            format: .a2ui
+        ) {
             updates.append(update)
         }
         let leftOut = updates.compactMap { if case .leftOut(let diagnostics) = $0 { diagnostics } else { nil } }
@@ -696,7 +699,10 @@ extension HostedModelTests {
 
         StubProvider.answer(with: .init(body: SSE.openAI(text: A2UIGenerationTests.signIn.map { $0 + "\n" })))
         var whole: [ScreenGenerator.Update] = []
-        for try await update in ScreenGenerator.stream(ScreenGenerator.Request(description: "a sign-in screen", choice: .hosted(.openAI, model: "m")), format: .a2ui) {
+        for try await update in ScreenGenerator.stream(
+            ScreenGenerator.Request(description: "a sign-in screen", choice: .hosted(.openAI, model: "m")),
+            format: .a2ui
+        ) {
             whole.append(update)
         }
         #expect(!whole.contains { if case .leftOut = $0 { true } else { false } }, "\(whole)")

@@ -129,7 +129,10 @@ private struct ElementSettings: View {
             }
             HStack(spacing: 8) {
                 if node.hasCornerRadius {
-                    NumberField("R", label: "Corner radius", value: Binding(get: { node.resolvedCornerRadius }, set: { radius in change { $0.style.cornerRadius = radius } }), range: 0...999)
+                    NumberField("R", label: "Corner radius", value: Binding(
+                        get: { node.resolvedCornerRadius },
+                        set: { radius in change { $0.style.cornerRadius = radius } }
+                    ), range: 0...999)
                 }
                 if node.hasEffects {
                     NumberField("%", label: "Opacity", value: Binding(
@@ -138,7 +141,10 @@ private struct ElementSettings: View {
                     ), range: 5...100)
                 }
                 NumberField("°", label: "Rotation",
-                            value: Binding(get: { CGFloat(Rotation.shown(placed.degrees)) }, set: { degrees in model.setDegrees(of: node.id, to: Double(degrees)) }),
+                            value: Binding(
+                                get: { CGFloat(Rotation.shown(placed.degrees)) },
+                                set: { degrees in model.setDegrees(of: node.id, to: Double(degrees)) }
+                            ),
                             range: 0...360, pointsPerStep: 2, degreesPerStep: 1, wraps: true, ticksEvery: 15)
             }
             if case .screen = placed.ref.host {
@@ -155,9 +161,15 @@ private struct ElementSettings: View {
             }
             if node.hasBorder {
                 PanelRow("Border") {
-                    NumberField("W", label: "Border width", value: Binding(get: { node.resolvedBorderWidth }, set: { width in change { $0.style.borderWidth = width > 0 ? width : nil } }), range: 0...40)
+                    NumberField("W", label: "Border width", value: Binding(
+                        get: { node.resolvedBorderWidth },
+                        set: { width in change { $0.style.borderWidth = width > 0 ? width : nil } }
+                    ), range: 0...40)
                         .frame(width: 84)
-                    ColorField(label: "Border colour", color: Binding(get: { node.resolvedBorderColor }, set: { color in change { $0.style.borderColor = color } }))
+                    ColorField(label: "Border colour", color: Binding(
+                        get: { node.resolvedBorderColor },
+                        set: { color in change { $0.style.borderColor = color } }
+                    ))
                 }
             }
             if node.hasEffects {
@@ -174,7 +186,10 @@ private struct ElementSettings: View {
                     .padding(10)
                     .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 12))
                 HStack(spacing: 8) {
-                    NumberField("pt", label: "Font size", value: Binding(get: { StylePanel.fontSizeShown(for: node, tokens: model.store.tree.settings.tokens) }, set: { size in change { $0.style.fontSize = size } }), range: 6...400)
+                    NumberField("pt", label: "Font size", value: Binding(
+                        get: { StylePanel.fontSizeShown(for: node, tokens: model.store.tree.settings.tokens) },
+                        set: { size in change { $0.style.fontSize = size } }
+                    ), range: 6...400)
                         .frame(width: 84)
                     Spacer(minLength: 0)
                     Picker("Weight", selection: Binding(get: { node.resolvedFontWeight }, set: { weight in change { $0.style.fontWeight = weight } })) {
@@ -184,11 +199,17 @@ private struct ElementSettings: View {
                     }
                     .labelsHidden()
                     .fixedSize()
-                    ColorPicker("Text colour", selection: Binding(get: { node.resolvedTextColor.color }, set: { color in change { $0.style.textColor = RGBColor(UIColor(color)) } }), supportsOpacity: false)
+                    ColorPicker("Text colour", selection: Binding(
+                        get: { node.resolvedTextColor.color },
+                        set: { color in change { $0.style.textColor = RGBColor(UIColor(color)) } }
+                    ), supportsOpacity: false)
                         .labelsHidden()
                 }
                 if node.hasTextAlignment {
-                    Picker("Text alignment", selection: Binding(get: { node.resolvedTextAlignment }, set: { alignment in change { $0.style.textAlignment = alignment } })) {
+                    Picker("Text alignment", selection: Binding(
+                        get: { node.resolvedTextAlignment },
+                        set: { alignment in change { $0.style.textAlignment = alignment } }
+                    )) {
                         ForEach(TextAlignmentChoice.allCases, id: \.self) { alignment in
                             Image(systemName: alignment.symbol)
                                 .accessibilityLabel(alignment.name)
@@ -504,7 +525,9 @@ private struct LeafStyleSections<Angle: View>: View {
                     if let faded {
                         NumberField("%", label: "Opacity", value: Binding(
                             get: { (faded.resolvedOpacity * 100).rounded() },
-                            set: { percent in change(ids, unlockedOnly: true, where: \.hasEffects) { $0.style.opacity = percent >= 99.5 ? nil : Double(percent) / 100 } }
+                            set: { percent in
+                                change(ids, unlockedOnly: true, where: \.hasEffects) { $0.style.opacity = percent >= 99.5 ? nil : Double(percent) / 100 }
+                            }
                         ), range: 5...100)
                     }
                     if showsAngle {
@@ -520,7 +543,10 @@ private struct LeafStyleSections<Angle: View>: View {
             PanelSection {
                 if let filled {
                     PanelRow("Fill") {
-                        ColorField(label: "Fill colour", color: Binding(get: { filled.shownTint }, set: { colour in change(ids, where: \.hasFill) { $0.style.tint = colour } }))
+                        ColorField(label: "Fill colour", color: Binding(
+                        get: { filled.shownTint },
+                        set: { colour in change(ids, where: \.hasFill) { $0.style.tint = colour } }
+                    ))
                     }
                 }
                 if let bordered {
@@ -537,7 +563,10 @@ private struct LeafStyleSections<Angle: View>: View {
                     }
                 }
                 if let effects {
-                    Toggle("Shadow", isOn: Binding(get: { effects.style.hasShadow }, set: { shadow in change(ids, where: \.hasEffects) { $0.style.hasShadow = shadow } }))
+                    Toggle("Shadow", isOn: Binding(
+                        get: { effects.style.hasShadow },
+                        set: { shadow in change(ids, where: \.hasEffects) { $0.style.hasShadow = shadow } }
+                    ))
                 }
             }
         }
@@ -551,7 +580,10 @@ private struct LeafStyleSections<Angle: View>: View {
                     ), range: 6...400)
                         .frame(width: 84)
                     Spacer(minLength: 0)
-                    Picker("Weight", selection: Binding(get: { worded.resolvedFontWeight }, set: { weight in change(ids, where: \.kind.hasText) { $0.style.fontWeight = weight } })) {
+                    Picker("Weight", selection: Binding(
+                        get: { worded.resolvedFontWeight },
+                        set: { weight in change(ids, where: \.kind.hasText) { $0.style.fontWeight = weight } }
+                    )) {
                         ForEach(FontWeightChoice.allCases, id: \.self) { weight in
                             Text(weight.name).tag(weight)
                         }
@@ -961,7 +993,7 @@ struct NumberField: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(Color.accentColor, lineWidth: isScrubbing ? 1.5 : 0)
         }
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Scrubber.space)) }) { frame = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Scrubber.space)) } action: { frame = $0 }
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
             case .active: scrubber.hovered = target

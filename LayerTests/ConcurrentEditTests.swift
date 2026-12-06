@@ -322,7 +322,10 @@ struct ConcurrentEditTests {
 @Suite("Changes under way at once, grouped by event", .serialized)
 @MainActor
 struct ConcurrentEditsGroupedByEventTests {
-    private func board() -> (model: AppModel, undo: UndoManager, screen: TreeScreen.ID, title: NodeRef, button: NodeRef, feed: AsyncThrowingStream<ScreenGenerator.Update, any Error>.Continuation) {
+    private func board() -> (
+        model: AppModel, undo: UndoManager, screen: TreeScreen.ID, title: NodeRef, button: NodeRef,
+        feed: AsyncThrowingStream<ScreenGenerator.Update, any Error>.Continuation
+    ) {
         let undo = UndoManager()
         undo.groupsByEvent = true
         let model = AppModel(document: LayerDocument())

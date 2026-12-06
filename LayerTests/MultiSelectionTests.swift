@@ -20,7 +20,15 @@ private func loop(round rect: CGRect) -> [CGPoint] {
 
 private func inkStroke(_ points: [CGPoint]) -> PKStroke {
     let controls = points.enumerated().map { offset, point in
-        PKStrokePoint(location: point, timeOffset: Double(offset) * 0.01, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+        PKStrokePoint(
+            location: point,
+            timeOffset: Double(offset) * 0.01,
+            size: CGSize(width: 2, height: 2),
+            opacity: 1,
+            force: 1,
+            azimuth: 0,
+            altitude: .pi / 2
+        )
     }
     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: controls, creationDate: InkGeometry.newStrokeDate()))
 }

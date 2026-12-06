@@ -17,7 +17,10 @@ struct CanvasGrid: View {
                 x: -(viewport.offset.x.truncatingRemainder(dividingBy: gap)),
                 y: -(viewport.offset.y.truncatingRemainder(dividingBy: gap))
             )
-            let tile = GridTile.image(pixels: Int(pixels), style: settings.gridStyle, isDark: settings.isDark, viewScale: viewport.scale, displayScale: displayScale)
+            let tile = GridTile.image(
+                pixels: Int(pixels), style: settings.gridStyle, isDark: settings.isDark,
+                viewScale: viewport.scale, displayScale: displayScale
+            )
             context.fill(
                 Path(CGRect(origin: .zero, size: size)),
                 with: .tiledImage(Image(uiImage: tile), origin: origin, scale: 1)
@@ -190,7 +193,10 @@ struct PenCursor: View {
         if let location = pen.location {
             ZStack {
                 Capsule()
-                    .fill(EllipticalGradient(colors: [.black.opacity(0.10), .black.opacity(0.04), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
+                    .fill(EllipticalGradient(
+                        colors: [.black.opacity(0.10), .black.opacity(0.04), .clear],
+                        center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5
+                    ))
                     .frame(width: 190, height: 38)
                     .offset(x: 95)
                     .rotationEffect(.degrees(16))

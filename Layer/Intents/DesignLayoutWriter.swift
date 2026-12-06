@@ -71,11 +71,6 @@ private struct Writer {
     let design: String
     let index: TreeIndex
 
-    init(design: String, index: TreeIndex) {
-        self.design = design
-        self.index = index
-    }
-
     func screen(_ screen: TreeScreen, on device: DeviceFrame) -> [String: Any] {
         let contents = held(screen.root.children, on: .screen(screen.id))
         return [

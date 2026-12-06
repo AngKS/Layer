@@ -190,11 +190,11 @@ struct FormatPanelLayoutTests {
         #expect(store.node(card.id)?.shownFill(tokens: tokens) == tokens.card.fill)
 
         let red = RGBColor(hex: 0xFF0000)
-        model.changeNodes([card.id], where: { $0.kind == .card }) { $0.style.tint = red }
+        model.changeNodes([card.id], where: { $0.kind == .card }, { $0.style.tint = red })
         #expect(store.node(card.id)?.style.tint == red)
         #expect(store.node(card.id)?.shownFill(tokens: tokens) == red)
 
-        model.changeNodes([card.id], where: { $0.kind == .card }) { $0.style.tint = nil }
+        model.changeNodes([card.id], where: { $0.kind == .card }, { $0.style.tint = nil })
         #expect(store.node(card.id)?.style.tint == nil)
         #expect(store.node(card.id)?.shownFill(tokens: tokens) == tokens.card.fill)
     }

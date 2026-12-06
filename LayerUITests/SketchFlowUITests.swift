@@ -380,7 +380,10 @@ final class SketchFlowUITests: XCTestCase {
         add(screenshot)
 
         app.buttons["Files"].tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Cancel"].waitForExistence(timeout: 5), "Files should open to pick an image")
+        XCTAssertTrue(
+            app.navigationBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Cancel"].waitForExistence(timeout: 5),
+            "Files should open to pick an image"
+        )
     }
 
     func testASelectedDrawingBecomesWhatItsPromptSays() {
@@ -861,7 +864,9 @@ final class SketchFlowUITests: XCTestCase {
         let knob = control("Rotate")
         XCTAssertTrue(knob.waitForExistence(timeout: 5), "a selected element should offer its knob")
 
-        knob.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: point(CGPoint(x: button.centre.x - 160, y: button.centre.y)))
+        knob.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.1, thenDragTo: point(CGPoint(x: button.centre.x - 160, y: button.centre.y))
+        )
         XCTAssertTrue(wait(for: control("Rotation"), toHave: "value == '90'", timeout: 5), "the knob, taken level out to the left, should read 90")
 
         XCTAssertTrue(control("Rotate").waitForExistence(timeout: 5))
@@ -1146,7 +1151,9 @@ final class SketchFlowUITests: XCTestCase {
         attach("layers-drag-out-of-group")
 
         let row = layerRow("Group")!
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: -2)))
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: -2))
+        )
         XCTAssertTrue(layerOrder(["Symbol", "Group"]), "a quick swipe shouldn't reorder rows")
     }
 

@@ -68,7 +68,9 @@ enum ElementLayout {
         return size == tokens.textSizes.title ? nil : size
     }
 
-    static func sketched(_ kind: ElementKind, sketch: CGRect, on device: DeviceFrame = .iPhone, among others: [CGRect] = []) -> (frame: CGRect, alignment: TextAlignmentChoice?) {
+    static func sketched(
+        _ kind: ElementKind, sketch: CGRect, on device: DeviceFrame = .iPhone, among others: [CGRect] = []
+    ) -> (frame: CGRect, alignment: TextAlignmentChoice?) {
         var frame = Self.frame(for: kind, sketch: sketch, on: device)
         var alignment: TextAlignmentChoice?
         let width = device.size.width

@@ -101,7 +101,7 @@ struct GroupFinalFixTests {
         #expect(rowValue(isGroup: true, isHidden: false, isDimmed: false, isLocked: false, isLockedByGroup: false) == "Group")
         #expect(rowValue(isGroup: false, isHidden: false, isDimmed: true, isLocked: false, isLockedByGroup: true) == "Hidden by its group, Locked by its group")
         #expect(rowValue(isGroup: false, isHidden: true, isDimmed: true, isLocked: true, isLockedByGroup: true) == "Hidden, Locked")
-        #expect(rowValue(isGroup: false, isHidden: false, isDimmed: false, isLocked: false, isLockedByGroup: false) == "")
+        #expect(rowValue(isGroup: false, isHidden: false, isDimmed: false, isLocked: false, isLockedByGroup: false).isEmpty)
     }
 
     @Test func aChangeOfSelectionLetsGoOfTheCanvasHover() {

@@ -588,7 +588,10 @@ private func observation(of sketch: CGRect) throws -> SketchObservation {
 
         let card = try #require(deep.store.node(thirtyOne.innermost))
         let row = try #require(StructureInference.infer(in: card, new: [c.id, d.id], tokens: .standard).first.map { decision in
-            switch decision { case .apply(let structure), .offer(let structure): structure }
+            switch decision {
+            case .apply(let structure), .offer(let structure):
+                structure
+            }
         })
         #expect(row.kind == .row)
         #expect(deep.store.build(row) == nil)

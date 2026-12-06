@@ -212,7 +212,10 @@ enum AssetLibrary {
 
     static func matching(_ search: String, in tab: AssetTab, including extras: [Asset] = []) -> [Asset] {
         guard !words(in: search).isEmpty else { return assets(in: tab, including: extras) }
-        return matching(search, in: tab, scored: scored(search, among: assets(in: tab, including: extras)), exactSymbol: tab == .icons ? customSymbol(search) : nil)
+        return matching(
+            search, in: tab, scored: scored(search, among: assets(in: tab, including: extras)),
+            exactSymbol: tab == .icons ? customSymbol(search) : nil
+        )
     }
 
     private static func matching(_ search: String, in tab: AssetTab, scored: [(asset: Asset, score: Int)], exactSymbol: Asset?) -> [Asset] {
@@ -296,7 +299,18 @@ enum AssetLibrary {
             var score = 0
             var matchesAll = true
             for word in query {
-                if nameWords.contains(word) { score += 4 } else if asset.terms.contains(word) { score += 3 } else if nameWords.contains(where: { $0.hasPrefix(word) }) { score += 2 } else if asset.terms.contains(where: { $0.hasPrefix(word) }) { score += 1 } else { matchesAll = false; break }
+                if nameWords.contains(word) {
+                    score += 4
+                } else if asset.terms.contains(word) {
+                    score += 3
+                } else if nameWords.contains(where: { $0.hasPrefix(word) }) {
+                    score += 2
+                } else if asset.terms.contains(where: { $0.hasPrefix(word) }) {
+                    score += 1
+                } else {
+                    matchesAll = false
+                    break
+                }
             }
             guard matchesAll else { continue }
             score = score * 100 - nameWords.count

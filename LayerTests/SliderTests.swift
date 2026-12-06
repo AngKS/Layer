@@ -103,7 +103,7 @@ import Testing
     }
 
     @Test func aSlidersWordsAreWrittenWhenNotTheDefault() throws {
-        #expect(LookWords.words(for: LayerNode.standard(.slider)) == [])
+        #expect(LookWords.words(for: LayerNode.standard(.slider)).isEmpty)
         #expect(LookWords.words(for: try Self.showcase) == ["value 30", "from 0 to 100", "step 5"])
     }
 

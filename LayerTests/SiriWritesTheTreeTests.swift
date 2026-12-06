@@ -774,7 +774,7 @@ struct SiriWritesTheTreeTests {
 
         try setText("List / Grid", on: .segmentedControl)
         #expect(try leaf(.segmentedControl).content[.segments] == .texts(["List", "Grid"]))
-        #expect(try leaf(.segmentedControl).content.text == "")
+        #expect(try leaf(.segmentedControl).content.text.isEmpty)
         try setText("Home / Me", on: .tabBar)
         #expect(try leaf(.tabBar).content[.items] == .items([PropertyItem(title: "Home", symbol: "house"),
                                                             PropertyItem(title: "Me", symbol: "person")]))

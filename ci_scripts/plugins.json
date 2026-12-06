@@ -3,5 +3,10 @@
     "fingerprint" : "07735d6a654ae3ba25951a8753ddd57b344b1169",
     "packageIdentity" : "a2ui",
     "targetName" : "A2UISchemaGeneratorPlugin"
+  },
+  {
+    "fingerprint" : "ef7d692fc6706e8f5628e26bcafaefa445c58a97",
+    "packageIdentity" : "swiftlintplugins",
+    "targetName" : "SwiftLintBuildToolPlugin"
   }
 ]

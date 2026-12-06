@@ -89,7 +89,11 @@ struct CanvasDragLandingTests {
 
     private func expectLandedOnB(_ board: TwoScreens, from before: TreeContent, mark: Int, _ source: SourceLocation = #_sourceLocation) {
         let frame = board.canvasFrame(board.button) ?? .null
-        #expect(board.store.canvasFrame(ofScreen: board.b)?.contains(CGPoint(x: frame.midX, y: frame.midY)) == true, "the button lies over B", sourceLocation: source)
+        #expect(
+            board.store.canvasFrame(ofScreen: board.b)?.contains(CGPoint(x: frame.midX, y: frame.midY)) == true,
+            "the button lies over B",
+            sourceLocation: source
+        )
         #expect(board.store.placed(board.buttonOnB) != nil, "the button belongs to the screen it lies over", sourceLocation: source)
         #expect(!board.drags.isDragging && !board.store.isEditing && !board.model.isAdjusting, sourceLocation: source)
         #expect(board.store.historyMark == mark + 1, "the drag and its landing are one step", sourceLocation: source)

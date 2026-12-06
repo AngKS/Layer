@@ -12,7 +12,7 @@ struct LayerApp: App {
     }
 
     var body: some Scene {
-        DocumentGroup(newDocument: { LayerDocument() }) { configuration in
+        DocumentGroup { LayerDocument() } editor: { configuration in
             DesignEditor(document: configuration.document, fileURL: configuration.fileURL)
                 .id(ObjectIdentifier(configuration.document))
         }

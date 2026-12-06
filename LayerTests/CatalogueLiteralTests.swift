@@ -53,7 +53,7 @@ import Testing
             try IntentMetadata.intentDescription("BuildScreenIntent"),
         ]
         for text in texts {
-            #expect(Self.lookWordsMissing(from: text, kinds: Catalogue.kinds(exposedTo: .siri)) == [], "\(text.prefix(40))…")
+            #expect(Self.lookWordsMissing(from: text, kinds: Catalogue.kinds(exposedTo: .siri)).isEmpty, "\(text.prefix(40))…")
         }
     }
 

@@ -257,7 +257,9 @@ enum SketchBenchmarkMetrics {
             system2Count: system2Total,
             rulesLatency: .init(p50: percentile(rulesLatencies, 0.5), p95: percentile(rulesLatencies, 0.95)),
             system2Latency: system2Latencies.isEmpty ? nil : .init(p50: percentile(system2Latencies, 0.5), p95: percentile(system2Latencies, 0.95)),
-            handwritingLatency: handwritingLatencies.isEmpty ? nil : .init(p50: percentile(handwritingLatencies, 0.5), p95: percentile(handwritingLatencies, 0.95))
+            handwritingLatency: handwritingLatencies.isEmpty ? nil : .init(
+                p50: percentile(handwritingLatencies, 0.5), p95: percentile(handwritingLatencies, 0.95)
+            )
         )
     }
 }

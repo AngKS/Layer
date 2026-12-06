@@ -151,7 +151,7 @@ struct DesignLibraryTests {
         var file = DesignFile()
         file.content.title = "Travel"
         file.content.screens = [TreeScreen(name: "Login", origin: .zero, scale: 1, deviceID: nil,
-                                                root: .container(children: [.standard(.title)]))]
+                                           root: .container(children: [.standard(.title)]))]
         let url = folder.appendingPathComponent("Travel.layer")
         try file.wrapper().write(to: url, options: .atomic, originalContentsURL: nil)
 
@@ -415,14 +415,14 @@ struct OpeningDesignTests {
         let steps = Steps()
         let opens = ["A", "B"].map { name in
             Task {
-                try await turns.run {
+                try? await turns.run {
                     steps.all.append("start \(name)")
                     try? await Task.sleep(for: .milliseconds(50))
                     steps.all.append("end \(name)")
                 }
             }
         }
-        for open in opens { _ = try? await open.value }
+        for open in opens { _ = await open.value }
         #expect(steps.all == ["start A", "end A", "start B", "end B"], "\(steps.all)")
     }
 
@@ -524,9 +524,9 @@ struct OpeningDesignTests {
         let url = URL(fileURLWithPath: "/designs/B.layer")
         let stuck = Task {
             try await turns.run {
-                try await DocumentBrowser.pick(url, in: browser, limit: .milliseconds(300), dismissing: { _, _ in }) { _ in } picking: { _ in
+                try await DocumentBrowser.pick(url, in: browser, limit: .milliseconds(300), dismissing: { _, _ in }, preparing: { _ in }, picking: { _ in
                     Issue.record("picked over a design that wasn't put away")
-                }
+                })
             }
         }
         let next = Task { try await turns.run { "next" } }
@@ -557,9 +557,9 @@ struct OpeningDesignTests {
                         steps.all.append("dismissed")
                         done()
                     }
-                }) { _ in steps.all.append("prepared") } picking: { _ in
+                }, preparing: { _ in steps.all.append("prepared") }, picking: { _ in
                     steps.all.append("picked")
-                }
+                })
             }
         }
         guard case .failure? = await outcome(of: open, within: .seconds(10)) else {

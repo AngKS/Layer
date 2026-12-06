@@ -236,11 +236,17 @@ struct MoreMagicPenTests {
             Issue.record("expected a scratch, got \(observation.form)")
             return
         }
-        #expect(rules.reading(for: try request([scratch(CGRect(x: 40, y: 200, width: 200, height: 40))], local: CGRect(x: 40, y: 200, width: 200, height: 40))) == .scratchOut)
+        #expect(
+            rules.reading(
+                for: try request([scratch(CGRect(x: 40, y: 200, width: 200, height: 40))], local: CGRect(x: 40, y: 200, width: 200, height: 40))
+            ) == .scratchOut
+        )
     }
 
     @Test func aTitleSquiggleIsNotAScratchOut() throws {
-        let observation = try #require(SketchAnalyzer.observe(SketchSamples.strokes([SketchSamples.wave(CGRect(x: 150, y: 112, width: 96, height: 40), humps: 3)])))
+        let observation = try #require(
+            SketchAnalyzer.observe(SketchSamples.strokes([SketchSamples.wave(CGRect(x: 150, y: 112, width: 96, height: 40), humps: 3)]))
+        )
         #expect(observation.form == .wave(humps: 3))
     }
 

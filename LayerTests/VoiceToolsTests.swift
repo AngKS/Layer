@@ -315,7 +315,7 @@ struct VoiceToolsTests {
         #expect(StyleElementTool.look("bold, 18pt", textColour: "blue") == "bold, 18pt, text blue")
         #expect(StyleElementTool.look(nil, textColour: "white") == "text white")
         #expect(StyleElementTool.look("green", textColour: nil) == "green")
-        #expect(StyleElementTool.look(nil, textColour: " ") == "")
+        #expect(StyleElementTool.look(nil, textColour: " ").isEmpty)
     }
 
     @Test func addingAnElementPutsItBelowTheRest() throws {

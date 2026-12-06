@@ -91,7 +91,9 @@ struct AssetLibraryTests {
     @Test func returnGeneratesWhenNothingMatches() {
         let search = "  a checkout page with saved cards "
         #expect(AssetLibrary.searchEverywhere(search).isEmpty)
-        #expect(AssetLibrary.submitAction(for: search, firstResult: nil, canGenerate: true, isGenerating: false) == .generate("a checkout page with saved cards"))
+        #expect(
+            AssetLibrary.submitAction(for: search, firstResult: nil, canGenerate: true, isGenerating: false) == .generate("a checkout page with saved cards")
+        )
         #expect(AssetLibrary.submitAction(for: search, firstResult: nil, canGenerate: false, isGenerating: false) == .nothing)
         #expect(AssetLibrary.submitAction(for: "   ", firstResult: nil, canGenerate: true, isGenerating: false) == .nothing)
     }
@@ -313,7 +315,8 @@ struct ShapeTests {
         ])
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Picker Menu", "Toggle",
-            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar", "Image", "Avatar", "Sticky Note",
+            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar",
+            "Image", "Avatar", "Sticky Note",
             "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
     }

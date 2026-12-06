@@ -134,7 +134,12 @@ extension SwiftUICodeGenerator {
 
         mutating func body() -> [String] {
             var root = switch settings.layout {
-            case .structure: screen.root.resolvedLayout == .free ? freeScreen(belowNavigationBar: navigationTitle != nil) : columnScreen()
+            case .structure:
+                if screen.root.resolvedLayout == .free {
+                    freeScreen(belowNavigationBar: navigationTitle != nil)
+                } else {
+                    columnScreen()
+                }
             case .absolute: absolute()
             }
             if let navigationTitle {
@@ -529,7 +534,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
             let placed = shape(entry.node)
             body += entry.isCard
                 ? positionedCard(entry.node, at: placed)
-                : Generator.positionedLeaf(Generator.Leaf(node: entry.node, frame: placed.rect, rotation: Rotation.kept(placed.degrees), tokens: context.tokens))
+                : Generator.positionedLeaf(Generator.Leaf(
+                    node: entry.node, frame: placed.rect, rotation: Rotation.kept(placed.degrees), tokens: context.tokens
+                ))
         }
         return ["ZStack(alignment: .topLeading) {"] + Generator.indented(body) + [
             "}",
@@ -570,7 +577,9 @@ extension SwiftUICodeGenerator {
 
     static func comment(_ name: String?) -> String? {
         guard let name, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        return String(String.UnicodeScalarView(name.unicodeScalars.map { CharacterSet.newlines.contains($0) || CharacterSet.controlCharacters.contains($0) ? " " : $0 }))
+        return String(String.UnicodeScalarView(name.unicodeScalars.map {
+            CharacterSet.newlines.contains($0) || CharacterSet.controlCharacters.contains($0) ? " " : $0
+        }))
     }
 
     static func number(_ value: CGFloat) -> String {

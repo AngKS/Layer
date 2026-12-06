@@ -139,7 +139,10 @@ struct DesignFile: Sendable {
 
         if let preview {
             let saved = old[DesignPackage.quickLook]?.fileWrappers?[DesignPackage.thumbnail]
-            parts[DesignPackage.quickLook] = Self.folder([DesignPackage.thumbnail: Self.file(preview, named: DesignPackage.thumbnail, onDisk: saved)], named: DesignPackage.quickLook)
+            parts[DesignPackage.quickLook] = Self.folder(
+                [DesignPackage.thumbnail: Self.file(preview, named: DesignPackage.thumbnail, onDisk: saved)],
+                named: DesignPackage.quickLook
+            )
         }
 
         for name in Set(unknownParts.keys).union(old.keys) where !Self.knownParts.contains(name) {

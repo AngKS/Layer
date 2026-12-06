@@ -282,9 +282,7 @@ enum SketchedNode {
 
     private static func put(_ made: Made, in node: inout LayerNode) -> Bool {
         guard node.id == made.landing.parent else {
-            for index in node.children.indices {
-                if put(made, in: &node.children[index]) { return true }
-            }
+            for index in node.children.indices where put(made, in: &node.children[index]) { return true }
             return false
         }
         var added = made.node
@@ -326,9 +324,7 @@ enum SketchedNode {
 
     private static func swap(_ id: UUID, for made: Made, in node: inout LayerNode) -> Bool {
         guard node.id == made.landing.parent else {
-            for index in node.children.indices {
-                if swap(id, for: made, in: &node.children[index]) { return true }
-            }
+            for index in node.children.indices where swap(id, for: made, in: &node.children[index]) { return true }
             return false
         }
         guard let old = node.children.first(where: { $0.id == id }) else { return false }

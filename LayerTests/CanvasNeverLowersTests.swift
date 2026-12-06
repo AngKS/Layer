@@ -131,7 +131,13 @@ extension HostedWindowSuites {
             let childStart = board.start(of: child.node)
             let childOwner = CanvasDrags.Owner()
             for step in 1...60 {
-                drags.moveOnTarget(child, by: CGSize(width: CGFloat(step) * 3.5 * model.zoomScale, height: 0), startingAt: childStart, owner: childOwner, model: model)
+                drags.moveOnTarget(
+                    child,
+                    by: CGSize(width: CGFloat(step) * 3.5 * model.zoomScale, height: 0),
+                    startingAt: childStart,
+                    owner: childOwner,
+                    model: model
+                )
                 try await frame(host.view)
             }
             #expect(drags.lift?.ref.node == child.node, "the row's child is lifted")
@@ -143,7 +149,13 @@ extension HostedWindowSuites {
             let screenStart = model.viewport.viewPoint(for: try #require(board.store.treeScreen(board.screen)).origin)
             let screenOwner = CanvasDrags.Owner()
             for step in 1...60 {
-                drags.moveScreen(board.screen, by: CGSize(width: CGFloat(step), height: CGFloat(step) / 2), startingAt: screenStart, owner: screenOwner, model: model)
+                drags.moveScreen(
+                    board.screen,
+                    by: CGSize(width: CGFloat(step), height: CGFloat(step) / 2),
+                    startingAt: screenStart,
+                    owner: screenOwner,
+                    model: model
+                )
                 try await frame(host.view)
             }
             drags.dropScreen(owner: screenOwner, model: model)

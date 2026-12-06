@@ -140,7 +140,9 @@ enum HostedModelClient {
         provider: HostedProvider, model: String, key: String?
     ) async throws -> HostedReply {
         var reply = HostedReply(text: "")
-        for try await event in stream(conversation, schema: schema, maximumTokens: maximumTokens, temperature: temperature, provider: provider, model: model, key: key) {
+        for try await event in stream(
+            conversation, schema: schema, maximumTokens: maximumTokens, temperature: temperature, provider: provider, model: model, key: key
+        ) {
             switch event {
             case .text(let text): reply.text += text
             case .reasoning, .toolCall: break

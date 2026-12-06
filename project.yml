@@ -16,10 +16,16 @@ packages:
   A2UI:
     url: https://github.com/a2ui-project/a2ui
     revision: 07735d6a654ae3ba25951a8753ddd57b344b1169
+  SwiftLintPlugins:
+    url: https://github.com/SimplyDanny/SwiftLintPlugins
+    exactVersion: 0.65.1
 targets:
   Layer:
     type: application
     platform: iOS
+    buildToolPlugins:
+      - plugin: SwiftLintBuildToolPlugin
+        package: SwiftLintPlugins
     sources:
       - Layer
     settings:
@@ -87,6 +93,9 @@ targets:
   LayerThumbnails:
     type: app-extension
     platform: iOS
+    buildToolPlugins:
+      - plugin: SwiftLintBuildToolPlugin
+        package: SwiftLintPlugins
     sources:
       - LayerThumbnails
       - path: Layer/Document/DesignPackage.swift
@@ -109,6 +118,9 @@ targets:
   LayerTests:
     type: bundle.unit-test
     platform: iOS
+    buildToolPlugins:
+      - plugin: SwiftLintBuildToolPlugin
+        package: SwiftLintPlugins
     sources:
       - LayerTests
     dependencies:
@@ -120,6 +132,9 @@ targets:
   LayerUITests:
     type: bundle.ui-testing
     platform: iOS
+    buildToolPlugins:
+      - plugin: SwiftLintBuildToolPlugin
+        package: SwiftLintPlugins
     sources:
       - LayerUITests
     dependencies:

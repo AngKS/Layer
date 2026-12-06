@@ -154,17 +154,17 @@ struct CustomDevicesAndTokensTests {
         for bad: CGFloat in [0, -5, .nan, .infinity, 0.5, 4001, 1e300] {
             let wide = sized(bad, 500), tall = sized(300, bad)
             #expect(!wide.problems.isEmpty && !tall.problems.isEmpty, "\(bad)")
-            #expect(store.addCustomDevice(wide, forScreen: s.id) == "", "\(bad)")
-            #expect(store.addCustomDevice(tall) == "", "\(bad)")
-            #expect(store.addCustomDeviceForNewScreens(wide) == "", "\(bad)")
+            #expect(store.addCustomDevice(wide, forScreen: s.id).isEmpty, "\(bad)")
+            #expect(store.addCustomDevice(tall).isEmpty, "\(bad)")
+            #expect(store.addCustomDeviceForNewScreens(wide).isEmpty, "\(bad)")
             store.updateCustomDevice(sized(bad, bad, id: frame.id))
         }
         #expect(store.tree.settings.customDevices == [frame])
         #expect(store.treeScreen(s.id)?.deviceID == frame.id)
         #expect(store.tree.settings.sketchDeviceID == nil)
         #expect(!undo.canUndo, "nothing refused is a step")
-        #expect(store.addCustomDevice(sized(1, 4000)) != "")
-        #expect(store.addCustomDevice(sized(4000, 1)) != "")
+        #expect(!store.addCustomDevice(sized(1, 4000)).isEmpty)
+        #expect(!store.addCustomDevice(sized(4000, 1)).isEmpty)
     }
 
     @Test func theDeviceVerbsRefuseSafeAreasOrAMarginWithNoRoom() throws {
@@ -186,7 +186,7 @@ struct CustomDevicesAndTokensTests {
         ]
         for device in refused {
             #expect(!device.problems.isEmpty)
-            #expect(store.addCustomDevice(device, forScreen: s.id) == "")
+            #expect(store.addCustomDevice(device, forScreen: s.id).isEmpty)
             store.updateCustomDevice(crowded(top: device.safeTop, bottom: device.safeBottom, leading: device.safeLeading,
                                              trailing: device.safeTrailing, margin: device.margin,
                                              radius: device.cornerRadius, id: frame.id))
@@ -197,7 +197,7 @@ struct CustomDevicesAndTokensTests {
         let roomy = crowded(top: 200, bottom: 199, leading: 100, trailing: 99, margin: 50)
         #expect(roomy.problems.isEmpty)
         let id = store.addCustomDevice(crowded(top: 249, bottom: 250, leading: 149, trailing: 150), forScreen: s.id)
-        #expect(id != "")
+        #expect(!id.isEmpty)
         #expect(store.treeScreen(s.id)?.deviceID == id)
     }
 

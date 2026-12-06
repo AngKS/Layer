@@ -43,7 +43,7 @@ struct ChangedKindTests {
         store.update(field.id) { $0.content.text = "Sign in" }
 
         #expect(store.changeKind(of: field.id, to: .button, fallback: boxSketch).flatMap { store.node($0)?.content.text } == "Sign in")
-        #expect(store.changeKind(of: field.id, to: .image, fallback: boxSketch).flatMap { store.node($0)?.content.text } == "")
+        #expect(store.changeKind(of: field.id, to: .image, fallback: boxSketch).flatMap { store.node($0)?.content.text }?.isEmpty == true)
     }
 
     @Test func theChangeIsOneUndoStep() throws {

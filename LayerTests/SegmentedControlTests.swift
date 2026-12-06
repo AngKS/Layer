@@ -69,7 +69,7 @@ import Testing
         #expect(node.content.others.isEmpty)
         #expect(node.frame.size == CGSize(width: 353, height: 32))
         #expect(node.writtenWords == "Day / Week / Month")
-        #expect(LookWords.words(for: node) == [])
+        #expect(LookWords.words(for: node).isEmpty)
     }
 
     @Test func anOutlineLineGivesItsSegmentsAndChoice() throws {

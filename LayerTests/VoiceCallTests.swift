@@ -576,7 +576,9 @@ struct VoiceCallTests {
 
     @Test(.enabled(if: HostedLanguageModel.isSupported, needsOwnModels))
     func theStepUnderWayIsShown() async throws {
-        let (app, _, route) = await call(["make the button green": [.init(tool: "styleElement", arguments: #"{"element":"E2","look":"green"}"#, delay: .milliseconds(200))]])
+        let (app, _, route) = await call([
+            "make the button green": [.init(tool: "styleElement", arguments: #"{"element":"E2","look":"green"}"#, delay: .milliseconds(200))],
+        ])
         var captions: [VoiceCall.Caption] = []
         let call = try #require(app.voice)
         route.send(.command("make the button green"))
@@ -1255,7 +1257,7 @@ struct UtteranceAssemblerTests {
         assembler.settled(at: at(1850))
         #expect(assembler.next(at: at(1900)) == .wait)
         #expect(assembler.next(at: at(2100)) == .command("make the button blue"))
-        #expect(assembler.hearing == "")
+        #expect(assembler.hearing.isEmpty)
         #expect(assembler.next(at: at(6000)) == .wait)
     }
 
@@ -1288,7 +1290,7 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(800)) == .settle)
         assembler.settled(at: at(850))
         #expect(assembler.next(at: at(1100)) == .wait)
-        #expect(assembler.hearing == "")
+        #expect(assembler.hearing.isEmpty)
         #expect(assembler.next(at: at(5000)) == .wait)
     }
 
@@ -1357,7 +1359,7 @@ struct UtteranceAssemblerTests {
         var assembler = UtteranceAssembler(pause: .milliseconds(800), staleness: .seconds(2))
         assembler.heard(",...", isFinal: true, at: at(0))
         assembler.heard(".", isFinal: false, at: at(100))
-        #expect(assembler.hearing == "")
+        #expect(assembler.hearing.isEmpty)
         #expect(assembler.next(at: at(5000)) == .wait)
         speak(&assembler, from: 5000, to: 5500)
         assembler.heard(",...", isFinal: true, at: at(5600))
@@ -1394,7 +1396,7 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(2000)) == .wait)
         #expect(assembler.next(at: at(2900)) == .command("show me the first screen"))
         assembler.heard("Show me the first screen.", isFinal: true, at: at(3100))
-        #expect(assembler.hearing == "")
+        #expect(assembler.hearing.isEmpty)
         #expect(assembler.next(at: at(8000)) == .wait)
         speak(&assembler, from: 9000, to: 9500)
         assembler.heard("zoom out", isFinal: true, at: at(9600))
@@ -1409,7 +1411,7 @@ struct UtteranceAssemblerTests {
         #expect(assembler.next(at: at(5000)) == .wait)
         assembler.heard("   ", isFinal: true, at: at(6000))
         assembler.heard("", isFinal: false, at: at(6100))
-        #expect(assembler.hearing == "")
+        #expect(assembler.hearing.isEmpty)
         #expect(assembler.next(at: at(9000)) == .wait)
     }
 }

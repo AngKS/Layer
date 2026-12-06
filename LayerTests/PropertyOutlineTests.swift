@@ -53,7 +53,7 @@ import Testing
 
     @Test func anOutlineLinesWordsFillTheKindsWordsProperty() throws {
         let bolt = try #require(Self.read("symbol: bolt"))
-        #expect(bolt.content.symbol == "bolt" && bolt.content.text == "")
+        #expect(bolt.content.symbol == "bolt" && bolt.content.text.isEmpty)
         let star = try #require(Self.read("symbol"))
         #expect(star.content.symbol == "star")
         let button = try #require(Self.read("button"))

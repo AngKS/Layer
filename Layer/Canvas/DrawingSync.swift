@@ -139,7 +139,8 @@ struct DrawingSync {
             for stroke in strokes { owner[stroke.key] = id }
             let strokeMarks = strokes.map(Self.mark)
             nowMarks[id] = strokeMarks
-            if let known = existing[id], marks[id] == strokeMarks, shown[id] == Shown(frame: known.frame, ink: known.content.ink, rotation: known.resolvedRotation) {
+            if let known = existing[id], marks[id] == strokeMarks,
+                shown[id] == Shown(frame: known.frame, ink: known.content.ink, rotation: known.resolvedRotation) {
                 nowShown[id] = shown[id]
                 continue
             }

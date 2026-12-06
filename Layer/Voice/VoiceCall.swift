@@ -107,7 +107,10 @@ final class VoiceCall {
         self.line = line
     }
 
-    convenience init(route: any VoiceRoute, runner: any VoiceCommandRunner, vocabulary: @escaping @MainActor () -> [String] = { [] }, line: PhoneLine = .shared) {
+    convenience init(
+        route: any VoiceRoute, runner: any VoiceCommandRunner,
+        vocabulary: @escaping @MainActor () -> [String] = { [] }, line: PhoneLine = .shared
+    ) {
         self.init(listening: .continuous(route), runner: runner, vocabulary: vocabulary, line: line)
     }
 

@@ -119,7 +119,11 @@ final class Recorder: VoiceActing {
 
     func deleteElement(element: String, named: String?) -> String {
         if let named, let found = picture.screens.flatMap(\.elements).first(where: { $0.handle == element }),
-           !VoiceNaming.fits(named, names: (Self.kindNames[found.kind] ?? [found.kind]) + (found.text.isEmpty ? [] : ["text", "words", "label"]), words: found.text) {
+           !VoiceNaming.fits(
+               named,
+               names: (Self.kindNames[found.kind] ?? [found.kind]) + (found.text.isEmpty ? [] : ["text", "words", "label"]),
+               words: found.text
+           ) {
             refusals += 1
             return note("deleteElement", ["element": element, "named": named], saying: "There is no \(named) here. \(element) is the \(found.kind).")
         }
@@ -336,9 +340,19 @@ let cases: [Case] = [
     Case(canvas: .empty, command: "That's all, thanks", tools: ["endCall"]),
 
     Case(canvas: .one, command: "Make the button half width", tools: ["moveElement"], isRight: both(has("element", "E2"), has("width", "50"))),
-    Case(canvas: .one, command: "Align the image centrally", tools: ["alignElement"], isRight: { $0["element"] == "E3" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }),
+    Case(
+        canvas: .one,
+        command: "Align the image centrally",
+        tools: ["alignElement"],
+        isRight: { $0["element"] == "E3" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }
+    ),
     Case(canvas: .one, command: "Change the title's text colour to blue", tools: ["styleElement"], isRight: both(has("element", "E1"), has("look", "blue"))),
-    Case(canvas: .one, command: "Make the title sound like a pirate", tools: ["setText"], isRight: { $0["element"] == "E1" && ($0["text"] ?? "Welcome back") != "Welcome back" }),
+    Case(
+        canvas: .one,
+        command: "Make the title sound like a pirate",
+        tools: ["setText"],
+        isRight: { $0["element"] == "E1" && ($0["text"] ?? "Welcome back") != "Welcome back" }
+    ),
     Case(canvas: .one, command: "Make the sign in button green", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "green"))),
     Case(canvas: .one, command: "Delete the image", tools: ["deleteElement"], isRight: has("element", "E3")),
     Case(canvas: .one, command: "Duplicate the button", tools: ["duplicateElement"], isRight: has("element", "E2")),
@@ -346,10 +360,20 @@ let cases: [Case] = [
     Case(canvas: .one, command: "Make the title bold", tools: ["styleElement"], isRight: both(has("element", "E1"), has("look", "bold"))),
     Case(canvas: .one, command: "Change the button text to Continue", tools: ["setText"], isRight: both(has("element", "E2"), has("text", "continue"))),
     Case(canvas: .one, command: "Undo that", tools: ["undo"]),
-    Case(canvas: .one, command: "Show me the whole canvas", tools: ["show", "zoom"], isRight: { ($0["target"] ?? $0["level"] ?? "").lowercased().contains("all") || ($0["level"] ?? "").lowercased().contains("fit") }),
+    Case(
+        canvas: .one,
+        command: "Show me the whole canvas",
+        tools: ["show", "zoom"],
+        isRight: { ($0["target"] ?? $0["level"] ?? "").lowercased().contains("all") || ($0["level"] ?? "").lowercased().contains("fit") }
+    ),
     Case(canvas: .one, command: "Rename this screen to Sign In", tools: ["renameScreen"], isRight: both(has("screen", "S1"), has("name", "sign in"))),
     Case(canvas: .one, command: "Make it blue", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "blue"))),
-    Case(canvas: .one, command: "Move the image to the top", tools: ["alignElement", "moveElement"], isRight: { $0["element"] == "E3" && (($0["alignment"] ?? "").lowercased() == "top" || $0["y"] != nil) }),
+    Case(
+        canvas: .one,
+        command: "Move the image to the top",
+        tools: ["alignElement", "moveElement"],
+        isRight: { $0["element"] == "E3" && (($0["alignment"] ?? "").lowercased() == "top" || $0["y"] != nil) }
+    ),
     Case(canvas: .one, command: "Make the slider wider", tools: []),
     Case(canvas: .one, command: "Add a profile screen", tools: ["createScreen"], isRight: has("description", "profile")),
 
@@ -361,23 +385,65 @@ let cases: [Case] = [
     Case(canvas: .three, command: "Delete the settings screen", tools: ["deleteScreen"], isRight: has("screen", "S3")),
     Case(canvas: .three, command: "Zoom in", tools: ["zoom"], isRight: has("level", "in")),
 
-    Case(canvas: .one, command: "Make the title's text red", tools: ["styleElement"], isRight: both(has("element", "E1"), has("look", "red")), isHeldBack: true),
-    Case(canvas: .one, command: "Centre the button", tools: ["alignElement"], isRight: { $0["element"] == "E2" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }, isHeldBack: true),
+    Case(
+        canvas: .one,
+        command: "Make the title's text red",
+        tools: ["styleElement"],
+        isRight: both(has("element", "E1"), has("look", "red")),
+        isHeldBack: true
+    ),
+    Case(
+        canvas: .one,
+        command: "Centre the button",
+        tools: ["alignElement"],
+        isRight: { $0["element"] == "E2" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) },
+        isHeldBack: true
+    ),
     Case(canvas: .one, command: "Make the dropdown bigger", tools: [], isHeldBack: true),
     Case(canvas: .one, command: "Change the sign in button's text colour to white", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "text", "white")), isHeldBack: true),
     Case(canvas: .three, command: "Make the map taller", tools: [], isHeldBack: true),
-    Case(canvas: .three, command: "Change the name to Sam Lee", tools: ["setText"], isRight: both(has("element", "E5"), has("text", "sam lee")), isHeldBack: true),
-    Case(canvas: .three, command: "Put the avatar on the left", tools: ["alignElement", "moveElement"], isRight: { $0["element"] == "E4" && (($0["alignment"] ?? "").lowercased() == "left" || $0["x"] != nil) }, isHeldBack: true),
+    Case(
+        canvas: .three,
+        command: "Change the name to Sam Lee",
+        tools: ["setText"],
+        isRight: both(has("element", "E5"), has("text", "sam lee")),
+        isHeldBack: true
+    ),
+    Case(
+        canvas: .three,
+        command: "Put the avatar on the left",
+        tools: ["alignElement", "moveElement"],
+        isRight: { $0["element"] == "E4" && (($0["alignment"] ?? "").lowercased() == "left" || $0["x"] != nil) },
+        isHeldBack: true
+    ),
     Case(canvas: .empty, command: "Give me a checkout page", tools: ["createScreen"], isRight: has("description", "checkout"), isHeldBack: true),
 
     Case(canvas: .one, command: "Make the button green", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "green")), isFresh: true),
     Case(canvas: .one, command: "Delete the image", tools: ["deleteElement"], isRight: has("element", "E3"), isFresh: true),
     Case(canvas: .one, command: "Make the checkbox blue", tools: [], isFresh: true),
-    Case(canvas: .one, command: "Move the image to the top", tools: ["alignElement", "moveElement"], isRight: { $0["element"] == "E3" && (($0["alignment"] ?? "").lowercased() == "top" || $0["y"] != nil) }, isFresh: true),
-    Case(canvas: .one, command: "Rename this screen to Welcome", tools: ["renameScreen"], isRight: both(has("screen", "S1"), has("name", "welcome")), isFresh: true),
+    Case(
+        canvas: .one,
+        command: "Move the image to the top",
+        tools: ["alignElement", "moveElement"],
+        isRight: { $0["element"] == "E3" && (($0["alignment"] ?? "").lowercased() == "top" || $0["y"] != nil) },
+        isFresh: true
+    ),
+    Case(
+        canvas: .one,
+        command: "Rename this screen to Welcome",
+        tools: ["renameScreen"],
+        isRight: both(has("screen", "S1"), has("name", "welcome")),
+        isFresh: true
+    ),
     Case(canvas: .one, command: "Add a text field for the email", tools: ["addElement"], isRight: has("kind", "field"), isFresh: true),
     Case(canvas: .three, command: "Go to the settings screen", tools: ["show"], isRight: has("target", "S3"), isFresh: true),
-    Case(canvas: .three, command: "Make the avatar twice as big", tools: ["moveElement"], isRight: { $0["element"] == "E4" && ($0["width"] != nil || $0["height"] != nil) }, isFresh: true),
+    Case(
+        canvas: .three,
+        command: "Make the avatar twice as big",
+        tools: ["moveElement"],
+        isRight: { $0["element"] == "E4" && ($0["width"] != nil || $0["height"] != nil) },
+        isFresh: true
+    ),
     Case(canvas: .three, command: "Turn the toggle off", tools: ["styleElement"], isRight: both(has("element", "E7"), has("look", "off")), isFresh: true),
     Case(canvas: .three, command: "Delete the log out button", tools: ["deleteElement"], isRight: has("element", "E8"), isFresh: true),
     Case(canvas: .three, command: "Undo that", tools: ["undo"], isFresh: true),
@@ -385,16 +451,46 @@ let cases: [Case] = [
 
     Case(canvas: .empty, command: "Make the privacy statement screen.", tools: ["createScreen"], isRight: has("name", "privacy"), isFromTheIPad: true),
     Case(canvas: .three, command: "Now give me another screen for cashier.", tools: ["createScreen"], isRight: has("name", "cashier"), isFromTheIPad: true),
-    Case(canvas: .one, command: "Can you move down a bit?", tools: ["pan", "show"], isRight: { ($0["direction"] ?? $0["target"] ?? "").lowercased().contains("down") }, isFromTheIPad: true),
+    Case(
+        canvas: .one,
+        command: "Can you move down a bit?",
+        tools: ["pan", "show"],
+        isRight: { ($0["direction"] ?? $0["target"] ?? "").lowercased().contains("down") },
+        isFromTheIPad: true
+    ),
     Case(canvas: .one, command: "Zoom out the screen so I can see the view.", tools: ["zoom"], isRight: has("level", "out"), isFromTheIPad: true),
     Case(canvas: .one, command: "Stack the title, the button and the image into a column.", tools: ["stackElements"], isRight: { ($0["direction"] ?? "").lowercased().contains("column") && ["E1", "E2", "E3"].allSatisfy(($0["elements"] ?? "").contains) }, isFromTheIPad: true),
-    Case(canvas: .one, command: "make the title bigger and red.", tools: ["styleElement"], isRight: both(has("element", "E1"), has("look", "red")), isFromTheIPad: true),
+    Case(
+        canvas: .one,
+        command: "make the title bigger and red.",
+        tools: ["styleElement"],
+        isRight: both(has("element", "E1"), has("look", "red")),
+        isFromTheIPad: true
+    ),
     Case(canvas: .one, command: "No, undo revert.", tools: ["undo"], isFromTheIPad: true),
     Case(canvas: .three, command: "Show me the 2nd screen.", tools: ["show"], isRight: has("target", "S2"), isFromTheIPad: true),
     Case(canvas: .three, command: "Show me the next screen.", tools: ["show"], isRight: has("target", "S3"), isFromTheIPad: true),
-    Case(canvas: .one, command: "Move this image below the title.", tools: ["placeElement"], isRight: { $0["element"] == "E3" && $0["target"] == "E1" && ($0["relation"] ?? "").lowercased().contains("below") }, isFromTheIPad: true),
-    Case(canvas: .one, command: "Put the image beside the button.", tools: ["placeElement"], isRight: { $0["element"] == "E3" && $0["target"] == "E2" }, isFromTheIPad: true),
-    Case(canvas: .one, command: "Align the image and the title together.", tools: ["alignElement"], isRight: { ["E1", "E3"].allSatisfy(($0["element"] ?? "").contains) }, isFromTheIPad: true),
+    Case(
+        canvas: .one,
+        command: "Move this image below the title.",
+        tools: ["placeElement"],
+        isRight: { $0["element"] == "E3" && $0["target"] == "E1" && ($0["relation"] ?? "").lowercased().contains("below") },
+        isFromTheIPad: true
+    ),
+    Case(
+        canvas: .one,
+        command: "Put the image beside the button.",
+        tools: ["placeElement"],
+        isRight: { $0["element"] == "E3" && $0["target"] == "E2" },
+        isFromTheIPad: true
+    ),
+    Case(
+        canvas: .one,
+        command: "Align the image and the title together.",
+        tools: ["alignElement"],
+        isRight: { ["E1", "E3"].allSatisfy(($0["element"] ?? "").contains) },
+        isFromTheIPad: true
+    ),
     Case(canvas: .one, command: "Can you edit the image to be a section?", tools: [], isFromTheIPad: true),
     Case(canvas: .one, command: "make the baby photo title rate.", tools: [], isFromTheIPad: true),
 ]
@@ -419,21 +515,97 @@ let newToolCases: [Case] = {
         list.append(Case(canvas: .buttonPointed, command: command, tools: ["tidyScreen"], isRight: tidied("S1", "E2"), pointing: .thing))
     }
     list.append(Case(canvas: .screenPointed, command: "Align everything in the layout nicely", tools: ["tidyScreen"], isRight: tidied("S1"), pointing: .thing))
-    list.append(Case(canvas: .screenPointed, command: "Convert this screen into a iPad screen", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("ipad")), pointing: .thing))
-    list.append(Case(canvas: .screenPointed, command: "Convert this screen into an iPad screen", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("ipad")), pointing: .thing))
-    list.append(Case(canvas: .screenPointed, command: "Make this a Mac screen", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("mac")), pointing: .thing))
-    list.append(Case(canvas: .screenPointed, command: "Turn it into a web page", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("web", "mac")), pointing: .thing))
-    list.append(Case(canvas: .iPadPointed, command: "Make it an iPhone again", tools: ["changeScreenDevice"], isRight: both(tidied("S1"), device("iphone")), pointing: .thing))
+    list.append(Case(
+        canvas: .screenPointed,
+        command: "Convert this screen into a iPad screen",
+        tools: ["changeScreenDevice"],
+        isRight: both(tidied("S1"), device("ipad")),
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .screenPointed,
+        command: "Convert this screen into an iPad screen",
+        tools: ["changeScreenDevice"],
+        isRight: both(tidied("S1"), device("ipad")),
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .screenPointed,
+        command: "Make this a Mac screen",
+        tools: ["changeScreenDevice"],
+        isRight: both(tidied("S1"), device("mac")),
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .screenPointed,
+        command: "Turn it into a web page",
+        tools: ["changeScreenDevice"],
+        isRight: both(tidied("S1"), device("web", "mac")),
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .iPadPointed,
+        command: "Make it an iPhone again",
+        tools: ["changeScreenDevice"],
+        isRight: both(tidied("S1"), device("iphone")),
+        pointing: .thing
+    ))
     for (canvas, pointing) in [(Canvas.empty, Pointing?.none), (.one, .canvas)] {
-        list.append(Case(canvas: canvas, command: "Make an Apple product page on iPad", tools: ["createScreen"], isRight: both(has("description", "product"), device("ipad")), pointing: pointing))
-        list.append(Case(canvas: canvas, command: "A Chinese calligraphy webpage", tools: ["createScreen"], isRight: both(has("description", "calligraphy"), device("web", "mac")), pointing: pointing))
-        list.append(Case(canvas: canvas, command: "A settings screen", tools: ["createScreen"], isRight: { ($0["description"] ?? "").lowercased().contains("settings") && ($0["device"] ?? "").isEmpty }, pointing: pointing))
+        list.append(Case(
+            canvas: canvas,
+            command: "Make an Apple product page on iPad",
+            tools: ["createScreen"],
+            isRight: both(has("description", "product"), device("ipad")),
+            pointing: pointing
+        ))
+        list.append(Case(
+            canvas: canvas,
+            command: "A Chinese calligraphy webpage",
+            tools: ["createScreen"],
+            isRight: both(has("description", "calligraphy"), device("web", "mac")),
+            pointing: pointing
+        ))
+        list.append(Case(
+            canvas: canvas,
+            command: "A settings screen",
+            tools: ["createScreen"],
+            isRight: { ($0["description"] ?? "").lowercased().contains("settings") && ($0["device"] ?? "").isEmpty },
+            pointing: pointing
+        ))
     }
-    list.append(Case(canvas: .buttonPointed, command: "Align it to the left", tools: ["alignElement", "placeElement"], isRight: { $0["element"] == "E2" }, pointing: .thing))
-    list.append(Case(canvas: .twoPointed, command: "Centre these two", tools: ["alignElement"], isRight: { ["E1", "E3"].allSatisfy(($0["element"] ?? "").contains) && centred.contains(($0["alignment"] ?? "").lowercased()) }, pointing: .thing))
-    list.append(Case(canvas: .buttonPointed, command: "Make this blue", tools: ["styleElement"], isRight: both(has("element", "E2"), has("look", "blue")), pointing: .thing))
-    list.append(Case(canvas: .one, command: "Align the image to the left", tools: ["alignElement"], isRight: both(has("element", "E3"), has("alignment", "left"))))
-    list.append(Case(canvas: .one, command: "Rename this screen to Sign In", tools: ["renameScreen"], isRight: both(has("screen", "S1"), has("name", "sign in"))))
+    list.append(Case(
+        canvas: .buttonPointed,
+        command: "Align it to the left",
+        tools: ["alignElement", "placeElement"],
+        isRight: { $0["element"] == "E2" },
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .twoPointed,
+        command: "Centre these two",
+        tools: ["alignElement"],
+        isRight: { ["E1", "E3"].allSatisfy(($0["element"] ?? "").contains) && centred.contains(($0["alignment"] ?? "").lowercased()) },
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .buttonPointed,
+        command: "Make this blue",
+        tools: ["styleElement"],
+        isRight: both(has("element", "E2"), has("look", "blue")),
+        pointing: .thing
+    ))
+    list.append(Case(
+        canvas: .one,
+        command: "Align the image to the left",
+        tools: ["alignElement"],
+        isRight: both(has("element", "E3"), has("alignment", "left"))
+    ))
+    list.append(Case(
+        canvas: .one,
+        command: "Rename this screen to Sign In",
+        tools: ["renameScreen"],
+        isRight: both(has("screen", "S1"), has("name", "sign in"))
+    ))
     return list
 }()
 
@@ -546,7 +718,12 @@ struct Outcome {
 @MainActor
 func run(_ testCase: Case, variant: BenchProfile.Variant) async -> Outcome {
     let recorder = Recorder(picture: testCase.canvas.picture)
-    let session = LanguageModelSession(profile: BenchProfile(picture: testCase.canvas.picture, actor: recorder, variant: variant, canEndCall: testCase.pointing == nil))
+    let session = LanguageModelSession(profile: BenchProfile(
+        picture: testCase.canvas.picture,
+        actor: recorder,
+        variant: variant,
+        canEndCall: testCase.pointing == nil
+    ))
     let start = ContinuousClock.now
     var reply = ""
     var failure: String?
@@ -569,8 +746,18 @@ func run(_ testCase: Case, variant: BenchProfile.Variant) async -> Outcome {
         right = rightTool && calls.count == 1 && testCase.isRight(calls[0].arguments)
     }
     return Outcome(
-        command: testCase.command, canvas: testCase.canvas, isHeldBack: testCase.isHeldBack, isFresh: testCase.isFresh, isFromTheIPad: testCase.isFromTheIPad, calls: calls, refusals: recorder.refusals, reply: reply,
-        seconds: seconds, error: failure, rightTool: rightTool, right: right
+        command: testCase.command,
+        canvas: testCase.canvas,
+        isHeldBack: testCase.isHeldBack,
+        isFresh: testCase.isFresh,
+        isFromTheIPad: testCase.isFromTheIPad,
+        calls: calls,
+        refusals: recorder.refusals,
+        reply: reply,
+        seconds: seconds,
+        error: failure,
+        rightTool: rightTool,
+        right: right
     )
 }
 
@@ -702,7 +889,11 @@ let sequences: [Sequence] = [
         one("Change the button text to Continue", ["setText"], both(has("element", "E2"), has("text", "continue"))),
         one("Make the image half width", ["moveElement"], both(has("element", "E3"), has("width", "50"))),
         one("Make the title red", ["styleElement"], both(has("element", "E1"), has("look", "red"))),
-        one("Align the image centrally", ["alignElement"], { $0["element"] == "E3" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }),
+        one(
+            "Align the image centrally",
+            ["alignElement"],
+            { $0["element"] == "E3" && ["centre", "center", "centrally", "middle"].contains(($0["alignment"] ?? "").lowercased()) }
+        ),
         one("Duplicate the button", ["duplicateElement"], has("element", "E2")),
         one("Change the title's text colour to blue", ["styleElement"], both(has("element", "E1"), has("look", "blue"))),
     ]),
@@ -723,7 +914,11 @@ let sequences: [Sequence] = [
         one("Make the image bigger", ["moveElement", "styleElement"], { $0["element"] == "E3" }),
         one("No, make the button bigger instead", ["moveElement", "styleElement"], { $0["element"] == "E2" }),
         one("Rename this screen to Welcome", ["renameScreen"], both(has("screen", "S1"), has("name", "welcome"))),
-        one("Show me the whole canvas", ["show", "zoom"], { ($0["target"] ?? $0["level"] ?? "").lowercased().contains("all") || ($0["level"] ?? "").lowercased().contains("fit") }),
+        one(
+            "Show me the whole canvas",
+            ["show", "zoom"],
+            { ($0["target"] ?? $0["level"] ?? "").lowercased().contains("all") || ($0["level"] ?? "").lowercased().contains("fit") }
+        ),
         one("Make the checkbox blue", []),
     ], corrections: [4]),
 ]
@@ -833,7 +1028,8 @@ struct Main {
         }
         if CommandLine.arguments.dropFirst().first == "latency" {
             let runs = CommandLine.arguments.dropFirst(2).first.flatMap(Int.init) ?? 5
-            let forms = CommandLine.arguments.dropFirst(3).first.map { $0.split(separator: ",").compactMap { PromptForm(rawValue: String($0)) } } ?? PromptForm.allCases
+            let forms = CommandLine.arguments.dropFirst(3).first.map { $0.split(separator: ",").compactMap { PromptForm(rawValue: String($0)) } }
+                ?? PromptForm.allCases
             for run in 1...runs {
                 for sequence in sequences {
                     for step in forms.indices {

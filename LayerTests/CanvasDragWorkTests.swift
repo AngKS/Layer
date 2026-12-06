@@ -9,7 +9,15 @@ private func stroke(from start: CGPoint, length: CGFloat) -> PKStroke {
     let points: [PKStrokePoint] = (0..<12).map { (index: Int) -> PKStrokePoint in
         let x: CGFloat = start.x + length * CGFloat(index) / 11
         let y: CGFloat = start.y + CGFloat(index % 3)
-        return PKStrokePoint(location: CGPoint(x: x, y: y), timeOffset: Double(index) * 0.01, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+        return PKStrokePoint(
+            location: CGPoint(x: x, y: y),
+            timeOffset: Double(index) * 0.01,
+            size: CGSize(width: 2, height: 2),
+            opacity: 1,
+            force: 1,
+            azimuth: 0,
+            altitude: .pi / 2
+        )
     }
     return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: InkGeometry.newStrokeDate()))
 }

@@ -98,11 +98,11 @@ struct SelectionActions: View {
                     withAnimation(.smooth(duration: 0.3)) { model.deleteSelection() }
                 }
                 .keyboardShortcut(.delete, modifiers: .command)
-                .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.barSpace)).maxX }) { lastIconEnd = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.barSpace)).maxX } action: { lastIconEnd = $0 }
                 let offered = model.groupShapesOffered
                 if !offered.isEmpty {
                     groupButton(offered)
-                        .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.barSpace)).maxX }) {
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.barSpace)).maxX } action: {
                             trailingGroupEnd = $0
                         }
                         .onDisappear { trailingGroupEnd = nil }

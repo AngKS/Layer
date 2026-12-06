@@ -231,7 +231,7 @@ private struct Coded: Codable {
     }
 
     @Test func aSpecCanBeDescribedForAModel() {
-        #expect(Specs.segments.modelDescription == "")
+        #expect(Specs.segments.modelDescription.isEmpty)
         #expect(Specs.segments.described("The choices, in order").modelDescription == "The choices, in order")
         #expect(Specs.segments.within == nil)
         #expect(Specs.value.within == NumberBounds(lower: .minimum, upper: .maximum))

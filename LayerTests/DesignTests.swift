@@ -350,7 +350,9 @@ struct DesignStoreTests {
         #expect(screen.device.size == CGSize(width: 820, height: 1180))
         #expect(screen.canvasFrame(on: screen.device) == CGRect(x: 100, y: 100, width: 410, height: 590))
 
-        let button = try #require(store.sketched(.button, from: screen.placement.canvasRect(for: CGRect(x: 100, y: 1000, width: 600, height: 60)), to: screen.id))
+        let button = try #require(
+            store.sketched(.button, from: screen.placement.canvasRect(for: CGRect(x: 100, y: 1000, width: 600, height: 60)), to: screen.id)
+        )
         #expect(button.frame.minX == 20)
         #expect(button.frame.width == 780)
         #expect(button.frame.maxY <= iPad.size.height - iPad.safeBottom)
@@ -915,7 +917,9 @@ struct CodeGenerationTests {
         heart.style.tint = Theme.inkTint
         let screen = [element(.title, 82.5, 112, 228, 40), heart]
 
-        let lines = SwiftUICodeGenerator.code(forFreeScreenHolding: screen, named: "Screen 2").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let lines = SwiftUICodeGenerator.code(forFreeScreenHolding: screen, named: "Screen 2")
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
         let image = try #require(lines.firstIndex(of: #"Image(systemName: "heart.fill")"#))
         #expect(Array(lines[image...].prefix(6)) == [
             #"Image(systemName: "heart.fill")"#,
@@ -937,7 +941,9 @@ struct CodeGenerationTests {
         button.style.cornerRadius = 12
         let screen = [title, button]
 
-        let lines = SwiftUICodeGenerator.code(forFreeScreenHolding: screen, named: "Screen 3").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        let lines = SwiftUICodeGenerator.code(forFreeScreenHolding: screen, named: "Screen 3")
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
         #expect(lines.contains(".font(.system(size: 34, weight: .semibold))"))
         #expect(lines.contains(".foregroundStyle(Color(red: 0.20, green: 0.40, blue: 1.00))"))
         #expect(lines.contains(".opacity(0.5)"))
@@ -1056,7 +1062,11 @@ struct DesignFileNameTests {
     @Test func aNameAnotherDesignHasGetsANumberWhichTheBoardTakesToo() async throws {
         let url = try savedDesign(named: "Untitled")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        try DesignFile().wrapper().write(to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"), options: .atomic, originalContentsURL: nil)
+        try DesignFile().wrapper().write(
+            to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"),
+            options: .atomic,
+            originalContentsURL: nil
+        )
         let model = AppModel(document: LayerDocument())
         model.fileURL = url
 
@@ -1069,7 +1079,11 @@ struct DesignFileNameTests {
     @Test func aBoardNamedAfterItsOwnNumberedFileKeepsThatFile() async throws {
         let url = try savedDesign(named: "Onboarding 2")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        try DesignFile().wrapper().write(to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"), options: .atomic, originalContentsURL: nil)
+        try DesignFile().wrapper().write(
+            to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"),
+            options: .atomic,
+            originalContentsURL: nil
+        )
 
         let moved = try await DesignFileName.rename(url, to: "Onboarding")
         #expect(moved.lastPathComponent == "Onboarding 2.layer")
@@ -1149,7 +1163,11 @@ struct DesignFileNameTests {
         await wait { model.fileURL?.lastPathComponent == "Onboarding.layer" }
         model.store.setTitle("Home")
         await wait { model.fileURL?.lastPathComponent == "Home.layer" }
-        try DesignFile().wrapper().write(to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"), options: .atomic, originalContentsURL: nil)
+        try DesignFile().wrapper().write(
+            to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"),
+            options: .atomic,
+            originalContentsURL: nil
+        )
 
         undo.undo()
         await wait { model.store.title == "Onboarding 2" }
@@ -1189,7 +1207,11 @@ struct DesignFileNameTests {
     @Test func undoingANameThatNeededANumberTakesTheNumberWithIt() async throws {
         let url = try savedDesign(named: "Untitled")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        try DesignFile().wrapper().write(to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"), options: .atomic, originalContentsURL: nil)
+        try DesignFile().wrapper().write(
+            to: url.deletingLastPathComponent().appendingPathComponent("Onboarding.layer"),
+            options: .atomic,
+            originalContentsURL: nil
+        )
         let model = AppModel(document: LayerDocument(file: try DesignFile(wrapper: FileWrapper(url: url))))
         let undo = UndoManager()
         undo.groupsByEvent = false
@@ -1397,9 +1419,20 @@ struct ResourceTests {
             let strokes = (0..<40).map { stroke in
                 let rect = CGRect(x: origin.x + CGFloat(stroke % 5) * 30, y: origin.y + CGFloat(stroke / 5) * 12, width: 160, height: 10)
                 let points = SketchSamples.wave(rect, humps: 4).enumerated().map { offset, point in
-                    PKStrokePoint(location: point, timeOffset: Double(offset) * 0.008, size: CGSize(width: 2, height: 2), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+                    PKStrokePoint(
+                        location: point,
+                        timeOffset: Double(offset) * 0.008,
+                        size: CGSize(width: 2, height: 2),
+                        opacity: 1,
+                        force: 1,
+                        azimuth: 0,
+                        altitude: .pi / 2
+                    )
                 }
-                return PKStroke(ink: PKInk(.pen, color: .black), path: PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSinceReferenceDate: Double(index * 1000 + stroke))))
+                return PKStroke(
+                    ink: PKInk(.pen, color: .black),
+                    path: PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSinceReferenceDate: Double(index * 1000 + stroke)))
+                )
             }
             if var drawing = LayerNode.drawing(strokes) {
                 drawing.scale = 1

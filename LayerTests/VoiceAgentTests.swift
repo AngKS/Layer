@@ -233,7 +233,9 @@ struct VoiceAgentTests {
             Step(tool: "undo", arguments: "{}"),
             Step(tool: "styleElement", arguments: #"{"element":"E2","look":"blue"}"#),
         ])])
-        let session = LanguageModelSession(profile: VoiceProfile(actor: VoiceToolbox(model: app, handles: handles), hooks: hooks, turns: turns, testModel: model))
+        let session = LanguageModelSession(
+            profile: VoiceProfile(actor: VoiceToolbox(model: app, handles: handles), hooks: hooks, turns: turns, testModel: model)
+        )
         turns.session = session
         let button = NodeRef(host: .screen(screen), node: app.store.screenLeaves(screen)[1].id)
         app.store.update(button.node) { $0.content.text = "Ahoy" }
@@ -304,7 +306,9 @@ struct VoiceAgentTests {
         #expect(told.instructions.contains(#"S1 "Login" 393x852"#))
         #expect(told.instructions.contains(#"E2 button "Sign in""#))
         #expect(told.tools.count == 25)
-        #expect(Set(told.tools).isSuperset(of: ["createScreen", "styleElement", "moveElement", "rotateElement", "tidyScreen", "changeScreenDevice", "show", "undo", "endCall"]))
+        #expect(Set(told.tools).isSuperset(of: [
+            "createScreen", "styleElement", "moveElement", "rotateElement", "tidyScreen", "changeScreenDevice", "show", "undo", "endCall",
+        ]))
     }
 
     @Test(.enabled(if: HostedLanguageModel.isSupported, Comment(rawValue: supported)))

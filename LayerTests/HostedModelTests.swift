@@ -42,12 +42,12 @@ final class StubProvider: URLProtocol {
         return (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
     }
 
-    override class func canInit(with request: URLRequest) -> Bool {
+    override static func canInit(with request: URLRequest) -> Bool {
         guard let host = request.url?.host else { return false }
         return host == "api.anthropic.com" || host == "api.openai.com" || host == "localhost"
     }
 
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         var body = request.httpBody ?? Data()
@@ -112,7 +112,8 @@ enum SSE {
     }
 
     static func quoted(_ text: String) -> String {
-        String(String(data: try! JSONSerialization.data(withJSONObject: [text]), encoding: .utf8)!.dropFirst().dropLast())
+        guard let data = try? JSONSerialization.data(withJSONObject: [text]) else { return "" }
+        return String(String(decoding: data, as: UTF8.self).dropFirst().dropLast())
     }
 }
 
@@ -310,11 +311,17 @@ final class HostedModelTests {
     }
 
     @Test func modelsAreListedFromEachProvider() async throws {
-        StubProvider.answer(with: .init(body: #"{"data":[{"id":"claude-a","display_name":"Claude A"},{"id":"claude-b"}],"has_more":false}"#, contentType: "application/json"))
+        StubProvider.answer(with: .init(
+            body: #"{"data":[{"id":"claude-a","display_name":"Claude A"},{"id":"claude-b"}],"has_more":false}"#,
+            contentType: "application/json"
+        ))
         let anthropic = try await HostedModelClient.models(for: .anthropic, key: "k")
         #expect(anthropic == [HostedModelInfo(id: "claude-a", name: "Claude A"), HostedModelInfo(id: "claude-b", name: "claude-b")])
 
-        StubProvider.answer(with: .init(body: #"{"data":[{"id":"gpt-old","created":1},{"id":"text-embedding-3-small","created":3},{"id":"gpt-new","created":2},{"id":"gpt-4o-realtime-preview","created":4},{"id":"o4-mini","created":5}]}"#, contentType: "application/json"))
+        StubProvider.answer(with: .init(
+            body: #"{"data":[{"id":"gpt-old","created":1},{"id":"text-embedding-3-small","created":3},{"id":"gpt-new","created":2},{"id":"gpt-4o-realtime-preview","created":4},{"id":"o4-mini","created":5}]}"#,
+            contentType: "application/json"
+        ))
         let openAI = try await HostedModelClient.models(for: .openAI, key: "k")
         #expect(openAI.map(\.id) == ["o4-mini", "gpt-new", "gpt-old"])
     }
@@ -332,7 +339,9 @@ final class HostedModelTests {
         StubProvider.answer(with: .init(body: provider == .anthropic ? SSE.anthropic(text: ["Sign", " in"]) : SSE.openAI(text: ["Sign", " in"])))
         var events: [HostedModelClient.StreamEvent] = []
         let conversation = HostedConversation(system: "S", messages: [.init(role: .user, text: "Hi")])
-        for try await event in HostedModelClient.stream(conversation, schema: nil, maximumTokens: 50, temperature: nil, provider: provider, model: "m", key: "k") {
+        for try await event in HostedModelClient.stream(
+            conversation, schema: nil, maximumTokens: 50, temperature: nil, provider: provider, model: "m", key: "k"
+        ) {
             events.append(event)
         }
         #expect(events.compactMap { if case .text(let text) = $0 { text } else { nil } } == ["Sign", " in"])
@@ -352,7 +361,9 @@ final class HostedModelTests {
             : SSE.openAI(text: ["Wait, if the user says", " 'move it down'"], finishing: "length")))
         let conversation = HostedConversation(system: "S", messages: [.init(role: .user, text: "Move it down")])
         await #expect(throws: HostedModelError.replyCutOff(provider)) {
-            for try await _ in HostedModelClient.stream(conversation, schema: nil, maximumTokens: 50, temperature: nil, provider: provider, model: "m", key: "k") {}
+            for try await _ in HostedModelClient.stream(
+                conversation, schema: nil, maximumTokens: 50, temperature: nil, provider: provider, model: "m", key: "k"
+            ) {}
         }
         #expect(HostedModelError.replyCutOff(provider).errorDescription
             == "The model went on too long without finishing, so it was stopped. Try again, or put it another way.")
@@ -391,10 +402,13 @@ final class HostedModelTests {
     }
 
     @Test func aStreamThatFailsPartWayIsReported() async throws {
-        let failing = #"data: {"type":"message_start","message":{"usage":{"input_tokens":1}}}"# + "\n\n" + #"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#
+        let failing = #"data: {"type":"message_start","message":{"usage":{"input_tokens":1}}}"# + "\n\n" +
+            #"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#
         StubProvider.answer(with: .init(body: failing))
         await #expect(throws: HostedModelError.server(.anthropic, status: 0, message: "Overloaded")) {
-            for try await _ in HostedModelClient.stream(HostedConversation(), schema: nil, maximumTokens: nil, temperature: nil, provider: .anthropic, model: "m", key: "k") {}
+            for try await _ in HostedModelClient.stream(
+                HostedConversation(), schema: nil, maximumTokens: nil, temperature: nil, provider: .anthropic, model: "m", key: "k"
+            ) {}
         }
     }
 
@@ -404,7 +418,9 @@ final class HostedModelTests {
             _ = try await HostedModelClient.models(for: .openAI, key: "bad")
         }
         await #expect(throws: HostedModelError.keyRejected(.openAI)) {
-            for try await _ in HostedModelClient.stream(HostedConversation(), schema: nil, maximumTokens: nil, temperature: nil, provider: .openAI, model: "m", key: "bad") {}
+            for try await _ in HostedModelClient.stream(
+                HostedConversation(), schema: nil, maximumTokens: nil, temperature: nil, provider: .openAI, model: "m", key: "bad"
+            ) {}
         }
     }
 

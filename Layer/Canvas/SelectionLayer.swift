@@ -81,7 +81,10 @@ struct SelectionLayer: View {
                 if model.isAdjusting {
                     SnapGuidesOverlay(guides: drags.guides, placement: drags.guidePlacement, viewport: viewport)
                 }
-                outline(shape.rect, degrees: shape.degrees, radius: selected.node.resolvedCornerRadius(tokens: tree.settings.tokens) * selected.placement.scale * viewport.scale)
+                outline(
+                    shape.rect, degrees: shape.degrees,
+                    radius: selected.node.resolvedCornerRadius(tokens: tree.settings.tokens) * selected.placement.scale * viewport.scale
+                )
                 if selected.isLocked {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10, weight: .bold))

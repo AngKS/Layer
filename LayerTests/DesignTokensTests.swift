@@ -74,7 +74,9 @@ import Testing
     }
 
     @Test func nonFiniteNumbersReadAsTheStandardOnes() throws {
-        let json = Data(#"{"rhythm":["inf",8,"nan","-inf"],"card":{"padding":"inf","radius":"nan"},"cornerRadii":{"small":"nan"},"textSizes":{"title":"inf"}}"#.utf8)
+        let json = Data(
+            #"{"rhythm":["inf",8,"nan","-inf"],"card":{"padding":"inf","radius":"nan"},"cornerRadii":{"small":"nan"},"textSizes":{"title":"inf"}}"#.utf8
+        )
         let decoder = JSONDecoder()
         decoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
 
