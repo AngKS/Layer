@@ -998,6 +998,54 @@ struct VoiceCallTests {
         pencil.end(); phone.end()
     }
 
+    @Test func listensRunInTheOrderSentWhicheverSettlesFirst() async {
+        let runner = FakeRunner()
+        var routes: [FakeRoute] = []
+        let call = pencilCall(runner) { routes.append($0) }
+        await call.start()
+        await call.listen(for: nil); call.send()
+        await call.listen(for: nil); call.send()
+        routes[1].send(.command("undo that"))
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(runner.commands.isEmpty)
+        routes[0].send(.command("make it blue"))
+        #expect(await eventually { runner.commands == ["make it blue", "undo that"] })
+        call.end()
+    }
+
+    @Test func aListenWaitsNoLongerOnAnEarlierOneThatHeardNothing() async {
+        let runner = FakeRunner()
+        var routes: [FakeRoute] = []
+        let call = pencilCall(runner) { routes.append($0) }
+        await call.start()
+        await call.listen(for: nil); call.send()
+        await call.listen(for: nil); call.send()
+        routes[1].send(.command("make it blue"))
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(runner.commands.isEmpty)
+        routes[0].send(.nothingHeard)
+        #expect(await eventually { runner.commands == ["make it blue"] })
+        call.end()
+    }
+
+    @Test func aCommandSentAfterStopStillRuns() async {
+        let runner = FakeRunner(); runner.holds = true
+        var routes: [FakeRoute] = []
+        let call = pencilCall(runner) { routes.append($0) }
+        await call.start()
+        await call.listen(for: nil); call.send(); routes[0].send(.command("make it red"))
+        #expect(await eventually { runner.commands == ["make it red"] })
+        await call.listen(for: nil); call.send()
+        await call.listen(for: nil); call.send()
+        routes[2].send(.command("make it blue"))
+        try? await Task.sleep(for: .milliseconds(100))
+        routes[1].send(.command("stop"))
+        #expect(await eventually { runner.cancelled == ["make it red"] })
+        runner.holds = false
+        #expect(await eventually { runner.commands == ["make it red", "make it blue"] })
+        call.end()
+    }
+
     /// Hanging up while a command waits its turn stops it there, and the turn isn't lost.
     @Test func aCommandStoppedWhileWaitingGivesUpItsTurn() async {
         let gate = VoiceCommandGate()
