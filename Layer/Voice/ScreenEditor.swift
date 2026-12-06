@@ -127,10 +127,6 @@ final class ScreenEditor {
     /// sending nothing, for blank text, a model that can't be asked, a change to that
     /// screen still under way, a screen that has gone or a design that has closed; and
     /// when the pencil's call ended while the change waited for it.
-    ///
-    /// Once begun, a send isn't cancelled with the task it was asked from, as when the
-    /// field goes away: it would stop waiting for a command spoken a moment earlier, and go
-    /// ahead of it.
     func send(_ text: String, to screen: TreeScreen.ID) async -> Bool {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty, let model, !model.isClosed, model.store.treeScreen(screen) != nil,

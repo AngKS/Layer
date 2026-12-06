@@ -439,7 +439,7 @@ final class VoiceCall {
             hasOpenListen = false
         }
         finishing.removeAll { $0 === ear }
-        if let number = ear.number { settling.remove(number) }
+        if let number = ear.number, settling.remove(number) != nil, !queue.isEmpty { startWorker() }
         isHearing = open != nil || !finishing.isEmpty
     }
 
@@ -509,12 +509,10 @@ final class VoiceCall {
         if action != nil { letGoOfFragment() }
         switch action {
         case .stop:
-            // The command under way reports that it was stopped, which is what is shown.
-            // Those waiting their turn never run, and say so on their own lines, which a
-            // typed change's field shows: the caption is the one under way's.
-            let dropped = queue.map(\.number)
-            queue.removeAll()
-            queuedCount = 0
+            let givenBefore = number ?? .max
+            let dropped = queue.map(\.number).filter { $0 < givenBefore }
+            queue.removeAll { $0.number < givenBefore }
+            queuedCount = queue.count
             for number in dropped { keep(Caption(kind: .done, text: Self.stopped, command: number), for: number) }
             if let running { running.cancel() } else { caption = nil }
         case .hangUp:
@@ -564,8 +562,6 @@ final class VoiceCall {
         return enqueue(command, target: target, number: nil)
     }
 
-    /// Puts a command at the back of the queue and sets the worker going. A sent listen's
-    /// command has its number already; any other is numbered now. Returns its number.
     @discardableResult
     private func enqueue(_ command: String, target: VoiceTarget?, number: Int?) -> Int {
         let numbered: Int
@@ -575,7 +571,7 @@ final class VoiceCall {
             commandsTaken += 1
             numbered = commandsTaken
         }
-        queue.append((command, target, numbered))
+        queue.insert((command, target, numbered), at: queue.firstIndex { $0.number > numbered } ?? queue.endIndex)
         queuedCount = queue.count
         startWorker()
         return numbered
@@ -663,12 +659,12 @@ final class VoiceCall {
 
     // MARK: Working
 
-    /// Carries the waiting commands out, one at a time and in the order they were spoken.
     private func startWorker() {
         guard worker == nil else { return }
         worker = Task { [weak self] in
             while !Task.isCancelled {
-                guard let self, self.phase != .ended, !self.queue.isEmpty else { break }
+                guard let self, self.phase != .ended, let next = self.queue.first,
+                      !self.settling.contains(where: { $0 < next.number }) else { break }
                 let (command, target, number) = self.queue.removeFirst()
                 self.queuedCount = self.queue.count
                 self.phase = .working

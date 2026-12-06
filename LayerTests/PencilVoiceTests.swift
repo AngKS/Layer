@@ -1512,7 +1512,7 @@ struct PencilVoiceTests {
         #expect(bench.pencil.call?.settling.isEmpty == false)
         let typed = Task { await bench.pencil.submit("make it red", about: .screenEdit(bench.screen)) }
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(bench.runner.commands.isEmpty && bench.pencil.call?.queuedCount == 0)
+        #expect(bench.runner.commands.isEmpty)
         bench.routes[0].send(.command("make it blue"))
         #expect(await eventually { bench.runner.commands == ["make it blue", "make it red"] })
         #expect(await typed.value != nil)
@@ -2375,7 +2375,7 @@ struct ScreenEditorTests {
         try? await Task.sleep(for: .milliseconds(50))
         typed.cancel()
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(bench.runner.commands.isEmpty && bench.pencil.call?.queuedCount == 0)
+        #expect(bench.runner.commands.isEmpty)
         bench.routes[0].send(.command("make it blue"))
         #expect(await eventually { bench.runner.commands == ["make it blue", "make it red"] })
         #expect(await typed.value)

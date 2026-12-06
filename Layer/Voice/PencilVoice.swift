@@ -349,19 +349,9 @@ final class PencilVoice {
         submitsWaiting += 1
         defer { submitsWaiting -= 1 }
         await starting?.value
-        await Self.settled(call.settling, on: call)
         guard self.call === call, !designHasClosed, let number = call.submit(text, about: target) else { return nil }
         fieldCommands.insert(number)
         return number
-    }
-
-    /// Returns once none of the listens numbered `numbers` is still settling what it heard,
-    /// into a command or into nothing, or the call has ended. Listens sent later aren't
-    /// waited for.
-    private static func settled(_ numbers: Set<Int>, on call: VoiceCall) async {
-        guard !numbers.isEmpty else { return }
-        let isSettled = Observations { @MainActor in call.phase == .ended || call.settling.isDisjoint(with: numbers) }
-        for await settled in isSettled where settled { return }
     }
 
     /// Listens for a command about `target`, with the bubble at `anchor`: after a squeeze's
