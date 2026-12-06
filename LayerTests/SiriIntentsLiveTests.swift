@@ -24,6 +24,11 @@ struct SiriIntentsLiveTests {
         defer {
             if let url = DesignLibrary.url(for: designID) { try? FileManager.default.removeItem(at: url) }
         }
+        let bystander = TreeFixture.loginWithACardAndARow()
+        defer { OpenDesigns.shared.closed(bystander.model) }
+        let bystanderButton = LayerNode.leaf(.button, frame: CGRect(x: 20, y: 700, width: 353, height: 50), text: "Sign in")
+        #expect(bystander.model.store.add(bystanderButton, to: .screen(bystander.screen)))
+        let untouched = bystander.model.store.tree
 
         let addScreen = AddScreenIntent()
         addScreen.device = .iPad
@@ -82,5 +87,6 @@ struct SiriIntentsLiveTests {
         _ = try await open.perform()
         #expect(OpenDesigns.shared.current?.designID == designID)
         #expect(OpenDesigns.shared.current?.store.tree.screens.map(\.name).contains("Login") == true)
+        #expect(bystander.model.store.tree == untouched)
     }
 }
