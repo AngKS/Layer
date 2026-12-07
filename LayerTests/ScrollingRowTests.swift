@@ -103,6 +103,23 @@ import Testing
         #expect(opened.unknownPartKeys.isEmpty)
     }
 
+    @Test func exportWrapsTheRowInAHorizontalScrollView() throws {
+        var scrolling = SwiftUIExportTests.container(
+            .group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 13, alignment: .center, justify: .spaceBetween, scrolls: true)),
+            [SwiftUIExportTests.text("One"), SwiftUIExportTests.text("Two")])
+        scrolling.padding = LayerNode.Padding(top: 0, leading: 15, bottom: 0, trailing: 15)
+        let code = SwiftUIExportTests.code(SwiftUIExportTests.design(SwiftUIExportTests.stack(.vertical, spacing: 16), [scrolling]))
+        let lines = SwiftUIExportTests.lines(code)
+
+        let open = try #require(lines.firstIndex(of: "ScrollView(.horizontal, showsIndicators: false) {"), "\(code)")
+        #expect(Array(lines[(open + 1)...(open + 8)]) == [
+            "HStack(alignment: .center, spacing: 13) {", #"Text("One")"#, ".font(.body)", #"Text("Two")"#, ".font(.body)", "}",
+            ".padding(.horizontal, 15)", "}",
+        ], "\(code)")
+        #expect(lines.count { $0.hasPrefix(".padding(.horizontal, 15)") } == 1)
+        #expect(!lines.contains("Spacer()"))
+    }
+
     @MainActor
     @Test func theCanvasClipsAScrollingRowToItsFrame() throws {
         func drawn(scrolls: Bool) throws -> (inside: Bool, past: Bool) {
