@@ -129,8 +129,8 @@ struct FormatPanelLayoutTests {
         }
 
         #expect(store.node(row.id)?.scrolls == true)
-        let shared = try #require(store.node(filling.id)?.frame.width)
-        #expect(abs(shared - 186) <= 1)
+        let natural = try #require(store.node(filling.id)?.frame.width)
+        #expect(natural > 0 && natural < 92)
         #expect(undo.undoActionName == "Format")
         undo.undo()
         #expect(store.node(row.id)?.scrolls == false)

@@ -364,8 +364,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var found = ChildFrames()
         let aspect = child.isContainer ? nil : child.aspectRatio.flatMap { _ in Self.aspectLiteral(of: child) }
         if aspect != nil { height = (exact: nil, flexible: false, edge: own.vertical) }
-        let takesAShare = parent.scrolls && width.flexible
-        if takesAShare { width.flexible = false }
+        let scrollsAlong = parent.scrolls && width.flexible
+        if scrollsAlong { width.flexible = false }
+        let takesAShare = scrollsAlong && !NaturalSize.measuresItsWords(child.kind)
 
         switch parent.resolvedLayout {
         case .stack(let stack) where stack.alignment == .fill && !NaturalSize.keepsItsShape(child.kind):

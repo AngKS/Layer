@@ -201,7 +201,8 @@ enum LayoutEngine {
                                measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
         if stack.scrolls {
             return kids.map { kid in
-                let share = kid.width.mode.fills ? box.map { $0 * LayerNode.Stack.scrollingFillShare } : nil
+                let takesAShare = kid.width.mode.fills && !NaturalSize.measuresItsWords(kid.kind)
+                let share = takesAShare ? box.map { $0 * LayerNode.Stack.scrollingFillShare } : nil
                 return width(of: kid, offered: share, measure: measure, tokens: tokens)
             }
         }

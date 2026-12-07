@@ -58,6 +58,10 @@ enum NaturalSize {
         kind.spec.natural.takesTheWidthOffered
     }
 
+    static func measuresItsWords(_ kind: ElementKind) -> Bool {
+        kind.spec.natural.measuresItsWords
+    }
+
     static func keepsItsShape(_ kind: ElementKind) -> Bool {
         kind.spec.keepsItsShape
     }

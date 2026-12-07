@@ -66,11 +66,32 @@ import Testing
         return node
     }
 
+    private func card() -> LayerNode {
+        var node = LayerNode(kind: .card)
+        node.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 8))
+        (node.width, node.height) = NaturalSize.defaultSizing(for: .card)
+        node.children = [words("Inside")]
+        return node
+    }
+
+    private func button(_ label: String) -> LayerNode {
+        var node = LayerNode(kind: .button)
+        node.content.text = label
+        (node.width, node.height) = NaturalSize.defaultSizing(for: .button)
+        return node
+    }
+
+    private func naturalWidth(of node: LayerNode) -> CGFloat {
+        var fitting = node
+        fitting.width = LayerNode.Sizing(.fit)
+        return LayoutEngine.size(of: fitting, proposal: ProposedSize(width: nil, height: nil), measure: measure).width
+    }
+
     @Test func aFillChildTakesACarouselCardsShareOfTheRowSoTheNextOneShows() {
         var fitting = words("Fits")
         fitting.width = LayerNode.Sizing(.fit)
-        let natural = LayoutEngine.size(of: fitting, proposal: ProposedSize(width: nil, height: nil), measure: measure).width
-        let (laid, _) = laidOut(row(scrolls: true, width: 353, [picture(), words("Fills"), fitting, shape(150, 40)]))
+        let natural = naturalWidth(of: fitting)
+        let (laid, _) = laidOut(row(scrolls: true, width: 353, [picture(), card(), fitting, shape(150, 40)]))
         let frames = laid.children.map(\.frame)
         #expect(abs(frames[0].width - 220) <= 1)
         #expect(frames[1].width == frames[0].width)
@@ -78,6 +99,31 @@ import Testing
         #expect(abs(frames[2].width - natural) <= 1)
         #expect(frames[3].width == 150)
         #expect(frames[1].minX < 353 && frames[1].maxX > 353)
+    }
+
+    @Test func aFillChildSizedByItsWordsKeepsItsOwnWidth() {
+        let buttons = ["All", "Beaches", "Markets"].map(button)
+        #expect(buttons.allSatisfy { $0.width.mode == .fill(weight: 1) })
+        let (laid, _) = laidOut(row(scrolls: true, width: 353, buttons + [words("A caption")]))
+        let frames = laid.children.map(\.frame)
+        for (frame, child) in zip(frames, buttons + [words("A caption")]) {
+            #expect(abs(frame.width - naturalWidth(of: child)) <= 1, "\(child.content.text): \(frame.width)")
+        }
+        #expect(frames[0].width < frames[1].width && frames[1].width < 353 * LayerNode.Stack.scrollingFillShare)
+    }
+
+    @Test func exportLeavesAFillChildSizedByItsWordsAtItsOwnWidth() throws {
+        let chips = SwiftUIExportTests.container(
+            .group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, alignment: .center, scrolls: true)),
+            ["All", "Beaches", "Markets"].map { SwiftUIExportTests.leaf(.button, $0) } + [picture()])
+        let lines = SwiftUIExportTests.lines(SwiftUIExportTests.code(SwiftUIExportTests.design(
+            SwiftUIExportTests.stack(.vertical, spacing: 16), [chips])))
+
+        let open = try #require(lines.firstIndex(of: "ScrollView(.horizontal, showsIndicators: false) {"))
+        let buttons = try lines[open..<#require(lines.firstIndex(of: #"Image("photo")"#))]
+        #expect(!buttons.contains { $0.contains("containerRelativeFrame") || $0.contains("width:") || $0.contains("maxWidth") },
+                "\(lines.joined(separator: "\n"))")
+        #expect(lines.filter { $0 == ".containerRelativeFrame(.horizontal) { length, _ in length * 0.62 }" }.count == 1)
     }
 
     @Test func theRowTakesTheWidthOfferedAndTheHeightOfItsTallestChild() {
