@@ -42,11 +42,13 @@ enum A2UIPrompt {
         - Image: url "" and a description of what it shows; variant avatar for a person.
         - LayerSymbol: name, an SF Symbol name, such as bell, gearshape or chevron.right. Every icon is one.
         - Button: child, the id of a Text with its words; variant primary, default or borderless; and action.
-        - TextField: label, saying what goes in it, and value "".
+        - TextField: label, saying what goes in it, and value ""; variant obscured for a password, longText for a few \
+        lines of writing.
         - CheckBox, LayerToggle and LayerRadio: label, always, even beside a Text that says the same, and value true \
         or false.
         - ChoicePicker: label, options, each {"label":"…","value":"…"}, value, a list of the chosen options' values, \
-        and variant mutuallyExclusive for one choice or multipleSelection for several: radio buttons or checkboxes.
+        and variant mutuallyExclusive for one choice or multipleSelection for several: radio buttons or checkboxes. \
+        displayStyle chips with variant mutuallyExclusive makes a row of filter chips.
         - LayerProgress: value, from 0 to 1.
         \(catalogueComponents.map { $0 + "\n" }.joined())- Divider.
 
@@ -74,7 +76,8 @@ enum A2UIPrompt {
             var fields: [String] = []
             for field in mapping.fields where !fields.contains(field.name) {
                 switch (field.source, field.form) {
-                case (.fixed, _): continue
+                case (.fixed(let value), _): fields.append("\(field.name) \(Self.literal(value))")
+                case (_, .flag): fields.append("\(field.name) true or false")
                 case (_, .steps): fields.append("\(field.name), how many equal steps from min to max")
                 case (_, .items): fields.append(#"\#(field.name), each {"title":"…","symbol":"…"}"#)
                 case (_, .integer): fields.append("\(field.name), the chosen one counted from 0")
@@ -129,6 +132,11 @@ enum A2UIPrompt {
                     .replacing(name, with: block.a2uiComponent)
             }
         }
+    }
+
+    private static func literal(_ value: JSONValue) -> String {
+        guard let data = try? JSONEncoder().encode(value) else { return "" }
+        return String(decoding: data, as: UTF8.self)
     }
 
     static var rules: String {

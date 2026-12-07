@@ -33,6 +33,9 @@ import UIKit
 
     static let differences: [ElementKind: [Input: Side]] = [
         .textField: [.fontSize: .canvas, .fontWeight: .canvas, .textColour: .canvas],
+        .searchField: [.fontSize: .canvas, .fontWeight: .canvas, .textColour: .canvas],
+        .secureField: [.fontSize: .canvas, .fontWeight: .canvas, .textColour: .canvas],
+        .textArea: [.fontSize: .canvas, .fontWeight: .canvas, .textColour: .canvas],
         .checkbox: [.cornerRadius: .canvas],
         .image: [.property(.imageID): .canvas, .name: .code],
         .avatar: [.property(.imageID): .canvas, .name: .code],

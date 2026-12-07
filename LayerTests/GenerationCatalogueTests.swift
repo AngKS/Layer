@@ -91,7 +91,12 @@ import Testing
         #expect(described.count >= 5)
         for kind in described {
             let line = ScreenPrompt.sampleLine(kind)
-            #expect(ScreenPrompt.hint(kind)?.hasSuffix(", such as \(line)") == true, "\(line)")
+            let hint = try #require(ScreenPrompt.hint(kind))
+            if line == kind.spec.writtenNames[0] {
+                #expect(!hint.contains(", such as"), "\(line)")
+            } else {
+                #expect(hint.hasSuffix(", such as \(line)"), "\(line)")
+            }
             let sample = ScreenPrompt.sample(kind)
             let read = try #require(Self.generated(line).leaves.first, "\(line)")
             #expect(read.kind == kind, "\(line)")

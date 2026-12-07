@@ -83,7 +83,30 @@ struct RecipeView: View {
                     .padding(.horizontal, 16)
             }
 
-        case .textField(let prompt):
+        case .textField(let prompt, .multiline):
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.fieldFill)
+                .overlay(alignment: Alignment(horizontal: alignment.horizontal, vertical: .top)) {
+                    label(prompt)
+                        .lineLimit(1)
+                        .padding(12)
+                }
+
+        case .textField(let prompt, .search):
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.fieldFill)
+                .overlay(alignment: .leading) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: reading.points(.style(.fontSize)), weight: .medium))
+                            .foregroundStyle(reading.colour(.style(.textColor)).color)
+                        label(prompt)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                }
+
+        case .textField(let prompt, _):
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Theme.fieldFill)
                 .overlay(alignment: alignment) {
@@ -217,6 +240,35 @@ struct RecipeView: View {
 
         case .tabBar(let items, let selection):
             TabBarStandIn(items: reading.items(items), chosen: reading.index(selection, in: items), tint: tint)
+
+        case .datePicker(let label, let parts):
+            HStack(spacing: 6) {
+                self.text(reading.text(label) ?? "")
+                Spacer(minLength: 8)
+                ForEach(DateParts(reading.text(parts)).sample, id: \.self) { words in
+                    Text(words)
+                        .font(.system(size: reading.points(.style(.fontSize))))
+                        .foregroundStyle(Theme.inkTint.color)
+                        .lineLimit(1)
+                        .padding(.horizontal, 11)
+                        .frame(height: max(min(frame.height, 34), 0))
+                        .background(Theme.segmentTrack, in: .capsule)
+                }
+            }
+            .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
+
+        case .video:
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.videoPanel)
+                .overlay {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: max(min(frame.width, frame.height) * 0.28, 1)))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+
+        case .chips(let options, let selection):
+            ChipsStandIn(words: reading.texts(options), chosen: reading.index(selection, in: options), tint: tint,
+                         size: reading.points(.style(.fontSize)))
 
         case .label(let title, let symbol):
             styled(labelPart(title: title, symbol: symbol))
@@ -383,6 +435,33 @@ private struct StepperStandIn: View {
                 .foregroundStyle(Theme.inkTint.color)
             }
             .frame(width: 94, height: height)
+    }
+}
+
+private struct ChipsStandIn: View {
+    let words: [String]
+    let chosen: Int
+    let tint: Color
+    let size: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = max(proxy.size.height, 0)
+            HStack(spacing: 8) {
+                ForEach(words.indices, id: \.self) { index in
+                    Text(words[index])
+                        .font(.system(size: size, weight: .medium))
+                        .lineLimit(1)
+                        .foregroundStyle(index == chosen ? Color.white : Theme.inkTint.color)
+                        .padding(.horizontal, 14)
+                        .frame(height: height)
+                        .background(index == chosen ? tint : Theme.segmentTrack, in: .capsule)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(width: proxy.size.width, height: height, alignment: .leading)
+            .clipped()
+        }
     }
 }
 

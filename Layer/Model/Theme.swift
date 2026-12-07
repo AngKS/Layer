@@ -65,6 +65,7 @@ enum Theme {
 
     static let panel = Color(hex: 0xFBFAF5)
     static let segmentTrack = Color(hex: 0xE8E5DE)
+    static let videoPanel = Color(hex: 0x2B2A27)
     static let rowSelected = Color(hex: 0xEEECE5)
 
     static let codePlain = Color(hex: 0x2F2E2B)

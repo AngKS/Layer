@@ -83,6 +83,29 @@ enum HandMadeRecipes {
         PropertyItem(title: "Profile", symbol: "person"),
     ]
 
+    static func field(_ form: Recipe.FieldForm) -> Recipe.Step {
+        Recipe.Step(view: .textField(prompt: bound("words"), form: form), modifiers: [.init(.padding(12, acrossOnly: true))])
+    }
+
+    static func newKinds() -> [Made] {
+        let size = CGSize(width: 300, height: 44), tall = CGSize(width: 300, height: 120)
+        let words: [PropertyKey: PropertyValue] = ["words": .text("Your words")]
+        return [
+            Made(name: "field-plain", step: field(.plain), node: node(words, size: size), size: size),
+            Made(name: "field-secure", step: field(.secure), node: node(words, size: size), size: size),
+            Made(name: "field-multiline", step: field(.multiline), node: node(words, size: tall), size: tall),
+            Made(name: "field-search", step: field(.search), node: node(words, size: size), size: size),
+            Made(name: "date", step: Recipe.Step(view: .datePicker(label: .literal(.text("Check-in")), parts: bound("parts"))),
+                 node: node(["parts": .text("date and time")], size: size), size: size),
+            Made(name: "time", step: Recipe.Step(view: .datePicker(label: .literal(.text("Alarm")), parts: bound("parts"))),
+                 node: node(["parts": .text("time")], size: size), size: size),
+            Made(name: "chips", step: Recipe.Step(view: .chips(options: bound("words"), selection: bound("chosen"))),
+                 node: node(["words": .texts(["All", "Popular", "New", "Nearby", "Open now"]), "chosen": .number(2)],
+                            size: CGSize(width: 300, height: 32)), size: CGSize(width: 300, height: 32)),
+            Made(name: "video", step: Recipe.Step(view: .video, modifiers: [.frame]), node: node([:], size: size), size: size),
+        ]
+    }
+
     static func parts() -> [Made] {
         let rowSize = CGSize(width: 300, height: 44), barSize = CGSize(width: 300, height: 56)
         let long = String(repeating: "Wordy", count: 8)
@@ -116,7 +139,7 @@ enum HandMadeRecipes {
     }
 
     static func made(_ name: String) -> Made {
-        (controls() + parts()).first { $0.name == name }!
+        (controls() + parts() + newKinds()).first { $0.name == name }!
     }
 
     static func lines(_ made: Made, frames: [String] = []) -> [String] {
@@ -134,8 +157,12 @@ enum HandMadeRecipes {
     }
 
     static func viewTypesFile() -> String {
-        var lines = ["import SwiftUI", ""]
-        for (index, made) in (controls() + parts()).enumerated() {
+        let made = controls() + parts() + newKinds()
+        let imports = made.reduce(into: Set(["SwiftUI"])) { found, made in
+            found.formUnion(Recipe(root: made.step, frame: .init(inferred: .size, positioned: .size)).imports)
+        }
+        var lines = imports.sorted().map { "import \($0)" } + [""]
+        for (index, made) in made.enumerated() {
             lines.append("// \(made.name)")
             lines.append("struct HandMadeRecipe\(index + 1): View {")
             lines.append("    var body: some View {")

@@ -17,6 +17,11 @@ extension PropertySpec {
         ])
     )
 
+    static let aspectByDefault: [ElementKind: String] = ElementKind.allCases.reduce(into: [:]) { found, kind in
+        guard case .text(let word)? = kind.spec.property(.aspect)?.defaultValue, ratio(ofAspect: word) != nil else { return }
+        found[kind] = word
+    }
+
     static func ratio(ofAspect word: String) -> CGFloat? {
         switch word {
         case "square": 1

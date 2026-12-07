@@ -15,7 +15,7 @@ import Testing
         #expect(report.screens.count == 1)
         let id = try #require(report.screens.first)
         let root = try #require(model.store.root(of: id))
-        #expect(leaves(of: root).map(\.kind) == [.title, .textField, .textField, .button])
+        #expect(leaves(of: root).map(\.kind) == [.title, .textField, .secureField, .button])
         #expect(model.store.tree.screens.map(\.id) == [id])
         #expect(undo.undoActionName == "Import A2UI")
         undo.undo()

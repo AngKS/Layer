@@ -9,9 +9,7 @@ enum LayerCatalog {
 
     static var basicID: String { BasicCatalog.catalogURI(version: .v10) }
 
-    static let componentNames = ["LayerGrid", "LayerOverlay", "LayerFree", "LayerToggle",
-                                 "LayerRadio", "LayerProgress", "LayerSymbol", "LayerShape", "LayerStepper",
-                                 "LayerTabBar"]
+    static let componentNames = layerComponents.map(\.name)
 
     static let catalog: AnyCatalog = {
         let basic = BasicCatalog.makeCatalog(version: .v10)
@@ -24,7 +22,20 @@ enum LayerCatalog {
         }
     }()
 
-    private static let layerComponents = [
+    private static let layerComponents = handWritten + kindComponents
+
+    private static let kindComponents: [AnyComponentAPI] = {
+        let basic = Set(BasicCatalog.makeCatalog(version: .v10).components.keys)
+        let written = Set(handWritten.map(\.name))
+        var seen: Set<String> = []
+        return ElementKind.allCases.compactMap { kind in
+            guard let name = kind.spec.a2ui?.component, !basic.contains(name), !written.contains(name),
+                  seen.insert(name).inserted else { return nil }
+            return component(for: kind)
+        }
+    }()
+
+    private static let handWritten = [
         component("LayerGrid", "Children in a grid of equal columns, filled row by row.",
                   required: ["children", "columns"], properties: """
             "children": { "$ref": "\(ref("ChildList"))" },
@@ -65,8 +76,6 @@ enum LayerCatalog {
             "shape": { "type": "string", "enum": [\(quoted(ShapeKind.allCases.map(\.rawValue)))] },
             "filled": { "type": "boolean" }
             """),
-        component(for: .stepper),
-        component(for: .tabBar),
     ]
 
     static func component(for kind: ElementKind) -> AnyComponentAPI {

@@ -255,7 +255,7 @@ extension VoiceToolbox {
                     given[1] = nil
                     if !given.contains(where: { $0 != nil }), let heldNote { return failed(heldNote) }
                 }
-                if given[3] != nil, found.node.aspectRatio != nil, case .text(let word)? = found.node.content[.aspect] {
+                if given[3] != nil, found.node.aspectRatio != nil, let word = found.node.aspectWord {
                     let shapeNote = "\(handle) keeps its \(word) shape, so its height follows its width. Give it a width, or make it any aspect first."
                     given[3] = nil
                     heldNote = [heldNote, shapeNote].compactMap(\.self).joined(separator: " ")

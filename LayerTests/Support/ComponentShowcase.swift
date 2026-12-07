@@ -3,15 +3,16 @@ import Foundation
 @testable import Layer
 
 enum ComponentShowcase {
-    private static func frame(_ n: Int, height: CGFloat) -> CGRect {
-        CGRect(x: 20, y: 60 + 56 * CGFloat(n - 1), width: 353, height: height)
+    private static func frame(_ n: Int, height: CGFloat, width: CGFloat, top: CGFloat?) -> CGRect {
+        CGRect(x: 20, y: top ?? 60 + 56 * CGFloat(n - 1), width: width, height: height)
     }
 
-    private static func leaf(_ n: Int, _ kind: ElementKind, height: CGFloat, name: String? = nil, tint: RGBColor? = nil,
+    private static func leaf(_ n: Int, _ kind: ElementKind, height: CGFloat, width: CGFloat = 353, top: CGFloat? = nil,
+                             name: String? = nil, tint: RGBColor? = nil,
                              _ values: [PropertyKey: PropertyValue]) -> LayerNode {
         var node = LayerNode(kind: kind)
         node.id = PropertyShowcase.id(400 + n)
-        node.frame = frame(n, height: height)
+        node.frame = frame(n, height: height, width: width, top: top)
         node.name = name
         node.style.tint = tint
         node.width = LayerNode.Sizing(.fixed)
@@ -44,6 +45,14 @@ enum ComponentShowcase {
                                 PropertyItem(title: "Inbox", symbol: "tray"), PropertyItem(title: "Me", symbol: "person.crop.circle")]),
                 .selection: .number(2),
             ]),
+            leaf(7, .searchField, height: 36, [.text: .text("Search recipes")]),
+            leaf(8, .secureField, height: 48, [.text: .text("Passcode")]),
+            leaf(9, .datePicker, height: 44, [.text: .text("Check-in"), .parts: .text("date and time")]),
+            leaf(10, .chips, height: 32, tint: RGBColor(hex: 0x5856D6), [
+                .options: .texts(["All", "Breakfast", "Lunch", "Dinner", "Desserts", "Drinks"]), .selection: .number(1),
+            ]),
+            leaf(11, .textArea, height: 96, top: 620, [.text: .text("Add a note for the courier")]),
+            leaf(12, .video, height: 90, width: 160, top: 728, [:]),
         ]
     }
 }

@@ -79,10 +79,16 @@ enum SwiftUICodeGenerator {
         #endif
         var writer = ScreenWriter(screen: screen, context: context, settings: settings)
         let body = writer.body()
-        var lines = ["import SwiftUI", "", "struct \(context.typeName(of: screen)): View {", "    var body: some View {"]
+        let imports = Self.imports(in: screen.root).union(["SwiftUI"]).sorted().map { "import \($0)" }
+        var lines = imports + ["", "struct \(context.typeName(of: screen)): View {", "    var body: some View {"]
         lines += body.map { "        " + $0 }
         lines += ["    }", "}"]
         return (lines, writer.usesTokens)
+    }
+
+    static func imports(in node: LayerNode) -> Set<String> {
+        guard !node.isHidden else { return [] }
+        return node.children.reduce(node.kind.spec.recipe.imports) { $0.union(imports(in: $1)) }
     }
 
     private static func preview(for screen: TreeScreen, in context: Context, settings: CodeSettings) -> [String] {
@@ -399,7 +405,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
     }
 
     static func aspectLiteral(of node: LayerNode) -> String? {
-        guard node.aspectRatio != nil, case .text(let word)? = node.content.others[.aspect] else { return nil }
+        guard node.aspectRatio != nil, let word = node.aspectWord else { return nil }
         if word == "square" { return "1" }
         let sides = word.split(separator: ":")
         guard sides.count == 2 else { return nil }

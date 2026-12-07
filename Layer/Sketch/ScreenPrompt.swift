@@ -101,7 +101,8 @@ enum ScreenPrompt {
                 }
                 seen.insert(property.key)
                 let holders = told.filter { $0.spec.property(property.key)?.outline == property.outline }
-                looks.append(holders.count == 1 ? "\(words) for \(withArticle(kind.spec.name.lowercased()))" : words)
+                let named = holders.map { withArticle($0.spec.name.lowercased()) }.joined(separator: " or ")
+                looks.append(holders.count <= 2 ? "\(words) for \(named)" : words)
             }
         }
         return (looks + ["bold or semibold", "text grey for quieter words", "a colour name", "left, centre or right"])

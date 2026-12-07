@@ -73,11 +73,12 @@ struct BuildScreenIntent: AppIntent, UndoableIntent {
         such as “title: Welcome back”, “text field: Email”, “button: Sign in [blue, bold]”. Indent lines under \
         “card:”, “column:” or “grid 2:” to put them inside it; start a line with “row:” and split elements with \
         “|” to put them side by side; a blank line or “---” starts a new section. Kinds: title, body, button, \
-        text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider, stepper, picker menu, list row, tab bar. \
+        text field, image, symbol, divider, toggle, checkbox, radio, progress, avatar, text, segmented control, slider, stepper, picker menu, list row, tab bar, \
+        search field, secure field, text area, date picker, chips, video. \
         Square brackets hold the look: a colour name or hex code, a weight, text white, fill or fit, on or off, a \
         percentage such as 40% for a progress bar, filled, bordered or plain for a button, square, 4:3, 16:9, 3:4 or \
-        any aspect for an image, left, centre or right, shadow, border red, value 3, from 1 to 10, step 5, selected \
-        Week, options A / B, detail On, symbol bell, no chevron. Write a list's words separated by /, and a tab's symbol \
+        any aspect for an image or a video, date, time or date and time for a date picker, left, centre or right, shadow, \
+        border red, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, no chevron. Write a list's words separated by /, and a tab's symbol \
         in brackets: tab bar: Home (house) / Search (magnifyingglass). Or give A2UI 1.0 JSON, starting with “{” or “[”, \
         and Layer builds its components. When rebuilding a screen, what was built before is kept in place and \
         what was added by hand is left alone.

@@ -4,7 +4,8 @@ import Foundation
 import Testing
 
 @Suite @MainActor struct ComponentCoverageTests {
-    private static let newKinds: [ElementKind] = [.segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar]
+    private static let newKinds: [ElementKind] = [.segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar,
+                                                  .searchField, .secureField, .datePicker, .chips, .textArea, .video]
 
     @Test func everyPropertyTypeHasAControlAnOutlineFormAndARule() {
         for kind in ElementKind.allCases {
@@ -36,7 +37,7 @@ import Testing
 
     @Test func everyNewKindIsInTheShowcase() {
         #expect(ComponentShowcase.leaves().map(\.kind) == Self.newKinds)
-        let handMade = (HandMadeRecipes.controls() + HandMadeRecipes.parts()).reduce(into: Set<String>()) {
+        let handMade = (HandMadeRecipes.controls() + HandMadeRecipes.parts() + HandMadeRecipes.newKinds()).reduce(into: Set<String>()) {
             $0.formUnion(Self.viewTypes($1.step))
         }
         for kind in Self.newKinds {

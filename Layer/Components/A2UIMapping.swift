@@ -3,6 +3,7 @@ import Foundation
 struct A2UIMapping: Sendable {
     var component: String
     var variant: String?
+    var marks: [String: String] = [:]
     var fields: [Field] = []
     var readsForeign = true
     var flatComponent: String?
@@ -32,10 +33,11 @@ struct A2UIMapping: Sendable {
         case part(component: String, field: String, words: [String: String] = [:])
         case items
         case integer
+        case flag(on: Set<String>)
 
         var writesDefault: Bool {
             switch self {
-            case .options, .chosen, .number, .steps, .part, .items, .integer: true
+            case .options, .chosen, .number, .steps, .part, .items, .integer, .flag: true
             case .plain, .prefixed, .fraction, .words, .textChild: false
             }
         }
@@ -93,6 +95,9 @@ extension A2UIMapping.Form {
         case .integer:
             guard case .number(let index)? = value, index.isFinite else { return nil }
             return .number(min(max(index.rounded(), 0), 1_000_000))
+        case .flag(let on):
+            if case .text(let word)? = value { return .bool(on.contains(word)) }
+            return .bool(false)
         case .steps(let minimum, let maximum):
             guard case .number(let step)? = value, step.isFinite, step > 0,
                   case .number(let low)? = reading(minimum), case .number(let high)? = reading(maximum),

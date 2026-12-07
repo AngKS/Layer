@@ -292,7 +292,7 @@ import Testing
         text field: Card number
         button: Skip [plain]
 
-        Kinds: title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row, tab bar. Use only the kinds the screen needs.
+        Kinds: title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker, chips, video. Use only the kinds the screen needs.
         - "row:", "card:" or "grid 2:" on a line of its own holds the lines indented two spaces under it. A row puts them side by side, a card groups them on a panel, and a grid sets them in that many columns, such as:
         card:
           text: Arrives Thursday [semibold]
@@ -301,13 +301,19 @@ import Testing
         - "scrolling row:" holds lines side by side like a row, but runs past the screen's edge and scrolls sideways, such as a carousel of cards or images.
         - A blank line starts a new section.
         - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
-        - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image; filled, bordered or plain for a button; on or off; 40% for a progress bar; chevron or no chevron for a list row; bold or semibold; text grey for quieter words; a colour name; left, centre or right.
+        - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image or a video; filled, bordered or plain for a button; on or off; 40% for a progress bar; chevron or no chevron for a list row; date, time or date and time for a date picker; bold or semibold; text grey for quieter words; a colour name; left, centre or right.
         - segmented control: two to five segments, one chosen, such as segmented control: Day / Week / Month [selected Week]
         - slider: a number set by dragging its knob between a minimum and a maximum, such as slider [value 0.5, from 0 to 1]
         - stepper: its words and a number raised or lowered by its step, within a range, such as stepper: Guests [value 2, from 0 to 10, step 1]
         - picker menu: its words, and one of its options chosen, such as picker menu: Sort by [options Newest / Oldest / Price, selected Oldest]
         - list row: an optional symbol, its words, an optional detail on the right, and a chevron, such as list row: Notifications [symbol bell, detail On]
         - tab bar: up to five tabs, each a title and an SF Symbol, one chosen. It sits at the bottom of a screen, such as tab bar: Home (house) / Search (magnifyingglass) / Profile (person) [selected Search]
+        - search field: a grey capsule with a magnifying glass and its prompt, such as search field: Search
+        - secure field: a text field whose words are hidden as they are typed, such as secure field: Password
+        - text area: a tall field for a few lines of writing, its prompt at the top, such as text area: Notes
+        - date picker: its words, and a date, a time or both, chosen in a compact picker, such as date picker: Check-in [date and time]
+        - chips: a row of capsules, one chosen, that runs past the edge and scrolls, such as chips: All / Popular / New / Nearby [selected Popular]
+        - video: a dark panel with a play button, 16:9 unless told otherwise
 
         Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, indented two spaces, lines that give its parts their words, in order:
         - image gallery: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24), such as image gallery [3 columns, 6 images]
@@ -346,7 +352,7 @@ import Testing
 
         What makes a screen good:
         - Give it one job and build it around that. The title names the job in plain words.
-        - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; an article or a product starts with an image; a form is its fields, then its action; a switch between two to five views of one thing is a segmented control; a level set by dragging is a slider; a small count set one at a time is a stepper; one choice from a longer list is a picker menu; settings that open a page of their own are list rows, with their value as detail; an app's main sections, switched between at the bottom, are a tab bar.
+        - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; an article or a product starts with an image; a form is its fields, then its action; a switch between two to five views of one thing is a segmented control; a level set by dragging is a slider; a small count set one at a time is a stepper; one choice from a longer list is a picker menu; settings that open a page of their own are list rows, with their value as detail; an app's main sections, switched between at the bottom, are a tab bar; a screen that finds things in a list starts with a search field; a password or passcode goes in a secure field; a few lines of writing, such as a note, a message or a review, go in a text area; a date or a time to choose, such as a booking's, is a date picker; filters or categories over a list or a feed are chips; a clip, a trailer or a lesson to watch is a video.
         - Use a block where one fits: a gallery is an image gallery; a profile starts with a profile header; list rows that belong together go in a list section under a short header; figures the description gives, side by side, are a stat row; an empty screen is an empty state; the main action of a long screen goes in a bottom action bar.
         - One primary action, written as the only filled button, usually last. Every other button is bordered or plain. Of two side by side, the less important one is plain.
         - Write real copy for this product. Fields name what goes in them ("Card number"). Buttons are verbs that say what happens ("Save address", not "Submit" or "OK"). Never lorem ipsum, "Placeholder", "Button" or "Click here".
@@ -379,14 +385,17 @@ import Testing
         - Image: url "" and a description of what it shows; variant avatar for a person.
         - LayerSymbol: name, an SF Symbol name, such as bell, gearshape or chevron.right. Every icon is one.
         - Button: child, the id of a Text with its words; variant primary, default or borderless; and action.
-        - TextField: label, saying what goes in it, and value "".
+        - TextField: label, saying what goes in it, and value ""; variant obscured for a password, longText for a few lines of writing.
         - CheckBox, LayerToggle and LayerRadio: label, always, even beside a Text that says the same, and value true or false.
-        - ChoicePicker: label, options, each {"label":"…","value":"…"}, value, a list of the chosen options' values, and variant mutuallyExclusive for one choice or multipleSelection for several: radio buttons or checkboxes.
+        - ChoicePicker: label, options, each {"label":"…","value":"…"}, value, a list of the chosen options' values, and variant mutuallyExclusive for one choice or multipleSelection for several: radio buttons or checkboxes. displayStyle chips with variant mutuallyExclusive makes a row of filter chips.
         - LayerProgress: value, from 0 to 1.
         - Slider: label, min, max, value and steps, how many equal steps from min to max: a number set by dragging its knob between a minimum and a maximum.
         - LayerStepper: label, value, min, max and step: its words and a number raised or lowered by its step, within a range.
         - LayerListRow: symbol, an SF Symbol name; text, words; detail, words; accessory, chevron or none: an optional symbol, its words, an optional detail on the right, and a chevron.
         - LayerTabBar: items, each {"title":"…","symbol":"…"} and selection, the chosen one counted from 0: up to five tabs, each a title and an SF Symbol, one chosen. It sits at the bottom of a screen.
+        - LayerSearchField: label: a grey capsule with a magnifying glass and its prompt.
+        - DateTimeInput: label, value "", enableDate true or false and enableTime true or false: its words, and a date, a time or both, chosen in a compact picker.
+        - Video: url "": a dark panel with a play button, 16:9 unless told otherwise.
         - Divider.
 
         Blocks are ready-made sections, each one component whose settings are optional. Each also takes children: optional, components that replace its sample content in order; any it has no place for follow it.

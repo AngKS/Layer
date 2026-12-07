@@ -70,7 +70,7 @@ struct A2UIPackageTests {
         #expect(Set(BasicCatalog.makeCatalog(version: .v10).components.keys) == Self.basicNames)
         #expect(Self.basicNames.isSubset(of: names))
         #expect(Set(LayerCatalog.componentNames).isSubset(of: names))
-        #expect(names.count == 18 + 10 + LayerCatalog.blocks.count + LayerCatalog.flatKinds.count)
+        #expect(names.count == 18 + 11 + LayerCatalog.blocks.count + LayerCatalog.flatKinds.count)
         #expect(catalog.functions["formatString"] != nil)
 
         for name in LayerCatalog.componentNames {

@@ -27,6 +27,13 @@ struct Recipe: Equatable, Sendable {
         return keys
     }
 
+    var imports: Set<String> {
+        func walk(_ step: Step) -> Set<String> {
+            step.view.parts.reduce(step.view.imports) { $0.union(walk($1)) }
+        }
+        return walk(root)
+    }
+
     struct Step: Equatable, Sendable {
         var view: ViewType
         var modifiers: [Modified] = []
@@ -48,7 +55,7 @@ struct Recipe: Equatable, Sendable {
         case note(Value)
         case image(ImageSource)
         case button(label: Value, look: Value)
-        case textField(prompt: Value)
+        case textField(prompt: Value, form: FieldForm)
         case toggle(isOn: Value, label: Value)
         case divider
         case progress(Value)
@@ -67,10 +74,13 @@ struct Recipe: Equatable, Sendable {
         case spacer
         case glyph(Value)
         case tabBar(items: Value, selection: Value)
+        case datePicker(label: Value, parts: Value)
+        case chips(options: Value, selection: Value)
+        case video
 
         var values: [Value] {
             switch self {
-            case .text(let value, _), .note(let value), .textField(let value), .progress(let value),
+            case .text(let value, _), .note(let value), .textField(let value, _), .progress(let value),
                  .checkbox(let value), .radio(let value), .panel(let value):
                 [value]
             case .image(.systemName(let name, _)): [name]
@@ -86,8 +96,15 @@ struct Recipe: Equatable, Sendable {
             case .label(let title, let symbol): [title, symbol]
             case .glyph(let name): [name]
             case .tabBar(let items, let selection): [items, selection]
+            case .datePicker(let label, let parts): [label, parts]
+            case .chips(let options, let selection): [options, selection]
+            case .video: []
             case .hStack, .spacer: []
             }
+        }
+
+        var imports: Set<String> {
+            if case .video = self { ["AVKit"] } else { [] }
         }
 
         var parts: [Step] {
@@ -95,7 +112,7 @@ struct Recipe: Equatable, Sendable {
             case .labeledContent(_, let content): content
             case .hStack(let steps, _): steps
             case .text, .note, .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink,
-                 .panel, .empty, .picker, .slider, .stepper, .label, .spacer, .glyph, .tabBar:
+                 .panel, .empty, .picker, .slider, .stepper, .label, .spacer, .glyph, .tabBar, .datePicker, .chips, .video:
                 []
             }
         }
@@ -103,6 +120,10 @@ struct Recipe: Equatable, Sendable {
 
     enum PickerForm: Equatable, Sendable {
         case segmented, menu
+    }
+
+    enum FieldForm: Equatable, Sendable {
+        case plain, secure, multiline, search
     }
 
     enum ImageSource: Equatable, Sendable {

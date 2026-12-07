@@ -52,7 +52,7 @@ import Testing
 
     @Test func everyControlDrawsAtAnySize() throws {
         let sizes = [CGSize.zero, CGSize(width: 1, height: 300), CGSize(width: 300, height: 1)]
-        for made in HandMadeRecipes.controls() {
+        for made in HandMadeRecipes.controls() + HandMadeRecipes.newKinds() {
             for size in sizes {
                 let view = HandMadeRecipes.view(made, size: size).frame(width: 320, height: 320)
                 #expect(ImageRenderer(content: view.environment(ImageLibrary())).cgImage != nil,

@@ -1,4 +1,5 @@
 // ----- Components
+import AVKit
 import SwiftUI
 
 struct Components: View {
@@ -52,6 +53,59 @@ struct Components: View {
                     }
                         .frame(height: 44)
                         .frame(maxWidth: .infinity)
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        TextField("Search recipes", text: .constant(""))
+                    }
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemBackground), in: .capsule)
+                    SecureField("Passcode", text: .constant(""))
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                    DatePicker("Check-in", selection: .constant(Date()), displayedComponents: [.date, .hourAndMinute])
+                        .frame(height: 44)
+                        .frame(maxWidth: .infinity)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button("All") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Breakfast") {}
+                                .buttonStyle(.borderedProminent)
+                            Button("Lunch") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Dinner") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Desserts") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Drinks") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                        }
+                            .buttonBorderShape(.capsule)
+                    }
+                        .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+                        .frame(height: 32)
+                        .frame(maxWidth: .infinity)
+                    TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+                        .lineLimit(4, reservesSpace: true)
+                        .padding(12)
+                        .frame(height: 120)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                    VideoPlayer(player: nil)
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 16))
                 }
                 .padding(DesignTokens.margin)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,6 +139,7 @@ enum DesignTokens {
     Components()
 }
 // ----- Components Free
+import AVKit
 import SwiftUI
 
 struct ComponentsFree: View {
@@ -136,6 +191,55 @@ struct ComponentsFree: View {
                             .lineLimit(1)
                     }
                         .frame(maxWidth: .infinity, minHeight: 44)
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        TextField("Search recipes", text: .constant(""))
+                    }
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background(Color(.secondarySystemBackground), in: .capsule)
+                        .padding(.top, 52)
+                    SecureField("Passcode", text: .constant(""))
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                        .padding(.top, 4)
+                    DatePicker("Check-in", selection: .constant(Date()), displayedComponents: [.date, .hourAndMinute])
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button("All") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Breakfast") {}
+                                .buttonStyle(.borderedProminent)
+                            Button("Lunch") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Dinner") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Desserts") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Drinks") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                        }
+                            .buttonBorderShape(.capsule)
+                    }
+                        .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                    TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+                        .lineLimit(4, reservesSpace: true)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, minHeight: 96)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                        .padding(.top, 8)
+                    VideoPlayer(player: nil)
+                        .frame(width: 160, height: 90)
+                        .clipShape(.rect(cornerRadius: 16))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 1)
