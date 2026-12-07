@@ -143,6 +143,21 @@ import Testing
         #expect(TreeValidator.check(root([group]), on: device) == [.init(node: past.id, kind: .clipped)])
     }
 
+    @Test func whatAScrollingRowHoldsPastTheEdgeIsScrolledToNotClipped() {
+        var row = LayerNode(kind: .group)
+        row.layout = .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, scrolls: true))
+        row.frame = CGRect(x: 20, y: 100, width: 353, height: 60)
+        let first = leaf(.shape, 0, 0, 220, 60)
+        let second = leaf(.shape, 228, 0, 220, 60)
+        row.children = [first, second]
+        #expect(TreeValidator.check(root([row]), on: device).isEmpty)
+        row.frame.origin.x = 100
+        #expect(TreeValidator.check(root([row]), on: device) == [.init(node: row.id, kind: .clipped)])
+        row.layout = .stack(LayerNode.Stack(axis: .horizontal, spacing: 8))
+        row.frame.origin.x = 20
+        #expect(TreeValidator.check(root([row]), on: device) == [.init(node: second.id, kind: .clipped)])
+    }
+
     @Test func textUnder11PointsIsSmall() {
         var small = leaf(.body, 0, 0, 100, 20); small.style.fontSize = 10
         var fine = leaf(.body, 0, 30, 100, 20); fine.style.fontSize = 11

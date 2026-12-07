@@ -19,8 +19,8 @@ enum TreeValidator {
         var issues: [Issue] = []
         let bounds = device.map { CGRect(origin: .zero, size: $0.size).insetBy(dx: -0.01, dy: -0.01) }
         var seen = 0
-        var pending: [(node: LayerNode, depth: Int, origin: CGPoint)] = [(root, 0, .zero)]
-        while let (node, depth, parentOrigin) = pending.popLast() {
+        var pending: [(node: LayerNode, depth: Int, origin: CGPoint, scrolled: Bool)] = [(root, 0, .zero, false)]
+        while let (node, depth, parentOrigin, scrolled) = pending.popLast() {
             seen += 1
             if seen > TreeRules.maximumNodes {
                 issues.append(Issue(node: node.id, kind: .tooMany))
@@ -32,7 +32,7 @@ enum TreeValidator {
             if hasBadNumbers(node) || hasBadProperty(node, spec) { issues.append(Issue(node: node.id, kind: .badGeometry)) }
 
             let origin = CGPoint(x: parentOrigin.x + finite(node.frame.origin.x), y: parentOrigin.y + finite(node.frame.origin.y))
-            if let bounds {
+            if let bounds, !scrolled {
                 let rect = CGRect(origin: origin, size: CGSize(width: finite(node.frame.size.width), height: finite(node.frame.size.height)))
                 if !bounds.contains(rect) { issues.append(Issue(node: node.id, kind: .clipped)) }
             }
@@ -49,7 +49,7 @@ enum TreeValidator {
                 continue
             }
             if depth > TreeRules.maximumDepth { continue }
-            for child in node.children.reversed() { pending.append((child, depth + 1, origin)) }
+            for child in node.children.reversed() { pending.append((child, depth + 1, origin, scrolled || node.scrolls)) }
         }
         return issues
     }
