@@ -33,6 +33,10 @@ struct LayerNode: Identifiable, Equatable, Sendable, Codable {
     var isContainer: Bool { kind == .group || kind == .card }
 
     var resolvedLayout: Layout { layout ?? .free }
+
+    var scrolls: Bool {
+        if case .stack(let stack) = resolvedLayout { stack.scrolls } else { false }
+    }
 }
 
 extension LayerNode {
@@ -46,10 +50,24 @@ extension LayerNode {
     }
 
     struct Stack: Equatable, Sendable, Codable {
-        var axis: Axis
-        var spacing: CGFloat = 0
-        var alignment: CrossAlignment = .start
-        var justify: Justify = .start
+        var axis: Axis {
+            didSet { if axis == .vertical { scrolls = false } }
+        }
+        var spacing: CGFloat
+        var alignment: CrossAlignment
+        var justify: Justify
+        var scrolls: Bool {
+            didSet { if axis == .vertical { scrolls = false } }
+        }
+
+        init(axis: Axis, spacing: CGFloat = 0, alignment: CrossAlignment = .start, justify: Justify = .start,
+             scrolls: Bool = false) {
+            self.axis = axis
+            self.spacing = spacing
+            self.alignment = alignment
+            self.justify = justify
+            self.scrolls = axis == .horizontal && scrolls
+        }
     }
 
     enum Axis: String, Sendable, Codable { case horizontal, vertical }

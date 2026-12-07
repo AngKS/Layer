@@ -28,9 +28,16 @@ struct LayoutSection: View, Equatable {
             switch layout {
             case .free:
                 EmptyView()
-            case .stack:
+            case .stack(let stack):
                 PanelRow("Spacing") {
                     NumberField("pt", label: "Spacing", value: stackBinding(\.spacing), range: 0...400)
+                }
+                if Self.offersScrolling(layout) {
+                    PanelRow("Scrolls") {
+                        Toggle("Scrolls", isOn: stackBinding(\.scrolls))
+                            .labelsHidden()
+                        Spacer(minLength: 0)
+                    }
                 }
                 paddingFields
                 PanelRow("Align") {
@@ -41,15 +48,17 @@ struct LayoutSection: View, Equatable {
                     .accessibilityLabel("Alignment")
                     Spacer(minLength: 0)
                 }
-                PanelRow("Distribute") {
-                    Picker("Distribution", selection: stackBinding(\.justify)) {
-                        ForEach([LayerNode.Justify.start, .center, .end, .spaceBetween, .spaceAround, .spaceEvenly], id: \.self) {
-                            Text($0.title).tag($0)
+                if !stack.scrolls {
+                    PanelRow("Distribute") {
+                        Picker("Distribution", selection: stackBinding(\.justify)) {
+                            ForEach([LayerNode.Justify.start, .center, .end, .spaceBetween, .spaceAround, .spaceEvenly], id: \.self) {
+                                Text($0.title).tag($0)
+                            }
                         }
+                        .labelsHidden()
+                        .accessibilityLabel("Distribution")
+                        Spacer(minLength: 0)
                     }
-                    .labelsHidden()
-                    .accessibilityLabel("Distribution")
-                    Spacer(minLength: 0)
                 }
             case .grid(let grid):
                 PanelRow("Columns") {
@@ -70,6 +79,10 @@ struct LayoutSection: View, Equatable {
                 edgePickers(alignment) { alignment in updateLayout { $0 = .overlay(alignment) } }
             }
         }
+    }
+
+    static func offersScrolling(_ layout: LayerNode.Layout) -> Bool {
+        if case .stack(let stack) = layout { stack.axis == .horizontal } else { false }
     }
 
     @ViewBuilder private var paddingFields: some View {

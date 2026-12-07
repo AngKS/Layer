@@ -236,7 +236,8 @@ extension SwiftUICodeGenerator.ScreenWriter {
                             rotation: Double?) -> [String] {
         var lines = node.resolvedLayout == .free
             ? freeContainer(node)
-            : block(of: node) + heldToItsSize(node, stretched: stretched) + padding(node) + Generator.indented(frames)
+            : block(of: node) + heldToItsSize(node, stretched: stretched) + (node.scrolls ? [] : padding(node))
+                + Generator.indented(frames)
         if node.kind == .card {
             let background = cardBackground(node)
             lines.append("    .background(\(background.fill), in: .rect(cornerRadius: \(background.radius)))")
@@ -282,6 +283,10 @@ extension SwiftUICodeGenerator.ScreenWriter {
             : "HStack(alignment: .\(Generator.alignmentName(horizontal: nil, vertical: cross) ?? "center"), spacing: \(gap(stack.spacing))) {"
         var views: [[String]] = []
         for child in children { views.append(childLines(child, in: node)) }
+        if stack.scrolls {
+            let row = [opening] + Generator.indented(views.flatMap(\.self)) + ["}"] + padding(node)
+            return ["ScrollView(.horizontal, showsIndicators: false) {"] + Generator.indented(row) + ["}"]
+        }
         let fills = children.contains { child in
             if vertical, child.aspectRatio != nil { return false }
             if case .fill = (vertical ? child.height : child.width).mode { return true }

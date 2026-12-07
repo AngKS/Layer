@@ -91,7 +91,18 @@ struct GeneratedCodeExportTests {
         }
         let cards = Tests.container(.card, Tests.stack(.vertical, spacing: 8), [Tests.leaf(.title, "Card"),
                                     Tests.container(.card, Tests.stack(.horizontal, spacing: 8), [Tests.leaf(.avatar), Tests.text("Nested")])])
-        return [stretchedRow, holder, tall, fills] + justified + grids + overlays + [cards]
+        let carousel = (1...5).map { index in
+            var card = Tests.container(.card, Tests.stack(.vertical, spacing: 8), [Tests.leaf(.image), Tests.text("Card \(index)")],
+                                       width: .fixed)
+            card.frame.size.width = 160
+            return card
+        }
+        var scrolling = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .fill, scrolls: true)),
+                                        carousel)
+        scrolling.padding = LayerNode.Padding(top: 0, leading: 16, bottom: 8, trailing: 16)
+        let chips = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, scrolls: true)),
+                                    ["All", "Popular", "New", "Nearby", "Saved"].map { Tests.leaf(.button, $0) }, width: .fit)
+        return [stretchedRow, holder, tall, fills] + justified + grids + overlays + [cards, scrolling, chips]
     }
 
     private static func designs() throws -> [(name: String, content: TreeContent)] {

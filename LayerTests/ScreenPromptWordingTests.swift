@@ -298,6 +298,7 @@ import Testing
           text: Arrives Thursday [semibold]
           body: Free delivery to your door.
         - A short row can stay on one line, its elements separated by "|", such as row: text: Wi-Fi | toggle [on]
+        - "scrolling row:" holds lines side by side like a row, but runs past the screen's edge and scrolls sideways, such as a carousel of cards or images.
         - A blank line starts a new section.
         - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
         - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image; filled, bordered or plain for a button; on or off; 40% for a progress bar; chevron or no chevron for a list row; bold or semibold; text grey for quieter words; a colour name; left, centre or right.
@@ -371,6 +372,7 @@ import Testing
         Every component has an id and a component. An id says what its component is, in words joined by underscores, such as total_label or pace_value, and no two components share one. Use only these:
         - Column: children, a list of ids, from top to bottom.
         - Row: children, side by side. align center lines them up; justify spaceBetween puts them at both ends.
+        - List: children, side by side, and direction horizontal: a row that runs past the screen's edge and scrolls sideways, such as a carousel of cards or images.
         - Card: child, the id of one component, usually a Column.
         - LayerGrid: children, filled row by row, and columns, a whole number from 1 to 12, which is required.
         - Text: text. "# " or "## " before the words makes the screen's heading; variant caption is for small print.

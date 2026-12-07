@@ -154,6 +154,26 @@ struct TreeTargetsTests {
         #expect(TreeTargets.leaf(at: b.board.middle(b.t3.id), in: b.card.id, content: b.store.tree, index: b.store.index) == b.t3.id)
     }
 
+    @Test func aScrollingRowsChildPastItsEdgeIsNotHit() throws {
+        for scrolls in [true, false] {
+            let first = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+            let second = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+            let past = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+            let row = container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, scrolls: scrolls)),
+                                frame: CGRect(x: 0, y: 0, width: 200, height: 24), [first, second, past])
+            let card = container(.card, .free, frame: CGRect(x: 20, y: 100, width: 300, height: 100), [row])
+            let board = TreeBoard([card])
+            let rowShape = board.shape(row.id).rect
+            let point = CGPoint(x: rowShape.maxX + 20, y: rowShape.midY)
+            try #require(board.shape(past.id).contains(point) && !board.shape(row.id).contains(point))
+
+            let hit = TreeTargets.leaf(at: point, in: card.id, content: board.store.tree, index: board.store.index)
+            #expect(hit == (scrolls ? nil : past.id))
+            #expect(TreeTargets.leaf(at: board.middle(second.id), in: card.id, content: board.store.tree,
+                                     index: board.store.index) == second.id)
+        }
+    }
+
     @Test func aTurnedContainersChildIsHitByItsTurnedShape() throws {
         let child = leaf(.button, CGRect(x: 100, y: 100, width: 100, height: 100))
         let corner = leaf(.text, CGRect(x: 0, y: 0, width: 20, height: 20))

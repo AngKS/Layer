@@ -70,6 +70,7 @@ struct TreeTargets: Equatable, Sendable {
             for child in node.children.reversed() where !child.isHidden && child.kind != .drawing {
                 let placed = space.placing(child)
                 if child.isContainer {
+                    if child.scrolls, !canvasShape(placed, at: placement).contains(point) { continue }
                     if let found = search(child, in: placed.space) { return found }
                 } else if canvasShape(placed, at: placement).contains(point) {
                     return child.id

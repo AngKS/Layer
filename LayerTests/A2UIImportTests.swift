@@ -144,8 +144,9 @@ import UIKit
         #expect(root.child(18).pin == .bottom)
 
         let nearest = Set(result.diagnostics.filter { $0.reason == .nearestKind }.compactMap(\.componentID))
-        #expect(nearest.isSuperset(of: ["video", "audio", "list", "tabs", "modal", "date"]))
-        #expect(!nearest.contains("slider"))
+        #expect(nearest.isSuperset(of: ["video", "audio", "tabs", "modal", "date"]))
+        #expect(!nearest.contains("slider") && !nearest.contains("list"))
+        #expect(root.child(7).scrolls)
         #expect(!result.diagnostics.contains { $0.reason == .unreachable })
         #expect(Set(result.diagnostics.filter { $0.reason == .actionNotRun }.compactMap(\.componentID)) == ["modal_trigger", "button"])
     }
