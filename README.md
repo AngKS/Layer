@@ -4,6 +4,8 @@ Sketch a phone screen with Apple Pencil and Layer turns it into a real design, t
 
 Layer is a freeform canvas for iPad. Draw a tall rectangle and it becomes an iPhone frame. A zigzag at the top becomes a title. A box with a cross becomes an image, stacked lines become body text, and a rounded bar becomes a button. Everything stays editable, and every screen has its SwiftUI source a tap away.
 
+To learn how each feature works and why it is built that way, read the [Layer wiki](https://github.com/AngKS/Layer/wiki). It also has a short video of each main flow and a log of the decisions made while Layer was built.
+
 ![Sketching with the Magic Pen: a box with a cross is being read as an image](docs/screenshots/sketching.jpg)
 
 ## Features
