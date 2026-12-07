@@ -670,11 +670,9 @@ private struct ScreenBuilder {
         if open[last].fillers != nil { open[last].fillers? += nodes } else { open[last].node.children += nodes }
     }
 
-    private static let plainWords: Set<ElementKind> = [.text, .body]
-
     private static func slotKinds(_ filler: LayerNode) -> Set<ElementKind> {
         if filler.isContainer { return [] }
-        return plainWords.contains(filler.kind) ? plainWords : [filler.kind]
+        return [.text, .body].contains(filler.kind) ? [.title, .text, .body] : [filler.kind]
     }
 
     private static func fill(_ slot: inout LayerNode, with filler: LayerNode) {

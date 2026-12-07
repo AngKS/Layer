@@ -240,6 +240,26 @@ import Testing
         #expect(try #require(Self.marked(in: stats).first).leaves.map(\.writtenWords) == ["12", "Trips", "31", "Countries"])
     }
 
+    @Test func aPlainTextFillsTheNextWordsSlotEvenWhenItIsATitle() throws {
+        let cases = [
+            ("LayerHero", "Walks along the Douro", "Six routes from the old town to the coast."),
+            ("LayerProfileHeader", "Maya Okafor", "Ceramicist in Lisbon."),
+            ("LayerEmptyState", "No trips yet", "Plan one and it shows up here."),
+        ]
+        for (component, first, second) in cases {
+            let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"\#(component)","children":["first","second"]}"#, [
+                #"{"id":"first","component":"Text","text":"\#(first)"}"#,
+                #"{"id":"second","component":"Text","text":"\#(second)","variant":"caption"}"#,
+            ])
+            #expect(diagnostics.isEmpty, "\(component): \(diagnostics)")
+            let block = try #require(Self.marked(in: root).first, "\(component)")
+            let words = block.leaves.filter { [.title, .text, .body].contains($0.kind) }
+            #expect(words.map(\.kind) == [.title, .body], "\(component)")
+            #expect(words.map(\.writtenWords) == [first, second], "\(component)")
+            #expect(root.children.count == 1, "\(component)")
+        }
+    }
+
     @Test func listRowsFillAListSectionsRows() throws {
         let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"LayerListSection","header":"Schedule","children":["quiet","sound"]}"#, [
             #"{"id":"quiet","component":"LayerListRow","text":"Quiet hours","symbol":"moon","detail":"22:00 – 07:00"}"#,
