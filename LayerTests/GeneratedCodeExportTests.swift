@@ -177,6 +177,10 @@ struct GeneratedCodeExportTests {
             LayerNode.block(Catalogue.profileHeader, setting: [.actions: .bool(false)]),
             LayerNode.block(Catalogue.statRow, setting: [.count: .number(2)]),
             LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("magnifyingglass"), .action: .bool(false)]),
+            LayerNode.block(Catalogue.searchHeader, setting: [.filters: .bool(false)]),
+            LayerNode.block(Catalogue.carousel, setting: [.header: .text("New \"in\" 👟"), .count: .number(8), .aspect: .text("16:9")]),
+            LayerNode.block(Catalogue.hero, setting: [.caption: .bool(false)]),
+            LayerNode.block(Catalogue.featureList, setting: [.count: .number(6)]),
         ]
         let freeBlocks = Catalogue.blocks.enumerated().map { index, block -> LayerNode in
             var node = LayerNode.block(block, setting: block.id == "bottomActionBar" ? [.secondary: .bool(true)] : [:])
@@ -211,7 +215,7 @@ struct GeneratedCodeExportTests {
             [tabScreen(name + " Column", device: device, free: false), tabScreen(name + " Free", device: device, free: true)]
         })))
 
-        designs.append(("six-components", ComponentShowcase.design()))
+        designs.append(("component-showcase", ComponentShowcase.design()))
         return designs
     }
 
