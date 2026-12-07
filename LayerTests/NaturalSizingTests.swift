@@ -33,6 +33,7 @@ import Testing
             .searchField: (.widthOffered(ideal: 353, height: 36), false, nil, nil),
             .secureField: (.widthOffered(ideal: 280, height: 48), false, nil, nil),
             .textArea: (.widthOffered(ideal: 280, height: 120), false, nil, nil),
+            .datePicker: (.widthOffered(ideal: 353, height: 44), false, nil, nil),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {
@@ -49,7 +50,7 @@ import Testing
         let taking = ElementKind.allCases.filter(\.spec.natural.takesTheWidthOffered)
         #expect(Set(taking) == [
             .title, .body, .text, .textField, .divider, .progress, .image, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar,
-            .searchField, .secureField, .textArea,
+            .searchField, .secureField, .textArea, .datePicker,
         ])
         for kind in ElementKind.allCases {
             #expect(NaturalSize.takesTheWidthOffered(kind) == kind.spec.natural.takesTheWidthOffered, Comment(rawValue: kind.rawValue))

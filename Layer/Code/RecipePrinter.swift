@@ -155,6 +155,11 @@ enum RecipePrinter {
             ]
             }
             return ["HStack(spacing: 0) {"] + columns + ["}"] + modifiers("    ")
+
+        case .datePicker(let label, let parts):
+            let shown = DateParts(reading.text(parts)).components.map { "." + $0 }.joined(separator: ", ")
+            return ["DatePicker(\(Generator.literal(reading.text(label) ?? "")), selection: .constant(Date()), "
+                + "displayedComponents: [\(shown)])"] + modifiers("    ")
         }
     }
 
@@ -170,7 +175,7 @@ enum RecipePrinter {
     static func sizesItself(_ recipe: Recipe, across: Bool) -> Bool {
         switch recipe.root.view {
         case .text, .toggle, .divider, .progress: true
-        case .textField, .picker, .slider, .stepper, .labeledContent, .hStack: across
+        case .textField, .picker, .slider, .stepper, .labeledContent, .hStack, .datePicker: across
         case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty, .label, .spacer, .glyph, .tabBar: false
         }
     }
@@ -179,7 +184,7 @@ enum RecipePrinter {
         switch recipe.root.view {
         case .text, .note: true
         case .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink, .panel, .empty,
-             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar:
+             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar, .datePicker:
             false
         }
     }

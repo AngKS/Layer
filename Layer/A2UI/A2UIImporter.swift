@@ -745,11 +745,6 @@ private struct ScreenBuilder {
             node = checkBox(id, component, at: place)
         case "ChoicePicker":
             node = choicePicker(id, component, at: place)
-        case "DateTimeInput":
-            node = make(.textField, id, at: place)
-            node.content.text = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
-                ?? ElementKind.textField.placeholder
-            report(.nearestKind, id, nil, "Layer has no date or time picker, so it's a text field.")
         default:
             report(.unknownComponent, id, "component", "Layer has no node for the component \(type), so it isn't imported.")
             return nil
@@ -757,7 +752,7 @@ private struct ScreenBuilder {
         return node
     }
 
-    private static let basicReadByMapping: Set<String> = ["Slider"]
+    private static let basicReadByMapping: Set<String> = ["Slider", "DateTimeInput"]
 
     private func trustedKind(of component: Component) -> ElementKind? {
         guard trustsLayerLook,
@@ -777,6 +772,14 @@ private struct ScreenBuilder {
                 node.name = Self.nonEmpty(string(component[field.name], of: id, field: field.name, at: place))
             case .property(let key):
                 guard let property = kind.spec.property(key) else { continue }
+                if case .flag = field.form {
+                    guard mapping.fields.first(where: { other in
+                        if case .flag = other.form, case .property(key) = other.source { true } else { false }
+                    })?.name == field.name, let value = flagged(property, in: mapping, component, of: id, at: place)
+                    else { continue }
+                    node.content[key] = value
+                    continue
+                }
                 if case .chosen = field.form {
                     guard let value = chosen(component[field.name], among: component["options"], of: id, field: field.name,
                                              at: place).flatMap(property.kept) else { continue }
@@ -807,6 +810,17 @@ private struct ScreenBuilder {
         }
         node.content.keepToEachOther(kind.spec.properties)
         return node
+    }
+
+    private mutating func flagged(_ property: PropertySpec, in mapping: A2UIMapping, _ component: Component, of id: String,
+                                  at place: Place) -> PropertyValue? {
+        guard case .choice(let words) = property.type else { return nil }
+        var flags: [(on: Set<String>, isSet: Bool)] = []
+        for field in mapping.fields {
+            guard case .property(property.key) = field.source, case .flag(let on) = field.form else { continue }
+            flags.append((on, bool(component[field.name], of: id, field: field.name, at: place) ?? false))
+        }
+        return words.first { word in flags.allSatisfy { $0.on.contains(word) == $0.isSet } }.map(PropertyValue.text)
     }
 
     private mutating func part(of id: String, key: PropertyKey, field: String, words: [String: String],

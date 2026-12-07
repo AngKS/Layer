@@ -301,6 +301,7 @@ struct ShapeTests {
             "secureField | Secure Field | Inputs | password, passcode, secret, login, input | secureField",
             "textArea | Text Area | Inputs | notes, message, comment, multiline, textbox | textArea",
             "pickerMenu | Picker Menu | Inputs | dropdown, menu, select, sort, popup, choose | pickerMenu",
+            "datePicker | Date Picker | Inputs | date, time, calendar, when, booking | datePicker",
             "toggle | Toggle | Controls | switch, on, off, setting | toggle",
             "checkbox | Checkbox | Controls | check, tick, box, agree | checkbox",
             "radio | Radio Button | Controls | option, choice, select | radio",
@@ -317,7 +318,7 @@ struct ShapeTests {
         ])
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Secure Field", "Text Area",
-            "Picker Menu", "Toggle",
+            "Picker Menu", "Date Picker", "Toggle",
             "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar",
             "Image", "Avatar", "Sticky Note",
             "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
@@ -338,6 +339,7 @@ struct ShapeTests {
             ("secureField", .secureField, "Password", nil, true, nil, CGSize(width: 333, height: 48)),
             ("textArea", .textArea, "Notes", nil, true, nil, CGSize(width: 333, height: 120)),
             ("pickerMenu", .pickerMenu, "Sort by", nil, true, nil, CGSize(width: 353, height: 44)),
+            ("datePicker", .datePicker, "Date", nil, true, nil, CGSize(width: 353, height: 44)),
             ("toggle", .toggle, "", nil, true, nil, CGSize(width: 51, height: 31)),
             ("checkbox", .checkbox, "", nil, true, nil, CGSize(width: 24, height: 24)),
             ("radio", .radio, "", nil, true, nil, CGSize(width: 24, height: 24)),

@@ -22,6 +22,7 @@ import Testing
             .tabBar: [.items(label: "Tabs", maximum: 5), .indexMenu(label: "Selected", into: .items)],
             .symbol: [.symbolSearch(label: "Symbol", isOptional: false)],
             .image: [.segmented(label: "Aspect", options: ["None", "Square", "4:3", "16:9", "3:4"])],
+            .datePicker: [.segmented(label: "Shows", options: ["Date", "Time", "Date and time"])],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

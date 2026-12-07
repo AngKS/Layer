@@ -15,7 +15,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     )
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area or sticky note.")
+    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker or sticky note.")
     var kind: ElementKindChoice
 
     @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given. For a list, the words separated by /, such as Day / Week / Month. A tab's symbol goes in brackets: Home (house).")
@@ -27,7 +27,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     @Parameter(title: "Colour", description: "Its fill colour, such as blue. Layer's own colour if not given.")
     var colour: ColourOption?
 
-    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, square, 4:3, 16:9, 3:4 or any aspect for an image, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, chevron/no chevron.")
+    @Parameter(title: "Look", description: "Comma-separated look words: a colour name or hex, regular/medium/semibold/bold, a size such as 18pt, radius 12, text white, on/off, a percentage for a progress bar, filled/bordered/plain, square, 4:3, 16:9, 3:4 or any aspect for an image, date, time or date and time for a date picker, left/centre/right, shadow, border red, opacity 50%, value 3, from 1 to 10, step 5, selected Week, options A / B, detail On, symbol bell, chevron/no chevron.")
     var look: String?
 
     @Parameter(title: "X", description: "Distance of its left edge from the screen's left edge, in points; on the open canvas, from the canvas's left edge in canvas points. Centred if not given.")

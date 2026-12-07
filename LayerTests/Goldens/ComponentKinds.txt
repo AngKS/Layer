@@ -623,5 +623,30 @@ laid out: 20,79 353x120 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, sizing, text, width, x, y
 
+## datePicker
+name: Date Picker | symbol: calendar | placeholder: Date
+hasText: true | belongsOnScreens: true | prompt: datePicker
+written as: date picker, datepicker, time picker, date and time picker
+found by each of its written names: true
+size: 353x44 | sketched small: 353x44 | sketched large: 353x44 | sketched 90x300: 353x44
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,704 353x44 - | among others: 20,704 353x44 - | on iPad: 20,704 780x44 -
+sketched half-left: 20,404 353x44 - | among others: 20,404 353x44 - | on iPad: 20,404 780x44 -
+sketched narrow-right: 20,292 353x44 - | among others: 20,292 353x44 - | on iPad: 20,292 780x44 -
+sketched small-centre: 20,204 353x44 - | among others: 20,204 353x44 - | on iPad: 20,204 780x44 -
+sketched leading-text: 20,116 353x44 - | among others: 20,116 353x44 - | on iPad: 20,116 780x44 -
+sketched tall: 20,348 353x44 - | among others: 20,348 353x44 - | on iPad: 20,348 780x44 -
+sketched short-title: 20,104 353x44 - | among others: 20,108 353x44 - | on iPad: 20,104 780x44 -
+sketched big-title: 20,124 353x44 - | among others: 20,124 353x44 - | on iPad: 20,124 780x44 -
+resized to nothing: 40,40 120x32 | resized taller: 20,10 120x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 353x44 tint #CD6C57 text "Date"
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: false | hasCornerRadius: false | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x44 | drawn small: 353x44
+in an outline: 353x44 | in a row: 170x44 | at 40pt: 353x44
+laid out: 20,79 353x44 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, parts, sizing, text, width, x, y
+
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

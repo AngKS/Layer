@@ -434,6 +434,7 @@
 		991427D64C338E3DBF5AEAE2 /* canvas-textField-centre.png in Resources */ = {isa = PBXBuildFile; fileRef = 8B696E4BEEBFBEE2F094661B /* canvas-textField-centre.png */; };
 		994003D38AB94A30E2757283 /* StructureBenchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 656F223D85F83EB883BA08F1 /* StructureBenchmark.swift */; };
 		9988F10C91C57249A09E7BBF /* ControlRecipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C7AB8322D5185DA367DC527 /* ControlRecipeTests.swift */; };
+		9BFCDA4B4114BEA1500A1024 /* DatePickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FDFA86925BB426177833FDA /* DatePickerTests.swift */; };
 		9C45A91F7426D9DBC26A31C2 /* radio_noisy_2.json in Resources */ = {isa = PBXBuildFile; fileRef = 64B6362E744A11D2855E4335 /* radio_noisy_2.json */; };
 		9C4F41840BC219253D87E9D7 /* canvas-text-turned.png in Resources */ = {isa = PBXBuildFile; fileRef = 31FC67EE5FAFA4192A846EDC /* canvas-text-turned.png */; };
 		9C6B2E56A2E344466C2542A6 /* A2UIImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ABF5FC0F8168404A68678ED /* A2UIImportTests.swift */; };
@@ -577,6 +578,7 @@
 		C84822AEF642AFA60B133D1D /* A2UIMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4546E58022987A3157149CB8 /* A2UIMapping.swift */; };
 		C9BDA8B9C091385B6042A68E /* RecipePrinterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3212A448581E0A92C7DE01A /* RecipePrinterTests.swift */; };
 		C9EA89DD04E6425D00D14ECA /* ScreenPromptWordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F2474EF81C8AF21D8A04E28 /* ScreenPromptWordingTests.swift */; };
+		CA1574ABF1FDD8C9568F1BF9 /* canvas-datePicker.png in Resources */ = {isa = PBXBuildFile; fileRef = 1EBDA519F8A7BDB6D86D968C /* canvas-datePicker.png */; };
 		CA4E304A9F506A55F73D2545 /* DictationRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE54558C303693792ED4E2B5 /* DictationRoute.swift */; };
 		CA50927BD1C83B3DABB19186 /* SketchIntent+Making.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0635EBB9749D38BC2D159B /* SketchIntent+Making.swift */; };
 		CA5EEF985F2CCBAEDDAF6CCB /* BlockVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4A0DA2C439CC66AA663F327 /* BlockVoiceTests.swift */; };
@@ -619,6 +621,7 @@
 		D72B69C6137284B8DD46DA34 /* a2ui-scaffold-simple-login-form.json in Resources */ = {isa = PBXBuildFile; fileRef = 41DD1EB0B4F972051FF22158 /* a2ui-scaffold-simple-login-form.json */; };
 		D78B8ED2A55474971920AB93 /* StructurePassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82AEA9DCE10C2108C327B1F3 /* StructurePassTests.swift */; };
 		D79804427E2A772E95BC2021 /* DrawingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070053D99B0A7C97A3F03527 /* DrawingTests.swift */; };
+		D7B36972C7AEA16607CDAC42 /* canvas-datePicker-standard.png in Resources */ = {isa = PBXBuildFile; fileRef = 15AC1CCFEA0404C2BA905CFE /* canvas-datePicker-standard.png */; };
 		D86F708A0368D0D8DE747BF8 /* button_clean_1.json in Resources */ = {isa = PBXBuildFile; fileRef = 764B7346C716553C4EA3B0D7 /* button_clean_1.json */; };
 		D89CFFF3F06D93AA6BE869A5 /* canvas-body-small-tokens.png in Resources */ = {isa = PBXBuildFile; fileRef = E08AF2FE1C77FCAA378830ED /* canvas-body-small-tokens.png */; };
 		D90DBC2CE6972D4D8C525BA3 /* LayerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86D147145295F9A54C7F7589 /* LayerApp.swift */; };
@@ -696,6 +699,7 @@
 		F0DE8DF3916387B495556C31 /* Button.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D03E6140CC29A796715030E /* Button.swift */; };
 		F10AA36D30720E50EDF12250 /* LayerNode+PropertyCoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CA97D4D00F14AFE0BB4CF8D /* LayerNode+PropertyCoding.swift */; };
 		F10FA56131DA11102F2F1B5B /* canvas-card.png in Resources */ = {isa = PBXBuildFile; fileRef = 992386235E972AFAEBCA8DAC /* canvas-card.png */; };
+		F1780917DDFDDCBC72DB2FFD /* DatePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2E82C71D1D267E49737278 /* DatePicker.swift */; };
 		F1BFED39D204E3A1E37D356B /* screen_clean_1.json in Resources */ = {isa = PBXBuildFile; fileRef = B2F4F9E3F4D04172EE2A81BB /* screen_clean_1.json */; };
 		F1EAC7322E662972DC8B1E57 /* canvas-tabBar-five.png in Resources */ = {isa = PBXBuildFile; fileRef = 1A331860DC789DBE9E02DD3B /* canvas-tabBar-five.png */; };
 		F25D0BC2984F412F13CCA16F /* canvas-text-empty.png in Resources */ = {isa = PBXBuildFile; fileRef = CBB973C39C7191626AC3A867 /* canvas-text-empty.png */; };
@@ -832,6 +836,7 @@
 		12F2E3A4DE0AF96D41BD0ACA /* TreeRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeRules.swift; sourceTree = "<group>"; };
 		147C4A4865B04464DB5F4D55 /* BlockParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockParts.swift; sourceTree = "<group>"; };
 		158D37B7210214BB15429492 /* VoiceScreenLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceScreenLayoutTests.swift; sourceTree = "<group>"; };
+		15AC1CCFEA0404C2BA905CFE /* canvas-datePicker-standard.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-datePicker-standard.png"; sourceTree = "<group>"; };
 		15CAD19D94C39802B5F50217 /* Progress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Progress.swift; sourceTree = "<group>"; };
 		16940E2D021DA7E50A185501 /* Code-kinds.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Code-kinds.txt"; sourceTree = "<group>"; };
 		16F46B925DA4B0FDA7BC25E0 /* RecipeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeTests.swift; sourceTree = "<group>"; };
@@ -857,6 +862,7 @@
 		1E65A93FAB2CE71C4B52A8C5 /* canvas-card-tokens.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-card-tokens.png"; sourceTree = "<group>"; };
 		1E66F8B24F0025249CF9183C /* canvas-tabBar-standard.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-tabBar-standard.png"; sourceTree = "<group>"; };
 		1EB7A8DB4716A5DFFF649DDC /* A2UIImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = A2UIImporter.swift; sourceTree = "<group>"; };
+		1EBDA519F8A7BDB6D86D968C /* canvas-datePicker.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-datePicker.png"; sourceTree = "<group>"; };
 		1F2F9E3C7D7BE0824538D30C /* toggle_jittered_1a.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = toggle_jittered_1a.json; sourceTree = "<group>"; };
 		1F3F65930923986507700DF7 /* unknown_jittered_1a.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = unknown_jittered_1a.json; sourceTree = "<group>"; };
 		1FBBF5A3BCE7E5D6FDC651B7 /* CanvasBenchmarkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasBenchmarkUITests.swift; sourceTree = "<group>"; };
@@ -1137,6 +1143,7 @@
 		7EF06558001F9646F506F005 /* text_noisy_2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = text_noisy_2.json; sourceTree = "<group>"; };
 		7F2BF93CE41926C0591EE8B7 /* VoiceRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRoute.swift; sourceTree = "<group>"; };
 		7F4882E4611490DB1BB59778 /* ScreenEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenEditor.swift; sourceTree = "<group>"; };
+		7FDFA86925BB426177833FDA /* DatePickerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatePickerTests.swift; sourceTree = "<group>"; };
 		800E83124DC63477FF49470B /* ScreenGenerationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenGenerationTests.swift; sourceTree = "<group>"; };
 		807E021B6A5C95E3E3B01891 /* stickyNote_noisy_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = stickyNote_noisy_1.json; sourceTree = "<group>"; };
 		80CD74B1AA8568D6868C290E /* TreeValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeValidatorTests.swift; sourceTree = "<group>"; };
@@ -1224,6 +1231,7 @@
 		9DB8508062F0FCE3B420A9EB /* structure-grid_clean_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "structure-grid_clean_1.json"; sourceTree = "<group>"; };
 		9DD0A4E28AD3705AB19AF1C5 /* CustomDevicesAndTokensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomDevicesAndTokensTests.swift; sourceTree = "<group>"; };
 		9DFE92C5BAAA58E0F2C8D526 /* VoiceDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceDemo.swift; sourceTree = "<group>"; };
+		9E2E82C71D1D267E49737278 /* DatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatePicker.swift; sourceTree = "<group>"; };
 		9E2F9D69AE1B99F9418609F7 /* TreeContent+Devices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TreeContent+Devices.swift"; sourceTree = "<group>"; };
 		9E5A14D368C0290A09CD4A94 /* DesignLayoutTreeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignLayoutTreeTests.swift; sourceTree = "<group>"; };
 		9EB6322E8A2E36BF45BB3A17 /* DesignTokensSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensSection.swift; sourceTree = "<group>"; };
@@ -1711,6 +1719,7 @@
 				7D03E6140CC29A796715030E /* Button.swift */,
 				B57E8D34162B5B0A75412D35 /* Card.swift */,
 				211D3C0EFC7F0AD04C858450 /* Checkbox.swift */,
+				9E2E82C71D1D267E49737278 /* DatePicker.swift */,
 				33D5060E9FDB36912AF3B45C /* Divider.swift */,
 				E8CC40FB861370F76CC7E735 /* Drawing.swift */,
 				95936661E0397A1E5F79CE40 /* Group.swift */,
@@ -1855,6 +1864,8 @@
 				992386235E972AFAEBCA8DAC /* canvas-card.png */,
 				86E34CEAE99E0AA40D5ADF5E /* canvas-checkbox-off.png */,
 				8C723352E675971B223048C0 /* canvas-checkbox-on.png */,
+				15AC1CCFEA0404C2BA905CFE /* canvas-datePicker-standard.png */,
+				1EBDA519F8A7BDB6D86D968C /* canvas-datePicker.png */,
 				ED27CD728A488F12EE6DD297 /* canvas-divider.png */,
 				E8278452EAF3E32CE357B711 /* canvas-drawing.png */,
 				C87861BCFB6AB37AD85D007B /* canvas-group.png */,
@@ -2013,6 +2024,7 @@
 				1C7AB8322D5185DA367DC527 /* ControlRecipeTests.swift */,
 				FA837C44409075331387E5B4 /* CorrectedReadingTests.swift */,
 				9DD0A4E28AD3705AB19AF1C5 /* CustomDevicesAndTokensTests.swift */,
+				7FDFA86925BB426177833FDA /* DatePickerTests.swift */,
 				F4EA6E5140652F40C930FD25 /* DesignFileV4Tests.swift */,
 				9E5A14D368C0290A09CD4A94 /* DesignLayoutTreeTests.swift */,
 				01548CA8886933886FFD4CCD /* DesignTests.swift */,
@@ -2748,6 +2760,8 @@
 				F10FA56131DA11102F2F1B5B /* canvas-card.png in Resources */,
 				783D4505D696FBBFABECD237 /* canvas-checkbox-off.png in Resources */,
 				1654B07C4808DA1FA16ED777 /* canvas-checkbox-on.png in Resources */,
+				D7B36972C7AEA16607CDAC42 /* canvas-datePicker-standard.png in Resources */,
+				CA1574ABF1FDD8C9568F1BF9 /* canvas-datePicker.png in Resources */,
 				A6DA825FC04FA28D569BADB1 /* canvas-divider.png in Resources */,
 				EFBCCA580AD1E3610BD06A34 /* canvas-drawing.png in Resources */,
 				1D0320DE8E0CF55BC843AE91 /* canvas-group.png in Resources */,
@@ -3044,6 +3058,7 @@
 				9988F10C91C57249A09E7BBF /* ControlRecipeTests.swift in Sources */,
 				F570CE4CD3F43F48892C0B64 /* CorrectedReadingTests.swift in Sources */,
 				F5572C6191A94D9D9D68C235 /* CustomDevicesAndTokensTests.swift in Sources */,
+				9BFCDA4B4114BEA1500A1024 /* DatePickerTests.swift in Sources */,
 				EC320670E7337DC8E2CDE1C7 /* DesignFileV4Tests.swift in Sources */,
 				805901DD0446115A7B8CED6C /* DesignLayoutTreeTests.swift in Sources */,
 				3A7846E3163FA2ACB288B943 /* DesignTests.swift in Sources */,
@@ -3236,6 +3251,7 @@
 				221A4331423E9F3874703254 /* ComponentRule.swift in Sources */,
 				6CFC41C9DECBF999C184E829 /* ComponentSpec.swift in Sources */,
 				81E988876029F80E1E5AA0D7 /* CustomDeviceSheet.swift in Sources */,
+				F1780917DDFDDCBC72DB2FFD /* DatePicker.swift in Sources */,
 				B864118BC7248D0EDB408350 /* DemoScript.swift in Sources */,
 				9F95AB78B2539081238FBFFB /* Design.swift in Sources */,
 				CEF2BEFD5E7785E6232D94C8 /* DesignActions.swift in Sources */,

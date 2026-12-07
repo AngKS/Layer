@@ -87,7 +87,7 @@ enum HandMadeRecipes {
         Recipe.Step(view: .textField(prompt: bound("words"), form: form), modifiers: [.init(.padding(12, acrossOnly: true))])
     }
 
-    static func fields() -> [Made] {
+    static func inputs() -> [Made] {
         let size = CGSize(width: 300, height: 44), tall = CGSize(width: 300, height: 120)
         let words: [PropertyKey: PropertyValue] = ["words": .text("Your words")]
         return [
@@ -95,6 +95,10 @@ enum HandMadeRecipes {
             Made(name: "field-secure", step: field(.secure), node: node(words, size: size), size: size),
             Made(name: "field-multiline", step: field(.multiline), node: node(words, size: tall), size: tall),
             Made(name: "field-search", step: field(.search), node: node(words, size: size), size: size),
+            Made(name: "date", step: Recipe.Step(view: .datePicker(label: .literal(.text("Check-in")), parts: bound("parts"))),
+                 node: node(["parts": .text("date and time")], size: size), size: size),
+            Made(name: "time", step: Recipe.Step(view: .datePicker(label: .literal(.text("Alarm")), parts: bound("parts"))),
+                 node: node(["parts": .text("time")], size: size), size: size),
         ]
     }
 
@@ -131,7 +135,7 @@ enum HandMadeRecipes {
     }
 
     static func made(_ name: String) -> Made {
-        (controls() + parts() + fields()).first { $0.name == name }!
+        (controls() + parts() + inputs()).first { $0.name == name }!
     }
 
     static func lines(_ made: Made, frames: [String] = []) -> [String] {
@@ -150,7 +154,7 @@ enum HandMadeRecipes {
 
     static func viewTypesFile() -> String {
         var lines = ["import SwiftUI", ""]
-        for (index, made) in (controls() + parts() + fields()).enumerated() {
+        for (index, made) in (controls() + parts() + inputs()).enumerated() {
             lines.append("// \(made.name)")
             lines.append("struct HandMadeRecipe\(index + 1): View {")
             lines.append("    var body: some View {")

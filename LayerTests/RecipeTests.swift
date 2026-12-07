@@ -53,6 +53,7 @@ import Testing
             .searchField: (.textField(prompt: .property(.text), form: .search), .init(inferred: .sizeOrFill, positioned: .size)),
             .secureField: (.textField(prompt: .property(.text), form: .secure), .init(inferred: .sizeOrFill, positioned: .size)),
             .textArea: (.textField(prompt: .property(.text), form: .multiline), .init(inferred: .sizeOrFill, positioned: .size)),
+            .datePicker: (.datePicker(label: .property(.text), parts: .property(.parts)), .init(inferred: .sizeOrFill, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {

@@ -30,6 +30,7 @@ extension ElementKind {
         case .searchField: Catalogue.searchField
         case .secureField: Catalogue.secureField
         case .textArea: Catalogue.textArea
+        case .datePicker: Catalogue.datePicker
         }
     }
 }

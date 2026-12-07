@@ -241,6 +241,22 @@ struct RecipeView: View {
         case .tabBar(let items, let selection):
             TabBarStandIn(items: reading.items(items), chosen: reading.index(selection, in: items), tint: tint)
 
+        case .datePicker(let label, let parts):
+            HStack(spacing: 6) {
+                self.text(reading.text(label) ?? "")
+                Spacer(minLength: 8)
+                ForEach(DateParts(reading.text(parts)).sample, id: \.self) { words in
+                    Text(words)
+                        .font(.system(size: reading.points(.style(.fontSize))))
+                        .foregroundStyle(Theme.inkTint.color)
+                        .lineLimit(1)
+                        .padding(.horizontal, 11)
+                        .frame(height: max(min(frame.height, 34), 0))
+                        .background(Theme.segmentTrack, in: .capsule)
+                }
+            }
+            .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
+
         case .label(let title, let symbol):
             styled(labelPart(title: title, symbol: symbol))
 
