@@ -142,6 +142,7 @@ private struct Writer {
     private func component(of node: LayerNode, id: String, as mapping: A2UIMapping) -> JSONObject {
         var component: JSONObject = ["id": id, "component": mapping.component]
         if let variant = mapping.variant { component["variant"] = variant }
+        for (name, value) in mapping.marks { component[name] = value }
         for field in mapping.fields {
             if case .part = field.form {
                 var children = component[field.name] as? [String] ?? []
@@ -169,8 +170,12 @@ private struct Writer {
         let ids = children.map(A2UIExporter.id(of:))
         switch layout {
         case .stack(let stack):
+            let align = stack.alignment == .fill ? "stretch" : stack.alignment.rawValue
+            if stack.scrolls {
+                return ["id": id, "component": "List", "children": ids, "direction": "horizontal", "align": align]
+            }
             return ["id": id, "component": stack.axis == .horizontal ? "Row" : "Column", "children": ids,
-                    "justify": stack.justify.rawValue, "align": stack.alignment == .fill ? "stretch" : stack.alignment.rawValue]
+                    "justify": stack.justify.rawValue, "align": align]
         case .grid(let grid):
             return ["id": id, "component": "LayerGrid", "children": ids, "columns": min(max(grid.columns, 1), 12),
                     "columnSpacing": Self.length(grid.columnSpacing), "rowSpacing": Self.length(grid.rowSpacing)]

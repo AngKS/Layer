@@ -16,8 +16,9 @@ import Testing
         if case .stack(let stack) = node.resolvedLayout { stack } else { nil }
     }
 
-    @Test func theSixBlocksAreListedOnceEach() {
-        #expect(Catalogue.blocks.map(\.id) == ["imageGallery", "profileHeader", "listSection", "statRow", "emptyState", "bottomActionBar"])
+    @Test func theBlocksAreListedOnceEach() {
+        #expect(Catalogue.blocks.map(\.id) == ["imageGallery", "profileHeader", "listSection", "statRow", "emptyState", "bottomActionBar",
+                                               "searchHeader", "carousel", "hero", "featureList"])
         let names = Catalogue.blocks.flatMap(\.writtenNames)
         #expect(Set(names).count == names.count)
         let kindNames = Set(ElementKind.allCases.flatMap(\.spec.writtenNames))
@@ -32,8 +33,8 @@ import Testing
     }
 
     @Test func eachBlockIsToldWhereItWasDecided() {
-        #expect(Catalogue.blocks(exposedTo: .hostedVoice).count == 6)
-        #expect(Catalogue.blocks(exposedTo: .screenPrompt).count == 6)
+        #expect(Catalogue.blocks(exposedTo: .hostedVoice).count == 10)
+        #expect(Catalogue.blocks(exposedTo: .screenPrompt).count == 10)
         #expect(Catalogue.blocks(exposedTo: .onDeviceVoice).map(\.id) == ["imageGallery"])
         #expect(Catalogue.blocks(exposedTo: .compactScreenPrompt).map(\.id) == ["imageGallery", "profileHeader", "emptyState"])
         #expect(Catalogue.blocks(exposedTo: .siri).isEmpty)
@@ -169,6 +170,96 @@ import Testing
         #expect(two.children.map(\.content.buttonLook) == [nil, .plain])
     }
 
+    @Test func theSearchHeaderIsASearchFieldOverChips() throws {
+        let header = LayerNode.block(Catalogue.searchHeader)
+        let column = try #require(Self.stack(header))
+        #expect(column.axis == .vertical && column.alignment == .fill)
+        #expect(header.children.map(\.kind) == [.searchField, .chips])
+        #expect(header.children.allSatisfy { $0.width.mode == .fill(weight: 1) })
+        #expect(header.children[0].writtenWords == "Search")
+
+        let plain = LayerNode.block(Catalogue.searchHeader, setting: [.filters: .bool(false)])
+        #expect(plain.children.map(\.kind) == [.searchField])
+        #expect(plain.content[.filters] == .bool(false))
+    }
+
+    @Test func theCarouselIsAHeaderOverAScrollingRowOfCards() throws {
+        let carousel = LayerNode.block(Catalogue.carousel)
+        #expect(Self.stack(carousel)?.axis == .vertical)
+        #expect(carousel.children.map(\.kind) == [.text, .group])
+        #expect(carousel.children[0].writtenWords == "Featured" && carousel.children[0].style.fontWeight == .semibold)
+        let row = try #require(Self.stack(carousel.children[1]))
+        #expect(row.axis == .horizontal && row.scrolls)
+        let cards = carousel.children[1].children
+        #expect(cards.count == 4 && cards.allSatisfy { $0.kind == .card })
+        for card in cards {
+            #expect(card.width.mode == .fixed && card.frame.width == 220 && card.height.mode == .fit)
+            #expect(card.children.map(\.kind) == [.image, .text, .body])
+            #expect(card.children[0].content[.aspect] == .text("4:3") && card.children[0].width.mode == .fill(weight: 1))
+            #expect(card.children[1].style.fontWeight == .semibold)
+            #expect(card.children[2].style.textColor == BlockParts.secondary)
+        }
+        #expect(Set(cards.map { $0.children[1].writtenWords }).count == 4)
+
+        let set = LayerNode.block(Catalogue.carousel, setting: [.header: .text("New in"), .count: .number(8), .aspect: .text("3:4")])
+        #expect(set.children[0].writtenWords == "New in")
+        #expect(set.children[1].children.count == 8)
+        #expect(set.children[1].leaves.filter { $0.kind == .image }.allSatisfy { $0.content[.aspect] == .text("3:4") })
+        #expect(LayerNode.block(Catalogue.carousel, setting: [.count: .number(1)]).children[1].children.count == 2)
+    }
+
+    @Test func aCarouselShowsACardAndAHalfOnAPhone() throws {
+        let root = TreeRules.laidOut(Outline.parse("carousel", isComplete: true), deviceID: "iphone", settings: CanvasSettings(),
+                                     previous: nil)
+        let carousel = try #require(root.children.first { $0.block != nil })
+        let row = carousel.children[1]
+        let shown = row.frame.width
+        let cards = row.children.map(\.frame)
+        #expect(cards[0].maxX < shown && cards[1].minX < shown && cards[1].maxX > shown)
+        let seen = (shown - cards[1].minX) / cards[1].width
+        #expect(seen > 0.4 && seen < 0.7, "\(seen) of the second card shows")
+        #expect(TreeValidator.check(root, on: .iPhone).isEmpty)
+    }
+
+    @Test func theHeroIsWhiteWordsOverTheBottomOfItsImage() throws {
+        let hero = LayerNode.block(Catalogue.hero)
+        #expect(hero.resolvedLayout == .overlay(LayerNode.Alignment(horizontal: .start, vertical: .end)))
+        #expect(hero.children.map(\.kind) == [.image, .group])
+        let image = hero.children[0]
+        #expect(image.content[.aspect] == .text("4:3") && image.width.mode == .fill(weight: 1))
+        let words = hero.children[1]
+        #expect(words.children.map(\.kind) == [.title, .body])
+        #expect(words.children.allSatisfy { $0.style.textColor == RGBColor(hex: 0xFFFFFF) })
+        #expect(words.padding == LayerNode.Padding(all: 16))
+
+        let bare = LayerNode.block(Catalogue.hero, setting: [.caption: .bool(false)])
+        #expect(bare.children[1].children.map(\.kind) == [.title])
+
+        let root = TreeRules.laidOut(Outline.parse("hero section", isComplete: true), deviceID: "iphone", settings: CanvasSettings(),
+                                     previous: nil)
+        let placed = try #require(root.children.first { $0.block != nil })
+        #expect(abs(placed.children[0].frame.height - placed.frame.width * 3 / 4) < 1)
+        #expect(placed.frame.height == placed.children[0].frame.height)
+        #expect(placed.children[1].frame.maxY == placed.frame.height && placed.children[1].frame.minX == 0)
+    }
+
+    @Test func theFeatureListIsAColumnOfTintedSymbolsBesideWords() throws {
+        let list = LayerNode.block(Catalogue.featureList)
+        #expect(Self.stack(list)?.axis == .vertical)
+        #expect(list.children.count == 3)
+        for row in list.children {
+            #expect(Self.stack(row)?.axis == .horizontal)
+            #expect(row.children.map(\.kind) == [.symbol, .group])
+            let symbol = row.children[0]
+            #expect(symbol.frame.size == CGSize(width: 28, height: 28) && symbol.style.tint == Theme.accent)
+            #expect(row.children[1].children.map(\.kind) == [.text, .body])
+            #expect(row.children[1].children[0].style.fontWeight == .semibold)
+            #expect(row.children[1].children[1].style.textColor == BlockParts.secondary)
+        }
+        #expect(LayerNode.block(Catalogue.featureList, setting: [.count: .number(6)]).children.count == 6)
+        #expect(LayerNode.block(Catalogue.featureList, setting: [.count: .number(9)]).children.count == 6)
+    }
+
     @Test func lookWordsSetABlocksProperties() {
         let gallery = Catalogue.imageGallery
         #expect(gallery.values(fromLook: ["3 columns", "6"]) == [.columns: .number(3), .count: .number(6)])
@@ -181,6 +272,11 @@ import Testing
         #expect(Catalogue.emptyState.values(fromLook: ["symbol magnifyingglass", "no button"])
             == [.symbol: .text("magnifyingglass"), .action: .bool(false)])
         #expect(Catalogue.bottomActionBar.values(fromLook: ["secondary"]) == [.secondary: .bool(true)])
+        #expect(Catalogue.searchHeader.values(fromLook: ["no filters"]) == [.filters: .bool(false)])
+        #expect(Catalogue.carousel.values(fromLook: ["5 cards", "header Trending", "16:9"])
+            == [.count: .number(5), .header: .text("Trending"), .aspect: .text("16:9")])
+        #expect(Catalogue.hero.values(fromLook: ["without caption"]) == [.caption: .bool(false)])
+        #expect(Catalogue.featureList.values(fromLook: ["4"]) == [.count: .number(4)])
     }
 
     @Test func aBlocksLookWordsGiveItsValuesBack() {

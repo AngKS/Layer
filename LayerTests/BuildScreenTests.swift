@@ -86,7 +86,7 @@ private final class BuildBundleMarker {}
         let id = try await build(try fixture("a2ui-scaffold-simple-login-form"), in: model)
 
         let root = try #require(model.store.root(of: id))
-        #expect(leaves(of: root).map(\.kind) == [.title, .textField, .textField, .button])
+        #expect(leaves(of: root).map(\.kind) == [.title, .textField, .secureField, .button])
         undo.undo()
         #expect(model.store.tree.screens.isEmpty)
     }

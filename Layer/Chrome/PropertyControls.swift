@@ -24,11 +24,15 @@ enum PropertyControl: Equatable {
 }
 
 extension PropertySpec {
+    static func choiceName(_ word: String) -> String {
+        word.prefix(1).uppercased() + word.dropFirst()
+    }
+
     var formatControl: PropertyControl? {
         switch type {
         case .bool: .toggle(label: label)
         case .fraction: .percentSlider(label: label)
-        case .choice(let words): .segmented(label: label, options: words.map(\.capitalized))
+        case .choice(let words): .segmented(label: label, options: words.map(PropertySpec.choiceName))
         case .texts(let maximum): .list(label: label, maximum: maximum)
         case .index(let list): .indexMenu(label: label, into: list)
         case .number(_, let step): .number(label: label, step: step ?? 1, isOptional: defaultValue == nil)
@@ -78,7 +82,7 @@ struct PropertyControls: View {
                     set: { word in change { $0.set(property.key, to: .text(word)) } }
                 )) {
                     ForEach(words, id: \.self) { word in
-                        Text(word.capitalized).tag(word)
+                        Text(PropertySpec.choiceName(word)).tag(word)
                     }
                 }
                 .pickerStyle(.segmented)

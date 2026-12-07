@@ -12,8 +12,7 @@ extension Catalogue {
                            keywords: ["list", "settings", "rows", "section", "grouped", "table", "menu", "preferences"]),
         ]),
         properties: [
-            BlockProperty(spec: PropertySpec(key: .header, type: .text, defaultValue: .text("Settings"), placeholder: nil,
-                                             label: "Header", spokenName: "header", outline: .named("header"))),
+            .header(default: "Settings"),
             .count(.count, 1...8, default: 3, label: "Rows", spokenName: "rows", units: ["rows", "row", "items", "item"],
                    bare: true, reads: .childCount),
         ],

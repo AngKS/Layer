@@ -79,14 +79,11 @@ import Testing
         #expect(trusted.content == leaf.content)
 
         let foreign = try #require(A2UIImporter.importJSON(lines, tokens: .standard, trustsLayerLook: false).screens.first?.root)
-        let column = try #require(foreign.children.first)
-        #expect(column.isContainer)
-        #expect(column.children.first?.kind == .text)
-        #expect(column.children.first?.content.text == "View")
-        let rows = Array(column.children.dropFirst())
-        #expect(rows.count == 4)
-        #expect(rows.map { $0.children.map(\.kind) } == Array(repeating: [.radio, .text], count: 4))
-        #expect(rows.map { $0.children.first?.content.isOn } == [false, false, true, false])
+        let chips = try #require(Self.firstLeaf(in: foreign))
+        #expect(chips.kind == .chips)
+        #expect(chips.name == "View")
+        #expect(chips.content[.options] == .texts(["List", "Grid", "Map", "Saved"]))
+        #expect(chips.content[.selection] == .number(2))
     }
 
     @Test func aChosenValueThatIsntAnIndexIsFoundByItsOption() throws {

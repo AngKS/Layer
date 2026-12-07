@@ -79,10 +79,16 @@ enum SwiftUICodeGenerator {
         #endif
         var writer = ScreenWriter(screen: screen, context: context, settings: settings)
         let body = writer.body()
-        var lines = ["import SwiftUI", "", "struct \(context.typeName(of: screen)): View {", "    var body: some View {"]
+        let imports = Self.imports(in: screen.root).union(["SwiftUI"]).sorted().map { "import \($0)" }
+        var lines = imports + ["", "struct \(context.typeName(of: screen)): View {", "    var body: some View {"]
         lines += body.map { "        " + $0 }
         lines += ["    }", "}"]
         return (lines, writer.usesTokens)
+    }
+
+    static func imports(in node: LayerNode) -> Set<String> {
+        guard !node.isHidden else { return [] }
+        return node.children.reduce(node.kind.spec.recipe.imports) { $0.union(imports(in: $1)) }
     }
 
     private static func preview(for screen: TreeScreen, in context: Context, settings: CodeSettings) -> [String] {
@@ -236,7 +242,8 @@ extension SwiftUICodeGenerator.ScreenWriter {
                             rotation: Double?) -> [String] {
         var lines = node.resolvedLayout == .free
             ? freeContainer(node)
-            : block(of: node) + heldToItsSize(node, stretched: stretched) + padding(node) + Generator.indented(frames)
+            : block(of: node) + heldToItsSize(node, stretched: stretched) + (node.scrolls ? [] : padding(node))
+                + Generator.indented(frames)
         if node.kind == .card {
             let background = cardBackground(node)
             lines.append("    .background(\(background.fill), in: .rect(cornerRadius: \(background.radius)))")
@@ -282,6 +289,10 @@ extension SwiftUICodeGenerator.ScreenWriter {
             : "HStack(alignment: .\(Generator.alignmentName(horizontal: nil, vertical: cross) ?? "center"), spacing: \(gap(stack.spacing))) {"
         var views: [[String]] = []
         for child in children { views.append(childLines(child, in: node)) }
+        if stack.scrolls {
+            let row = [opening] + Generator.indented(views.flatMap(\.self)) + ["}"] + padding(node)
+            return ["ScrollView(.horizontal, showsIndicators: false) {"] + Generator.indented(row) + ["}"]
+        }
         let fills = children.contains { child in
             if vertical, child.aspectRatio != nil { return false }
             if case .fill = (vertical ? child.height : child.width).mode { return true }
@@ -353,6 +364,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var found = ChildFrames()
         let aspect = child.isContainer ? nil : child.aspectRatio.flatMap { _ in Self.aspectLiteral(of: child) }
         if aspect != nil { height = (exact: nil, flexible: false, edge: own.vertical) }
+        let scrollsAlong = parent.scrolls && width.flexible
+        if scrollsAlong { width.flexible = false }
+        let takesAShare = scrollsAlong && !NaturalSize.measuresItsWords(child.kind)
 
         switch parent.resolvedLayout {
         case .stack(let stack) where stack.alignment == .fill && !NaturalSize.keepsItsShape(child.kind):
@@ -389,12 +403,17 @@ extension SwiftUICodeGenerator.ScreenWriter {
             let alignment = Generator.alignmentName(horizontal: width.flexible ? width.edge : nil, vertical: height.flexible ? height.edge : nil)
             frames.append(".frame(\((flexibleParts + [alignment.map { "alignment: .\($0)" }]).compactMap(\.self).joined(separator: ", ")))")
         }
+        if takesAShare {
+            let inset = parent.padding.leading + parent.padding.trailing
+            let length = inset > 0 ? "(length - \(Generator.number(inset)))" : "length"
+            frames.append(".containerRelativeFrame(.horizontal) { length, _ in \(length) * \(Double(LayerNode.Stack.scrollingFillShare)) }")
+        }
         found.lines = frames
         return found
     }
 
     static func aspectLiteral(of node: LayerNode) -> String? {
-        guard node.aspectRatio != nil, case .text(let word)? = node.content.others[.aspect] else { return nil }
+        guard node.aspectRatio != nil, let word = node.aspectWord else { return nil }
         if word == "square" { return "1" }
         let sides = word.split(separator: ":")
         guard sides.count == 2 else { return nil }

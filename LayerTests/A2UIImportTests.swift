@@ -40,7 +40,7 @@ import UIKit
         #expect(screen.surfaceID == "gallery-simple-login-form")
 
         let root = screen.root
-        #expect(shape(root) == "group(column)[title,textField,textField,button]")
+        #expect(shape(root) == "group(column)[title,textField,secureField,button]")
         #expect(root.source == LayerNode.Source(origin: .imported, key: "root"))
         #expect(stack(root)?.alignment == .fill)
         #expect(stack(root)?.justify == .start)
@@ -102,7 +102,7 @@ import UIKit
             ("Text", "text"),
             ("Image", "image"),
             ("Icon", "symbol"),
-            ("Video", "image"),
+            ("Video", "video"),
             ("AudioPlayer", "image"),
             ("Row", "group(row)[text,text]"),
             ("Column", "group(column)[text]"),
@@ -116,7 +116,7 @@ import UIKit
             ("CheckBox", "group(row)[checkbox,text]"),
             ("ChoicePicker", "group(column)[group(row)[radio,text],group(row)[radio,text]]"),
             ("Slider", "slider"),
-            ("DateTimeInput", "textField"),
+            ("DateTimeInput", "datePicker"),
             ("Tabs' bar", "tabBar"),
         ]
         #expect(root.children.count == rows.count)
@@ -144,8 +144,9 @@ import UIKit
         #expect(root.child(18).pin == .bottom)
 
         let nearest = Set(result.diagnostics.filter { $0.reason == .nearestKind }.compactMap(\.componentID))
-        #expect(nearest.isSuperset(of: ["video", "audio", "list", "tabs", "modal", "date"]))
-        #expect(!nearest.contains("slider"))
+        #expect(nearest.isSuperset(of: ["audio", "tabs", "modal"]))
+        #expect(nearest.isDisjoint(with: ["slider", "date", "video", "list"]))
+        #expect(root.child(7).scrolls)
         #expect(!result.diagnostics.contains { $0.reason == .unreachable })
         #expect(Set(result.diagnostics.filter { $0.reason == .actionNotRun }.compactMap(\.componentID)) == ["modal_trigger", "button"])
     }

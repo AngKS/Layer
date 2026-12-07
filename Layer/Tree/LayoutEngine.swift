@@ -140,6 +140,7 @@ enum LayoutEngine {
         case .free:
             return shapesBox(of: kids)?.width ?? 0
         case .stack(let stack):
+            if stack.scrolls, let offered { return offered }
             let widths = Self.widths(of: kids, in: stack, box: offered, stretching: false, measure: measure, tokens: tokens)
             return stack.axis == .vertical ? widths.max() ?? 0 : widths.reduce(0, +) + gaps(stack.spacing, kids.count)
         case .grid(let grid):
@@ -198,6 +199,13 @@ enum LayoutEngine {
 
     private static func widths(of kids: [LayerNode], in stack: LayerNode.Stack, box: CGFloat?, stretching: Bool,
                                measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
+        if stack.scrolls {
+            return kids.map { kid in
+                let takesAShare = kid.width.mode.fills && !NaturalSize.measuresItsWords(kid.kind)
+                let share = takesAShare ? box.map { $0 * LayerNode.Stack.scrollingFillShare } : nil
+                return width(of: kid, offered: share, measure: measure, tokens: tokens)
+            }
+        }
         guard stack.axis == .vertical else {
             return mainSizes(of: kids, sizing: \.width, room: box, spacing: stack.spacing) {
                 takesTheWidthOffered(kids[$0])
@@ -288,8 +296,8 @@ enum LayoutEngine {
         let spacing = gap(stack.spacing)
         let needed = along.reduce(0, +) + gaps(spacing, kids.count)
         let fills = kids.contains { (vertical ? heightSizing(of: $0) : $0.width).mode.fills }
-        let (lead, gap) = distribution(stack.justify, leftover: fills ? 0 : max(0, room - needed), count: kids.count,
-                                       spacing: spacing)
+        let (lead, gap) = distribution(stack.justify, leftover: fills || stack.scrolls ? 0 : max(0, room - needed),
+                                       count: kids.count, spacing: spacing)
         var position = lead
         var frames: [CGRect] = []
         for (size, length) in zip(sizes, along) {
@@ -302,7 +310,7 @@ enum LayoutEngine {
             frames.append(CGRect(origin: origin, size: size))
             position += length + gap
         }
-        return Placement(frames: frames, overflows: needed > room + slack)
+        return Placement(frames: frames, overflows: !stack.scrolls && needed > room + slack)
     }
 
     private static func placeColumnWithPins(_ kids: [LayerNode], _ stack: LayerNode.Stack, in box: CGRect,

@@ -206,7 +206,7 @@ import Testing
             "pin", "content", "style", "name", "isLocked", "isHidden", "accessibility", "sketch", "source", "interaction",
             "unknownKeys", "unknownPartKeys",
         ], "a node's fields changed: class the new one for the index too (readByTheIndex)")
-        #expect(Self.fields(of: LayerNode.Stack(axis: .horizontal)) == ["axis", "spacing", "alignment", "justify"])
+        #expect(Self.fields(of: LayerNode.Stack(axis: .horizontal)) == ["axis", "spacing", "alignment", "justify", "scrolls"])
         #expect(Self.fields(of: LayerNode.Grid(columns: 2)) == ["columns", "columnSpacing", "rowSpacing", "alignment"])
         #expect(Self.fields(of: LayerNode.Alignment()) == ["horizontal", "vertical"])
         #expect(Self.fields(of: LayerNode.Padding()) == ["top", "leading", "bottom", "trailing"])

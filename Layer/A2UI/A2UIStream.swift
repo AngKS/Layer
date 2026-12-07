@@ -10,7 +10,7 @@ struct A2UIStream: Sendable {
     private var written: [String: OrderedJSON.JSONValue] = [:]
     private var rewritten: [A2UIDiagnostic] = []
     private var lastImport: [A2UIDiagnostic] = []
-    private var handedOn = 0
+    private var handedOn: [Shown] = []
     private var isComplete = false
     private(set) var mends: [Mend] = []
 
@@ -63,8 +63,9 @@ struct A2UIStream: Sendable {
         guard var root = imported.screens.first?.root else { return nil }
         root = Outline.withOnePrimaryAction(root)
         Self.markGenerated(&root)
-        guard root.leafCount > handedOn else { return nil }
-        handedOn = root.leafCount
+        let shown = root.leaves.map(Shown.init)
+        guard shown.count > handedOn.count || (shown.count == handedOn.count && shown != handedOn) else { return nil }
+        handedOn = shown
         return root
     }
 
@@ -280,8 +281,20 @@ struct A2UIStream: Sendable {
         return .object(fields)
     }
 
+    private struct Shown: Equatable {
+        var kind: ElementKind
+        var content: LayerNode.Content
+        var name: String?
+
+        init(_ leaf: LayerNode) {
+            kind = leaf.kind
+            content = leaf.content
+            name = leaf.name
+        }
+    }
+
     private static func markGenerated(_ node: inout LayerNode) {
-        node.source?.origin = .generated
+        if node.source?.origin != .template { node.source?.origin = .generated }
         for index in node.children.indices {
             markGenerated(&node.children[index])
         }

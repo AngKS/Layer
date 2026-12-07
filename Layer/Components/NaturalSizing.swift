@@ -13,6 +13,13 @@ enum NaturalSizing: Equatable, Sendable {
         case .labelPlus, .fixed, .asDrawn: false
         }
     }
+
+    var measuresItsWords: Bool {
+        switch self {
+        case .measuredText, .labelPlus: true
+        case .widthOffered, .fixed, .asDrawn: false
+        }
+    }
 }
 
 enum DesignTextSize: Equatable, Sendable {

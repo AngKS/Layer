@@ -91,7 +91,22 @@ struct GeneratedCodeExportTests {
         }
         let cards = Tests.container(.card, Tests.stack(.vertical, spacing: 8), [Tests.leaf(.title, "Card"),
                                     Tests.container(.card, Tests.stack(.horizontal, spacing: 8), [Tests.leaf(.avatar), Tests.text("Nested")])])
-        return [stretchedRow, holder, tall, fills] + justified + grids + overlays + [cards]
+        let carousel = (1...5).map { index in
+            var card = Tests.container(.card, Tests.stack(.vertical, spacing: 8), [Tests.leaf(.image), Tests.text("Card \(index)")],
+                                       width: .fixed)
+            card.frame.size.width = 160
+            return card
+        }
+        var scrolling = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .fill, scrolls: true)),
+                                        carousel)
+        scrolling.padding = LayerNode.Padding(top: 0, leading: 16, bottom: 8, trailing: 16)
+        let chips = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, scrolls: true)),
+                                    ["All", "Popular", "New", "Nearby", "Saved"].map { Tests.leaf(.button, $0) }, width: .fit)
+        var pictures = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, scrolls: true)),
+                                       [Tests.leaf(.image), Tests.leaf(.image), Tests.container(.card, Tests.stack(.vertical, spacing: 8),
+                                                                                                [Tests.leaf(.image), Tests.text("Filled")])])
+        pictures.padding = LayerNode.Padding(top: 0, leading: 16, bottom: 0, trailing: 16)
+        return [stretchedRow, holder, tall, fills] + justified + grids + overlays + [cards, scrolling, chips, pictures]
     }
 
     private static func designs() throws -> [(name: String, content: TreeContent)] {
@@ -166,6 +181,10 @@ struct GeneratedCodeExportTests {
             LayerNode.block(Catalogue.profileHeader, setting: [.actions: .bool(false)]),
             LayerNode.block(Catalogue.statRow, setting: [.count: .number(2)]),
             LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("magnifyingglass"), .action: .bool(false)]),
+            LayerNode.block(Catalogue.searchHeader, setting: [.filters: .bool(false)]),
+            LayerNode.block(Catalogue.carousel, setting: [.header: .text("New \"in\" 👟"), .count: .number(8), .aspect: .text("16:9")]),
+            LayerNode.block(Catalogue.hero, setting: [.caption: .bool(false)]),
+            LayerNode.block(Catalogue.featureList, setting: [.count: .number(6)]),
         ]
         let freeBlocks = Catalogue.blocks.enumerated().map { index, block -> LayerNode in
             var node = LayerNode.block(block, setting: block.id == "bottomActionBar" ? [.secondary: .bool(true)] : [:])
@@ -200,7 +219,7 @@ struct GeneratedCodeExportTests {
             [tabScreen(name + " Column", device: device, free: false), tabScreen(name + " Free", device: device, free: true)]
         })))
 
-        designs.append(("six-components", ComponentShowcase.design()))
+        designs.append(("component-showcase", ComponentShowcase.design()))
         return designs
     }
 

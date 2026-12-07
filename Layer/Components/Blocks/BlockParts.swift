@@ -92,6 +92,11 @@ extension BlockProperty {
                       isLive: isLive, units: units, takesABareNumber: bare, reads: reads)
     }
 
+    static func header(default words: String) -> BlockProperty {
+        BlockProperty(spec: PropertySpec(key: .header, type: .text, defaultValue: .text(words), placeholder: nil,
+                                         label: "Header", spokenName: "header", outline: .named("header")))
+    }
+
     static func toggle(_ key: PropertyKey, default fallback: Bool, label: String, spokenName: String,
                        on: [String], off: [String]) -> BlockProperty {
         BlockProperty(spec: PropertySpec(key: key, type: .bool, defaultValue: .bool(fallback), placeholder: nil, label: label,
@@ -109,4 +114,6 @@ extension PropertyKey {
     static let action: PropertyKey = "action"
     static let secondary: PropertyKey = "secondary"
     static let header: PropertyKey = "header"
+    static let filters: PropertyKey = "filters"
+    static let caption: PropertyKey = "caption"
 }

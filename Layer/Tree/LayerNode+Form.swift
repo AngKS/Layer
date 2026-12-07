@@ -2,10 +2,15 @@ import CoreGraphics
 import Foundation
 
 extension LayerNode {
+    var aspectWord: String? {
+        if !content.others.isEmpty, case .text(let word)? = content.others[.aspect] {
+            return kind.spec.property(.aspect) != nil ? word : nil
+        }
+        return PropertySpec.aspectByDefault[kind]
+    }
+
     var aspectRatio: CGFloat? {
-        guard !content.others.isEmpty, case .text(let word)? = content.others[.aspect],
-              kind.spec.property(.aspect) != nil else { return nil }
-        return PropertySpec.ratio(ofAspect: word)
+        aspectWord.flatMap(PropertySpec.ratio(ofAspect:))
     }
 
     var frameKeptToItsAspect: CGRect? {

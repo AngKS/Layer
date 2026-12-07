@@ -39,6 +39,8 @@ extension BlockSpec {
 
     static let markPrefix = "block."
 
+    var a2uiComponent: String { "Layer" + id.prefix(1).uppercased() + id.dropFirst() }
+
     var propertySpecs: [PropertySpec] { properties.map(\.spec) }
 
     func property(_ key: PropertyKey) -> BlockProperty? {
@@ -143,7 +145,8 @@ extension BlockSpec {
 }
 
 extension Catalogue {
-    static let blocks: [BlockSpec] = [imageGallery, profileHeader, listSection, statRow, emptyState, bottomActionBar]
+    static let blocks: [BlockSpec] = [imageGallery, profileHeader, listSection, statRow, emptyState, bottomActionBar,
+                                      searchHeader, carousel, hero, featureList]
 
     static func block(named name: String) -> BlockSpec? {
         let word = name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)

@@ -129,6 +129,27 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                      label: "Selected", spokenName: "selected tab", outline: .selected,
                      modelDescription: "Which tab is chosen, counted from 0."),
     ]),
+    (.searchField, [Row.text("Search").described("The prompt it shows until something is typed, such as Search recipes.")]),
+    (.secureField, [Row.text("Password").described("The prompt it shows until something is typed, such as Password.")]),
+    (.textArea, [Row.text("Notes").described("The prompt it shows until something is typed, such as Notes.")]),
+    (.datePicker, [
+        Row.text("Date").described("Its words, such as Check-in."),
+        PropertySpec(key: "parts", type: .choice(["date", "time", "date and time"]), defaultValue: .text("date"), placeholder: nil,
+                     label: "Shows", spokenName: "parts", outline: .lookWords([
+                         ValueWords(value: .text("date"), words: ["date", "date only"]),
+                         ValueWords(value: .text("time"), words: ["time", "time only"]),
+                         ValueWords(value: .text("date and time"), words: ["date and time", "date & time"]),
+                     ]), modelDescription: "What it picks: date, time, or date and time."),
+    ]),
+    (.chips, [
+        PropertySpec(key: "options", type: .texts(maximum: 8), defaultValue: .texts(["All", "Popular", "New", "Nearby"]),
+                     placeholder: nil, label: "Chips", spokenName: "chips", outline: .words,
+                     modelDescription: "Its chips' words, left to right."),
+        PropertySpec(key: "selection", type: .index(into: "options"), defaultValue: .number(0), placeholder: nil,
+                     label: "Selected", spokenName: "selected chip", outline: .selected,
+                     modelDescription: "Which chip is chosen, counted from 0."),
+    ]),
+    (.video, [{ var aspect = PropertySpec.aspect; aspect.defaultValue = .text("16:9"); return aspect }()]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -139,6 +160,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
             [.text, .options, .selection], [.symbol, .text, .detail, .accessory], [.items, .selection],
+            [.text], [.text], [.text], [.text, .parts], [.options, .selection], [.aspect],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -164,6 +186,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let today: [ElementKind: String] = [
             .title: "Title", .button: "Continue", .textField: "Placeholder", .text: "Text", .stickyNote: "Note",
             .body: bodySentence, .stepper: "Guests", .pickerMenu: "Sort by", .listRow: "Notifications",
+            .searchField: "Search", .secureField: "Password", .textArea: "Notes", .datePicker: "Date",
         ]
         for kind in ElementKind.allCases {
             #expect(kind.placeholder == today[kind, default: ""], "\(kind)")
@@ -177,6 +200,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             case .symbol: .symbol
             case .segmentedControl: .segments
             case .tabBar: .items
+            case .chips: .options
             default: .text
             }
             #expect(kind.spec.wordsKey == key, "\(kind)")
@@ -198,7 +222,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         }
         #expect(Set(Catalogue.propertyTypes.keys)
             == Set(PropertyKey.slots + [.segments, .selection, .minimum, .maximum, .step, .options, .detail, .accessory, .items]
-                + [.aspect] + Catalogue.blocks.flatMap(\.propertySpecs).map(\.key)))
+                + [.aspect, .parts] + Catalogue.blocks.flatMap(\.propertySpecs).map(\.key)))
     }
 
     @Test func eachLookWordMeansOneThing() {
@@ -225,7 +249,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                 }
             }
         }
-        #expect(meanings.count == 29)
+        #expect(meanings.count == 35)
         #expect(choices > 0)
         for (word, named) in meanings {
             #expect(named.count == 1, "\(word) names \(named.map { "\($0.key.rawValue) \($0.value)" })")
@@ -236,7 +260,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let kinds = ElementKind.allCases
         #expect(Set(kinds.filter { $0.spec.minimumFontSize == 11 }) == [.title, .body, .text])
         #expect(Set(kinds.filter { $0.spec.minimumFontSize != nil }) == [.title, .body, .text])
-        #expect(Set(kinds.filter { $0.spec.minimumHeight == 44 }) == [.button, .textField])
-        #expect(Set(kinds.filter { $0.spec.minimumHeight != nil }) == [.button, .textField])
+        #expect(Set(kinds.filter { $0.spec.minimumHeight == 44 }) == [.button, .textField, .secureField, .textArea])
+        #expect(Set(kinds.filter { $0.spec.minimumHeight != nil }) == [.button, .textField, .secureField, .textArea])
     }
 }

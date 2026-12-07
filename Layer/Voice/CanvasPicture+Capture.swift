@@ -73,7 +73,7 @@ extension CanvasPicture {
             return nil
         case .stack(let stack):
             let isRow = stack.axis == .horizontal
-            var words = "\(isRow ? "row" : "column"), spacing \(points(stack.spacing))"
+            var words = "\(stack.scrolls ? "scrolling row" : isRow ? "row" : "column"), spacing \(points(stack.spacing))"
             switch stack.alignment {
             case .start: break
             case .center: words += ", centred"

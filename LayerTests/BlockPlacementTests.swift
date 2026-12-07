@@ -215,6 +215,35 @@ import Testing
         #expect(gallery.content[.count] == .number(3))
     }
 
+    @Test func aCarouselsCountAddsAndRemovesCardsAtTheEndKeepingWhatWasChanged() throws {
+        var carousel = LayerNode.block(Catalogue.carousel, setting: [.header: .text("Picks")])
+        let first = carousel.children[1].children.map(\.id)
+        #expect(Self.set(&carousel, .count, to: .number(6)))
+        #expect(carousel.children[0].writtenWords == "Picks")
+        #expect(carousel.children[1].children.count == 6 && Array(carousel.children[1].children.prefix(4).map(\.id)) == first)
+        #expect(carousel.children[1].children.allSatisfy { $0.kind == .card && $0.frame.width == 220 })
+
+        carousel.children[1].children[5].children[1].content.text = "Kept"
+        let kept = carousel.children[1].children[5].id
+        #expect(Self.set(&carousel, .count, to: .number(2)))
+        #expect(carousel.children[1].children.map(\.id) == [first[0], kept])
+        #expect(carousel.children[1].children.last?.children[1].writtenWords == "Kept")
+        #expect(carousel.children[1].children.count == 2 && carousel.content[.count] == .number(2))
+        #expect(!Self.set(&carousel, .aspect, to: .text("square")), "not live")
+    }
+
+    @Test func aFeatureListsCountAddsAndRemovesRowsAtTheEnd() throws {
+        var list = LayerNode.block(Catalogue.featureList)
+        let first = list.children.map(\.id)
+        #expect(Self.set(&list, .count, to: .number(5)))
+        #expect(list.children.count == 5 && Array(list.children.prefix(3).map(\.id)) == first)
+        #expect(list.children[4].leaves.map(\.writtenWords) == ["bell", "Gentle reminders", "A nudge at the time you choose."])
+        list.children[1].children[0].content.symbol = "star"
+        #expect(Self.set(&list, .count, to: .number(2)))
+        #expect(list.children.map(\.id) == Array(first.prefix(2)))
+        #expect(list.children[1].children[0].content.symbol == "star")
+    }
+
     @Test func aLayoutSetByHandStaysWhenAnotherPropertyChanges() throws {
         let byHand = LayerNode.Alignment(horizontal: .end, vertical: .center)
         var gallery = LayerNode.block(Catalogue.imageGallery)

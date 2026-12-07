@@ -41,7 +41,7 @@ extension Catalogue {
             .init(name: "children", source: .property(.detail), form: .part(component: "Text", field: "text")),
             .init(name: "children", source: .property(.accessory),
                   form: .part(component: "Icon", field: "name", words: ["chevron": "arrowForward"])),
-        ], readsForeign: false),
+        ], readsForeign: false, flatComponent: "LayerListRow"),
         recipe: Recipe(
             root: .init(view: .hStack([
                 .init(view: .label(title: .property(.text), symbol: .property(.symbol))),

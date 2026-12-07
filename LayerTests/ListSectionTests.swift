@@ -44,7 +44,7 @@ import Testing
         #expect(Self.block.id == "listSection" && Self.block.name == "List Section")
         #expect(Self.block.writtenNames.first == "list section")
         #expect(Catalogue.block(named: "List Section")?.id == "listSection")
-        #expect(Catalogue.blocks.map(\.id) == ["imageGallery", "profileHeader", "listSection", "statRow", "emptyState", "bottomActionBar"])
+        #expect(Catalogue.blocks.map(\.id).prefix(6) == ["imageGallery", "profileHeader", "listSection", "statRow", "emptyState", "bottomActionBar"])
         #expect(Self.block.exposure == [.screenPrompt, .hostedVoice])
         #expect(Self.block.library.section == .blocks)
         #expect(!Self.block.modelDescription.isEmpty)

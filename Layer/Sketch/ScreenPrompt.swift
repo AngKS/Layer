@@ -9,7 +9,7 @@ enum ScreenPrompt {
     }
 
     static func instructions(_ room: Room, for description: String) -> String {
-        let examples = examples(for: description, count: room == .compact ? 1 : 2)
+        let examples = examples(for: description, count: room == .compact ? 1 : 2, room: room)
         let shown = examples.map(\.lines).joined(separator: "\n\n---\n\n")
         let heading = examples.count == 1
             ? "An example of the form. Write your own content; don't copy it:"
@@ -34,6 +34,7 @@ enum ScreenPrompt {
               body: Free delivery to your door.
             """,
             "- A short row can stay on one line, its elements separated by \"|\", such as row: text: Wi-Fi | toggle [on]",
+        ] + scrollingRowWords(room) + [
             "- A blank line starts a new section.",
         ] + symbolWords(room) + [
             "- Most lines need no look. Looks: \(looks(room)).",
@@ -70,6 +71,14 @@ enum ScreenPrompt {
         Catalogue.blocks(exposedTo: room.audience)
     }
 
+    private static func scrollingRowWords(_ room: Room) -> [String] {
+        guard room == .full else { return [] }
+        return ["""
+            - "\(Outline.scrollingRow)" holds lines side by side like a row, but runs past the screen's edge and \
+            scrolls sideways, such as a row of avatars or images.
+            """]
+    }
+
     private static func symbolWords(_ room: Room) -> [String] {
         let named = kinds(room)
             .filter { $0.spec.property($0.spec.wordsKey)?.type == .symbol }
@@ -92,7 +101,8 @@ enum ScreenPrompt {
                 }
                 seen.insert(property.key)
                 let holders = told.filter { $0.spec.property(property.key)?.outline == property.outline }
-                looks.append(holders.count == 1 ? "\(words) for \(withArticle(kind.spec.name.lowercased()))" : words)
+                let named = holders.map { withArticle($0.spec.name.lowercased()) }.joined(separator: " or ")
+                looks.append(holders.count <= 2 ? "\(words) for \(named)" : words)
             }
         }
         return (looks + ["bold or semibold", "text grey for quieter words", "a colour name", "left, centre or right"])
@@ -239,15 +249,25 @@ enum ScreenPrompt {
         var lines: String
     }
 
-    static func examples(for description: String, count: Int) -> [Example] {
+    static func examples(for description: String, count: Int, room: Room = .full) -> [Example] {
         let lowered = description.lowercased()
-        let scored = library.enumerated().map { index, example in
+        let scored = library.enumerated().filter { tells($0.element, room) }.map { index, example in
             (example, index, example.keywords.count { lowered.contains($0) })
         }
         return scored
             .sorted { $0.2 != $1.2 ? $0.2 > $1.2 : $0.1 < $1.1 }
             .prefix(count)
             .map(\.0)
+    }
+
+    static func tells(_ example: Example, _ room: Room) -> Bool {
+        let told = Set(kinds(room)), toldBlocks = Set(blocks(room).map(\.id))
+        func isTold(_ node: LayerNode) -> Bool {
+            if let block = node.block { return toldBlocks.contains(block.id) }
+            guard node.isContainer else { return told.contains(node.kind) }
+            return (room == .full || !node.scrolls) && node.children.allSatisfy(isTold)
+        }
+        return isTold(Outline.parse(example.lines, isComplete: true))
     }
 
     static let library: [Example] = [
@@ -336,6 +356,26 @@ enum ScreenPrompt {
                 text field: Password
                 button: Sign in
                 row: button: Forgot password? [plain] | button: Create account [plain]
+                """
+        ),
+        Example(
+            name: "browse",
+            keywords: ["browse", "discover", "explore", "feed", "shop", "catalog", "search", "trending", "find"],
+            lines: """
+                title: Recipes
+
+                search header:
+                  search field: Search recipes
+                  chips: All / Quick / Vegetarian / Baking
+
+                carousel [3 cards]:
+                  text: This week's picks
+                  text: Miso aubergine
+                  body: 25 minutes
+                  text: Lemon orzo
+                  body: One pot, 20 minutes
+                  text: Plum galette
+                  body: For the weekend
                 """
         ),
     ]
