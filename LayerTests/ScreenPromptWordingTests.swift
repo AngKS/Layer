@@ -307,6 +307,7 @@ import Testing
           text: Arrives Thursday [semibold]
           body: Free delivery to your door.
         - A short row can stay on one line, its elements separated by "|", such as row: text: Wi-Fi | toggle [on]
+        - "scrolling row:" holds lines side by side like a row, but runs past the screen's edge and scrolls sideways, such as a carousel of cards or images.
         - A blank line starts a new section.
         - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
         - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image; filled, bordered or plain for a button; on or off; 40% for a progress bar; chevron or no chevron for a list row; bold or semibold; text grey for quieter words; a colour name; left, centre or right.

@@ -140,11 +140,12 @@ enum Outline {
             if let columns = Int(count) { return (makeGrid(columns: columns, tokens), nil) }
             return nil
         }
-        let rowPrefix = ["row:", "row -", "side by side:"].first { lower.hasPrefix($0) }
+        let scrolls = lower.hasPrefix(scrollingRow)
+        let rowPrefix = scrolls ? scrollingRow : ["row:", "row -", "side by side:"].first { lower.hasPrefix($0) }
         if let rowPrefix {
             let rest = String(line.dropFirst(rowPrefix.count)).trimmingCharacters(in: .whitespaces)
             let items = rest.isEmpty ? nil : rest.split(separator: "|").map(String.init)
-            return (makeRow(tokens), items)
+            return (makeRow(tokens, scrolls: scrolls), items)
         }
         return nil
     }
@@ -270,8 +271,12 @@ return }
     private static func section(_ tokens: DesignTokens) -> LayerNode { makeColumn(spacing: tokens.spacing(nearest: 12)) }
     private static func makeColumn(spacing: CGFloat) -> LayerNode { container(kind: .group, layout: column(spacing: spacing)) }
 
-    private static func makeRow(_ tokens: DesignTokens) -> LayerNode {
-        container(kind: .group, layout: .stack(LayerNode.Stack(axis: .horizontal, spacing: tokens.spacing(nearest: 12), alignment: .center)))
+    static let scrollingRow = "scrolling row:"
+
+    private static func makeRow(_ tokens: DesignTokens, scrolls: Bool) -> LayerNode {
+        let stack = LayerNode.Stack(axis: .horizontal, spacing: tokens.spacing(nearest: 12), alignment: scrolls ? .start : .center,
+                                    scrolls: scrolls)
+        return container(kind: .group, layout: .stack(stack))
     }
 
     private static func makeGrid(columns: Int, _ tokens: DesignTokens) -> LayerNode {

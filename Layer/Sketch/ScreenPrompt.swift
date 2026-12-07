@@ -34,6 +34,7 @@ enum ScreenPrompt {
               body: Free delivery to your door.
             """,
             "- A short row can stay on one line, its elements separated by \"|\", such as row: text: Wi-Fi | toggle [on]",
+        ] + scrollingRowWords(room) + [
             "- A blank line starts a new section.",
         ] + symbolWords(room) + [
             "- Most lines need no look. Looks: \(looks(room)).",
@@ -68,6 +69,14 @@ enum ScreenPrompt {
 
     static func blocks(_ room: Room) -> [BlockSpec] {
         Catalogue.blocks(exposedTo: room.audience)
+    }
+
+    private static func scrollingRowWords(_ room: Room) -> [String] {
+        guard room == .full else { return [] }
+        return ["""
+            - "\(Outline.scrollingRow)" holds lines side by side like a row, but runs past the screen's edge and \
+            scrolls sideways, such as a carousel of cards or images.
+            """]
     }
 
     private static func symbolWords(_ room: Room) -> [String] {

@@ -170,6 +170,35 @@ import Testing
         #expect(nearest == ["down"])
     }
 
+    @Test func theOutlineReadsAScrollingRow() throws {
+        let root = Outline.parse("""
+            title: Places
+            scrolling row:
+              card:
+                image
+                text: Lisbon
+              card:
+                image
+                text: Porto
+            scrolling row: button: All | button: Beaches | button: Cities
+            row: text: Wi-Fi | toggle [on]
+            """, isComplete: true)
+        let rows = root.children.flatMap { $0.isContainer ? [$0] + $0.children : [$0] }.filter {
+            if case .stack(let stack) = $0.resolvedLayout { stack.axis == .horizontal } else { false }
+        }
+        #expect(rows.map(\.scrolls) == [true, true, false])
+        #expect(rows[0].children.map(\.kind) == [.card, .card])
+        #expect(rows[1].children.map(\.content.text) == ["All", "Beaches", "Cities"])
+    }
+
+    @Test func theFullGrammarNamesAScrollingRowAndTheCompactOneDoesNot() {
+        #expect(ScreenPrompt.grammar(.full).contains(Outline.scrollingRow))
+        #expect(!ScreenPrompt.grammar(.compact).contains(Outline.scrollingRow))
+        #expect(A2UIPrompt.form.contains(#"- List: children, side by side, and direction horizontal"#))
+        let layout = LayerNode.Layout.stack(LayerNode.Stack(axis: .horizontal, spacing: 12, scrolls: true))
+        #expect(CanvasPicture.words(for: layout) == "scrolling row, spacing 12")
+    }
+
     @MainActor
     @Test func theCanvasClipsAScrollingRowToItsFrame() throws {
         func drawn(scrolls: Bool) throws -> (inside: Bool, past: Bool) {
