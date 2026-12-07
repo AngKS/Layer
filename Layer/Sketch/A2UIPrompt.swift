@@ -53,7 +53,8 @@ enum A2UIPrompt {
         \(catalogueComponents.map { $0 + "\n" }.joined())- Divider.
 
         Blocks are ready-made sections, each one component whose settings are optional. Each also takes children: \
-        optional, components that replace its sample content in order; any it has no place for follow it.
+        optional, components that replace its sample content in order; any it has no place for follow it. Where a \
+        block has a count, set count to the number of items its children give.
         \(blockComponents.joined(separator: "\n"))
 
         Every value is a literal, written out: no @path, no @call. A button's action is {"event":{"name":"<verb>"}}.
@@ -94,7 +95,7 @@ enum A2UIPrompt {
     static var blockComponents: [String] {
         LayerCatalog.blocks.map { block in
             let names = block.template(LayerNode.Content(), .standard).leaves.filter(\.kind.spec.hasWords)
-                .compactMap { $0.kind.spec.a2ui.map { $0.flatComponent ?? $0.component } }
+                .compactMap { $0.kind.spec.a2ui.map(written) }
             var runs: [(name: String, count: Int)] = []
             for name in names {
                 if runs.last?.name == name { runs[runs.count - 1].count += 1 } else { runs.append((name, 1)) }
@@ -104,6 +105,12 @@ enum A2UIPrompt {
             let said = (block.propertySpecs.map(setting) + holds).joined(separator: "; ")
             return "- \(block.a2uiComponent): \(said): \(ScreenPrompt.what(block.modelDescription, names: block.writtenNames))."
         }
+    }
+
+    private static func written(_ mapping: A2UIMapping) -> String {
+        if let flat = mapping.flatComponent { return flat }
+        let marks = mapping.marks.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }
+        return marks.isEmpty ? mapping.component : mapping.component + " with " + marks.joined(separator: " and ")
     }
 
     private static func setting(_ property: PropertySpec) -> String {

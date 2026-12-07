@@ -442,14 +442,14 @@ import Testing
         - Video: url "": a dark panel with a play button, 16:9 unless told otherwise.
         - Divider.
 
-        Blocks are ready-made sections, each one component whose settings are optional. Each also takes children: optional, components that replace its sample content in order; any it has no place for follow it.
+        Blocks are ready-made sections, each one component whose settings are optional. Each also takes children: optional, components that replace its sample content in order; any it has no place for follow it. Where a block has a count, set count to the number of items its children give.
         - LayerImageGallery: columns, 2 to 4; count, 1 to 24; aspect, none, square, 4:3, 16:9 or 3:4: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24).
         - LayerProfileHeader: actions, true or false; holds Text ×2, Button ×2: what a profile opens with: a centred avatar, the name, a short bio and, unless without actions, a Follow and a Message button.
         - LayerListSection: header, words; count, 1 to 8; holds Text, LayerListRow ×3: a group of list rows under a short header: the header, and how many rows (1 to 8), each a symbol, words and a chevron, a divider between each two.
         - LayerStatRow: count, 2 to 4; holds Text ×6: a row of 2 to 4 figures, each a bold value over a short label.
         - LayerEmptyState: symbol, an SF Symbol name; action, true or false; holds LayerSymbol, Text ×2, Button: what a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button.
         - LayerBottomActionBar: secondary, true or false; holds Button: the main action of a long screen, pinned to its bottom: a full-width filled button and, with secondary, a plain one beneath it.
-        - LayerSearchHeader: filters, true or false; holds LayerSearchField, ChoicePicker: what a screen for browsing or finding things opens with: a search field and, unless without filters, a row of filter chips under it.
+        - LayerSearchHeader: filters, true or false; holds LayerSearchField, ChoicePicker with displayStyle chips: what a screen for browsing or finding things opens with: a search field and, unless without filters, a row of filter chips under it.
         - LayerCarousel: header, words; count, 2 to 8; aspect, none, square, 4:3, 16:9 or 3:4; holds Text ×9: a header over a row of cards that runs past the screen's edge and scrolls sideways: the header, how many cards (2 to 8), each an image, a title and a caption, and the images' aspect.
         - LayerHero: caption, true or false; holds Text ×2: a full-width 4:3 image with a title and, unless without caption, a line of caption over its bottom-leading corner in white.
         - LayerFeatureList: count, 2 to 6; holds LayerSymbol, Text ×2, LayerSymbol, Text ×2, LayerSymbol, Text ×2: a column of 2 to 6 features, each a tinted symbol beside a short semibold line over a line of body.
