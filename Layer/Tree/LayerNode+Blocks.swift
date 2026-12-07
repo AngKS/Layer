@@ -101,6 +101,39 @@ extension LayerNode {
         return (units, unit)
     }
 
+    mutating func fillSlots<Filler>(with fillers: [Filler], kind: (Filler) -> ElementKind?,
+                                    fill: (inout LayerNode, Filler) -> Void) -> [Filler] {
+        var slots: [(path: [Int], kind: ElementKind)] = []
+        func collect(_ node: LayerNode, _ path: [Int]) {
+            for (index, child) in node.children.enumerated() {
+                if child.isContainer { collect(child, path + [index]) } else { slots.append((path + [index], child.kind)) }
+            }
+        }
+        collect(self, [])
+        let words: Set<ElementKind> = [.title, .body, .text]
+        var filled = Set<Int>()
+        var rest: [Filler] = []
+        for filler in fillers {
+            guard let wanted = kind(filler), let slot = slots.indices.first(where: { !filled.contains($0) && slots[$0].kind == wanted })
+                ?? (words.contains(wanted) ? slots.indices.first { !filled.contains($0) && words.contains(slots[$0].kind) } : nil)
+            else {
+                rest.append(filler)
+                continue
+            }
+            filled.insert(slot)
+            Self.edit(slots[slot].path, in: &self) { fill(&$0, filler) }
+        }
+        return rest
+    }
+
+    private static func edit(_ path: [Int], in node: inout LayerNode, _ change: (inout LayerNode) -> Void) {
+        guard let first = path.first, node.children.indices.contains(first) else {
+            change(&node)
+            return
+        }
+        if path.count == 1 { change(&node.children[first]) } else { edit(Array(path.dropFirst()), in: &node.children[first], change) }
+    }
+
     mutating func fillFirstWords(_ words: String) {
         if !isContainer {
             content[kind.spec.wordsKey] = .text(words)

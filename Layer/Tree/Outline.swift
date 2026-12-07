@@ -200,37 +200,12 @@ enum Outline {
     }
 
     fileprivate static func fillSlots(of block: inout LayerNode, with lines: [String], readsLookNumbers: Bool) -> [LayerNode] {
-        var slots: [(path: [Int], kind: ElementKind)] = []
-        func collect(_ node: LayerNode, _ path: [Int]) {
-            for (index, child) in node.children.enumerated() {
-                if child.isContainer { collect(child, path + [index]) } else { slots.append((path + [index], child.kind)) }
-            }
-        }
-        collect(block, [])
-        let words: Set<ElementKind> = [.title, .body, .text]
-        var filled = Set<Int>()
-        var rest: [LayerNode] = []
-        for line in lines {
-            guard let (kind, text, look) = parts(of: line) else { continue }
-            let slot = slots.indices.first { !filled.contains($0) && slots[$0].kind == kind }
-                ?? (words.contains(kind) ? slots.indices.first { !filled.contains($0) && words.contains(slots[$0].kind) } : nil)
-            guard let slot else {
-                if let leaf = leaf(line, readsLookNumbers: readsLookNumbers) { rest.append(leaf) }
-                continue
-            }
-            filled.insert(slot)
-            edit(slots[slot].path, in: &block) { leaf in
-                if !text.isEmpty { leaf.content[leaf.kind.spec.wordsKey] = .text(text) }
-                apply(look, to: &leaf, readsLookNumbers: readsLookNumbers)
-            }
-        }
-        return rest
-    }
-
-    private static func edit(_ path: [Int], in node: inout LayerNode, _ change: (inout LayerNode) -> Void) {
-        guard let first = path.first, node.children.indices.contains(first) else { change(&node)
-return }
-        if path.count == 1 { change(&node.children[first]) } else { edit(Array(path.dropFirst()), in: &node.children[first], change) }
+        let read = lines.map { (line: $0, parts: parts(of: $0)) }
+        return block.fillSlots(with: read, kind: { $0.parts?.kind }, fill: { leaf, written in
+            guard let (_, text, look) = written.parts else { return }
+            if !text.isEmpty { leaf.content[leaf.kind.spec.wordsKey] = .text(text) }
+            apply(look, to: &leaf, readsLookNumbers: readsLookNumbers)
+        }).compactMap { leaf($0.line, readsLookNumbers: readsLookNumbers) }
     }
 
     private static func leaf(_ written: String, readsLookNumbers: Bool) -> LayerNode? {
