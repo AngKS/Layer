@@ -270,4 +270,16 @@ import Testing
         #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
     }
 
+    @Test func theA2UIPromptNamesEveryBlockAndTheListRow() {
+        let form = A2UIPrompt.form
+        for block in LayerCatalog.blocks {
+            #expect(form.contains("\n- \(block.a2uiComponent): "), "\(block.id)")
+        }
+        #expect(form.contains("\n- LayerListRow: "))
+        #expect(form.contains("- LayerListSection: header, words; count, 1 to 8; holds Text, LayerListRow ×3: "))
+        #expect(form.contains("children: optional, components that replace its sample content in order"))
+        let rules = A2UIPrompt.rules
+        #expect(rules.contains("a profile starts with a LayerProfileHeader"))
+        for block in LayerCatalog.blocks { #expect(!rules.contains(block.writtenNames[0]), "\(block.id)") }
+    }
 }

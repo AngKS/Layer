@@ -120,9 +120,9 @@ import Testing
             keywords: ["setting", "preference", "notification", "privacy", "option", "toggle", "switch"],
             lines: """
                 {"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["heading","alerts","turn_off"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["heading","alerts","schedule","turn_off"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"heading","component":"Text","text":"## Notifications"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"alerts","component":"Column","children":["push","summary","mentions","divider","quiet"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"alerts","component":"Column","children":["push","summary","mentions"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"push","component":"Row","justify":"spaceBetween","align":"center","children":["push_label","push_switch"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"push_label","component":"Text","text":"Push notifications"}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"push_switch","component":"LayerToggle","label":"Push notifications","value":true}]}}
@@ -132,10 +132,9 @@ import Testing
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mentions","component":"Row","justify":"spaceBetween","align":"center","children":["mentions_label","mentions_switch"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mentions_label","component":"Text","text":"Mentions only"}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mentions_switch","component":"LayerToggle","label":"Mentions only","value":true}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"divider","component":"Divider"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet","component":"Row","justify":"spaceBetween","align":"center","children":["quiet_label","quiet_hours"]}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet_label","component":"Text","text":"Quiet hours"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet_hours","component":"Text","text":"22:00 – 07:00","variant":"caption"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"schedule","component":"LayerListSection","header":"Schedule","count":2,"children":["quiet","sound"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet","component":"LayerListRow","text":"Quiet hours","symbol":"moon","detail":"22:00 – 07:00"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"sound","component":"LayerListRow","text":"Sound","symbol":"speaker.wave.2","detail":"Chime"}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"turn_off","component":"Button","child":"turn_off_label","variant":"borderless","action":{"event":{"name":"turnOffAllNotifications"}}}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"turn_off_label","component":"Text","text":"Turn off all notifications"}]}}
                 """
@@ -171,24 +170,16 @@ import Testing
             lines: """
                 {"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["person","work"]}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"person","component":"Column","children":["avatar","name","bio","contact"]}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"avatar","component":"Image","url":"","variant":"avatar","description":"Maya Okafor"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"person","component":"LayerProfileHeader","children":["name","bio","follow","message"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"name","component":"Text","text":"## Maya Okafor"}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"bio","component":"Text","text":"Ceramicist in Lisbon. Small-batch tableware."}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"contact","component":"Row","align":"center","children":["follow","message"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"follow","component":"Button","child":"follow_label","variant":"primary","action":{"event":{"name":"follow"}}}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"follow_label","component":"Text","text":"Follow"}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"message","component":"Button","child":"message_label","variant":"default","action":{"event":{"name":"message"}}}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"message_label","component":"Text","text":"Message"}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"work","component":"Column","children":["work_heading","work_grid"]}]}}
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"work_heading","component":"Text","text":"Recent work"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"work_grid","component":"LayerGrid","columns":3,"children":["bowl","plate","mug","vase","jug","cup"]}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"bowl","component":"Image","url":"","description":"A speckled bowl"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"plate","component":"Image","url":"","description":"A blue-rimmed plate"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mug","component":"Image","url":"","description":"A stoneware mug"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"vase","component":"Image","url":"","description":"A tall glazed vase"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"jug","component":"Image","url":"","description":"A cream jug"}]}}
-                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"cup","component":"Image","url":"","description":"A handleless cup"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"work_grid","component":"LayerImageGallery","columns":3,"count":6}]}}
                 """
         ),
         ScreenPrompt.Example(
@@ -392,17 +383,26 @@ import Testing
         - LayerProgress: value, from 0 to 1.
         - Slider: label, min, max, value and steps, how many equal steps from min to max: a number set by dragging its knob between a minimum and a maximum.
         - LayerStepper: label, value, min, max and step: its words and a number raised or lowered by its step, within a range.
+        - LayerListRow: symbol, an SF Symbol name; text, words; detail, words; accessory, chevron or none: an optional symbol, its words, an optional detail on the right, and a chevron.
         - LayerTabBar: items, each {"title":"…","symbol":"…"} and selection, the chosen one counted from 0: up to five tabs, each a title and an SF Symbol, one chosen. It sits at the bottom of a screen.
         - Divider.
+
+        Blocks are ready-made sections, each one component whose settings are optional. Each also takes children: optional, components that replace its sample content in order; any it has no place for follow it.
+        - LayerImageGallery: columns, 2 to 4; count, 1 to 24; aspect, none, square, 4:3, 16:9 or 3:4: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24).
+        - LayerProfileHeader: actions, true or false; holds Text ×2, Button ×2: what a profile opens with: a centred avatar, the name, a short bio and, unless without actions, a Follow and a Message button.
+        - LayerListSection: header, words; count, 1 to 8; holds Text, LayerListRow ×3: a group of list rows under a short header: the header, and how many rows (1 to 8), each a symbol, words and a chevron, a divider between each two.
+        - LayerStatRow: count, 2 to 4; holds Text ×6: a row of 2 to 4 figures, each a bold value over a short label.
+        - LayerEmptyState: symbol, an SF Symbol name; action, true or false; holds LayerSymbol, Text ×2, Button: what a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button.
+        - LayerBottomActionBar: secondary, true or false; holds Button: the main action of a long screen, pinned to its bottom: a full-width filled button and, with secondary, a plain one beneath it.
 
         Every value is a literal, written out: no @path, no @call. A button's action is {"event":{"name":"<verb>"}}.
 
         Examples of the form, one screen each. Write your own content; don't copy them:
 
         {"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}
-        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["heading","alerts","turn_off"]}]}}
+        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["heading","alerts","schedule","turn_off"]}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"heading","component":"Text","text":"## Notifications"}]}}
-        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"alerts","component":"Column","children":["push","summary","mentions","divider","quiet"]}]}}
+        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"alerts","component":"Column","children":["push","summary","mentions"]}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"push","component":"Row","justify":"spaceBetween","align":"center","children":["push_label","push_switch"]}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"push_label","component":"Text","text":"Push notifications"}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"push_switch","component":"LayerToggle","label":"Push notifications","value":true}]}}
@@ -412,10 +412,9 @@ import Testing
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mentions","component":"Row","justify":"spaceBetween","align":"center","children":["mentions_label","mentions_switch"]}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mentions_label","component":"Text","text":"Mentions only"}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"mentions_switch","component":"LayerToggle","label":"Mentions only","value":true}]}}
-        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"divider","component":"Divider"}]}}
-        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet","component":"Row","justify":"spaceBetween","align":"center","children":["quiet_label","quiet_hours"]}]}}
-        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet_label","component":"Text","text":"Quiet hours"}]}}
-        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet_hours","component":"Text","text":"22:00 – 07:00","variant":"caption"}]}}
+        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"schedule","component":"LayerListSection","header":"Schedule","count":2,"children":["quiet","sound"]}]}}
+        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"quiet","component":"LayerListRow","text":"Quiet hours","symbol":"moon","detail":"22:00 – 07:00"}]}}
+        {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"sound","component":"LayerListRow","text":"Sound","symbol":"speaker.wave.2","detail":"Chime"}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"turn_off","component":"Button","child":"turn_off_label","variant":"borderless","action":{"event":{"name":"turnOffAllNotifications"}}}]}}
         {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"turn_off_label","component":"Text","text":"Turn off all notifications"}]}}
 
@@ -443,13 +442,14 @@ import Testing
 
         What makes a screen good:
         - Give it one job and build it around that. Its heading names the job in plain words.
-        - Shape it for the job instead of a heading, a paragraph and a button every time: settings are Rows of a Text and a LayerToggle; a profile starts with an Image of variant avatar; an article or a product starts with an Image; a form is its TextFields, then its action.
+        - Shape it for the job instead of a heading, a paragraph and a button every time: settings are Rows of a Text and a LayerToggle; an article or a product starts with an Image; a form is its TextFields, then its action.
+        - Use a block where one fits: a gallery is a LayerImageGallery; a profile starts with a LayerProfileHeader; list rows that belong together go in a LayerListSection under a short header; figures the description gives, side by side, are a LayerStatRow; an empty screen is a LayerEmptyState; the main action of a long screen goes in a LayerBottomActionBar.
         - One primary action, written as the only Button with variant primary, usually last. Every other Button is default or borderless. Of two side by side, the less important one is borderless.
         - Write real copy for this product. A TextField's label names what goes in it ("Card number"). A Button's words are a verb that says what happens ("Save address", not "Submit" or "OK"). Never lorem ipsum, "Placeholder", "Button" or "Click here".
         - Sample content such as a name, a date or a price is fine. Invented claims are not: no "10× faster", no "trusted by thousands", no ratings or counts the description didn't give.
         - Leave colour, size and spacing to the design: write none of them, and no @metadata.
         - Make hierarchy with the heading and variant caption, not colour: one heading, Text for whatever explains, variant caption for small print.
-        - Group into sections, each a Column, Row, Card or LayerGrid in the root: a form's fields together, a list's rows together. Two to four sections.
+        - Group into sections, each a Column, Row, Card, LayerGrid or block in the root: a form's fields together, a list's rows together. Two to four sections.
         - Show 5 to 14 things, such as Text, Image, Button and TextField; the Columns, Rows and Cards that hold them don't count. Fewer, better things beat a crowded screen.
         """
 }

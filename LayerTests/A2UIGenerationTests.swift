@@ -511,11 +511,15 @@ struct A2UIGenerationTests {
             #expect(imported.diagnostics.allSatisfy { $0.reason == .actionNotRun }, "\(example.name): \(imported.diagnostics)")
             let root = try #require(imported.screens.first?.root, "\(example.name)")
             #expect(Outline.withOnePrimaryAction(root) == root, "\(example.name) should already have one primary action")
+            #expect(example.lines.split(separator: "\n").allSatisfy { $0.hasPrefix(#"{"version":"1.0","#) }, "\(example.name)")
+            guard example.name != "settings" else {
+                #expect(nodes(root).contains { $0.block?.id == Catalogue.listSection.id }, "its list rows are a list section")
+                continue
+            }
 
             let outline = try #require(ScreenPrompt.library.first { $0.name == example.name })
             let expected = leaves(Outline.parse(outline.lines, isComplete: true)).map { Self.read($0.kind) }
             #expect(leaves(root).map { Self.read($0.kind) } == expected, "\(example.name)")
-            #expect(example.lines.split(separator: "\n").allSatisfy { $0.hasPrefix(#"{"version":"1.0","#) }, "\(example.name)")
         }
     }
 
