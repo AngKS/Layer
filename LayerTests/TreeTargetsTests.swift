@@ -174,6 +174,31 @@ struct TreeTargetsTests {
         }
     }
 
+    @Test func insideAScrollingRowOnlyWhatShowsIsATarget() throws {
+        let first = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+        let second = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+        let past = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+        let hidden = leaf(.text, CGRect(x: 0, y: 0, width: 80, height: 24))
+        let row = container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, scrolls: true)),
+                            frame: CGRect(x: 0, y: 0, width: 200, height: 24), [first, second, past, hidden])
+        let card = container(.card, .free, frame: CGRect(x: 20, y: 100, width: 300, height: 100), [row])
+        let board = TreeBoard([card])
+        board.model.selection = board.thing(second.id)
+        try #require(board.model.enteredGroups == [card.id, row.id])
+        let rowShape = board.shape(row.id).rect
+        let beyond = CGPoint(x: rowShape.maxX + 20, y: rowShape.midY)
+        let showing = CGPoint(x: rowShape.maxX - 2, y: rowShape.midY)
+        try #require(board.shape(past.id).contains(beyond) && board.shape(past.id).contains(showing))
+
+        #expect(board.targets(board.model.enteredGroups) == [first.id, second.id, past.id])
+        let target = try #require(board.store.treeTargets(entered: board.model.enteredGroups)
+            .hosts[.screen(board.screenID)]?.first { $0.id == past.id })
+        #expect(target.shape.rect == CGRect(x: board.shape(past.id).rect.minX, y: rowShape.minY,
+                                            width: rowShape.maxX - board.shape(past.id).rect.minX, height: rowShape.height))
+        #expect(board.model.hoverTarget(at: showing) == board.thing(past.id))
+        #expect(board.model.hoverTarget(at: beyond) != board.thing(past.id))
+    }
+
     @Test func aTurnedContainersChildIsHitByItsTurnedShape() throws {
         let child = leaf(.button, CGRect(x: 100, y: 100, width: 100, height: 100))
         let corner = leaf(.text, CGRect(x: 0, y: 0, width: 20, height: 20))

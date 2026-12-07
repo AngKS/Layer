@@ -33,18 +33,21 @@ struct TreeTargets: Equatable, Sendable {
     }
 
     private static func collect(_ node: LayerNode, in space: TreeIndex.OwnSpace, at placement: Placement,
-                                entered: Set<UUID>, index: TreeIndex, into found: inout [Target]) {
+                                entered: Set<UUID>, index: TreeIndex, clip: TurnedRect? = nil, into found: inout [Target]) {
         guard !node.isHidden else { return }
         let placed = space.placing(node)
+        let whole = canvasShape(placed, at: placement)
+        guard let shape = clip.map({ whole.clipped(to: $0) }) ?? whole else { return }
         if node.isContainer, entered.contains(node.id) {
             for child in node.children {
-                collect(child, in: placed.space, at: placement, entered: entered, index: index, into: &found)
+                collect(child, in: placed.space, at: placement, entered: entered, index: index,
+                        clip: node.scrolls ? shape : clip, into: &found)
             }
             return
         }
         guard node.kind != .drawing || node.isLocked, !node.isContainer || isShowing(node) else { return }
         found.append(Target(
-            id: node.id, shape: canvasShape(placed, at: placement), isContainer: node.isContainer,
+            id: node.id, shape: shape, isContainer: node.isContainer,
             isLocked: index[node.id]?.isLockedWithAncestors ?? node.isLocked
         ))
     }

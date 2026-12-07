@@ -38,6 +38,21 @@ struct TurnedRect: Equatable, Sendable {
         return CGVector(dx: -sin(radians), dy: cos(radians))
     }
 
+    func clipped(to frame: TurnedRect) -> TurnedRect? {
+        if corners.allSatisfy(frame.contains) { return self }
+        guard let turned = TurnedRect.enclosing([self], at: frame.degrees) else { return nil }
+        func straight(_ shape: TurnedRect) -> CGRect {
+            let centre = Rotation.rotate(shape.centre, about: .zero, by: -frame.degrees)
+            return CGRect(x: centre.x - shape.rect.width / 2, y: centre.y - shape.rect.height / 2,
+                          width: shape.rect.width, height: shape.rect.height)
+        }
+        let common = straight(turned).intersection(straight(frame))
+        guard !common.isNull, common.width > 0, common.height > 0 else { return nil }
+        let centre = Rotation.rotate(CGPoint(x: common.midX, y: common.midY), about: .zero, by: frame.degrees)
+        return TurnedRect(rect: CGRect(x: centre.x - common.width / 2, y: centre.y - common.height / 2,
+                                       width: common.width, height: common.height), degrees: frame.degrees)
+    }
+
     static func enclosing(_ shapes: [TurnedRect], at degrees: Double) -> TurnedRect? {
         let points = shapes.flatMap(\.corners)
         guard !points.isEmpty else { return nil }
