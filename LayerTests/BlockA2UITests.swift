@@ -1,6 +1,8 @@
+import A2UICore
 import CoreGraphics
 import Foundation
 @testable import Layer
+import OrderedJSON
 import Testing
 
 @Suite struct BlockA2UITests {
@@ -87,4 +89,185 @@ import Testing
         #expect(Self.marked(in: read).isEmpty)
         #expect(read.leaves.filter { $0.kind == .image }.count == 5)
     }
+
+    private static func surface(_ components: [String]) -> Data {
+        let create = #"{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"urn:layer:a2ui:catalog:1"}}"#
+        let updates = components.map { #"{"version":"1.0","updateComponents":{"surfaceId":"s","components":["# + $0 + "]}}" }
+        return Data(([create] + updates).joined(separator: "\n").utf8)
+    }
+
+    private static func object(_ json: String) throws -> OrderedJSON.JSONValue {
+        try JSONDecoder().decode(OrderedJSON.JSONValue.self, from: Data(json.utf8))
+    }
+
+    private static func settings(of block: BlockSpec) -> (fields: String, values: [PropertyKey: PropertyValue]) {
+        var fields: [String] = []
+        var values: [PropertyKey: PropertyValue] = [:]
+        for property in block.propertySpecs {
+            let name = property.key.rawValue
+            switch property.type {
+            case .number(let range, _):
+                fields.append(#""\#(name)":\#(Int(range.upperBound))"#)
+                values[property.key] = .number(range.upperBound)
+            case .bool:
+                let on = property.defaultValue != .bool(true)
+                fields.append(#""\#(name)":\#(on)"#)
+                values[property.key] = .bool(on)
+            case .choice(let words):
+                fields.append(#""\#(name)":"\#(words[words.count - 1])""#)
+                values[property.key] = .text(words[words.count - 1])
+            case .symbol:
+                fields.append(#""\#(name)":"star""#)
+                values[property.key] = .text("star")
+            default:
+                fields.append(#""\#(name)":"Saved places""#)
+                values[property.key] = .text("Saved places")
+            }
+        }
+        return (fields.map { "," + $0 }.joined(), values)
+    }
+
+    private static func screen(holding component: String, _ rest: [String] = []) throws -> (root: LayerNode, diagnostics: [A2UIDiagnostic]) {
+        let lines = [#"{"id":"root","component":"Column","children":["part"]}"#, component] + rest
+        let imported = A2UIImporter.importJSON(surface(lines), tokens: .standard, trustsLayerLook: false)
+        return (try #require(imported.screens.first?.root), imported.diagnostics)
+    }
+
+    @Test func everyBlockOnTheScreenPromptIsAComponentInLayersCatalogue() throws {
+        let validator = PayloadValidator(catalog: LayerCatalog.catalog, config: ValidationConfig(protocolVersion: .v10))
+        #expect(LayerCatalog.blocks.map(\.a2uiComponent) == ["LayerImageGallery", "LayerProfileHeader", "LayerListSection",
+                                                              "LayerStatRow", "LayerEmptyState", "LayerBottomActionBar"])
+        for block in LayerCatalog.blocks {
+            let written = #"{"id":"part","component":"\#(block.a2uiComponent)","children":["a"],"weight":1"#
+                + Self.settings(of: block).fields
+            try validator.validateComponent(try Self.object(written + "}"))
+            let error = #expect(throws: A2UIValidationError.self, "\(block.id)") {
+                try validator.validateComponent(try Self.object(written + #","colour":"red"}"#))
+            }
+            #expect(error?.details.map(\.path) == ["colour"], "\(block.id)")
+        }
+    }
+
+    @Test func eachBlockComponentImportsAsItsLiveBlock() throws {
+        for block in LayerCatalog.blocks {
+            let (fields, values) = Self.settings(of: block)
+            let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"\#(block.a2uiComponent)""# + fields + "}")
+            #expect(diagnostics.isEmpty, "\(block.id): \(diagnostics)")
+            let read = try #require(Self.marked(in: root).first, "\(block.id)")
+            let made = LayerNode.block(block, setting: values)
+            #expect(read.block?.id == block.id)
+            #expect(read.content == made.content, "\(block.id)")
+            #expect(read.isUntouched(asMade: made), "\(block.id)")
+            #expect(read.liveBlockProperties().count == block.liveProperties.count, "\(block.id)")
+            var keys: [String] = []
+            func gather(_ node: LayerNode) {
+                if let key = node.source?.key { keys.append(key) }
+                node.children.forEach(gather)
+            }
+            gather(root)
+            #expect(Set(keys).count == keys.count, "\(block.id): \(keys)")
+        }
+    }
+
+    @Test func aSettingOutOfRangeOrOfTheWrongTypeIsSaidAndTheDefaultKept() throws {
+        let cases = [
+            (#"{"id":"part","component":"LayerListSection","count":12}"#, Catalogue.listSection),
+            (#"{"id":"part","component":"LayerListSection","count":2.5}"#, Catalogue.listSection),
+            (#"{"id":"part","component":"LayerProfileHeader","actions":"no"}"#, Catalogue.profileHeader),
+            (#"{"id":"part","component":"LayerImageGallery","aspect":"wide"}"#, Catalogue.imageGallery),
+        ]
+        for (written, block) in cases {
+            let (root, diagnostics) = try Self.screen(holding: written)
+            #expect(diagnostics.contains { $0.componentID == "part" && $0.reason == .invalidComponent }, "\(written)")
+            let read = try #require(Self.marked(in: root).first)
+            #expect(read.isUntouched(asMade: LayerNode.block(block)), "\(written)")
+        }
+    }
+
+    @Test func childrenFillTheSlotsAndWhatHasNoSlotFollowsTheBlock() throws {
+        let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"LayerProfileHeader","children":["follow","name","bio","joined","links","message"]}"#, [
+            #"{"id":"follow","component":"Button","child":"follow_label","variant":"primary","action":{"event":{"name":"follow"}}}"#,
+            #"{"id":"follow_label","component":"Text","text":"Follow"}"#,
+            ###"{"id":"name","component":"Text","text":"## Maya Okafor"}"###,
+            #"{"id":"bio","component":"Text","text":"Ceramicist in Lisbon."}"#,
+            #"{"id":"joined","component":"Text","text":"Joined 2024"}"#,
+            #"{"id":"links","component":"Row","children":["site"]}"#,
+            #"{"id":"site","component":"Text","text":"maya.studio"}"#,
+            #"{"id":"message","component":"Button","child":"message_label","variant":"default","action":{"event":{"name":"write"}}}"#,
+            #"{"id":"message_label","component":"Text","text":"Write"}"#,
+        ])
+        #expect(diagnostics.allSatisfy { $0.reason == .actionNotRun }, "\(diagnostics)")
+        let header = try #require(Self.marked(in: root).first)
+        let made = LayerNode.block(Catalogue.profileHeader)
+        #expect(header.leaves.map(\.kind) == made.leaves.map(\.kind))
+        #expect(header.leaves.map(\.writtenWords) == ["", "Maya Okafor", "Ceramicist in Lisbon.", "Follow", "Write"])
+        #expect(header.leaves.map(\.style) == made.leaves.map(\.style))
+        #expect(header.leaves.map(\.frame.size) == made.leaves.map(\.frame.size))
+        #expect(header.leaves[4].content.buttonLook == .bordered)
+        let place = try #require(root.children.firstIndex { $0.block != nil })
+        let after = root.children[(place + 1)...]
+        #expect(after.map { $0.leaves.map(\.writtenWords) } == [["Joined 2024"], ["maya.studio"]])
+    }
+
+    @Test func listRowsFillAListSectionsRows() throws {
+        let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"LayerListSection","header":"Schedule","children":["quiet","sound"]}"#, [
+            #"{"id":"quiet","component":"LayerListRow","text":"Quiet hours","symbol":"moon","detail":"22:00 – 07:00"}"#,
+            #"{"id":"sound","component":"LayerListRow","text":"Sound","accessory":"none"}"#,
+        ])
+        #expect(diagnostics.isEmpty, "\(diagnostics)")
+        var section = try #require(Self.marked(in: root).first)
+        let rows = section.leaves.filter { $0.kind == .listRow }
+        #expect(section.leaves.first?.writtenWords == "Schedule")
+        #expect(rows.map(\.writtenWords) == ["Quiet hours", "Sound", "Sounds"])
+        #expect(rows.map(\.content.symbol) == ["moon", "hand.raised", "speaker.wave.2"])
+        #expect(rows[0].content[.detail] == .text("22:00 – 07:00"))
+        #expect(rows[1].content[.accessory] == .text("none"))
+        let changed = section.setBlockProperty(.count, to: .number(2))
+        #expect(changed)
+        #expect(section.leaves.filter { $0.kind == .listRow }.map(\.writtenWords) == ["Quiet hours", "Sound"])
+    }
+
+    @Test func aListRowIsWrittenAsOneComponentAndReadBack() throws {
+        let validator = PayloadValidator(catalog: LayerCatalog.catalog, config: ValidationConfig(protocolVersion: .v10))
+        let written = #"{"id":"part","component":"LayerListRow","text":"Wi-Fi","symbol":"wifi","detail":"Home","accessory":"none"}"#
+        try validator.validateComponent(try Self.object(written))
+        #expect(throws: A2UIValidationError.self) {
+            try validator.validateComponent(try Self.object(#"{"id":"part","component":"LayerListRow","accessory":"arrow"}"#))
+        }
+        let (root, diagnostics) = try Self.screen(holding: written)
+        #expect(diagnostics.isEmpty, "\(diagnostics)")
+        let row = try #require(root.leaves.first)
+        #expect(row.kind == .listRow)
+        #expect(row.writtenWords == "Wi-Fi")
+        #expect([.symbol, .detail, .accessory].map { row.content[$0] } == [.text("wifi"), .text("Home"), .text("none")])
+        let exported = A2UIExporter.jsonLines(for: root, surfaceID: "s")
+        #expect(!exported.contains("LayerListRow"))
+        #expect(exported.contains(#""component":"Row""#))
+    }
+
+    @Test func aStreamedBlockShowsItsSampleThenFillsAsItsChildrenArrive() throws {
+        let lines = [
+            #"{"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["person"]}]}}"#,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"person","component":"LayerProfileHeader","children":["name","bio"]}]}}"#,
+            ###"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"name","component":"Text","text":"## Maya Okafor"}]}}"###,
+            #"{"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"bio","component":"Text","text":"Ceramicist in Lisbon."}]}}"#,
+        ]
+        var stream = A2UIStream(tokens: .standard)
+        var text = ""
+        var shown: [[String]] = []
+        for line in lines {
+            text += line + "\n"
+            if let root = stream.take(text, isComplete: false) {
+                let header = try #require(Self.marked(in: root).first)
+                shown.append(header.leaves.map(\.writtenWords).filter { !$0.isEmpty }.prefix(2).map(\.self))
+            }
+        }
+        #expect(shown == [["Alex Morgan", "Designer and photographer, sharing work in progress."],
+                          ["Maya Okafor", "Designer and photographer, sharing work in progress."],
+                          ["Maya Okafor", "Ceramicist in Lisbon."]])
+        #expect(stream.take(text, isComplete: true) == nil)
+        #expect(stream.diagnostics.isEmpty, "\(stream.diagnostics)")
+    }
+
 }

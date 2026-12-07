@@ -17,7 +17,8 @@ enum LayerCatalog {
         let basic = BasicCatalog.makeCatalog(version: .v10)
         let kept = basic.components.keys.map { DerivedCatalogEntry<AnyComponentAPI>.keep($0) }
         do {
-            return try basic.derive(id: id, components: kept + layerComponents.map { .add($0) })
+            let added = layerComponents + blocks.map(component(for:)) + flatKinds.map(flatComponent(for:))
+            return try basic.derive(id: id, components: kept + added.map { .add($0) })
         } catch {
             preconditionFailure("Layer's A2UI catalogue can't be built: \(error)")
         }
@@ -69,14 +70,75 @@ enum LayerCatalog {
     ]
 
     static func component(for kind: ElementKind) -> AnyComponentAPI {
-        let name = kind.spec.a2ui?.component ?? kind.rawValue
+        api(kind.spec.a2ui?.component ?? kind.rawValue, schema(for: kind))
+    }
+
+    static var blocks: [BlockSpec] { Catalogue.blocks(exposedTo: .screenPrompt) }
+
+    static var flatKinds: [ElementKind] { ElementKind.allCases.filter { $0.spec.a2ui?.flatComponent != nil } }
+
+    static func block(named name: String) -> BlockSpec? {
+        blocks.first { $0.a2uiComponent == name }
+    }
+
+    static func kind(flatNamed name: String) -> ElementKind? {
+        flatKinds.first { $0.spec.a2ui?.flatComponent == name }
+    }
+
+    static func component(for block: BlockSpec) -> AnyComponentAPI {
+        api(block.a2uiComponent, flatSchema(block.a2uiComponent, description: block.modelDescription,
+                                            properties: block.propertySpecs, holdsChildren: true))
+    }
+
+    static func flatComponent(for kind: ElementKind) -> AnyComponentAPI {
+        let name = kind.spec.a2ui?.flatComponent ?? kind.rawValue
+        return api(name, flatSchema(name, description: kind.spec.modelDescription, properties: kind.spec.properties,
+                                    holdsChildren: false))
+    }
+
+    private static func api(_ name: String, _ schema: [String: Any]) -> AnyComponentAPI {
         do {
-            let data = try JSONSerialization.data(withJSONObject: schema(for: kind), options: [.sortedKeys])
+            let data = try JSONSerialization.data(withJSONObject: schema, options: [.sortedKeys])
             return AnyComponentAPI(
                 name: name, schema: try Schema(instance: String(decoding: data, as: UTF8.self),
                                                remoteSchemas: A2UICommonSchema.allSchemas))
         } catch {
             preconditionFailure("The \(name) schema can't be made: \(error)")
+        }
+    }
+
+    private static func flatSchema(_ name: String, description: String?, properties specs: [PropertySpec],
+                                   holdsChildren: Bool) -> [String: Any] {
+        var properties: [String: Any] = [
+            "component": ["const": name],
+            "weight": ["type": "number"],
+        ]
+        if holdsChildren { properties["children"] = ["$ref": ref("ChildList")] }
+        for property in specs {
+            var schema = settingSchema(property)
+            if !property.modelDescription.isEmpty { schema["description"] = property.modelDescription }
+            properties[property.key.rawValue] = schema
+        }
+        var schema: [String: Any] = [
+            "type": "object",
+            "properties": properties,
+            "required": ["component"],
+            "unevaluatedProperties": false,
+        ]
+        if let description { schema["description"] = description }
+        return schema
+    }
+
+    private static func settingSchema(_ property: PropertySpec) -> [String: Any] {
+        switch property.type {
+        case .number(let range, let step) where step == 1:
+            return ["type": "integer", "minimum": range.lowerBound, "maximum": range.upperBound]
+        case .choice(let values):
+            return ["type": "string", "enum": values]
+        case .bool:
+            return ["type": "boolean"]
+        default:
+            return fieldSchema(property)
         }
     }
 

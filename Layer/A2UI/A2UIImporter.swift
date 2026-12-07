@@ -406,6 +406,7 @@ private struct OpenContainer {
     var place: Place
     var requests: [Request]
     var next = 0
+    var fillers: [LayerNode]?
 }
 
 private enum Start {
@@ -465,9 +466,10 @@ private struct ScreenBuilder {
         }
         let reached = walk()
         check(reached)
-        guard let mapped = tree(from: "root") else { return nil }
+        let mapped = tree(from: "root")
+        guard !mapped.isEmpty else { return nil }
         let rootType = rootComponent["component"]?.stringValue
-        var root = screenRoot(mapped, isScreen: rootType == "Column" || rootType == "LayerFree")
+        var root = screenRoot(mapped, isScreen: mapped.count == 1 && (rootType == "Column" || rootType == "LayerFree"))
         root.children += tabBars
         fix(&root)
         root.alignTextWithContainers(leaving: styledByLayerLook)
@@ -630,16 +632,16 @@ private struct ScreenBuilder {
         return allowed
     }
 
-    private mutating func tree(from id: String) -> LayerNode? {
+    private mutating func tree(from id: String) -> [LayerNode] {
         var open: [OpenContainer] = []
-        var built: LayerNode?
+        var built: [LayerNode] = []
         var next: Request? = Request(id: id, place: Place())
         while next != nil || !open.isEmpty {
             if let request = next {
                 next = nil
                 switch start(request) {
                 case .node(let node):
-                    if open.isEmpty { built = node } else { open[open.count - 1].node.children.append(node) }
+                    Self.hand([node], to: &open, or: &built)
                 case .container(let container):
                     open.append(container)
                 case .instead(let other):
@@ -652,11 +654,85 @@ private struct ScreenBuilder {
                 open[open.count - 1].next += 1
             } else {
                 var done = open.removeLast()
+                let after = done.fillers.map { done.node.fillSlots(with: $0, kind: Self.slotKind, fill: Self.fill(_:with:)) } ?? []
                 finish(&done.node, done.id, done.component, at: done.place)
-                if open.isEmpty { built = done.node } else { open[open.count - 1].node.children.append(done.node) }
+                Self.hand([done.node] + after, to: &open, or: &built)
             }
         }
         return built
+    }
+
+    private static func hand(_ nodes: [LayerNode], to open: inout [OpenContainer], or built: inout [LayerNode]) {
+        guard let last = open.indices.last else {
+            built += nodes
+            return
+        }
+        if open[last].fillers != nil { open[last].fillers? += nodes } else { open[last].node.children += nodes }
+    }
+
+    private static func slotKind(_ filler: LayerNode) -> ElementKind? {
+        filler.isContainer ? nil : filler.kind
+    }
+
+    private static func fill(_ slot: inout LayerNode, with filler: LayerNode) {
+        filler.content.forEachHeld { key, value in slot.content[key] = value }
+        if let name = filler.name { slot.name = name }
+        if let accessibility = filler.accessibility { slot.accessibility = accessibility }
+    }
+
+    private mutating func block(_ block: BlockSpec, _ id: String, _ component: Component, at place: Place) -> OpenContainer {
+        var node = LayerNode.block(block, setting: settings(of: id, component, block.propertySpecs, at: place), tokens: tokens)
+        let base = key(for: id, at: place)
+        node.source = LayerNode.Source(origin: .template, key: base + "/" + block.mark)
+        componentOfNode[node.id] = id
+        madeNodes += 1
+        claim(&node.children, under: base, for: id)
+        let requests = childRequests(of: id, component, at: place.inside(id))
+        return OpenContainer(node: node, id: id, component: component, place: place, requests: requests, fillers: [])
+    }
+
+    private mutating func claim(_ nodes: inout [LayerNode], under key: String, for id: String) {
+        for index in nodes.indices {
+            let part = key + "/" + String(index)
+            nodes[index].source = LayerNode.Source(origin: .imported, key: part)
+            componentOfNode[nodes[index].id] = id
+            madeNodes += 1
+            claim(&nodes[index].children, under: part, for: id)
+        }
+    }
+
+    private mutating func flat(_ kind: ElementKind, _ id: String, _ component: Component, at place: Place) -> LayerNode {
+        var node = make(kind, id, at: place)
+        for (key, value) in settings(of: id, component, kind.spec.properties, at: place) { node.content[key] = value }
+        node.content.keepToEachOther(kind.spec.properties)
+        return node
+    }
+
+    private mutating func settings(of id: String, _ component: Component, _ properties: [PropertySpec],
+                                   at place: Place) -> [PropertyKey: PropertyValue] {
+        var values: [PropertyKey: PropertyValue] = [:]
+        for property in properties {
+            let field = property.key.rawValue
+            let written = value(component[field], of: id, field: field, at: place)
+            let read: PropertyValue?
+            switch (property.type, written) {
+            case (.bool, .boolean(let on)):
+                read = .bool(on)
+            case (.number(_, let step), let number?):
+                read = number.doubleValue.flatMap { step == 1 && $0 != $0.rounded() ? nil : .number($0) }
+            case (.fraction, let number?):
+                read = number.doubleValue.map(PropertyValue.number)
+            case (.symbol, .string(let name)) where !name.isEmpty:
+                read = .text(name)
+            case (.text, .string(let words)), (.choice, .string(let words)):
+                read = .text(words)
+            default:
+                read = nil
+            }
+            guard let read, property.kept(read) == read else { continue }
+            values[property.key] = read
+        }
+        return values
     }
 
     private mutating func start(_ request: Request) -> Start {
@@ -667,6 +743,9 @@ private struct ScreenBuilder {
             var node = mapped(kind, mapping, id, component, at: place)
             finish(&node, id, component, at: place)
             return .node(node)
+        }
+        if let block = LayerCatalog.block(named: type) {
+            return .container(self.block(block, id, component, at: place))
         }
         switch type {
         case _ where Self.containerTypes.contains(type):
@@ -707,6 +786,9 @@ private struct ScreenBuilder {
     }
 
     private mutating func leaf(_ id: String, _ component: Component, type: String, at place: Place) -> LayerNode? {
+        if let kind = LayerCatalog.kind(flatNamed: type) {
+            return flat(kind, id, component, at: place)
+        }
         if LayerCatalog.componentNames.contains(type) || Self.basicReadByMapping.contains(type),
            let kind = Catalogue.kind(forA2UIComponent: type, variant: nil), let mapping = kind.spec.a2ui {
             return mapped(kind, mapping, id, component, at: place)
@@ -880,16 +962,20 @@ private struct ScreenBuilder {
     private mutating func make(_ kind: ElementKind, _ id: String, part: String? = nil, at place: Place) -> LayerNode {
         var node = LayerNode(kind: kind)
         (node.width, node.height) = NaturalSize.defaultSizing(for: kind)
+        node.source = LayerNode.Source(origin: .imported, key: key(for: id, part: part, at: place))
+        componentOfNode[node.id] = id
+        madeNodes += 1
+        return node
+    }
+
+    private mutating func key(for id: String, part: String? = nil, at place: Place) -> String {
         var key = Self.escaped(id, keepingSlashes: false)
         if let part { key += "/" + part }
         if !place.scope.isEmpty { key += "@" + Self.escaped(place.scope, keepingSlashes: true) }
         let made = keysMade[key, default: 0] + 1
         keysMade[key] = made
         if made > 1 { key += "#\(made)" }
-        node.source = LayerNode.Source(origin: .imported, key: key)
-        componentOfNode[node.id] = id
-        madeNodes += 1
-        return node
+        return key
     }
 
     private mutating func finish(_ node: inout LayerNode, _ id: String, _ component: Component, at place: Place) {
@@ -1231,14 +1317,14 @@ private struct ScreenBuilder {
         return look
     }
 
-    private func screenRoot(_ mapped: LayerNode, isScreen: Bool) -> LayerNode {
-        var root = mapped
+    private func screenRoot(_ mapped: [LayerNode], isScreen: Bool) -> LayerNode {
+        var root = mapped[0]
         if !isScreen {
             root = LayerNode(kind: .group)
             (root.width, root.height) = NaturalSize.defaultSizing(for: .group)
             root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: rhythm.screen, alignment: .fill))
             root.source = LayerNode.Source(origin: .imported, key: nil)
-            root.children = [mapped]
+            root.children = mapped
         }
         root.kind = .group
         root.padding = LayerNode.Padding()

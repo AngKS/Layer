@@ -39,6 +39,8 @@ extension BlockSpec {
 
     static let markPrefix = "block."
 
+    var a2uiComponent: String { "Layer" + id.prefix(1).uppercased() + id.dropFirst() }
+
     var propertySpecs: [PropertySpec] { properties.map(\.spec) }
 
     func property(_ key: PropertyKey) -> BlockProperty? {

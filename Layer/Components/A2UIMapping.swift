@@ -5,6 +5,7 @@ struct A2UIMapping: Sendable {
     var variant: String?
     var fields: [Field] = []
     var readsForeign = true
+    var flatComponent: String?
 
     struct Field: Sendable {
         var name: String
