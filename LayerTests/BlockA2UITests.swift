@@ -260,6 +260,25 @@ import Testing
         }
     }
 
+    @Test func aSlotAWrittenSettingGaveWordsIsAlreadyFilled() throws {
+        let cards = ["orzo", "orzo_time", "galette", "galette_time", "tart", "tart_time"]
+        let words = ["Lemon orzo", "20 minutes", "Plum galette", "For the weekend", "Pear tart", "An hour"]
+        let (root, diagnostics) = try Self.screen(
+            holding: #"{"id":"part","component":"LayerCarousel","header":"Trending","count":3,"children":["# + cards.map { "\"\($0)\"" }.joined(separator: ",") + "]}",
+            zip(cards, words).map { #"{"id":"\#($0)","component":"Text","text":"\#($1)"}"# })
+        #expect(diagnostics.isEmpty, "\(diagnostics)")
+        let carousel = try #require(Self.marked(in: root).first)
+        #expect(carousel.leaves.filter(\.kind.spec.hasWords).map(\.writtenWords) == ["Trending"] + words)
+        #expect(root.children.count == 1)
+
+        let (list, _) = try Self.screen(holding: #"{"id":"part","component":"LayerListSection","header":"Schedule","children":["note"]}"#, [
+            #"{"id":"note","component":"Text","text":"Changes apply tonight."}"#,
+        ])
+        let section = try #require(Self.marked(in: list).first)
+        #expect(section.leaves.first?.writtenWords == "Schedule")
+        #expect(list.children.dropFirst().map { $0.leaves.map(\.writtenWords) } == [["Changes apply tonight."]])
+    }
+
     @Test func listRowsFillAListSectionsRows() throws {
         let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"LayerListSection","header":"Schedule","children":["quiet","sound"]}"#, [
             #"{"id":"quiet","component":"LayerListRow","text":"Quiet hours","symbol":"moon","detail":"22:00 – 07:00"}"#,

@@ -101,17 +101,38 @@ extension LayerNode {
         return (units, unit)
     }
 
-    mutating func fillSlots<Filler>(with fillers: [Filler], kinds: (Filler) -> Set<ElementKind>,
-                                    fill: (inout LayerNode, Filler) -> Void) -> [Filler] {
-        var slots: [(path: [Int], kind: ElementKind)] = []
+    static func slots(wordedBy values: [PropertyKey: PropertyValue], in block: BlockSpec,
+                      tokens: DesignTokens = .standard) -> Set<[Int]> {
+        var worded = Set<[Int]>()
+        for property in block.propertySpecs where values[property.key] != nil && [.text, .symbol].contains(property.type) {
+            var marked = values
+            let mark = PropertyValue.text(UUID().uuidString)
+            marked[property.key] = mark
+            for slot in Self.block(block, setting: marked, tokens: tokens).slots
+            where slot.leaf.content[slot.leaf.kind.spec.wordsKey] == mark {
+                worded.insert(slot.path)
+            }
+        }
+        return worded
+    }
+
+    private var slots: [(path: [Int], leaf: LayerNode)] {
+        var slots: [(path: [Int], leaf: LayerNode)] = []
         func collect(_ node: LayerNode, _ path: [Int]) {
             for (index, child) in node.children.enumerated() {
-                if child.isContainer { collect(child, path + [index]) } else { slots.append((path + [index], child.kind)) }
+                if child.isContainer { collect(child, path + [index]) } else { slots.append((path + [index], child)) }
             }
         }
         collect(self, [])
+        return slots
+    }
+
+    mutating func fillSlots<Filler>(with fillers: [Filler], startingFilled taken: Set<[Int]> = [],
+                                    kinds: (Filler) -> Set<ElementKind>,
+                                    fill: (inout LayerNode, Filler) -> Void) -> [Filler] {
+        let slots = self.slots.map { (path: $0.path, kind: $0.leaf.kind) }
         let words: Set<ElementKind> = [.title, .body, .text]
-        var filled = Set<Int>()
+        var filled = Set(slots.indices.filter { taken.contains(slots[$0].path) })
         var rest: [Filler] = []
         for filler in fillers {
             let wanted = kinds(filler)

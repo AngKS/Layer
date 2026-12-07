@@ -407,6 +407,7 @@ private struct OpenContainer {
     var requests: [Request]
     var next = 0
     var fillers: [LayerNode]?
+    var filled: Set<[Int]> = []
 }
 
 private enum Start {
@@ -654,7 +655,9 @@ private struct ScreenBuilder {
                 open[open.count - 1].next += 1
             } else {
                 var done = open.removeLast()
-                let after = done.fillers.map { done.node.fillSlots(with: $0, kinds: Self.slotKinds, fill: Self.fill(_:with:)) } ?? []
+                let after = done.fillers.map {
+                    done.node.fillSlots(with: $0, startingFilled: done.filled, kinds: Self.slotKinds, fill: Self.fill(_:with:))
+                } ?? []
                 finish(&done.node, done.id, done.component, at: done.place)
                 Self.hand([done.node] + after, to: &open, or: &built)
             }
@@ -682,14 +685,16 @@ private struct ScreenBuilder {
     }
 
     private mutating func block(_ block: BlockSpec, _ id: String, _ component: Component, at place: Place) -> OpenContainer {
-        var node = LayerNode.block(block, setting: settings(of: id, component, block.propertySpecs, at: place), tokens: tokens)
+        let values = settings(of: id, component, block.propertySpecs, at: place)
+        var node = LayerNode.block(block, setting: values, tokens: tokens)
         let base = key(for: id, at: place)
         node.source = LayerNode.Source(origin: .template, key: base + "/" + block.mark)
         componentOfNode[node.id] = id
         madeNodes += 1
         claim(&node.children, under: base, for: id)
         let requests = childRequests(of: id, component, at: place.inside(id))
-        return OpenContainer(node: node, id: id, component: component, place: place, requests: requests, fillers: [])
+        return OpenContainer(node: node, id: id, component: component, place: place, requests: requests, fillers: [],
+                             filled: LayerNode.slots(wordedBy: values, in: block, tokens: tokens))
     }
 
     private mutating func claim(_ nodes: inout [LayerNode], under key: String, for id: String) {
