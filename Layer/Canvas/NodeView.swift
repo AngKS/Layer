@@ -20,21 +20,31 @@ struct NodeView: View, Equatable {
         let _ = CanvasWork.builtNodeView(node.id)
         #endif
         if node.isContainer {
-            let laysOut = node.resolvedLayout != .free
             ZStack(alignment: .topLeading) {
                 if node.kind == .card {
                     ElementView(node: node, tokens: tokens)
                 }
-                ForEach(node.children.filter { !$0.isHidden }) { child in
-                    NodeView(node: child, isLaidOut: laysOut, tokens: tokens)
-                        .equatable()
-                        .placed(as: child)
-                        .transition(.blurReplace)
+                if node.scrolls {
+                    ZStack(alignment: .topLeading) { children }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .clipped()
+                } else {
+                    children
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             ElementView(node: node, isLaidOut: isLaidOut, tokens: tokens)
+        }
+    }
+
+    private var children: some View {
+        let laysOut = node.resolvedLayout != .free
+        return ForEach(node.children.filter { !$0.isHidden }) { child in
+            NodeView(node: child, isLaidOut: laysOut, tokens: tokens)
+                .equatable()
+                .placed(as: child)
+                .transition(.blurReplace)
         }
     }
 }

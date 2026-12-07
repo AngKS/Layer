@@ -79,7 +79,7 @@ extension LayerNode: KeepsUnknownKeys {
         case .layout:
             switch layout {
             case .free: ["type"]
-            case .stack: ["type", "axis", "spacing", "alignment", "justify"]
+            case .stack: ["type", "axis", "spacing", "alignment", "justify", "scrolls"]
             case .grid: ["type", "columns", "columnSpacing", "rowSpacing", "horizontal", "vertical"]
             case .overlay: ["type", "horizontal", "vertical"]
             case nil: nil
@@ -149,7 +149,7 @@ extension LayerNode: KeepsUnknownKeys {
 }
 
 private enum LayoutKeys: String, CodingKey {
-    case type, axis, spacing, alignment, justify, columns, columnSpacing, rowSpacing, horizontal, vertical
+    case type, axis, spacing, alignment, justify, scrolls, columns, columnSpacing, rowSpacing, horizontal, vertical
 }
 
 extension LayerNode.Layout {
@@ -163,7 +163,8 @@ extension LayerNode.Layout {
                 axis: try container.decode(LayerNode.Axis.self, forKey: .axis),
                 spacing: try container.decodeIfPresent(CGFloat.self, forKey: .spacing) ?? 0,
                 alignment: try container.decodeIfPresent(LayerNode.CrossAlignment.self, forKey: .alignment) ?? .start,
-                justify: try container.decodeIfPresent(LayerNode.Justify.self, forKey: .justify) ?? .start))
+                justify: try container.decodeIfPresent(LayerNode.Justify.self, forKey: .justify) ?? .start,
+                scrolls: try container.decodeIfPresent(Bool.self, forKey: .scrolls) ?? false))
         case "grid":
             self = .grid(LayerNode.Grid(
                 columns: try container.decode(Int.self, forKey: .columns),
@@ -194,6 +195,7 @@ extension LayerNode.Layout {
             try container.encode(stack.spacing, forKey: .spacing)
             try container.encode(stack.alignment, forKey: .alignment)
             try container.encode(stack.justify, forKey: .justify)
+            if stack.scrolls { try container.encode(true, forKey: .scrolls) }
         case .grid(let grid):
             try container.encode("grid", forKey: .type)
             try container.encode(grid.columns, forKey: .columns)
