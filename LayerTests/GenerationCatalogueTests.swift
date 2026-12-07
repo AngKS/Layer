@@ -218,6 +218,39 @@ import Testing
         #expect(leaves[7].pin == .bottom)
     }
 
+    @Test func theBrowseExampleWritesASearchHeaderAndACarousel() throws {
+        let browse = try #require(ScreenPrompt.library.first { $0.name == "browse" })
+        let words = ["This week's picks", "Miso aubergine", "25 minutes", "Lemon orzo", "One pot, 20 minutes", "Plum galette",
+                     "For the weekend"]
+        let outline = Self.blocks(in: try Self.generated(browse.lines))
+        let a2ui = try #require(A2UIPrompt.library.first { $0.name == "browse" })
+        let imported = A2UIImporter.importJSON(Data(a2ui.lines.utf8), tokens: .standard, trustsLayerLook: false)
+        #expect(imported.diagnostics.isEmpty, "\(imported.diagnostics)")
+        let read = Self.blocks(in: try #require(imported.screens.first?.root))
+        for blocks in [outline, read] {
+            #expect(blocks.map(\.block?.id) == ["searchHeader", "carousel"])
+            #expect(blocks[0].leaves.first?.writtenWords == "Search recipes")
+            #expect(Self.value(blocks[0].leaves[1], .options) == .texts(["All", "Quick", "Vegetarian", "Baking"]))
+            #expect(blocks[1].leaves.filter(\.kind.spec.hasWords).map(\.writtenWords) == words)
+            #expect(blocks[1].children[1].children.count == 3)
+        }
+        let longest = A2UIPrompt.library.filter { $0.name != "browse" }.map(\.lines.count).max() ?? 0
+        #expect(a2ui.lines.count <= longest, "\(a2ui.lines.count) of \(longest)")
+    }
+
+    @Test func aDescriptionOfBrowsingIsShownTheBrowseExampleButTheCompactPromptNever() {
+        for brief in ["browse vintage furniture", "a discover page for podcasts", "explore hiking trails", "a news feed",
+                      "a shop's home screen", "trending recipes"] {
+            #expect(ScreenPrompt.examples(for: brief, count: 2).map(\.name).contains("browse"), "\(brief)")
+            #expect(A2UIPrompt.instructions(for: brief).contains(#""component":"LayerCarousel""#), "\(brief)")
+            let compact = ScreenPrompt.instructions(.compact, for: brief)
+            #expect(!compact.contains("search header") && !compact.contains("carousel"), "\(brief)")
+        }
+        #expect(ScreenPrompt.library.filter { ScreenPrompt.tells($0, .compact) }.map(\.name)
+            == ["settings", "product", "profile", "form", "empty", "sign in"])
+        #expect(ScreenPrompt.library.allSatisfy { ScreenPrompt.tells($0, .full) })
+    }
+
     @Test func aModelsOutlineWithEveryNewKindAndBlockReadsIntoTheirNodes() throws {
         let root = try Self.generated("""
             title: Trip settings

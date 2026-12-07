@@ -654,7 +654,7 @@ private struct ScreenBuilder {
                 open[open.count - 1].next += 1
             } else {
                 var done = open.removeLast()
-                let after = done.fillers.map { done.node.fillSlots(with: $0, kind: Self.slotKind, fill: Self.fill(_:with:)) } ?? []
+                let after = done.fillers.map { done.node.fillSlots(with: $0, kinds: Self.slotKinds, fill: Self.fill(_:with:)) } ?? []
                 finish(&done.node, done.id, done.component, at: done.place)
                 Self.hand([done.node] + after, to: &open, or: &built)
             }
@@ -670,8 +670,11 @@ private struct ScreenBuilder {
         if open[last].fillers != nil { open[last].fillers? += nodes } else { open[last].node.children += nodes }
     }
 
-    private static func slotKind(_ filler: LayerNode) -> ElementKind? {
-        filler.isContainer ? nil : filler.kind
+    private static let plainWords: Set<ElementKind> = [.text, .body]
+
+    private static func slotKinds(_ filler: LayerNode) -> Set<ElementKind> {
+        if filler.isContainer { return [] }
+        return plainWords.contains(filler.kind) ? plainWords : [filler.kind]
     }
 
     private static func fill(_ slot: inout LayerNode, with filler: LayerNode) {

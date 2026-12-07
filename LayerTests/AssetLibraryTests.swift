@@ -324,6 +324,7 @@ struct ShapeTests {
             "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Chips", "Slider", "Stepper", "List Row", "Tab Bar",
             "Image", "Video", "Avatar", "Sticky Note",
             "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
+            "Search Header", "Carousel", "Hero", "Feature List",
         ])
     }
 

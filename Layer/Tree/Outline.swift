@@ -202,9 +202,9 @@ enum Outline {
 
     fileprivate static func fillSlots(of block: inout LayerNode, with lines: [String], readsLookNumbers: Bool) -> [LayerNode] {
         let read = lines.map { (line: $0, parts: parts(of: $0)) }
-        return block.fillSlots(with: read, kind: { $0.parts?.kind }, fill: { leaf, written in
+        return block.fillSlots(with: read, kinds: { $0.parts.map { [$0.kind] } ?? [] }, fill: { leaf, written in
             guard let (_, text, look) = written.parts else { return }
-            if !text.isEmpty { leaf.content[leaf.kind.spec.wordsKey] = .text(text) }
+            if !text.isEmpty, !leaf.setWords(text) { leaf.content[leaf.kind.spec.wordsKey] = .text(text) }
             apply(look, to: &leaf, readsLookNumbers: readsLookNumbers)
         }).compactMap { leaf($0.line, readsLookNumbers: readsLookNumbers) }
     }

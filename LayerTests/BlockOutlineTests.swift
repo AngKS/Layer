@@ -72,6 +72,47 @@ import Testing
         #expect(gallery.children.count == 3)
     }
 
+    @Test func theNewBlocksTakeTheirWordsFromTheLinesUnderThem() throws {
+        let root = Outline.parse("""
+            search header [no filters]:
+              search field: Search trails
+
+            carousel [2 cards, 16:9]:
+              text: Near you
+              text: Ridge loop
+              body: 6 km
+              text: Lake path
+              body: 3 km
+
+            hero section:
+              title: The Dolomites
+              body: Five days, hut to hut.
+
+            feature list [2 features]:
+              symbol: map
+              text: Offline maps
+              body: Download a region before you go.
+              symbol: figure.hiking
+              text: Route notes
+              body: What others found on the way.
+            """, isComplete: true)
+        let blocks = Self.blocks(in: root)
+        #expect(blocks.map(\.block?.id) == ["searchHeader", "carousel", "hero", "featureList"])
+        #expect(blocks[0].leaves.map(\.writtenWords) == ["Search trails"])
+        #expect(blocks[1].leaves.filter(\.kind.spec.hasWords).map(\.writtenWords) == ["Near you", "Ridge loop", "6 km", "Lake path", "3 km"])
+        #expect(blocks[1].leaves.filter { $0.kind == .image }.map { $0.content[.aspect] } == [.text("16:9"), .text("16:9")])
+        #expect(blocks[2].leaves.map(\.writtenWords) == ["", "The Dolomites", "Five days, hut to hut."])
+        #expect(blocks[3].leaves.map(\.writtenWords) == ["map", "Offline maps", "Download a region before you go.", "figure.hiking",
+                                                        "Route notes", "What others found on the way."])
+        #expect(root.leaves.count == blocks.map(\.leaves.count).reduce(0, +))
+    }
+
+    @Test func aChipsLineUnderABlockGivesItsChips() throws {
+        let root = Outline.parse("search header:\n  chips: All / Trails / Huts", isComplete: true)
+        let chips = try #require(root.leaves.first { $0.kind == .chips })
+        #expect(chips.content.value(of: try #require(ElementKind.chips.spec.property(.options))) == .texts(["All", "Trails", "Huts"]))
+    }
+
     @Test func aBlockWithNoLinesIsValidAndOneThatStandsOnTheScreenIsItsOwnChild() throws {
         let root = Outline.parse("title: Inbox\nempty state [no action]\nbottom action bar", isComplete: true)
         #expect(root.children.count == 3)
@@ -154,6 +195,10 @@ import Testing
             stats,
             LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("magnifyingglass"), .action: .bool(false)]),
             LayerNode.block(Catalogue.bottomActionBar, setting: [.secondary: .bool(true)]),
+            LayerNode.block(Catalogue.searchHeader, setting: [.filters: .bool(false)]),
+            LayerNode.block(Catalogue.carousel, setting: [.count: .number(3), .aspect: .text("16:9")]),
+            LayerNode.block(Catalogue.hero, setting: [.caption: .bool(false)]),
+            LayerNode.block(Catalogue.featureList, setting: [.count: .number(5)]),
         ]
         let (picture, laid) = try Self.pictured(blocks)
         let elements = try #require(picture.screens.first?.elements)

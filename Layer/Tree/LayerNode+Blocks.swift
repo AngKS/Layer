@@ -101,7 +101,7 @@ extension LayerNode {
         return (units, unit)
     }
 
-    mutating func fillSlots<Filler>(with fillers: [Filler], kind: (Filler) -> ElementKind?,
+    mutating func fillSlots<Filler>(with fillers: [Filler], kinds: (Filler) -> Set<ElementKind>,
                                     fill: (inout LayerNode, Filler) -> Void) -> [Filler] {
         var slots: [(path: [Int], kind: ElementKind)] = []
         func collect(_ node: LayerNode, _ path: [Int]) {
@@ -114,8 +114,9 @@ extension LayerNode {
         var filled = Set<Int>()
         var rest: [Filler] = []
         for filler in fillers {
-            guard let wanted = kind(filler), let slot = slots.indices.first(where: { !filled.contains($0) && slots[$0].kind == wanted })
-                ?? (words.contains(wanted) ? slots.indices.first { !filled.contains($0) && words.contains(slots[$0].kind) } : nil)
+            let wanted = kinds(filler)
+            guard let slot = slots.indices.first(where: { !filled.contains($0) && wanted.contains(slots[$0].kind) })
+                ?? (wanted.isDisjoint(with: words) ? nil : slots.indices.first { !filled.contains($0) && words.contains(slots[$0].kind) })
             else {
                 rest.append(filler)
                 continue
@@ -156,10 +157,8 @@ extension LayerNode {
 
     private mutating func keepFixedSizes(of made: LayerNode) {
         guard kind == made.kind else { return }
-        if !isContainer {
-            if width.mode == .fixed, made.width.mode == .fixed { frame.size.width = made.frame.width }
-            if height.mode == .fixed, made.height.mode == .fixed { frame.size.height = made.frame.height }
-        }
+        if width.mode == .fixed, made.width.mode == .fixed { frame.size.width = made.frame.width }
+        if height.mode == .fixed, made.height.mode == .fixed { frame.size.height = made.frame.height }
         for (index, child) in zip(children.indices, made.children) { children[index].keepFixedSizes(of: child) }
     }
 

@@ -145,7 +145,8 @@ extension BlockSpec {
 }
 
 extension Catalogue {
-    static let blocks: [BlockSpec] = [imageGallery, profileHeader, listSection, statRow, emptyState, bottomActionBar]
+    static let blocks: [BlockSpec] = [imageGallery, profileHeader, listSection, statRow, emptyState, bottomActionBar,
+                                      searchHeader, carousel, hero, featureList]
 
     static func block(named name: String) -> BlockSpec? {
         let word = name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)

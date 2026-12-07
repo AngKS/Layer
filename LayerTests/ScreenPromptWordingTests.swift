@@ -112,6 +112,26 @@ import Testing
                 row: button: Forgot password? [plain] | button: Create account [plain]
                 """
         ),
+        ScreenPrompt.Example(
+            name: "browse",
+            keywords: ["browse", "discover", "explore", "feed", "shop", "catalog", "search", "trending", "find"],
+            lines: """
+                title: Recipes
+
+                search header:
+                  search field: Search recipes
+                  chips: All / Quick / Vegetarian / Baking
+
+                carousel [3 cards]:
+                  text: This week's picks
+                  text: Miso aubergine
+                  body: 25 minutes
+                  text: Lemon orzo
+                  body: One pot, 20 minutes
+                  text: Plum galette
+                  body: For the weekend
+                """
+        ),
     ]
 
     private static let a2uiExamples: [ScreenPrompt.Example] = [
@@ -238,6 +258,26 @@ import Testing
                 {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"create_label","component":"Text","text":"Create account"}]}}
                 """
         ),
+        ScreenPrompt.Example(
+            name: "browse",
+            keywords: ["browse", "discover", "explore", "feed", "shop", "catalog", "search", "trending", "find"],
+            lines: """
+                {"version":"1.0","createSurface":{"surfaceId":"screen","catalogId":"urn:layer:a2ui:catalog:1"}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"root","component":"Column","children":["heading","finder","picks"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"heading","component":"Text","text":"## Recipes"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"finder","component":"LayerSearchHeader","children":["search","filters"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"search","component":"LayerSearchField","label":"Search recipes"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"filters","component":"ChoicePicker","label":"Filter","displayStyle":"chips","variant":"mutuallyExclusive","options":[{"label":"All","value":"all"},{"label":"Quick","value":"quick"},{"label":"Vegetarian","value":"vegetarian"},{"label":"Baking","value":"baking"}],"value":["all"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"picks","component":"LayerCarousel","count":3,"children":["picks_heading","aubergine","aubergine_time","orzo","orzo_time","galette","galette_time"]}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"picks_heading","component":"Text","text":"This week's picks"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"aubergine","component":"Text","text":"Miso aubergine"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"aubergine_time","component":"Text","text":"25 minutes","variant":"caption"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"orzo","component":"Text","text":"Lemon orzo"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"orzo_time","component":"Text","text":"One pot, 20 minutes","variant":"caption"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"galette","component":"Text","text":"Plum galette"}]}}
+                {"version":"1.0","updateComponents":{"surfaceId":"screen","components":[{"id":"galette_time","component":"Text","text":"For the weekend","variant":"caption"}]}}
+                """
+        ),
     ]
 
     private static let compact = """
@@ -298,7 +338,7 @@ import Testing
           text: Arrives Thursday [semibold]
           body: Free delivery to your door.
         - A short row can stay on one line, its elements separated by "|", such as row: text: Wi-Fi | toggle [on]
-        - "scrolling row:" holds lines side by side like a row, but runs past the screen's edge and scrolls sideways, such as a carousel of cards or images.
+        - "scrolling row:" holds lines side by side like a row, but runs past the screen's edge and scrolls sideways, such as a row of avatars or images.
         - A blank line starts a new section.
         - For a symbol, the words are an SF Symbol name, such as bell or gearshape.
         - Most lines need no look. Looks: any aspect, square, 4:3, 16:9 or 3:4 for an image or a video; filled, bordered or plain for a button; on or off; 40% for a progress bar; chevron or no chevron for a list row; date, time or date and time for a date picker; bold or semibold; text grey for quieter words; a colour name; left, centre or right.
@@ -322,6 +362,10 @@ import Testing
         - stat row: a row of 2 to 4 figures, each a bold value over a short label, such as stat row [3 stats]; under it: text, body, text, body, text, body
         - empty state: what a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button; under it: symbol, title, body, button
         - bottom action bar: the main action of a long screen, pinned to its bottom: a full-width filled button and, with secondary, a plain one beneath it; under it: button
+        - search header: what a screen for browsing or finding things opens with: a search field and, unless without filters, a row of filter chips under it; under it: search field, chips
+        - carousel: a header over a row of cards that runs past the screen's edge and scrolls sideways: the header, how many cards (2 to 8), each an image, a title and a caption, and the images' aspect, such as carousel [4 cards]; under it: text, text, body, text, body, text, body, text, body
+        - hero section: a full-width 4:3 image with a title and, unless without caption, a line of caption over its bottom-leading corner in white; under it: title, body
+        - feature list: a column of 2 to 6 features, each a tinted symbol beside a short semibold line over a line of body, such as feature list [3 features]; under it: symbol, text, body, symbol, text, body, symbol, text, body
 
         Write only the lines: no introduction, no explanation, no markdown.
 
@@ -353,7 +397,7 @@ import Testing
         What makes a screen good:
         - Give it one job and build it around that. The title names the job in plain words.
         - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; an article or a product starts with an image; a form is its fields, then its action; a switch between two to five views of one thing is a segmented control; a level set by dragging is a slider; a small count set one at a time is a stepper; one choice from a longer list is a picker menu; settings that open a page of their own are list rows, with their value as detail; an app's main sections, switched between at the bottom, are a tab bar; a screen that finds things in a list starts with a search field; a password or passcode goes in a secure field; a few lines of writing, such as a note, a message or a review, go in a text area; a date or a time to choose, such as a booking's, is a date picker; filters or categories over a list or a feed are chips; a clip, a trailer or a lesson to watch is a video.
-        - Use a block where one fits: a gallery is an image gallery; a profile starts with a profile header; list rows that belong together go in a list section under a short header; figures the description gives, side by side, are a stat row; an empty screen is an empty state; the main action of a long screen goes in a bottom action bar.
+        - Use a block where one fits: a gallery is an image gallery; a profile starts with a profile header; list rows that belong together go in a list section under a short header; figures the description gives, side by side, are a stat row; an empty screen is an empty state; the main action of a long screen goes in a bottom action bar; a screen for browsing or finding things opens with a search header; things to browse sideways, such as featured picks, go in a carousel; a screen led by one picture, such as a story or a place, opens with a hero section; what a product or a plan offers, point by point, is a feature list.
         - One primary action, written as the only filled button, usually last. Every other button is bordered or plain. Of two side by side, the less important one is plain.
         - Write real copy for this product. Fields name what goes in them ("Card number"). Buttons are verbs that say what happens ("Save address", not "Submit" or "OK"). Never lorem ipsum, "Placeholder", "Button" or "Click here".
         - Sample content such as a name, a date or a price is fine. Invented claims are not: no "10× faster", no "trusted by thousands", no ratings or counts the description didn't give.
@@ -378,7 +422,7 @@ import Testing
         Every component has an id and a component. An id says what its component is, in words joined by underscores, such as total_label or pace_value, and no two components share one. Use only these:
         - Column: children, a list of ids, from top to bottom.
         - Row: children, side by side. align center lines them up; justify spaceBetween puts them at both ends.
-        - List: children, side by side, and direction horizontal: a row that runs past the screen's edge and scrolls sideways, such as a carousel of cards or images.
+        - List: children, side by side, and direction horizontal: a row that runs past the screen's edge and scrolls sideways, such as a row of avatars or images.
         - Card: child, the id of one component, usually a Column.
         - LayerGrid: children, filled row by row, and columns, a whole number from 1 to 12, which is required.
         - Text: text. "# " or "## " before the words makes the screen's heading; variant caption is for small print.
@@ -405,6 +449,10 @@ import Testing
         - LayerStatRow: count, 2 to 4; holds Text ×6: a row of 2 to 4 figures, each a bold value over a short label.
         - LayerEmptyState: symbol, an SF Symbol name; action, true or false; holds LayerSymbol, Text ×2, Button: what a screen with nothing to show says, in the middle of the room left: a symbol, a title, a line of body and, unless without action, a button.
         - LayerBottomActionBar: secondary, true or false; holds Button: the main action of a long screen, pinned to its bottom: a full-width filled button and, with secondary, a plain one beneath it.
+        - LayerSearchHeader: filters, true or false; holds LayerSearchField, ChoicePicker: what a screen for browsing or finding things opens with: a search field and, unless without filters, a row of filter chips under it.
+        - LayerCarousel: header, words; count, 2 to 8; aspect, none, square, 4:3, 16:9 or 3:4; holds Text ×9: a header over a row of cards that runs past the screen's edge and scrolls sideways: the header, how many cards (2 to 8), each an image, a title and a caption, and the images' aspect.
+        - LayerHero: caption, true or false; holds Text ×2: a full-width 4:3 image with a title and, unless without caption, a line of caption over its bottom-leading corner in white.
+        - LayerFeatureList: count, 2 to 6; holds LayerSymbol, Text ×2, LayerSymbol, Text ×2, LayerSymbol, Text ×2: a column of 2 to 6 features, each a tinted symbol beside a short semibold line over a line of body.
 
         Every value is a literal, written out: no @path, no @call. A button's action is {"event":{"name":"<verb>"}}.
 
@@ -454,7 +502,7 @@ import Testing
         What makes a screen good:
         - Give it one job and build it around that. Its heading names the job in plain words.
         - Shape it for the job instead of a heading, a paragraph and a button every time: settings are Rows of a Text and a LayerToggle; an article or a product starts with an Image; a form is its TextFields, then its action.
-        - Use a block where one fits: a gallery is a LayerImageGallery; a profile starts with a LayerProfileHeader; list rows that belong together go in a LayerListSection under a short header; figures the description gives, side by side, are a LayerStatRow; an empty screen is a LayerEmptyState; the main action of a long screen goes in a LayerBottomActionBar.
+        - Use a block where one fits: a gallery is a LayerImageGallery; a profile starts with a LayerProfileHeader; list rows that belong together go in a LayerListSection under a short header; figures the description gives, side by side, are a LayerStatRow; an empty screen is a LayerEmptyState; the main action of a long screen goes in a LayerBottomActionBar; a screen for browsing or finding things opens with a LayerSearchHeader; things to browse sideways, such as featured picks, go in a LayerCarousel; a screen led by one picture, such as a story or a place, opens with a LayerHero; what a product or a plan offers, point by point, is a LayerFeatureList.
         - One primary action, written as the only Button with variant primary, usually last. Every other Button is default or borderless. Of two side by side, the less important one is borderless.
         - Write real copy for this product. A TextField's label names what goes in it ("Card number"). A Button's words are a verb that says what happens ("Save address", not "Submit" or "OK"). Never lorem ipsum, "Placeholder", "Button" or "Click here".
         - Sample content such as a name, a date or a price is fine. Invented claims are not: no "10× faster", no "trusted by thousands", no ratings or counts the description didn't give.

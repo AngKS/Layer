@@ -25,13 +25,18 @@ import Testing
     @Test func theComponentsTabListsTheBlocksLast() throws {
         let components = AssetLibrary.matching("", in: .components)
         let blocks = components.filter { if case .block = $0.content { true } else { false } }
-        #expect(blocks.map(\.name) == ["Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar"])
+        #expect(blocks.map(\.name) == ["Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
+                                       "Search Header", "Carousel", "Hero", "Feature List"])
         #expect(blocks.allSatisfy { $0.section == "Blocks" })
         #expect(Array(components.suffix(blocks.count)).map(\.id) == blocks.map(\.id))
         let gallery = try #require(AssetLibrary.asset(id: "block:imageGallery"))
         #expect(gallery.tab == .components)
         #expect(AssetLibrary.matching("gallery", in: .components).first?.id == "block:imageGallery")
         #expect(AssetLibrary.matching("stats", in: .components).first?.id == "block:statRow")
+        #expect(AssetLibrary.matching("carousel", in: .components).first?.id == "block:carousel")
+        #expect(AssetLibrary.matching("hero", in: .components).contains { $0.id == "block:hero" })
+        #expect(AssetLibrary.matching("features", in: .components).first?.id == "block:featureList")
+        #expect(AssetLibrary.matching("search header", in: .components).first?.id == "block:searchHeader")
     }
 
     @Test func aBlockDroppedOnAColumnGoesWhereItLands() throws {
@@ -93,13 +98,41 @@ import Testing
         #expect(controls(LayerNode.block(Catalogue.imageGallery))
             == [.stepper(label: "Columns", range: 2...4), .stepper(label: "Images", range: 1...24)])
         #expect(controls(LayerNode.block(Catalogue.statRow)) == [.stepper(label: "Stats", range: 2...4)])
-        for block in [Catalogue.profileHeader, Catalogue.emptyState, Catalogue.bottomActionBar] {
+        #expect(controls(LayerNode.block(Catalogue.carousel)) == [.stepper(label: "Cards", range: 2...8)])
+        #expect(controls(LayerNode.block(Catalogue.featureList)) == [.stepper(label: "Features", range: 2...6)])
+        for block in [Catalogue.profileHeader, Catalogue.emptyState, Catalogue.bottomActionBar, Catalogue.searchHeader, Catalogue.hero] {
             #expect(controls(LayerNode.block(block)).isEmpty, "\(block.id)")
         }
         var column = LayerNode.block(Catalogue.imageGallery)
         column.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 8))
         #expect(controls(column).isEmpty)
         #expect(controls(LayerNode.standard(.image)).isEmpty)
+    }
+
+    @Test func eachNewBlockDropsFromTheLibraryOntoAColumn() throws {
+        for id in ["searchHeader", "carousel", "hero", "featureList"] {
+            let (model, column, _) = Self.board()
+            model.addAsset(try #require(AssetLibrary.asset(id: "block:\(id)")), at: CGPoint(x: 300, y: 700))
+            let placed = try #require(try Self.root(column, in: model).children.first { $0.block != nil }, "\(id)")
+            #expect(placed.block?.id == id)
+            #expect(placed.frame.width == 353 && placed.frame.height > 30, "\(id): \(placed.frame)")
+        }
+    }
+
+    @Test func aCarouselsCardsComeAndGoFromThePanelAsOneStep() async throws {
+        let (model, column, _) = Self.board()
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        model.store.undoManager = undo
+        model.addBlock("carousel", at: CGPoint(x: 300, y: 700))
+        let carousel = try #require(try Self.root(column, in: model).children.first { $0.block != nil })
+        model.setBlockProperty(.count, to: .number(6), of: carousel.id)
+        await model.waitForAdjustmentPause()
+        let row = try #require(model.store.node(carousel.id)?.children[1])
+        #expect(row.children.count == 6 && row.children.allSatisfy { $0.kind == .card })
+        #expect(row.children[5].frame.minX > 353)
+        undo.undo()
+        #expect(model.store.node(carousel.id)?.children[1].children.count == 4)
     }
 
     @Test func thePanelsChangeIsTheBlocksAndUndoesAsOne() async throws {

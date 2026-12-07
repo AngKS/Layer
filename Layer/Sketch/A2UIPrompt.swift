@@ -35,7 +35,7 @@ enum A2UIPrompt {
         - Column: children, a list of ids, from top to bottom.
         - Row: children, side by side. align center lines them up; justify spaceBetween puts them at both ends.
         - List: children, side by side, and direction horizontal: a row that runs past the screen's edge and scrolls \
-        sideways, such as a carousel of cards or images.
+        sideways, such as a row of avatars or images.
         - Card: child, the id of one component, usually a Column.
         - LayerGrid: children, filled row by row, and columns, a whole number from 1 to 12, which is required.
         - Text: text. "# " or "## " before the words makes the screen's heading; variant caption is for small print.
@@ -262,6 +262,21 @@ enum A2UIPrompt {
             #"{"id":"forgot_label","component":"Text","text":"Forgot password?"}"#,
             #"{"id":"create","component":"Button","child":"create_label","variant":"borderless","action":{"event":{"name":"createAccount"}}}"#,
             #"{"id":"create_label","component":"Text","text":"Create account"}"#
+        )),
+        example("browse", lines(
+            #"{"id":"root","component":"Column","children":["heading","finder","picks"]}"#,
+            ###"{"id":"heading","component":"Text","text":"## Recipes"}"###,
+            #"{"id":"finder","component":"LayerSearchHeader","children":["search","filters"]}"#,
+            #"{"id":"search","component":"LayerSearchField","label":"Search recipes"}"#,
+            #"{"id":"filters","component":"ChoicePicker","label":"Filter","displayStyle":"chips","variant":"mutuallyExclusive","options":[{"label":"All","value":"all"},{"label":"Quick","value":"quick"},{"label":"Vegetarian","value":"vegetarian"},{"label":"Baking","value":"baking"}],"value":["all"]}"#,
+            #"{"id":"picks","component":"LayerCarousel","count":3,"children":["picks_heading","aubergine","aubergine_time","orzo","orzo_time","galette","galette_time"]}"#,
+            #"{"id":"picks_heading","component":"Text","text":"This week's picks"}"#,
+            #"{"id":"aubergine","component":"Text","text":"Miso aubergine"}"#,
+            #"{"id":"aubergine_time","component":"Text","text":"25 minutes","variant":"caption"}"#,
+            #"{"id":"orzo","component":"Text","text":"Lemon orzo"}"#,
+            #"{"id":"orzo_time","component":"Text","text":"One pot, 20 minutes","variant":"caption"}"#,
+            #"{"id":"galette","component":"Text","text":"Plum galette"}"#,
+            #"{"id":"galette_time","component":"Text","text":"For the weekend","variant":"caption"}"#
         )),
     ]
 

@@ -12,6 +12,10 @@ import Testing
         LayerNode.block(Catalogue.statRow, setting: [.count: .number(4)]),
         LayerNode.block(Catalogue.emptyState, setting: [.symbol: .text("magnifyingglass")]),
         LayerNode.block(Catalogue.bottomActionBar, setting: [.secondary: .bool(true)]),
+        LayerNode.block(Catalogue.searchHeader, setting: [.filters: .bool(false)]),
+        LayerNode.block(Catalogue.carousel, setting: [.header: .text("Trending"), .count: .number(3), .aspect: .text("16:9")]),
+        LayerNode.block(Catalogue.hero, setting: [.caption: .bool(false)]),
+        LayerNode.block(Catalogue.featureList, setting: [.count: .number(5)]),
     ]
 
     private static func screen(_ children: [LayerNode]) -> LayerNode {
@@ -65,6 +69,10 @@ import Testing
         let symbol = try #require(read[3].leaves.first { $0.kind == .symbol })
         #expect(symbol.frame.size == CGSize(width: 56, height: 56))
         #expect(read[4].pin == .bottom)
+        #expect(read[6].children[1].scrolls && read[6].children[1].children.allSatisfy { $0.frame.width == 220 })
+        #expect(read[7].kind == .card && read[7].resolvedLayout == .overlay(LayerNode.Alignment(horizontal: .start, vertical: .end)))
+        #expect(read[7].leaves.filter { $0.kind == .title }.allSatisfy { $0.style.textColor == RGBColor(hex: 0xFFFFFF) })
+        #expect(read[8].leaves.filter { $0.kind == .symbol }.allSatisfy { $0.frame.size == CGSize(width: 28, height: 28) })
         var keys: [String] = []
         func gather(_ node: LayerNode) {
             if let key = node.source?.key { keys.append(key) }
@@ -136,7 +144,8 @@ import Testing
     @Test func everyBlockOnTheScreenPromptIsAComponentInLayersCatalogue() throws {
         let validator = PayloadValidator(catalog: LayerCatalog.catalog, config: ValidationConfig(protocolVersion: .v10))
         #expect(LayerCatalog.blocks.map(\.a2uiComponent) == ["LayerImageGallery", "LayerProfileHeader", "LayerListSection",
-                                                              "LayerStatRow", "LayerEmptyState", "LayerBottomActionBar"])
+                                                              "LayerStatRow", "LayerEmptyState", "LayerBottomActionBar",
+                                                              "LayerSearchHeader", "LayerCarousel", "LayerHero", "LayerFeatureList"])
         for block in LayerCatalog.blocks {
             let written = #"{"id":"part","component":"\#(block.a2uiComponent)","children":["a"],"weight":1"#
                 + Self.settings(of: block).fields
@@ -207,6 +216,28 @@ import Testing
         let place = try #require(root.children.firstIndex { $0.block != nil })
         let after = root.children[(place + 1)...]
         #expect(after.map { $0.leaves.map(\.writtenWords) } == [["Joined 2024"], ["maya.studio"]])
+    }
+
+    @Test func plainTextsFillWordsInOrderWhateverTheirSlotsKind() throws {
+        let (root, diagnostics) = try Self.screen(holding: #"{"id":"part","component":"LayerCarousel","count":2,"children":["picks","orzo","orzo_time","galette","galette_time"]}"#, [
+            #"{"id":"picks","component":"Text","text":"This week"}"#,
+            #"{"id":"orzo","component":"Text","text":"Lemon orzo"}"#,
+            #"{"id":"orzo_time","component":"Text","text":"20 minutes","variant":"caption"}"#,
+            #"{"id":"galette","component":"Text","text":"Plum galette"}"#,
+            #"{"id":"galette_time","component":"Text","text":"For the weekend","variant":"caption"}"#,
+        ])
+        #expect(diagnostics.isEmpty, "\(diagnostics)")
+        let carousel = try #require(Self.marked(in: root).first)
+        let words = carousel.leaves.filter(\.kind.spec.hasWords)
+        #expect(words.map(\.writtenWords) == ["This week", "Lemon orzo", "20 minutes", "Plum galette", "For the weekend"])
+        #expect(words.map(\.kind) == [.text, .text, .body, .text, .body])
+        #expect(carousel.leaves.map(\.style) == LayerNode.block(Catalogue.carousel, setting: [.count: .number(2)]).leaves.map(\.style))
+
+        let (stats, _) = try Self.screen(holding: #"{"id":"part","component":"LayerStatRow","count":2,"children":["a","b","c","d"]}"#, [
+            #"{"id":"a","component":"Text","text":"12"}"#, #"{"id":"b","component":"Text","text":"Trips"}"#,
+            #"{"id":"c","component":"Text","text":"31"}"#, #"{"id":"d","component":"Text","text":"Countries"}"#,
+        ])
+        #expect(try #require(Self.marked(in: stats).first).leaves.map(\.writtenWords) == ["12", "Trips", "31", "Countries"])
     }
 
     @Test func listRowsFillAListSectionsRows() throws {

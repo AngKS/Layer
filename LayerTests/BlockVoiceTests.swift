@@ -24,7 +24,8 @@ import Testing
 
     @Test func aHostedModelIsToldEveryBlockAndTheOnDeviceModelItsOne() {
         let (_, _, box, _) = Self.board()
-        #expect(VoiceProfile.hostedBlocks == ["image gallery", "profile header", "list section", "stat row", "empty state", "bottom action bar"])
+        #expect(VoiceProfile.hostedBlocks == ["image gallery", "profile header", "list section", "stat row", "empty state", "bottom action bar",
+                                              "search header", "carousel", "hero section", "feature list"])
         let hosted = AddElementTool(actor: box, blocks: VoiceProfile.hostedBlocks).description
         for block in VoiceProfile.hostedBlocks { #expect(hosted.contains(block), "\(block)") }
         #expect(hosted.contains("2 columns, 8"))
@@ -97,6 +98,27 @@ import Testing
             _ = box.styleElement(element: handles.handle(forNode: gallery.id), look: word)
             #expect(try Self.gallery(on: screen, in: model).children.count == 6, "\(word)")
         }
+    }
+
+    @Test func voicePlacesTheNewBlocksAndSetsTheirCounts() throws {
+        let (model, screen, box, handles) = Self.board()
+        for (kind, look) in [("search header", "no filters"), ("carousel", "6 cards"), ("hero section", nil), ("feature list", "4")] {
+            _ = box.addElement(screen: handles.handle(forScreen: screen), kind: kind, text: nil, look: look, relation: nil,
+                               target: nil)
+            #expect(!box.lastFailed, "\(kind)")
+        }
+        let root = try #require(model.store.tree.screens.first { $0.id == screen }?.root)
+        func blocks(_ node: LayerNode) -> [LayerNode] { (node.block != nil ? [node] : []) + node.children.flatMap(blocks) }
+        let placed = blocks(root)
+        #expect(placed.map(\.block?.id) == ["searchHeader", "carousel", "hero", "featureList"])
+        #expect(placed[0].children.map(\.kind) == [.searchField])
+        #expect(placed[1].children[1].children.count == 6)
+        #expect(placed[3].children.count == 4)
+
+        _ = CanvasPicture.capture(from: model, handles: handles)
+        let said = box.styleElement(element: handles.handle(forNode: placed[1].id), look: "3 cards")
+        #expect(said == "Made the carousel 3 cards.", "\(said)")
+        #expect(model.store.node(placed[1].id)?.children[1].children.count == 3)
     }
 
     @Test func voiceKnowsABlockByItsName() throws {

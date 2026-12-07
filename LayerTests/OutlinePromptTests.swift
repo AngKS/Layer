@@ -55,7 +55,7 @@ struct OutlinePromptTests {
             let root = outline(example.lines)
             #expect(!nodes(outsideBlocksIn: root).contains { $0.style.tint != nil }, "\(example.name)")
             for block in blocks(in: root) {
-                let placed = LayerNode.block(try #require(block.block))
+                let placed = try #require(block.block).template(block.content, .standard)
                 #expect(block.leaves.map(\.style.tint) == placed.leaves.map(\.style.tint), "\(example.name)")
             }
         }
