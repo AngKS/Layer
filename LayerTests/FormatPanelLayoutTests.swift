@@ -109,6 +109,35 @@ struct FormatPanelLayoutTests {
         #expect(!undo.canUndo)
     }
 
+    @Test func theScrollsToggleIsOneFormatStepOnARow() throws {
+        let wide = text(0, 0, width: 200)
+        var filling = text(0, 0)
+        filling.width = LayerNode.Sizing(.fill(weight: 1))
+        let row = container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8)),
+                            frame: CGRect(x: 20, y: 100, width: 300, height: 24), [wide, filling])
+        let (model, undo) = makeModel(design([screen([row])]))
+        let store = model.store
+        undo.removeAllActions()
+        let layout = try #require(store.node(row.id)?.resolvedLayout)
+        #expect(LayoutSection.offersScrolling(layout))
+        #expect(!LayoutSection.offersScrolling(.stack(LayerNode.Stack(axis: .vertical))))
+        #expect(!LayoutSection.offersScrolling(.grid(LayerNode.Grid(columns: 2))))
+        #expect(store.node(filling.id)?.frame.width == 92)
+
+        model.adjusting {
+            store.updateLayout(row.id) { if case .stack(var stack) = $0 { stack.scrolls = true; $0 = .stack(stack) } }
+        }
+
+        #expect(store.node(row.id)?.scrolls == true)
+        let natural = try #require(store.node(filling.id)?.frame.width)
+        #expect(natural > 0 && natural < 92)
+        #expect(undo.undoActionName == "Format")
+        undo.undo()
+        #expect(store.node(row.id)?.scrolls == false)
+        #expect(store.node(filling.id)?.frame.width == 92)
+        #expect(!undo.canUndo)
+    }
+
     @Test func badLayoutNumbersAreClamped() throws {
         let stack = LayerNode.Stack(axis: .vertical, spacing: 8)
         let column = container(.group, .stack(stack), frame: CGRect(x: 0, y: 100, width: 60, height: 56), [text(0, 0), text(0, 0)])
