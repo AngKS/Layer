@@ -120,6 +120,56 @@ import Testing
         #expect(!lines.contains("Spacer()"))
     }
 
+    @Test func a2uiWritesAHorizontalListAndReadsItBack() throws {
+        var root = LayerNode(kind: .group)
+        root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 16))
+        var first = LayerNode(kind: .text), second = LayerNode(kind: .text)
+        first.content.text = "One"
+        second.content.text = "Two"
+        var scrolling = LayerNode(kind: .group)
+        scrolling.layout = .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .fill, scrolls: true))
+        scrolling.children = [first, second]
+        root.children = [scrolling]
+
+        let messages = A2UIExporter.messages(for: root, surfaceID: "s")
+        let components = messages.compactMap { $0.object?["updateComponents"]?.object?["components"]?.array }.flatMap(\.self)
+            .compactMap(\.object)
+        let list = try #require(components.first { $0["component"]?.string == "List" })
+        #expect(list["direction"]?.string == "horizontal")
+        #expect(list["align"]?.string == "stretch")
+        #expect(list["justify"] == nil)
+        let validator = PayloadValidator(catalog: LayerCatalog.catalog, config: ValidationConfig(protocolVersion: .v10))
+        #expect(throws: Never.self) {
+            try validator.validateComponent(Dictionary(uniqueKeysWithValues: list.map { ($0.key, $0.value) }))
+        }
+
+        let result = A2UIImporter.importJSON(Data(A2UIExporter.jsonLines(for: root, surfaceID: "s").utf8))
+        #expect(result.diagnostics.isEmpty, "\(result.diagnostics)")
+        let read = try #require(result.screens.first?.root.children.first)
+        #expect(read.layout == scrolling.layout)
+        #expect(read.children.map(\.content.text) == ["One", "Two"])
+    }
+
+    @Test func aForeignHorizontalListScrollsAndAVerticalOneStaysAColumn() throws {
+        let components = """
+            {"id":"root","component":"Column","children":["across","down"]},
+            {"id":"across","component":"List","direction":"horizontal","children":["a"]},
+            {"id":"a","component":"Text","text":"A"},
+            {"id":"down","component":"List","children":["b"]},
+            {"id":"b","component":"Text","text":"B"}
+            """
+        let basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        let result = A2UIImporter.importJSON(Data("""
+            [{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"\(basic)"}},
+             {"version":"1.0","updateComponents":{"surfaceId":"s","components":[\(components)]}}]
+            """.utf8))
+        let root = try #require(result.screens.first?.root)
+        #expect(root.children[0].scrolls)
+        #expect(!root.children[1].scrolls)
+        let nearest = result.diagnostics.filter { $0.reason == .nearestKind }.compactMap(\.componentID)
+        #expect(nearest == ["down"])
+    }
+
     @MainActor
     @Test func theCanvasClipsAScrollingRowToItsFrame() throws {
         func drawn(scrolls: Bool) throws -> (inside: Bool, past: Bool) {

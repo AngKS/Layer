@@ -935,9 +935,10 @@ private struct ScreenBuilder {
         case "LayerFree":
             return .free
         case let type:
-            let isRow = type == "Row" || (type == "List" && component["direction"]?.stringValue == "horizontal")
-            if type == "List" {
-                report(.nearestKind, id, nil, "A list scrolls in an app; here it's a \(isRow ? "row" : "column") that doesn't.")
+            let scrolls = type == "List" && component["direction"]?.stringValue == "horizontal"
+            let isRow = type == "Row" || scrolls
+            if type == "List", !scrolls {
+                report(.nearestKind, id, nil, "A list scrolls in an app; here it's a column that doesn't.")
             }
             let alignment: LayerNode.CrossAlignment
             switch component["align"]?.stringValue {
@@ -958,7 +959,8 @@ private struct ScreenBuilder {
                 report(.nearestKind, id, "justify", "Layer doesn't stretch children along a row or column, so they start at its start.")
             default: justify = .start
             }
-            return .stack(LayerNode.Stack(axis: isRow ? .horizontal : .vertical, spacing: spacing, alignment: alignment, justify: justify))
+            return .stack(LayerNode.Stack(axis: isRow ? .horizontal : .vertical, spacing: spacing, alignment: alignment,
+                                          justify: justify, scrolls: scrolls))
         }
     }
 

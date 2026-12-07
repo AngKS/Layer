@@ -169,8 +169,12 @@ private struct Writer {
         let ids = children.map(A2UIExporter.id(of:))
         switch layout {
         case .stack(let stack):
+            let align = stack.alignment == .fill ? "stretch" : stack.alignment.rawValue
+            if stack.scrolls {
+                return ["id": id, "component": "List", "children": ids, "direction": "horizontal", "align": align]
+            }
             return ["id": id, "component": stack.axis == .horizontal ? "Row" : "Column", "children": ids,
-                    "justify": stack.justify.rawValue, "align": stack.alignment == .fill ? "stretch" : stack.alignment.rawValue]
+                    "justify": stack.justify.rawValue, "align": align]
         case .grid(let grid):
             return ["id": id, "component": "LayerGrid", "children": ids, "columns": min(max(grid.columns, 1), 12),
                     "columnSpacing": Self.length(grid.columnSpacing), "rowSpacing": Self.length(grid.rowSpacing)]
