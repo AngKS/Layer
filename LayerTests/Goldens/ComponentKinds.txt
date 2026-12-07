@@ -648,5 +648,30 @@ laid out: 20,79 353x44 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, parts, sizing, text, width, x, y
 
+## chips
+name: Chips | symbol: line.3.horizontal.decrease.circle | placeholder: 
+hasText: false | belongsOnScreens: true | prompt: chips
+written as: chips, filter chips, chip row, filters, tags
+found by each of its written names: true
+size: 353x32 | sketched small: 353x32 | sketched large: 353x32 | sketched 90x300: 353x32
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,708 353x32 - | among others: 20,708 353x32 - | on iPad: 20,708 780x32 -
+sketched half-left: 20,408 353x32 - | among others: 20,408 353x32 - | on iPad: 20,408 780x32 -
+sketched narrow-right: 20,300 353x32 - | among others: 20,300 353x32 - | on iPad: 20,300 780x32 -
+sketched small-centre: 20,212 353x32 - | among others: 20,212 353x32 - | on iPad: 20,212 780x32 -
+sketched leading-text: 20,124 353x32 - | among others: 20,124 353x32 - | on iPad: 20,124 780x32 -
+sketched tall: 20,352 353x32 - | among others: 20,348 353x32 - | on iPad: 20,352 780x32 -
+sketched short-title: 20,108 353x32 - | among others: 20,108 353x32 - | on iPad: 20,108 780x32 -
+sketched big-title: 20,128 353x32 - | among others: 20,124 353x32 - | on iPad: 20,128 780x32 -
+resized to nothing: 40,40 96x60 | resized taller: 30,40 110x60 | keeping shape: 40,40 120x60 | keeping shape from top left: 20,40 120x60
+new: 353x32 tint #CD6C57 text ""
+font: 15 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 0 | alignment: leading
+hasFill: true | hasCornerRadius: false | hasBorder: false | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x32 | drawn small: 353x32
+in an outline: 353x32 | in a row: 170x32 | at 40pt: 353x32
+laid out: 20,79 353x32 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, options, selection, sizing, width, x, y
+
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

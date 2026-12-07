@@ -15,7 +15,7 @@ struct AddElementIntent: AppIntent, UndoableIntent {
     )
     static let supportedModes: IntentModes = .foreground
 
-    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker or sticky note.")
+    @Parameter(title: "Kind", description: "What to add: title, body text, button, text field, image, symbol, divider, text, toggle, avatar, checkbox, radio button, progress bar, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker, chips or sticky note.")
     var kind: ElementKindChoice
 
     @Parameter(title: "Text", description: "The words it shows, such as Sign in for a button or Email for a text field. The kind's usual words if not given. For a list, the words separated by /, such as Day / Week / Month. A tab's symbol goes in brackets: Home (house).")

@@ -68,6 +68,7 @@ struct Recipe: Equatable, Sendable {
         case glyph(Value)
         case tabBar(items: Value, selection: Value)
         case datePicker(label: Value, parts: Value)
+        case chips(options: Value, selection: Value)
 
         var values: [Value] {
             switch self {
@@ -88,6 +89,7 @@ struct Recipe: Equatable, Sendable {
             case .glyph(let name): [name]
             case .tabBar(let items, let selection): [items, selection]
             case .datePicker(let label, let parts): [label, parts]
+            case .chips(let options, let selection): [options, selection]
             case .hStack, .spacer: []
             }
         }
@@ -97,7 +99,7 @@ struct Recipe: Equatable, Sendable {
             case .labeledContent(_, let content): content
             case .hStack(let steps, _): steps
             case .text, .note, .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink,
-                 .panel, .empty, .picker, .slider, .stepper, .label, .spacer, .glyph, .tabBar, .datePicker:
+                 .panel, .empty, .picker, .slider, .stepper, .label, .spacer, .glyph, .tabBar, .datePicker, .chips:
                 []
             }
         }

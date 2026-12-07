@@ -5,7 +5,7 @@ import Testing
 
 @Suite @MainActor struct ComponentCoverageTests {
     private static let newKinds: [ElementKind] = [.segmentedControl, .slider, .stepper, .pickerMenu, .listRow, .tabBar,
-                                                  .searchField, .secureField, .datePicker, .textArea]
+                                                  .searchField, .secureField, .datePicker, .chips, .textArea]
 
     @Test func everyPropertyTypeHasAControlAnOutlineFormAndARule() {
         for kind in ElementKind.allCases {

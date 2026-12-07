@@ -308,6 +308,7 @@ struct ShapeTests {
             "progress | Progress Bar | Controls | loading, bar, percent, meter | progress",
             "divider | Divider | Controls | separator, line, rule, hr | divider",
             "segmentedControl | Segmented Control | Controls | segments, switcher, filter, picker | segmentedControl",
+            "chips | Chips | Controls | filter, tags, categories, pills, choose | chips",
             "slider | Slider | Controls | range, volume, brightness, level | slider",
             "stepper | Stepper | Controls | plus, minus, count, quantity, increment | stepper",
             "listRow | List Row | Navigation | settings, row, cell, disclosure, chevron, table | listRow",
@@ -319,7 +320,7 @@ struct ShapeTests {
         #expect(AssetLibrary.matching("", in: .components).map(\.name) == [
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Secure Field", "Text Area",
             "Picker Menu", "Date Picker", "Toggle",
-            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Slider", "Stepper", "List Row", "Tab Bar",
+            "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Chips", "Slider", "Stepper", "List Row", "Tab Bar",
             "Image", "Avatar", "Sticky Note",
             "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
@@ -346,6 +347,7 @@ struct ShapeTests {
             ("progress", .progress, "", nil, true, nil, CGSize(width: 333, height: 6)),
             ("divider", .divider, "", nil, true, nil, CGSize(width: 333, height: 1)),
             ("segmentedControl", .segmentedControl, "", nil, true, nil, CGSize(width: 353, height: 32)),
+            ("chips", .chips, "", nil, true, nil, CGSize(width: 353, height: 32)),
             ("slider", .slider, "", nil, true, nil, CGSize(width: 353, height: 28)),
             ("stepper", .stepper, "Guests", nil, true, nil, CGSize(width: 353, height: 32)),
             ("listRow", .listRow, "Notifications", nil, true, nil, CGSize(width: 353, height: 44)),

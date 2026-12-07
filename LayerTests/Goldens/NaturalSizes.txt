@@ -26,3 +26,4 @@ searchField | natural nil 353x36, 120 120x36, 400 400x36 | takesTheWidthOffered 
 secureField | natural nil 280x48, 120 120x48, 400 400x48 | takesTheWidthOffered true | keepsItsShape false | font 16 / 16 | measuredDifferently false | textTooWide false
 textArea | natural nil 280x120, 120 120x120, 400 400x120 | takesTheWidthOffered true | keepsItsShape false | font 16 / 16 | measuredDifferently false | textTooWide false
 datePicker | natural nil 353x44, 120 120x44, 400 400x44 | takesTheWidthOffered true | keepsItsShape false | font 17 / 17 | measuredDifferently false | textTooWide false
+chips | natural nil 353x32, 120 120x32, 400 400x32 | takesTheWidthOffered true | keepsItsShape false | font 15 / 15 | measuredDifferently false | textTooWide false

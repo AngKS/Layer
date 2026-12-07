@@ -160,6 +160,16 @@ enum RecipePrinter {
             let shown = DateParts(reading.text(parts)).components.map { "." + $0 }.joined(separator: ", ")
             return ["DatePicker(\(Generator.literal(reading.text(label) ?? "")), selection: .constant(Date()), "
                 + "displayedComponents: [\(shown)])"] + modifiers("    ")
+
+        case .chips(let options, let selection):
+            let chosen = reading.index(selection, in: options)
+            let chips = reading.texts(options).enumerated().flatMap { index, words in
+                ["        Button(\(Generator.literal(words))) {}"]
+                    + (index == chosen ? ["            .buttonStyle(.borderedProminent)"]
+                        : ["            .buttonStyle(.bordered)", "            .tint(.secondary)"])
+            }
+            return ["ScrollView(.horizontal, showsIndicators: false) {", "    HStack(spacing: 8) {"] + chips
+                + ["    }", "        .buttonBorderShape(.capsule)", "}"] + modifiers("    ")
         }
     }
 
@@ -175,7 +185,7 @@ enum RecipePrinter {
     static func sizesItself(_ recipe: Recipe, across: Bool) -> Bool {
         switch recipe.root.view {
         case .text, .toggle, .divider, .progress: true
-        case .textField, .picker, .slider, .stepper, .labeledContent, .hStack, .datePicker: across
+        case .textField, .picker, .slider, .stepper, .labeledContent, .hStack, .datePicker, .chips: across
         case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty, .label, .spacer, .glyph, .tabBar: false
         }
     }
@@ -184,7 +194,7 @@ enum RecipePrinter {
         switch recipe.root.view {
         case .text, .note: true
         case .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink, .panel, .empty,
-             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar, .datePicker:
+             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar, .datePicker, .chips:
             false
         }
     }

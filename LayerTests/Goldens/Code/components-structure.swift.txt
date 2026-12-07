@@ -69,6 +69,31 @@ struct Components: View {
                     DatePicker("Check-in", selection: .constant(Date()), displayedComponents: [.date, .hourAndMinute])
                         .frame(height: 44)
                         .frame(maxWidth: .infinity)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button("All") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Breakfast") {}
+                                .buttonStyle(.borderedProminent)
+                            Button("Lunch") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Dinner") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Desserts") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Drinks") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                        }
+                            .buttonBorderShape(.capsule)
+                    }
+                        .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+                        .frame(height: 32)
+                        .frame(maxWidth: .infinity)
                     TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
                         .lineLimit(4, reservesSpace: true)
                         .padding(12)
@@ -175,12 +200,36 @@ struct ComponentsFree: View {
                         .padding(.top, 4)
                     DatePicker("Check-in", selection: .constant(Date()), displayedComponents: [.date, .hourAndMinute])
                         .frame(maxWidth: .infinity, minHeight: 44)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button("All") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Breakfast") {}
+                                .buttonStyle(.borderedProminent)
+                            Button("Lunch") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Dinner") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Desserts") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Drinks") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                        }
+                            .buttonBorderShape(.capsule)
+                    }
+                        .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+                        .frame(maxWidth: .infinity, minHeight: 32)
                     TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
                         .lineLimit(4, reservesSpace: true)
                         .padding(12)
                         .frame(maxWidth: .infinity, minHeight: 96)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
-                        .padding(.top, 52)
+                        .padding(.top, 8)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 1)

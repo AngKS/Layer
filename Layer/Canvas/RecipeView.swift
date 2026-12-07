@@ -257,6 +257,10 @@ struct RecipeView: View {
             }
             .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
 
+        case .chips(let options, let selection):
+            ChipsStandIn(words: reading.texts(options), chosen: reading.index(selection, in: options), tint: tint,
+                         size: reading.points(.style(.fontSize)))
+
         case .label(let title, let symbol):
             styled(labelPart(title: title, symbol: symbol))
 
@@ -422,6 +426,33 @@ private struct StepperStandIn: View {
                 .foregroundStyle(Theme.inkTint.color)
             }
             .frame(width: 94, height: height)
+    }
+}
+
+private struct ChipsStandIn: View {
+    let words: [String]
+    let chosen: Int
+    let tint: Color
+    let size: CGFloat
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = max(proxy.size.height, 0)
+            HStack(spacing: 8) {
+                ForEach(words.indices, id: \.self) { index in
+                    Text(words[index])
+                        .font(.system(size: size, weight: .medium))
+                        .lineLimit(1)
+                        .foregroundStyle(index == chosen ? Color.white : Theme.inkTint.color)
+                        .padding(.horizontal, 14)
+                        .frame(height: height)
+                        .background(index == chosen ? tint : Theme.segmentTrack, in: .capsule)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(width: proxy.size.width, height: height, alignment: .leading)
+            .clipped()
+        }
     }
 }
 

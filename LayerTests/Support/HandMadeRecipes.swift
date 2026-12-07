@@ -99,6 +99,9 @@ enum HandMadeRecipes {
                  node: node(["parts": .text("date and time")], size: size), size: size),
             Made(name: "time", step: Recipe.Step(view: .datePicker(label: .literal(.text("Alarm")), parts: bound("parts"))),
                  node: node(["parts": .text("time")], size: size), size: size),
+            Made(name: "chips", step: Recipe.Step(view: .chips(options: bound("words"), selection: bound("chosen"))),
+                 node: node(["words": .texts(["All", "Popular", "New", "Nearby", "Open now"]), "chosen": .number(2)],
+                            size: CGSize(width: 300, height: 32)), size: CGSize(width: 300, height: 32)),
         ]
     }
 

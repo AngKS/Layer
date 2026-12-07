@@ -31,6 +31,7 @@ extension ElementKind {
         case .secureField: Catalogue.secureField
         case .textArea: Catalogue.textArea
         case .datePicker: Catalogue.datePicker
+        case .chips: Catalogue.chips
         }
     }
 }
@@ -38,9 +39,12 @@ extension ElementKind {
 enum Catalogue {}
 
 extension Catalogue {
-    static func kind(forA2UIComponent component: String, variant: String?) -> ElementKind? {
-        let written = a2uiKinds.filter { $0.component == component && $0.readsForeign }
-        return (written.first { $0.variant == variant } ?? written.first { $0.variant == nil })?.kind
+    static func kind(forA2UIComponent component: String, field: (String) -> String?) -> ElementKind? {
+        let written = a2uiKinds.filter { _, mapping in
+            mapping.component == component && mapping.readsForeign && mapping.marks.allSatisfy { field($0.key) == $0.value }
+        }
+        let variant = field("variant")
+        return (written.first { $0.mapping.variant == variant } ?? written.first { $0.mapping.variant == nil })?.kind
     }
 
     static func kinds(exposedTo audience: Exposure) -> [ElementKind] {
@@ -62,8 +66,8 @@ extension Catalogue {
         return entries.flatMap { kind, entry in entry.variants.map { (kind: kind, section: entry.section, variant: $0) } }
     }()
 
-    private static let a2uiKinds: [(kind: ElementKind, component: String, variant: String?, readsForeign: Bool)] =
-        ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0.component, $0.variant, $0.readsForeign) } }
+    private static let a2uiKinds: [(kind: ElementKind, mapping: A2UIMapping)] =
+        ElementKind.allCases.compactMap { kind in kind.spec.a2ui.map { (kind, $0) } }
 
     static let propertyTypes: [PropertyKey: PropertyType] = firstDeclared.mapValues(\.type)
 

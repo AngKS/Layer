@@ -10,7 +10,7 @@ import Testing
             "button Buttons", "button.bordered Buttons", "button.plain Buttons",
             "textField Inputs", "searchField Inputs", "secureField Inputs", "textArea Inputs", "pickerMenu Inputs", "datePicker Inputs",
             "toggle Controls", "checkbox Controls", "radio Controls", "progress Controls", "divider Controls",
-            "segmentedControl Controls", "slider Controls", "stepper Controls",
+            "segmentedControl Controls", "chips Controls", "slider Controls", "stepper Controls",
             "listRow Navigation", "tabBar Navigation",
             "image Media", "avatar Media",
             "stickyNote Notes",

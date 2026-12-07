@@ -2912,6 +2912,268 @@ DatePicker("Date", selection: .constant(Date()), displayedComponents: [.date])
 ## datePicker-standard | laid out framed
 DatePicker("Date", selection: .constant(Date()), displayedComponents: [.date])
     .frame(maxWidth: .infinity, minHeight: 44)
+## chips | inferred filling
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Breakfast") {}
+            .buttonStyle(.borderedProminent)
+        Button("Lunch") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Dinner") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Desserts") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Drinks") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+    .frame(maxWidth: .infinity, minHeight: 32)
+## chips | inferred centred
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Breakfast") {}
+            .buttonStyle(.borderedProminent)
+        Button("Lunch") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Dinner") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Desserts") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Drinks") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## chips | inferred inset
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Breakfast") {}
+            .buttonStyle(.borderedProminent)
+        Button("Lunch") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Dinner") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Desserts") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Drinks") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## chips | positioned
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Breakfast") {}
+            .buttonStyle(.borderedProminent)
+        Button("Lunch") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Dinner") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Desserts") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Drinks") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 564)
+## chips | laid out fitting
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Breakfast") {}
+            .buttonStyle(.borderedProminent)
+        Button("Lunch") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Dinner") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Desserts") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Drinks") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+## chips | laid out framed
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Breakfast") {}
+            .buttonStyle(.borderedProminent)
+        Button("Lunch") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Dinner") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Desserts") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Drinks") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+    .frame(maxWidth: .infinity, minHeight: 44)
+## chips-standard | inferred filling
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.borderedProminent)
+        Button("Popular") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("New") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Nearby") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .frame(maxWidth: .infinity, minHeight: 32)
+## chips-standard | inferred centred
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.borderedProminent)
+        Button("Popular") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("New") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Nearby") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .frame(width: 200, height: 32)
+    .frame(maxWidth: .infinity)
+## chips-standard | inferred inset
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.borderedProminent)
+        Button("Popular") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("New") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Nearby") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .frame(width: 200, height: 32)
+    .padding(.leading, 20)
+## chips-standard | positioned
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.borderedProminent)
+        Button("Popular") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("New") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Nearby") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .frame(width: 353, height: 32)
+    .offset(x: 20, y: 60)
+## chips-standard | laid out fitting
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.borderedProminent)
+        Button("Popular") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("New") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Nearby") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+## chips-standard | laid out framed
+ScrollView(.horizontal, showsIndicators: false) {
+    HStack(spacing: 8) {
+        Button("All") {}
+            .buttonStyle(.borderedProminent)
+        Button("Popular") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("New") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+        Button("Nearby") {}
+            .buttonStyle(.bordered)
+            .tint(.secondary)
+    }
+        .buttonBorderShape(.capsule)
+}
+    .frame(maxWidth: .infinity, minHeight: 44)
 ## textArea | inferred filling
 TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
     .lineLimit(4, reservesSpace: true)

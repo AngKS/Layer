@@ -142,6 +142,7 @@ private struct Writer {
     private func component(of node: LayerNode, id: String, as mapping: A2UIMapping) -> JSONObject {
         var component: JSONObject = ["id": id, "component": mapping.component]
         if let variant = mapping.variant { component["variant"] = variant }
+        for (name, value) in mapping.marks { component[name] = value }
         for field in mapping.fields {
             if case .part = field.form {
                 var children = component[field.name] as? [String] ?? []

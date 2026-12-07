@@ -71,7 +71,7 @@ import Testing
         for kind in ElementKind.allCases {
             let recipe = kind.spec.recipe
             let across: Set<ElementKind> = [.textField, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow,
-                                             .searchField, .secureField, .textArea, .datePicker]
+                                             .searchField, .secureField, .textArea, .datePicker, .chips]
             #expect(RecipePrinter.sizesItself(recipe, across: true) == (bothWays.contains(kind) || across.contains(kind)),
                     Comment(rawValue: kind.rawValue))
             #expect(RecipePrinter.sizesItself(recipe, across: false) == bothWays.contains(kind), Comment(rawValue: kind.rawValue))

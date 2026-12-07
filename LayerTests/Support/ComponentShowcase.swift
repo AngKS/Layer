@@ -48,6 +48,9 @@ enum ComponentShowcase {
             leaf(7, .searchField, height: 36, [.text: .text("Search recipes")]),
             leaf(8, .secureField, height: 48, [.text: .text("Passcode")]),
             leaf(9, .datePicker, height: 44, [.text: .text("Check-in"), .parts: .text("date and time")]),
+            leaf(10, .chips, height: 32, tint: RGBColor(hex: 0x5856D6), [
+                .options: .texts(["All", "Breakfast", "Lunch", "Dinner", "Desserts", "Drinks"]), .selection: .number(1),
+            ]),
             leaf(11, .textArea, height: 96, top: 620, [.text: .text("Add a note for the courier")]),
         ]
     }

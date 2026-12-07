@@ -707,8 +707,9 @@ private struct ScreenBuilder {
     }
 
     private mutating func leaf(_ id: String, _ component: Component, type: String, at place: Place) -> LayerNode? {
+        let field: (String) -> String? = { component[$0]?.stringValue }
         if LayerCatalog.componentNames.contains(type) || Self.basicReadByMapping.contains(type),
-           let kind = Catalogue.kind(forA2UIComponent: type, variant: nil), let mapping = kind.spec.a2ui {
+           let kind = Catalogue.kind(forA2UIComponent: type, field: field), let mapping = kind.spec.a2ui {
             return mapped(kind, mapping, id, component, at: place)
         }
         var node: LayerNode
@@ -716,8 +717,8 @@ private struct ScreenBuilder {
         case "Text":
             node = text(id, component, at: place)
         case "Image":
-            let variant = component["variant"]?.stringValue
-            node = make(variant == "icon" ? .symbol : Catalogue.kind(forA2UIComponent: type, variant: variant) ?? .image, id, at: place)
+            let picture = Catalogue.kind(forA2UIComponent: type, field: field) ?? .image
+            node = make(component["variant"]?.stringValue == "icon" ? .symbol : picture, id, at: place)
             if node.kind == .symbol { node.content.symbol = "photo" }
             node.name = Self.nonEmpty(string(component["description"], of: id, field: "description", at: place))
         case "Icon":
@@ -735,7 +736,7 @@ private struct ScreenBuilder {
         case "Button":
             node = button(id, component, at: place)
         case "TextField":
-            let kind = Catalogue.kind(forA2UIComponent: type, variant: component["variant"]?.stringValue) ?? .textField
+            let kind = Catalogue.kind(forA2UIComponent: type, field: field) ?? .textField
             node = make(kind, id, at: place)
             let label = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
             node.content.text = label
@@ -752,7 +753,7 @@ private struct ScreenBuilder {
         return node
     }
 
-    private static let basicReadByMapping: Set<String> = ["Slider", "DateTimeInput"]
+    private static let basicReadByMapping: Set<String> = ["Slider", "DateTimeInput", "ChoicePicker"]
 
     private func trustedKind(of component: Component) -> ElementKind? {
         guard trustsLayerLook,
@@ -781,6 +782,10 @@ private struct ScreenBuilder {
                     continue
                 }
                 if case .chosen = field.form {
+                    if component["variant"]?.stringValue == "multipleSelection" {
+                        report(.nearestKind, id, "variant",
+                               "Layer's \(kind.spec.name.lowercased()) have one chosen, so only the first chosen is kept.")
+                    }
                     guard let value = chosen(component[field.name], among: component["options"], of: id, field: field.name,
                                              at: place).flatMap(property.kept) else { continue }
                     node.content[key] = value

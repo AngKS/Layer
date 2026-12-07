@@ -3,6 +3,7 @@ import Foundation
 struct A2UIMapping: Sendable {
     var component: String
     var variant: String?
+    var marks: [String: String] = [:]
     var fields: [Field] = []
     var readsForeign = true
 

@@ -70,12 +70,37 @@ struct Components: View {
                     DatePicker("Check-in", selection: .constant(Date()), displayedComponents: [.date, .hourAndMinute])
                         .frame(width: 353, height: 44)
                         .offset(x: 20, y: 455)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button("All") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Breakfast") {}
+                                .buttonStyle(.borderedProminent)
+                            Button("Lunch") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Dinner") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Desserts") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Drinks") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                        }
+                            .buttonBorderShape(.capsule)
+                    }
+                        .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+                        .frame(width: 353, height: 32)
+                        .offset(x: 20, y: 515)
                     TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
                         .lineLimit(4, reservesSpace: true)
                         .padding(12)
                         .frame(width: 353, height: 120)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
-                        .offset(x: 20, y: 515)
+                        .offset(x: 20, y: 563)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea()
@@ -162,6 +187,31 @@ struct ComponentsFree: View {
                     DatePicker("Check-in", selection: .constant(Date()), displayedComponents: [.date, .hourAndMinute])
                         .frame(width: 353, height: 44)
                         .offset(x: 20, y: 508)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            Button("All") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Breakfast") {}
+                                .buttonStyle(.borderedProminent)
+                            Button("Lunch") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Dinner") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Desserts") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                            Button("Drinks") {}
+                                .buttonStyle(.bordered)
+                                .tint(.secondary)
+                        }
+                            .buttonBorderShape(.capsule)
+                    }
+                        .tint(Color(red: 0.35, green: 0.34, blue: 0.84))
+                        .frame(width: 353, height: 32)
+                        .offset(x: 20, y: 564)
                     TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
                         .lineLimit(4, reservesSpace: true)
                         .padding(12)

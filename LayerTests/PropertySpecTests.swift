@@ -141,6 +141,14 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                          ValueWords(value: .text("date and time"), words: ["date and time", "date & time"]),
                      ]), modelDescription: "What it picks: date, time, or date and time."),
     ]),
+    (.chips, [
+        PropertySpec(key: "options", type: .texts(maximum: 8), defaultValue: .texts(["All", "Popular", "New", "Nearby"]),
+                     placeholder: nil, label: "Chips", spokenName: "chips", outline: .words,
+                     modelDescription: "Its chips' words, left to right."),
+        PropertySpec(key: "selection", type: .index(into: "options"), defaultValue: .number(0), placeholder: nil,
+                     label: "Selected", spokenName: "selected chip", outline: .selected,
+                     modelDescription: "Which chip is chosen, counted from 0."),
+    ]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -151,7 +159,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
             [.text, .options, .selection], [.symbol, .text, .detail, .accessory], [.items, .selection],
-            [.text], [.text], [.text], [.text, .parts],
+            [.text], [.text], [.text], [.text, .parts], [.options, .selection],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -191,6 +199,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             case .symbol: .symbol
             case .segmentedControl: .segments
             case .tabBar: .items
+            case .chips: .options
             default: .text
             }
             #expect(kind.spec.wordsKey == key, "\(kind)")

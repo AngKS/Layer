@@ -301,7 +301,7 @@ import Testing
         text field: Card number
         button: Skip [plain]
 
-        Kinds: title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker. Use only the kinds the screen needs.
+        Kinds: title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker, chips. Use only the kinds the screen needs.
         - "row:", "card:" or "grid 2:" on a line of its own holds the lines indented two spaces under it. A row puts them side by side, a card groups them on a panel, and a grid sets them in that many columns, such as:
         card:
           text: Arrives Thursday [semibold]
@@ -320,6 +320,7 @@ import Testing
         - secure field: a text field whose words are hidden as they are typed, such as secure field: Password
         - text area: a tall field for a few lines of writing, its prompt at the top, such as text area: Notes
         - date picker: its words, and a date, a time or both, chosen in a compact picker, such as date picker: Check-in [date and time]
+        - chips: a row of capsules, one chosen, that runs past the edge and scrolls, such as chips: All / Popular / New / Nearby [selected Popular]
 
         Blocks are ready-made parts. Write one on a line of its own, its settings in square brackets, and under it, indented two spaces, lines that give its parts their words, in order:
         - image gallery: a grid of square images filling the width: its columns (2 to 4) and how many images (1 to 24), such as image gallery [3 columns, 6 images]
@@ -358,7 +359,7 @@ import Testing
 
         What makes a screen good:
         - Give it one job and build it around that. The title names the job in plain words.
-        - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; an article or a product starts with an image; a form is its fields, then its action; a switch between two to five views of one thing is a segmented control; a level set by dragging is a slider; a small count set one at a time is a stepper; one choice from a longer list is a picker menu; settings that open a page of their own are list rows, with their value as detail; an app's main sections, switched between at the bottom, are a tab bar; a screen that finds things in a list starts with a search field; a password or passcode goes in a secure field; a few lines of writing, such as a note, a message or a review, go in a text area; a date or a time to choose, such as a booking's, is a date picker.
+        - Shape it for the job instead of a title, a paragraph and a button every time: settings are rows of text and a toggle; an article or a product starts with an image; a form is its fields, then its action; a switch between two to five views of one thing is a segmented control; a level set by dragging is a slider; a small count set one at a time is a stepper; one choice from a longer list is a picker menu; settings that open a page of their own are list rows, with their value as detail; an app's main sections, switched between at the bottom, are a tab bar; a screen that finds things in a list starts with a search field; a password or passcode goes in a secure field; a few lines of writing, such as a note, a message or a review, go in a text area; a date or a time to choose, such as a booking's, is a date picker; filters or categories over a list or a feed are chips.
         - Use a block where one fits: a gallery is an image gallery; a profile starts with a profile header; list rows that belong together go in a list section under a short header; figures the description gives, side by side, are a stat row; an empty screen is an empty state; the main action of a long screen goes in a bottom action bar.
         - One primary action, written as the only filled button, usually last. Every other button is bordered or plain. Of two side by side, the less important one is plain.
         - Write real copy for this product. Fields name what goes in them ("Card number"). Buttons are verbs that say what happens ("Save address", not "Submit" or "OK"). Never lorem ipsum, "Placeholder", "Button" or "Click here".
