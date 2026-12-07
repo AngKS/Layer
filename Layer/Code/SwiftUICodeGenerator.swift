@@ -364,6 +364,8 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var found = ChildFrames()
         let aspect = child.isContainer ? nil : child.aspectRatio.flatMap { _ in Self.aspectLiteral(of: child) }
         if aspect != nil { height = (exact: nil, flexible: false, edge: own.vertical) }
+        let takesAShare = parent.scrolls && width.flexible
+        if takesAShare { width.flexible = false }
 
         switch parent.resolvedLayout {
         case .stack(let stack) where stack.alignment == .fill && !NaturalSize.keepsItsShape(child.kind):
@@ -399,6 +401,11 @@ extension SwiftUICodeGenerator.ScreenWriter {
         if flexibleParts.contains(where: { $0 != nil }) {
             let alignment = Generator.alignmentName(horizontal: width.flexible ? width.edge : nil, vertical: height.flexible ? height.edge : nil)
             frames.append(".frame(\((flexibleParts + [alignment.map { "alignment: .\($0)" }]).compactMap(\.self).joined(separator: ", ")))")
+        }
+        if takesAShare {
+            let inset = parent.padding.leading + parent.padding.trailing
+            let length = inset > 0 ? "(length - \(Generator.number(inset)))" : "length"
+            frames.append(".containerRelativeFrame(.horizontal) { length, _ in \(length) * \(Double(LayerNode.Stack.scrollingFillShare)) }")
         }
         found.lines = frames
         return found

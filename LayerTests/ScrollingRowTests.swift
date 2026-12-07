@@ -39,7 +39,8 @@ import Testing
     }
 
     @Test func childrenKeepTheirWidthsAndRunPastTheTrailingEdge() {
-        let label = words("A label that is wider than its share")
+        var label = words("A label that is wider than its share")
+        label.width = LayerNode.Sizing(.fit)
         let natural = LayoutEngine.size(of: label, proposal: ProposedSize(width: nil, height: nil), measure: measure).width
         let children = [shape(150, 40), label, shape(150, 40)]
 
@@ -53,9 +54,30 @@ import Testing
         #expect(frames[2].maxX > 300)
         #expect(quiet.isEmpty)
 
-        let (squeezed, overflow) = laidOut(row(scrolls: false, width: 300, children))
-        #expect(squeezed.children[1].frame.width == 0)
+        let (_, overflow) = laidOut(row(scrolls: false, width: 300, children))
         #expect(overflow.contains { $0.kind == .overflow })
+    }
+
+    private func picture() -> LayerNode {
+        var node = LayerNode(kind: .image)
+        (node.width, node.height) = NaturalSize.defaultSizing(for: .image)
+        node.width = LayerNode.Sizing(.fill(weight: 1))
+        node.set(.aspect, to: .text("4:3"))
+        return node
+    }
+
+    @Test func aFillChildTakesACarouselCardsShareOfTheRowSoTheNextOneShows() {
+        var fitting = words("Fits")
+        fitting.width = LayerNode.Sizing(.fit)
+        let natural = LayoutEngine.size(of: fitting, proposal: ProposedSize(width: nil, height: nil), measure: measure).width
+        let (laid, _) = laidOut(row(scrolls: true, width: 353, [picture(), words("Fills"), fitting, shape(150, 40)]))
+        let frames = laid.children.map(\.frame)
+        #expect(abs(frames[0].width - 220) <= 1)
+        #expect(frames[1].width == frames[0].width)
+        #expect(abs(frames[0].height - frames[0].width * 3 / 4) <= 1)
+        #expect(abs(frames[2].width - natural) <= 1)
+        #expect(frames[3].width == 150)
+        #expect(frames[1].minX < 353 && frames[1].maxX > 353)
     }
 
     @Test func theRowTakesTheWidthOfferedAndTheHeightOfItsTallestChild() {
@@ -118,6 +140,43 @@ import Testing
         ], "\(code)")
         #expect(lines.count { $0.hasPrefix(".padding(.horizontal, 15)") } == 1)
         #expect(!lines.contains("Spacer()"))
+    }
+
+    @Test func exportSizesAFillChildByTheScrollViewsWidth() throws {
+        var images = SwiftUIExportTests.container(
+            .group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .start, scrolls: true)),
+            [picture(), picture(), SwiftUIExportTests.text("More", frame: CGRect(x: 0, y: 0, width: 60, height: 20))])
+        let plain = SwiftUIExportTests.lines(SwiftUIExportTests.code(SwiftUIExportTests.design(
+            SwiftUIExportTests.stack(.vertical, spacing: 16), [images])))
+        images.padding = LayerNode.Padding(top: 0, leading: 15, bottom: 0, trailing: 15)
+        let padded = SwiftUIExportTests.lines(SwiftUIExportTests.code(SwiftUIExportTests.design(
+            SwiftUIExportTests.stack(.vertical, spacing: 16), [images])))
+
+        for (lines, length) in [(plain, "length"), (padded, "(length - 30)")] {
+            let open = try #require(lines.firstIndex(of: "ScrollView(.horizontal, showsIndicators: false) {"))
+            let held = try lines[open..<#require(lines.firstIndex(of: #"Text("More")"#))]
+            #expect(held.filter { $0 == ".containerRelativeFrame(.horizontal) { length, _ in \(length) * 0.62 }" }.count == 2,
+                    "\(lines.joined(separator: "\n"))")
+            #expect(!held.contains { $0.contains("maxWidth: .infinity)") && !$0.contains("minWidth: 0") })
+            #expect(lines.contains(".frame(width: 60, height: 20, alignment: .topLeading)"))
+        }
+    }
+
+    @Test func a2uiKeepsAFillChildsShareOfAScrollingRow() throws {
+        var root = LayerNode(kind: .group)
+        root.layout = .stack(LayerNode.Stack(axis: .vertical, spacing: 16))
+        var images = LayerNode(kind: .group)
+        images.layout = .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, alignment: .start, scrolls: true))
+        images.children = [picture(), picture(), picture()]
+        root.children = [images]
+
+        let result = A2UIImporter.importJSON(Data(A2UIExporter.jsonLines(for: root, surfaceID: "s").utf8))
+        #expect(result.diagnostics.isEmpty, "\(result.diagnostics)")
+        var read = try #require(result.screens.first?.root.children.first)
+        #expect(read.children.map(\.width) == images.children.map(\.width))
+        read.frame = CGRect(x: 0, y: 0, width: 353, height: 0)
+        let (laid, _) = laidOut(read)
+        #expect(laid.children.allSatisfy { abs($0.frame.width - 220) <= 1 }, "\(laid.children.map(\.frame))")
     }
 
     @Test func a2uiWritesAHorizontalListAndReadsItBack() throws {

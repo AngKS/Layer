@@ -60,6 +60,8 @@ extension LayerNode {
             didSet { if axis == .vertical { scrolls = false } }
         }
 
+        static let scrollingFillShare: CGFloat = 0.62
+
         init(axis: Axis, spacing: CGFloat = 0, alignment: CrossAlignment = .start, justify: Justify = .start,
              scrolls: Bool = false) {
             self.axis = axis

@@ -102,7 +102,11 @@ struct GeneratedCodeExportTests {
         scrolling.padding = LayerNode.Padding(top: 0, leading: 16, bottom: 8, trailing: 16)
         let chips = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 8, scrolls: true)),
                                     ["All", "Popular", "New", "Nearby", "Saved"].map { Tests.leaf(.button, $0) }, width: .fit)
-        return [stretchedRow, holder, tall, fills] + justified + grids + overlays + [cards, scrolling, chips]
+        var pictures = Tests.container(.group, .stack(LayerNode.Stack(axis: .horizontal, spacing: 12, scrolls: true)),
+                                       [Tests.leaf(.image), Tests.leaf(.image), Tests.container(.card, Tests.stack(.vertical, spacing: 8),
+                                                                                                [Tests.leaf(.image), Tests.text("Filled")])])
+        pictures.padding = LayerNode.Padding(top: 0, leading: 16, bottom: 0, trailing: 16)
+        return [stretchedRow, holder, tall, fills] + justified + grids + overlays + [cards, scrolling, chips, pictures]
     }
 
     private static func designs() throws -> [(name: String, content: TreeContent)] {

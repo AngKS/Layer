@@ -199,8 +199,14 @@ enum LayoutEngine {
 
     private static func widths(of kids: [LayerNode], in stack: LayerNode.Stack, box: CGFloat?, stretching: Bool,
                                measure: TextMeasure, tokens: DesignTokens) -> [CGFloat] {
+        if stack.scrolls {
+            return kids.map { kid in
+                let share = kid.width.mode.fills ? box.map { $0 * LayerNode.Stack.scrollingFillShare } : nil
+                return width(of: kid, offered: share, measure: measure, tokens: tokens)
+            }
+        }
         guard stack.axis == .vertical else {
-            return mainSizes(of: kids, sizing: \.width, room: stack.scrolls ? nil : box, spacing: stack.spacing) {
+            return mainSizes(of: kids, sizing: \.width, room: box, spacing: stack.spacing) {
                 takesTheWidthOffered(kids[$0])
             } size: { index, offered in
                 width(of: kids[index], offered: offered, measure: measure, tokens: tokens)
