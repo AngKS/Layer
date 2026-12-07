@@ -83,6 +83,21 @@ enum HandMadeRecipes {
         PropertyItem(title: "Profile", symbol: "person"),
     ]
 
+    static func field(_ form: Recipe.FieldForm) -> Recipe.Step {
+        Recipe.Step(view: .textField(prompt: bound("words"), form: form), modifiers: [.init(.padding(12, acrossOnly: true))])
+    }
+
+    static func fields() -> [Made] {
+        let size = CGSize(width: 300, height: 44), tall = CGSize(width: 300, height: 120)
+        let words: [PropertyKey: PropertyValue] = ["words": .text("Your words")]
+        return [
+            Made(name: "field-plain", step: field(.plain), node: node(words, size: size), size: size),
+            Made(name: "field-secure", step: field(.secure), node: node(words, size: size), size: size),
+            Made(name: "field-multiline", step: field(.multiline), node: node(words, size: tall), size: tall),
+            Made(name: "field-search", step: field(.search), node: node(words, size: size), size: size),
+        ]
+    }
+
     static func parts() -> [Made] {
         let rowSize = CGSize(width: 300, height: 44), barSize = CGSize(width: 300, height: 56)
         let long = String(repeating: "Wordy", count: 8)
@@ -116,7 +131,7 @@ enum HandMadeRecipes {
     }
 
     static func made(_ name: String) -> Made {
-        (controls() + parts()).first { $0.name == name }!
+        (controls() + parts() + fields()).first { $0.name == name }!
     }
 
     static func lines(_ made: Made, frames: [String] = []) -> [String] {
@@ -135,7 +150,7 @@ enum HandMadeRecipes {
 
     static func viewTypesFile() -> String {
         var lines = ["import SwiftUI", ""]
-        for (index, made) in (controls() + parts()).enumerated() {
+        for (index, made) in (controls() + parts() + fields()).enumerated() {
             lines.append("// \(made.name)")
             lines.append("struct HandMadeRecipe\(index + 1): View {")
             lines.append("    var body: some View {")

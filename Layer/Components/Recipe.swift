@@ -48,7 +48,7 @@ struct Recipe: Equatable, Sendable {
         case note(Value)
         case image(ImageSource)
         case button(label: Value, look: Value)
-        case textField(prompt: Value)
+        case textField(prompt: Value, form: FieldForm)
         case toggle(isOn: Value, label: Value)
         case divider
         case progress(Value)
@@ -70,7 +70,7 @@ struct Recipe: Equatable, Sendable {
 
         var values: [Value] {
             switch self {
-            case .text(let value, _), .note(let value), .textField(let value), .progress(let value),
+            case .text(let value, _), .note(let value), .textField(let value, _), .progress(let value),
                  .checkbox(let value), .radio(let value), .panel(let value):
                 [value]
             case .image(.systemName(let name, _)): [name]
@@ -103,6 +103,10 @@ struct Recipe: Equatable, Sendable {
 
     enum PickerForm: Equatable, Sendable {
         case segmented, menu
+    }
+
+    enum FieldForm: Equatable, Sendable {
+        case plain, secure, multiline, search
     }
 
     enum ImageSource: Equatable, Sendable {

@@ -735,11 +735,12 @@ private struct ScreenBuilder {
         case "Button":
             node = button(id, component, at: place)
         case "TextField":
-            node = make(.textField, id, at: place)
+            let kind = Catalogue.kind(forA2UIComponent: type, variant: component["variant"]?.stringValue) ?? .textField
+            node = make(kind, id, at: place)
             let label = Self.nonEmpty(string(component["label"], of: id, field: "label", at: place))
             node.content.text = label
                 ?? Self.nonEmpty(string(component["placeholder"], of: id, field: "placeholder", at: place))
-                ?? ElementKind.textField.placeholder
+                ?? kind.placeholder
         case "CheckBox":
             node = checkBox(id, component, at: place)
         case "ChoicePicker":

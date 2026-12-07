@@ -70,7 +70,8 @@ import Testing
         let bothWays: Set<ElementKind> = [.title, .body, .text, .toggle, .divider, .progress]
         for kind in ElementKind.allCases {
             let recipe = kind.spec.recipe
-            let across: Set<ElementKind> = [.textField, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow]
+            let across: Set<ElementKind> = [.textField, .segmentedControl, .slider, .stepper, .pickerMenu, .listRow,
+                                             .searchField, .secureField, .textArea]
             #expect(RecipePrinter.sizesItself(recipe, across: true) == (bothWays.contains(kind) || across.contains(kind)),
                     Comment(rawValue: kind.rawValue))
             #expect(RecipePrinter.sizesItself(recipe, across: false) == bothWays.contains(kind), Comment(rawValue: kind.rawValue))

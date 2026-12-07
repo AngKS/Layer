@@ -101,7 +101,7 @@ layout data: buttonStyle, colour, height, kind, name, sizing, text, width, x, y
 ## textField
 name: Text Field | symbol: character.cursor.ibeam | placeholder: Placeholder
 hasText: true | belongsOnScreens: true | prompt: textField
-written as: text field, textfield, field, input, search field, email field, password field
+written as: text field, textfield, field, input, email field
 found by each of its written names: true
 size: 333x48 | sketched small: 333x48 | sketched large: 333x48 | sketched 90x300: 333x48
 keepsSketchedPosition: false | runsAcross: true
@@ -547,6 +547,81 @@ in an outline: 353x56 | in a row: 170x56 | at 40pt: 353x56
 laid out: 20,742 353x56 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, items, kind, name, selection, sizing, width, x, y
+
+## searchField
+name: Search Field | symbol: magnifyingglass | placeholder: Search
+hasText: true | belongsOnScreens: true | prompt: searchField
+written as: search field, search bar, search box
+found by each of its written names: true
+size: 353x36 | sketched small: 353x36 | sketched large: 353x36 | sketched 90x300: 353x36
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 20,708 353x36 - | among others: 20,708 353x36 - | on iPad: 20,708 780x36 -
+sketched half-left: 20,408 353x36 - | among others: 20,408 353x36 - | on iPad: 20,408 780x36 -
+sketched narrow-right: 20,296 353x36 - | among others: 20,296 353x36 - | on iPad: 20,296 780x36 -
+sketched small-centre: 20,208 353x36 - | among others: 20,208 353x36 - | on iPad: 20,208 780x36 -
+sketched leading-text: 20,120 353x36 - | among others: 20,116 353x36 - | on iPad: 20,120 780x36 -
+sketched tall: 20,352 353x36 - | among others: 20,348 353x36 - | on iPad: 20,352 780x36 -
+sketched short-title: 20,108 353x36 - | among others: 20,108 353x36 - | on iPad: 20,108 780x36 -
+sketched big-title: 20,128 353x36 - | among others: 20,124 353x36 - | on iPad: 20,128 780x36 -
+resized to nothing: 40,40 96x28 | resized taller: 30,10 110x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 353x36 tint #CD6C57 text "Search"
+font: 17 regular | text colour: #9A9892, bordered #9A9892 | radius: 20 | alignment: leading
+hasFill: false | hasCornerRadius: true | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 353x36 | drawn small: 353x36
+in an outline: 353x36 | in a row: 170x36 | at 40pt: 353x36
+laid out: 20,79 353x36 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, sizing, text, width, x, y
+
+## secureField
+name: Secure Field | symbol: lock.rectangle | placeholder: Password
+hasText: true | belongsOnScreens: true | prompt: secureField
+written as: secure field, password field, passcode field
+found by each of its written names: true
+size: 333x48 | sketched small: 333x48 | sketched large: 333x48 | sketched 90x300: 333x48
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 30,700 333x48 - | among others: 30,700 333x48 - | on iPad: 30,700 760x48 -
+sketched half-left: 30,400 333x48 - | among others: 30,400 333x48 - | on iPad: 30,400 760x48 -
+sketched narrow-right: 30,292 333x48 - | among others: 30,292 333x48 - | on iPad: 30,292 760x48 -
+sketched small-centre: 30,204 333x48 - | among others: 30,204 333x48 - | on iPad: 30,204 760x48 -
+sketched leading-text: 30,116 333x48 - | among others: 30,116 333x48 - | on iPad: 30,116 760x48 -
+sketched tall: 30,344 333x48 - | among others: 30,340 333x48 - | on iPad: 30,344 760x48 -
+sketched short-title: 30,100 333x48 - | among others: 30,100 333x48 - | on iPad: 30,100 760x48 -
+sketched big-title: 30,120 333x48 - | among others: 30,116 333x48 - | on iPad: 30,120 760x48 -
+resized to nothing: 40,40 32x16 | resized taller: 30,10 110x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 333x48 tint #CD6C57 text "Password"
+font: 16 regular | text colour: #9A9892, bordered #9A9892 | radius: 12 | alignment: leading
+hasFill: false | hasCornerRadius: true | hasBorder: true | hasOnState: false | hasTextAlignment: true
+loose, drawn large: 333x48 | drawn small: 333x48
+in an outline: 353x48 | in a row: 170x48 | at 40pt: 353x48
+laid out: 20,79 353x48 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, sizing, text, width, x, y
+
+## textArea
+name: Text Area | symbol: text.page | placeholder: Notes
+hasText: true | belongsOnScreens: true | prompt: textArea
+written as: text area, text view, multiline field, notes field, comment box
+found by each of its written names: true
+size: 333x120 | sketched small: 333x120 | sketched large: 333x320 | sketched 90x300: 333x304
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 30,664 333x120 - | among others: 30,664 333x120 - | on iPad: 30,664 760x120 -
+sketched half-left: 30,364 333x120 - | among others: 30,364 333x120 - | on iPad: 30,364 760x120 -
+sketched narrow-right: 30,256 333x120 - | among others: 30,256 333x120 - | on iPad: 30,256 760x120 -
+sketched small-centre: 30,168 333x120 - | among others: 30,168 333x120 - | on iPad: 30,168 760x120 -
+sketched leading-text: 30,80 333x120 - | among others: 30,80 333x120 - | on iPad: 30,80 760x120 -
+sketched tall: 30,208 333x320 - | among others: 30,208 333x320 - | on iPad: 30,208 760x320 -
+sketched short-title: 30,67 333x120 - | among others: 30,67 333x120 - | on iPad: 30,64 760x120 -
+sketched big-title: 30,84 333x120 - | among others: 30,84 333x120 - | on iPad: 30,84 760x120 -
+resized to nothing: 40,40 32x16 | resized taller: 30,10 110x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 333x120 tint #CD6C57 text "Notes"
+font: 16 regular | text colour: #9A9892, bordered #9A9892 | radius: 12 | alignment: leading
+hasFill: false | hasCornerRadius: true | hasBorder: true | hasOnState: false | hasTextAlignment: true
+loose, drawn large: 333x120 | drawn small: 333x120
+in an outline: 353x120 | in a row: 170x120 | at 40pt: 353x120
+laid out: 20,79 353x120 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: colour, height, kind, name, sizing, text, width, x, y
 
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

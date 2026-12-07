@@ -27,6 +27,9 @@ extension ElementKind {
         case .pickerMenu: Catalogue.pickerMenu
         case .listRow: Catalogue.listRow
         case .tabBar: Catalogue.tabBar
+        case .searchField: Catalogue.searchField
+        case .secureField: Catalogue.secureField
+        case .textArea: Catalogue.textArea
         }
     }
 }

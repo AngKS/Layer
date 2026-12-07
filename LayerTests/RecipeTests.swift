@@ -17,7 +17,7 @@ import Testing
             .avatar: (.image(.asset(name: .name, picture: .property(.imageID), fallback: "avatar",
                                     placeholder: .init(symbol: "person.fill", scale: 0.45))), .init(inferred: .size, positioned: .size)),
             .button: (.button(label: .property(.text), look: .property(.buttonLook)), .init(inferred: .sizeOrFill, positioned: .size)),
-            .textField: (.textField(prompt: .property(.text)), .init(inferred: .sizeOrFill, positioned: .size)),
+            .textField: (.textField(prompt: .property(.text), form: .plain), .init(inferred: .sizeOrFill, positioned: .size)),
             .divider: (.divider, .init(inferred: .widthOrNone, positioned: .width)),
             .symbol: (.image(.systemName(.property(.symbol), fallback: "questionmark.square.dashed")), .init(inferred: .size, positioned: .size)),
             .toggle: (.toggle(isOn: .property(.isOn), label: .name), .init(inferred: .none, positioned: .size)),
@@ -50,6 +50,9 @@ import Testing
             ], spacing: 12), .init(inferred: .sizeOrFill, positioned: .size)),
             .tabBar: (.tabBar(items: .property(.items), selection: .property(.selection)),
                       .init(inferred: .sizeOrFill, positioned: .size)),
+            .searchField: (.textField(prompt: .property(.text), form: .search), .init(inferred: .sizeOrFill, positioned: .size)),
+            .secureField: (.textField(prompt: .property(.text), form: .secure), .init(inferred: .sizeOrFill, positioned: .size)),
+            .textArea: (.textField(prompt: .property(.text), form: .multiline), .init(inferred: .sizeOrFill, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {

@@ -2696,6 +2696,258 @@ HStack(spacing: 0) {
         .foregroundStyle(.tint)
 }
     .frame(maxWidth: .infinity, minHeight: 44)
+## searchField | inferred filling
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search recipes", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(maxWidth: .infinity, minHeight: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+## searchField | inferred centred
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search recipes", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(width: 200, height: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+    .frame(maxWidth: .infinity)
+## searchField | inferred inset
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search recipes", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(width: 200, height: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+    .padding(.leading, 20)
+## searchField | positioned
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search recipes", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(width: 353, height: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+    .offset(x: 20, y: 396)
+## searchField | laid out fitting
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search recipes", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+## searchField | laid out framed
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search recipes", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+## searchField-standard | inferred filling
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(maxWidth: .infinity, minHeight: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+## searchField-standard | inferred centred
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(width: 200, height: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+    .frame(maxWidth: .infinity)
+## searchField-standard | inferred inset
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(width: 200, height: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+    .padding(.leading, 20)
+## searchField-standard | positioned
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(width: 353, height: 36)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+    .offset(x: 20, y: 60)
+## searchField-standard | laid out fitting
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+## searchField-standard | laid out framed
+HStack {
+    Image(systemName: "magnifyingglass")
+        .foregroundStyle(.secondary)
+    TextField("Search", text: .constant(""))
+}
+    .padding(.horizontal, 12)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .capsule)
+## secureField | inferred filling
+SecureField("Passcode", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## secureField | inferred centred
+SecureField("Passcode", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .frame(maxWidth: .infinity)
+## secureField | inferred inset
+SecureField("Passcode", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .padding(.leading, 20)
+## secureField | positioned
+SecureField("Passcode", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 353, height: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .offset(x: 20, y: 452)
+## secureField | laid out fitting
+SecureField("Passcode", text: .constant(""))
+    .padding(.horizontal, 16)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## secureField | laid out framed
+SecureField("Passcode", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## secureField-standard | inferred filling
+SecureField("Password", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## secureField-standard | inferred centred
+SecureField("Password", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .frame(maxWidth: .infinity)
+## secureField-standard | inferred inset
+SecureField("Password", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 200, height: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .padding(.leading, 20)
+## secureField-standard | positioned
+SecureField("Password", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(width: 333, height: 48)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .offset(x: 20, y: 60)
+## secureField-standard | laid out fitting
+SecureField("Password", text: .constant(""))
+    .padding(.horizontal, 16)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## secureField-standard | laid out framed
+SecureField("Password", text: .constant(""))
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textArea | inferred filling
+TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(maxWidth: .infinity, minHeight: 96)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textArea | inferred centred
+TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(width: 200, height: 96)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .frame(maxWidth: .infinity)
+## textArea | inferred inset
+TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(width: 200, height: 96)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .padding(.leading, 20)
+## textArea | positioned
+TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(width: 353, height: 96)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .offset(x: 20, y: 620)
+## textArea | laid out fitting
+TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textArea | laid out framed
+TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textArea-standard | inferred filling
+TextField("Notes", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(maxWidth: .infinity, minHeight: 120)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textArea-standard | inferred centred
+TextField("Notes", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(width: 200, height: 120)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .frame(maxWidth: .infinity)
+## textArea-standard | inferred inset
+TextField("Notes", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(width: 200, height: 120)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .padding(.leading, 20)
+## textArea-standard | positioned
+TextField("Notes", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(width: 333, height: 120)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+    .offset(x: 20, y: 60)
+## textArea-standard | laid out fitting
+TextField("Notes", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## textArea-standard | laid out framed
+TextField("Notes", text: .constant(""), axis: .vertical)
+    .lineLimit(4, reservesSpace: true)
+    .padding(12)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
 ## screen structure
 import SwiftUI
 

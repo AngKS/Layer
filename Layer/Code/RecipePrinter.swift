@@ -55,9 +55,22 @@ enum RecipePrinter {
             }
             return lines + ["}"]
 
-        case .textField(let prompt):
-            return ["TextField(\(Generator.literal(reading.text(prompt) ?? "")), text: .constant(\"\"))"] + modifiers("    ")
-                + ["    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: \(radius)))"]
+        case .textField(let prompt, let form):
+            let words = Generator.literal(reading.text(prompt) ?? "")
+            let shape = form == .search && !reading.isOwn(.cornerRadius) ? ".capsule" : ".rect(cornerRadius: \(radius))"
+            let background = ["    .background(Color(.secondarySystemBackground), in: \(shape))"]
+            switch form {
+            case .plain:
+                return ["TextField(\(words), text: .constant(\"\"))"] + modifiers("    ") + background
+            case .secure:
+                return ["SecureField(\(words), text: .constant(\"\"))"] + modifiers("    ") + background
+            case .multiline:
+                return ["TextField(\(words), text: .constant(\"\"), axis: .vertical)", "    .lineLimit(4, reservesSpace: true)"]
+                    + modifiers("    ") + background
+            case .search:
+                return ["HStack {", "    Image(systemName: \"magnifyingglass\")", "        .foregroundStyle(.secondary)",
+                        "    TextField(\(words), text: .constant(\"\"))", "}"] + modifiers("    ") + background
+            }
 
         case .toggle(let isOn, let label):
             return ["Toggle(\(Generator.literal(reading.text(label) ?? "")), isOn: .constant(\(reading.bool(isOn))))"]

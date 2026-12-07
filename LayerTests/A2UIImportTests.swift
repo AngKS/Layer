@@ -40,7 +40,7 @@ import UIKit
         #expect(screen.surfaceID == "gallery-simple-login-form")
 
         let root = screen.root
-        #expect(shape(root) == "group(column)[title,textField,textField,button]")
+        #expect(shape(root) == "group(column)[title,textField,secureField,button]")
         #expect(root.source == LayerNode.Source(origin: .imported, key: "root"))
         #expect(stack(root)?.alignment == .fill)
         #expect(stack(root)?.justify == .start)

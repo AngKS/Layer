@@ -129,6 +129,9 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                      label: "Selected", spokenName: "selected tab", outline: .selected,
                      modelDescription: "Which tab is chosen, counted from 0."),
     ]),
+    (.searchField, [Row.text("Search").described("The prompt it shows until something is typed, such as Search recipes.")]),
+    (.secureField, [Row.text("Password").described("The prompt it shows until something is typed, such as Password.")]),
+    (.textArea, [Row.text("Notes").described("The prompt it shows until something is typed, such as Notes.")]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -139,6 +142,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
             [.text, .options, .selection], [.symbol, .text, .detail, .accessory], [.items, .selection],
+            [.text], [.text], [.text],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }
@@ -164,6 +168,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let today: [ElementKind: String] = [
             .title: "Title", .button: "Continue", .textField: "Placeholder", .text: "Text", .stickyNote: "Note",
             .body: bodySentence, .stepper: "Guests", .pickerMenu: "Sort by", .listRow: "Notifications",
+            .searchField: "Search", .secureField: "Password", .textArea: "Notes",
         ]
         for kind in ElementKind.allCases {
             #expect(kind.placeholder == today[kind, default: ""], "\(kind)")
@@ -236,7 +241,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
         let kinds = ElementKind.allCases
         #expect(Set(kinds.filter { $0.spec.minimumFontSize == 11 }) == [.title, .body, .text])
         #expect(Set(kinds.filter { $0.spec.minimumFontSize != nil }) == [.title, .body, .text])
-        #expect(Set(kinds.filter { $0.spec.minimumHeight == 44 }) == [.button, .textField])
-        #expect(Set(kinds.filter { $0.spec.minimumHeight != nil }) == [.button, .textField])
+        #expect(Set(kinds.filter { $0.spec.minimumHeight == 44 }) == [.button, .textField, .secureField, .textArea])
+        #expect(Set(kinds.filter { $0.spec.minimumHeight != nil }) == [.button, .textField, .secureField, .textArea])
     }
 }

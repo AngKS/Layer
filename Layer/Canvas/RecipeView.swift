@@ -83,7 +83,30 @@ struct RecipeView: View {
                     .padding(.horizontal, 16)
             }
 
-        case .textField(let prompt):
+        case .textField(let prompt, .multiline):
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.fieldFill)
+                .overlay(alignment: Alignment(horizontal: alignment.horizontal, vertical: .top)) {
+                    label(prompt)
+                        .lineLimit(1)
+                        .padding(12)
+                }
+
+        case .textField(let prompt, .search):
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.fieldFill)
+                .overlay(alignment: .leading) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: reading.points(.style(.fontSize)), weight: .medium))
+                            .foregroundStyle(reading.colour(.style(.textColor)).color)
+                        label(prompt)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                }
+
+        case .textField(let prompt, _):
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Theme.fieldFill)
                 .overlay(alignment: alignment) {

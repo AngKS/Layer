@@ -13,6 +13,9 @@ enum ElementKind: String, CaseIterable, Codable, Sendable {
     case pickerMenu
     case listRow
     case tabBar
+    case searchField
+    case secureField
+    case textArea
 
     var layerName: String { spec.name }
 

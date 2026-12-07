@@ -52,6 +52,26 @@ struct Components: View {
                     }
                         .frame(height: 44)
                         .frame(maxWidth: .infinity)
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        TextField("Search recipes", text: .constant(""))
+                    }
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemBackground), in: .capsule)
+                    SecureField("Passcode", text: .constant(""))
+                        .padding(.horizontal, 16)
+                        .frame(height: 48)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                    TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+                        .lineLimit(4, reservesSpace: true)
+                        .padding(12)
+                        .frame(height: 120)
+                        .frame(maxWidth: .infinity)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
                 }
                 .padding(DesignTokens.margin)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,6 +156,26 @@ struct ComponentsFree: View {
                             .lineLimit(1)
                     }
                         .frame(maxWidth: .infinity, minHeight: 44)
+                    HStack {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        TextField("Search recipes", text: .constant(""))
+                    }
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background(Color(.secondarySystemBackground), in: .capsule)
+                        .padding(.top, 52)
+                    SecureField("Passcode", text: .constant(""))
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                        .padding(.top, 4)
+                    TextField("Add a note for the courier", text: .constant(""), axis: .vertical)
+                        .lineLimit(4, reservesSpace: true)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, minHeight: 96)
+                        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                        .padding(.top, 104)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 1)
