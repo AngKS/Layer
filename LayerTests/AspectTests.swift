@@ -61,7 +61,10 @@ import Testing
                 ValueWords(value: .text("16:9"), words: ["16:9"]),
                 ValueWords(value: .text("3:4"), words: ["3:4"]),
             ])))
-        for kind in ElementKind.allCases where kind != .image {
+        var video = aspect
+        video.defaultValue = .text("16:9")
+        #expect(ElementKind.video.spec.property(.aspect) == video)
+        for kind in ElementKind.allCases where ![.image, .video].contains(kind) {
             #expect(kind.spec.property(.aspect) == nil, "\(kind)")
         }
         #expect(PropertySpec.ratio(ofAspect: "square") == 1)

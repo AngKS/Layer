@@ -1,4 +1,5 @@
 // ----- Components
+import AVKit
 import SwiftUI
 
 struct Components: View {
@@ -101,6 +102,10 @@ struct Components: View {
                         .frame(width: 353, height: 120)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
                         .offset(x: 20, y: 563)
+                    VideoPlayer(player: nil)
+                        .frame(width: 353, height: 199)
+                        .clipShape(.rect(cornerRadius: 16))
+                        .offset(x: 20, y: 699)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea()
@@ -116,6 +121,7 @@ struct Components: View {
     Components()
 }
 // ----- Components Free
+import AVKit
 import SwiftUI
 
 struct ComponentsFree: View {
@@ -218,6 +224,10 @@ struct ComponentsFree: View {
                         .frame(width: 353, height: 96)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
                         .offset(x: 20, y: 620)
+                    VideoPlayer(player: nil)
+                        .frame(width: 160, height: 90)
+                        .clipShape(.rect(cornerRadius: 16))
+                        .offset(x: 20, y: 728)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .ignoresSafeArea()

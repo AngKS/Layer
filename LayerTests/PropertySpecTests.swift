@@ -149,6 +149,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
                      label: "Selected", spokenName: "selected chip", outline: .selected,
                      modelDescription: "Which chip is chosen, counted from 0."),
     ]),
+    (.video, [{ var aspect = PropertySpec.aspect; aspect.defaultValue = .text("16:9"); return aspect }()]),
 ]
 
 @Suite struct PropertySpecTests {
@@ -159,7 +160,7 @@ private let everyKindsProperties: [(kind: ElementKind, properties: [PropertySpec
             [.isOn], [.imageID], [.isOn], [.isOn], [.value], [.shape, .isOn], [], [], [],
             [.segments, .selection], [.value, .minimum, .maximum, .step], [.text, .value, .minimum, .maximum, .step],
             [.text, .options, .selection], [.symbol, .text, .detail, .accessory], [.items, .selection],
-            [.text], [.text], [.text], [.text, .parts], [.options, .selection],
+            [.text], [.text], [.text], [.text, .parts], [.options, .selection], [.aspect],
         ]
         #expect(ElementKind.allCases.map { $0.spec.properties.map(\.key) } == expected)
     }

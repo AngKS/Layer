@@ -12,7 +12,7 @@ import Testing
             "toggle Controls", "checkbox Controls", "radio Controls", "progress Controls", "divider Controls",
             "segmentedControl Controls", "chips Controls", "slider Controls", "stepper Controls",
             "listRow Navigation", "tabBar Navigation",
-            "image Media", "avatar Media",
+            "image Media", "video Media", "avatar Media",
             "stickyNote Notes",
         ])
     }

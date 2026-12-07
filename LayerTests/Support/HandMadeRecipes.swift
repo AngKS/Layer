@@ -87,7 +87,7 @@ enum HandMadeRecipes {
         Recipe.Step(view: .textField(prompt: bound("words"), form: form), modifiers: [.init(.padding(12, acrossOnly: true))])
     }
 
-    static func inputs() -> [Made] {
+    static func newKinds() -> [Made] {
         let size = CGSize(width: 300, height: 44), tall = CGSize(width: 300, height: 120)
         let words: [PropertyKey: PropertyValue] = ["words": .text("Your words")]
         return [
@@ -102,6 +102,7 @@ enum HandMadeRecipes {
             Made(name: "chips", step: Recipe.Step(view: .chips(options: bound("words"), selection: bound("chosen"))),
                  node: node(["words": .texts(["All", "Popular", "New", "Nearby", "Open now"]), "chosen": .number(2)],
                             size: CGSize(width: 300, height: 32)), size: CGSize(width: 300, height: 32)),
+            Made(name: "video", step: Recipe.Step(view: .video, modifiers: [.frame]), node: node([:], size: size), size: size),
         ]
     }
 
@@ -138,7 +139,7 @@ enum HandMadeRecipes {
     }
 
     static func made(_ name: String) -> Made {
-        (controls() + parts() + inputs()).first { $0.name == name }!
+        (controls() + parts() + newKinds()).first { $0.name == name }!
     }
 
     static func lines(_ made: Made, frames: [String] = []) -> [String] {
@@ -156,8 +157,12 @@ enum HandMadeRecipes {
     }
 
     static func viewTypesFile() -> String {
-        var lines = ["import SwiftUI", ""]
-        for (index, made) in (controls() + parts() + inputs()).enumerated() {
+        let made = controls() + parts() + newKinds()
+        let imports = made.reduce(into: Set(["SwiftUI"])) { found, made in
+            found.formUnion(Recipe(root: made.step, frame: .init(inferred: .size, positioned: .size)).imports)
+        }
+        var lines = imports.sorted().map { "import \($0)" } + [""]
+        for (index, made) in made.enumerated() {
             lines.append("// \(made.name)")
             lines.append("struct HandMadeRecipe\(index + 1): View {")
             lines.append("    var body: some View {")

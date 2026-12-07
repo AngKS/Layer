@@ -314,6 +314,7 @@ struct ShapeTests {
             "listRow | List Row | Navigation | settings, row, cell, disclosure, chevron, table | listRow",
             "tabBar | Tab Bar | Navigation | tabs, tab view, bottom navigation, navigation, dock | tabBar",
             "image | Image | Media | photo, picture, hero, banner, placeholder | image",
+            "video | Video | Media | movie, clip, player, trailer, play | video",
             "avatar | Avatar | Media | profile, user, person, photo | avatar",
             "stickyNote | Sticky Note | Notes | note, comment, annotation, post-it | stickyNote",
         ])
@@ -321,7 +322,7 @@ struct ShapeTests {
             "Title", "Body Text", "Label", "Button", "Secondary Button", "Link Button", "Text Field", "Search Field", "Secure Field", "Text Area",
             "Picker Menu", "Date Picker", "Toggle",
             "Checkbox", "Radio Button", "Progress Bar", "Divider", "Segmented Control", "Chips", "Slider", "Stepper", "List Row", "Tab Bar",
-            "Image", "Avatar", "Sticky Note",
+            "Image", "Video", "Avatar", "Sticky Note",
             "Image Gallery", "Profile Header", "List Section", "Stat Row", "Empty State", "Bottom Action Bar",
         ])
     }
@@ -353,6 +354,7 @@ struct ShapeTests {
             ("listRow", .listRow, "Notifications", nil, true, nil, CGSize(width: 353, height: 44)),
             ("tabBar", .tabBar, "", nil, true, nil, CGSize(width: 353, height: 56)),
             ("image", .image, "", nil, true, nil, CGSize(width: 333, height: 120)),
+            ("video", .video, "", nil, true, nil, CGSize(width: 333, height: 187)),
             ("avatar", .avatar, "", nil, true, nil, CGSize(width: 40, height: 40)),
             ("stickyNote", .stickyNote, "Note", nil, true, nil, CGSize(width: 150, height: 150)),
         ]

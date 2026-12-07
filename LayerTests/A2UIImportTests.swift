@@ -102,7 +102,7 @@ import UIKit
             ("Text", "text"),
             ("Image", "image"),
             ("Icon", "symbol"),
-            ("Video", "image"),
+            ("Video", "video"),
             ("AudioPlayer", "image"),
             ("Row", "group(row)[text,text]"),
             ("Column", "group(column)[text]"),
@@ -144,8 +144,8 @@ import UIKit
         #expect(root.child(18).pin == .bottom)
 
         let nearest = Set(result.diagnostics.filter { $0.reason == .nearestKind }.compactMap(\.componentID))
-        #expect(nearest.isSuperset(of: ["video", "audio", "list", "tabs", "modal"]))
-        #expect(nearest.isDisjoint(with: ["slider", "date"]))
+        #expect(nearest.isSuperset(of: ["audio", "list", "tabs", "modal"]))
+        #expect(nearest.isDisjoint(with: ["slider", "date", "video"]))
         #expect(!result.diagnostics.contains { $0.reason == .unreachable })
         #expect(Set(result.diagnostics.filter { $0.reason == .actionNotRun }.compactMap(\.componentID)) == ["modal_trigger", "button"])
     }

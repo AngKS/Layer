@@ -673,5 +673,30 @@ laid out: 20,79 353x32 alignment -
 marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
 layout data: colour, height, kind, name, options, selection, sizing, width, x, y
 
+## video
+name: Video | symbol: play.rectangle | placeholder: 
+hasText: false | belongsOnScreens: true | prompt: video
+written as: video, video player, clip, movie, trailer
+found by each of its written names: true
+size: 333x187 | sketched small: 333x187 | sketched large: 333x187 | sketched 90x300: 333x187
+keepsSketchedPosition: false | runsAcross: true
+sketched wide: 30,623 333x187 - | among others: 30,623 333x187 - | on iPad: 30,632 760x187 -
+sketched half-left: 30,332 333x187 - | among others: 30,332 333x187 - | on iPad: 30,332 760x187 -
+sketched narrow-right: 30,220 333x187 - | among others: 30,220 333x187 - | on iPad: 30,220 760x187 -
+sketched small-centre: 30,132 333x187 - | among others: 30,132 333x187 - | on iPad: 30,132 760x187 -
+sketched leading-text: 30,67 333x187 - | among others: 30,67 333x187 - | on iPad: 30,44 760x187 -
+sketched tall: 30,276 333x187 - | among others: 30,276 333x187 - | on iPad: 30,276 760x187 -
+sketched short-title: 30,67 333x187 - | among others: 30,67 333x187 - | on iPad: 30,32 760x187 -
+sketched big-title: 30,67 333x187 - | among others: 30,67 333x187 - | on iPad: 30,52 760x187 -
+resized to nothing: 40,40 96x54 | resized taller: 30,10 110x90 | keeping shape: 40,40 120x65 | keeping shape from top left: 20,35 120x65
+new: 333x187 tint #CD6C57 text ""
+font: 17 regular | text colour: #2B2A27, bordered #2B2A27 | radius: 16 | alignment: leading
+hasFill: false | hasCornerRadius: true | hasBorder: true | hasOnState: false | hasTextAlignment: false
+loose, drawn large: 333x187 | drawn small: 333x187
+in an outline: 353x187 | in a row: 170x187 | at 40pt: 353x187
+laid out: 20,79 353x199 alignment -
+marks: empty on true value - | dot on the right on true value - | shaded to 0.42 on true value -
+layout data: aspect, colour, height, kind, name, sizing, width, x, y
+
 asked for on a screen: title, bodyText, image, button, textField, divider, toggle, avatar, checkbox, radioButton, progressBar
 asked for on the open canvas: text, stickyNote, phoneScreen

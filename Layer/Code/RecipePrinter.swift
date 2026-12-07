@@ -170,6 +170,9 @@ enum RecipePrinter {
             }
             return ["ScrollView(.horizontal, showsIndicators: false) {", "    HStack(spacing: 8) {"] + chips
                 + ["    }", "        .buttonBorderShape(.capsule)", "}"] + modifiers("    ")
+
+        case .video:
+            return ["VideoPlayer(player: nil)"] + modifiers("    ")
         }
     }
 
@@ -186,7 +189,7 @@ enum RecipePrinter {
         switch recipe.root.view {
         case .text, .toggle, .divider, .progress: true
         case .textField, .picker, .slider, .stepper, .labeledContent, .hStack, .datePicker, .chips: across
-        case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty, .label, .spacer, .glyph, .tabBar: false
+        case .note, .image, .button, .checkbox, .radio, .shape, .ink, .panel, .empty, .label, .spacer, .glyph, .tabBar, .video: false
         }
     }
 
@@ -194,7 +197,7 @@ enum RecipePrinter {
         switch recipe.root.view {
         case .text, .note: true
         case .image, .button, .textField, .toggle, .divider, .progress, .checkbox, .radio, .shape, .ink, .panel, .empty,
-             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar, .datePicker, .chips:
+             .picker, .slider, .stepper, .labeledContent, .label, .hStack, .spacer, .glyph, .tabBar, .datePicker, .chips, .video:
             false
         }
     }

@@ -257,6 +257,15 @@ struct RecipeView: View {
             }
             .frame(maxWidth: isPart ? nil : .infinity, maxHeight: isPart ? nil : .infinity)
 
+        case .video:
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Theme.videoPanel)
+                .overlay {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: max(min(frame.width, frame.height) * 0.28, 1)))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+
         case .chips(let options, let selection):
             ChipsStandIn(words: reading.texts(options), chosen: reading.index(selection, in: options), tint: tint,
                          size: reading.points(.style(.fontSize)))

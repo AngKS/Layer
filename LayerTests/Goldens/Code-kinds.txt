@@ -3250,6 +3250,58 @@ TextField("Notes", text: .constant(""), axis: .vertical)
     .padding(12)
     .frame(maxWidth: .infinity, minHeight: 44)
     .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+## video | inferred filling
+VideoPlayer(player: nil)
+    .frame(width: 353, height: 90)
+    .clipShape(.rect(cornerRadius: 16))
+## video | inferred centred
+VideoPlayer(player: nil)
+    .frame(width: 200, height: 90)
+    .clipShape(.rect(cornerRadius: 16))
+    .frame(maxWidth: .infinity)
+## video | inferred inset
+VideoPlayer(player: nil)
+    .frame(width: 200, height: 90)
+    .clipShape(.rect(cornerRadius: 16))
+    .padding(.leading, 20)
+## video | positioned
+VideoPlayer(player: nil)
+    .frame(width: 160, height: 90)
+    .clipShape(.rect(cornerRadius: 16))
+    .offset(x: 20, y: 728)
+## video | laid out fitting
+VideoPlayer(player: nil)
+    .clipShape(.rect(cornerRadius: 16))
+## video | laid out framed
+VideoPlayer(player: nil)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .clipShape(.rect(cornerRadius: 16))
+## video-standard | inferred filling
+VideoPlayer(player: nil)
+    .frame(width: 353, height: 187)
+    .clipShape(.rect(cornerRadius: 16))
+## video-standard | inferred centred
+VideoPlayer(player: nil)
+    .frame(width: 200, height: 187)
+    .clipShape(.rect(cornerRadius: 16))
+    .frame(maxWidth: .infinity)
+## video-standard | inferred inset
+VideoPlayer(player: nil)
+    .frame(width: 200, height: 187)
+    .clipShape(.rect(cornerRadius: 16))
+    .padding(.leading, 20)
+## video-standard | positioned
+VideoPlayer(player: nil)
+    .frame(width: 333, height: 187)
+    .clipShape(.rect(cornerRadius: 16))
+    .offset(x: 20, y: 60)
+## video-standard | laid out fitting
+VideoPlayer(player: nil)
+    .clipShape(.rect(cornerRadius: 16))
+## video-standard | laid out framed
+VideoPlayer(player: nil)
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .clipShape(.rect(cornerRadius: 16))
 ## screen structure
 import SwiftUI
 

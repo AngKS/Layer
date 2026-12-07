@@ -174,7 +174,7 @@ private struct Writer {
                 info[property.key.rawValue] = written
             }
         }
-        if node.aspectRatio != nil, case .text(let word)? = content[.aspect] { info["aspect"] = word }
+        if node.aspectRatio != nil, let word = node.aspectWord { info["aspect"] = word }
         return info
     }
 

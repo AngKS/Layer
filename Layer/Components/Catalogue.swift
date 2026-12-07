@@ -32,6 +32,7 @@ extension ElementKind {
         case .textArea: Catalogue.textArea
         case .datePicker: Catalogue.datePicker
         case .chips: Catalogue.chips
+        case .video: Catalogue.video
         }
     }
 }

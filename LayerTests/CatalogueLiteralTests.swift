@@ -34,7 +34,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter { !$0.spec.writtenNames.isEmpty }
             .map { $0.spec.siriDisplayName.lowercased() }
-        #expect(expected.count == 25)
+        #expect(expected.count == 26)
         #expect(Set(named) == Set(expected))
     }
 
@@ -43,7 +43,7 @@ import Testing
         let expected = Catalogue.kinds(exposedTo: .siri)
             .filter(\.spec.belongsOnScreens)
             .compactMap(\.spec.writtenNames.first)
-        #expect(expected.count == 24)
+        #expect(expected.count == 25)
         #expect(Set(named) == Set(expected))
     }
 
@@ -123,12 +123,12 @@ import Testing
         }
         #expect(ScreenPrompt.kindNames(.compact) == ["title", "body", "image", "button", "text field", "divider", "symbol", "text",
                                                      "toggle", "avatar", "checkbox", "radio", "progress"])
-        #expect(ScreenPrompt.kindNames(.full).last == "chips")
+        #expect(ScreenPrompt.kindNames(.full).last == "video")
     }
 
     @MainActor @Test func voiceRefusesWithTheKindsItCanAdd() {
         #expect(VoiceToolbox.cantAdd("spaceship")
-            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker and chips."
+            == "I can't add “spaceship”. The kinds are title, body, image, button, text field, divider, symbol, text, toggle, avatar, checkbox, radio, progress, segmented control, slider, stepper, picker menu, list row, tab bar, search field, secure field, text area, date picker, chips and video."
             + " The blocks are image gallery, profile header, list section, stat row, empty state and bottom action bar.")
     }
 

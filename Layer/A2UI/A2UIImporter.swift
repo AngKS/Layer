@@ -724,10 +724,10 @@ private struct ScreenBuilder {
         case "Icon":
             node = make(.symbol, id, at: place)
             node.content.symbol = iconSymbol(component, id: id, at: place)
-        case "Video", "AudioPlayer":
+        case "AudioPlayer":
             node = make(.image, id, at: place)
             node.name = Self.nonEmpty(string(component["description"], of: id, field: "description", at: place))
-            report(.nearestKind, id, nil, "Layer can't play \(type == "Video" ? "video" : "sound"), so it's an image placeholder.")
+            report(.nearestKind, id, nil, "Layer can't play sound, so it's an image placeholder.")
         case "Divider":
             node = make(.divider, id, at: place)
             if component["axis"]?.stringValue == "vertical" {
@@ -753,7 +753,7 @@ private struct ScreenBuilder {
         return node
     }
 
-    private static let basicReadByMapping: Set<String> = ["Slider", "DateTimeInput", "ChoicePicker"]
+    private static let basicReadByMapping: Set<String> = ["Slider", "DateTimeInput", "ChoicePicker", "Video"]
 
     private func trustedKind(of component: Component) -> ElementKind? {
         guard trustsLayerLook,

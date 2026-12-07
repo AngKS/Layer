@@ -52,6 +52,7 @@ enum ComponentShowcase {
                 .options: .texts(["All", "Breakfast", "Lunch", "Dinner", "Desserts", "Drinks"]), .selection: .number(1),
             ]),
             leaf(11, .textArea, height: 96, top: 620, [.text: .text("Add a note for the courier")]),
+            leaf(12, .video, height: 90, width: 160, top: 728, [:]),
         ]
     }
 }

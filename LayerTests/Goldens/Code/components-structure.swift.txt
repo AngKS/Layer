@@ -1,4 +1,5 @@
 // ----- Components
+import AVKit
 import SwiftUI
 
 struct Components: View {
@@ -100,6 +101,11 @@ struct Components: View {
                         .frame(height: 120)
                         .frame(maxWidth: .infinity)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
+                    VideoPlayer(player: nil)
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(.rect(cornerRadius: 16))
                 }
                 .padding(DesignTokens.margin)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -133,6 +139,7 @@ enum DesignTokens {
     Components()
 }
 // ----- Components Free
+import AVKit
 import SwiftUI
 
 struct ComponentsFree: View {
@@ -230,6 +237,9 @@ struct ComponentsFree: View {
                         .frame(maxWidth: .infinity, minHeight: 96)
                         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
                         .padding(.top, 8)
+                    VideoPlayer(player: nil)
+                        .frame(width: 160, height: 90)
+                        .clipShape(.rect(cornerRadius: 16))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 1)

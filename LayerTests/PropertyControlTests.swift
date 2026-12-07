@@ -24,6 +24,7 @@ import Testing
             .image: [.segmented(label: "Aspect", options: ["None", "Square", "4:3", "16:9", "3:4"])],
             .datePicker: [.segmented(label: "Shows", options: ["Date", "Time", "Date and time"])],
             .chips: [.list(label: "Chips", maximum: 8), .indexMenu(label: "Selected", into: .options)],
+            .video: [.segmented(label: "Aspect", options: ["None", "Square", "4:3", "16:9", "3:4"])],
         ]
         for kind in ElementKind.allCases {
             #expect(kind.spec.properties.compactMap(\.formatControl) == expected[kind] ?? [], "\(kind)")

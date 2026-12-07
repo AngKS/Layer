@@ -55,6 +55,7 @@ import Testing
             .textArea: (.textField(prompt: .property(.text), form: .multiline), .init(inferred: .sizeOrFill, positioned: .size)),
             .datePicker: (.datePicker(label: .property(.text), parts: .property(.parts)), .init(inferred: .sizeOrFill, positioned: .size)),
             .chips: (.chips(options: .property(.options), selection: .property(.selection)), .init(inferred: .sizeOrFill, positioned: .size)),
+            .video: (.video, .init(inferred: .size, positioned: .size)),
         ]
         #expect(Set(table.keys) == Set(ElementKind.allCases))
         for kind in ElementKind.allCases {
