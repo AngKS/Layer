@@ -230,7 +230,7 @@ enum LookWords {
             } else if word == "normal" || word == "enabled" {
                 look.controlState = .normal
             } else if word == "dismiss" {
-                look.interaction = .dismiss
+                look.interaction = .dismiss()
             } else if word == "no interaction" || word == "clear interaction" {
                 look.clearsInteraction = true
             } else if let amount = stripPrefix(word, ["opacity"]).flatMap(fraction) {

@@ -75,7 +75,7 @@ import Testing
                                              normalizedBounds: CGRect(x: 0, y: 0, width: 1, height: 1),
                                              confidence: 0.9, decidedBy: .rules, placement: .leading, structureDeclined: true)
         full.source = LayerNode.Source(origin: .generated, key: "key")
-        full.interaction = .dismiss
+        full.interaction = .dismiss()
         full.controlState = .error
         full.instance = ComponentInstance(componentID: UUID())
         full.unknownKeys["future"] = .bool(true)

@@ -370,11 +370,12 @@ private struct ActionsBar: View {
         ToolbarPill {
             if holdsTools { ToolsMenu() }
             ShareMenu()
+            CanvasModeToggle()
             ToolButton(symbol: model.isPreviewing ? "stop.fill" : "play.fill", label: model.isPreviewing ? "Stop preview" : "Preview",
                        isActive: model.isPreviewing) {
                 if model.isPreviewing { model.stopPreview() } else { model.startPreview() }
             }
-            if model.selection != nil {
+            if model.selection != nil || model.canvasMode == .flow {
                 ToolButton(symbol: "paintbrush", label: "Format", isActive: model.isInspectorOpen) {
                     withAnimation(.smooth(duration: 0.3)) { model.isInspectorOpen.toggle() }
                 }
@@ -382,5 +383,35 @@ private struct ActionsBar: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: model.selection != nil)
+        .animation(.smooth(duration: 0.25), value: model.canvasMode)
+    }
+}
+
+private struct CanvasModeToggle: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 0) {
+            modeButton("Design", mode: .design)
+            modeButton("Flow", mode: .flow)
+        }
+        .padding(2)
+        .background(.quaternary, in: .capsule)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Canvas mode")
+    }
+
+    private func modeButton(_ title: String, mode: AppModel.CanvasMode) -> some View {
+        let isOn = model.canvasMode == mode
+        return Button(title) {
+            withAnimation(.smooth(duration: 0.25)) { model.setCanvasMode(mode) }
+        }
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(isOn ? Color.primary : Color.secondary)
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.clear), in: .capsule)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

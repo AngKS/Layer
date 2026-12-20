@@ -242,7 +242,7 @@ import Testing
             "accessibility": { $0.accessibility = LayerNode.Accessibility(label: "Label", hint: nil) },
             "sketch": { $0.sketch = LayerNode.SketchIntent(sketched: .zero, on: nil, margin: 0, confidence: 1, decidedBy: .structure) },
             "source": { $0.source = LayerNode.Source(origin: .user, key: nil) },
-            "interaction": { $0.interaction = .dismiss },
+            "interaction": { $0.interaction = .dismiss() },
             "controlState": { $0.controlState = .disabled },
             "instance": { $0.instance = ComponentInstance(componentID: UUID()) },
             "unknownKeys": { $0.unknownKeys.values["future"] = .string("kept") },

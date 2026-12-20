@@ -9,7 +9,9 @@ struct StylePanel: View {
     var body: some View {
         let scrolling = ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if let selected = model.selectedNode {
+                if model.canvasMode == .flow {
+                    FlowInspector()
+                } else if let selected = model.selectedNode {
                     if selected.node.isContainer {
                         ContainerSettings(placed: selected)
                     } else {
@@ -919,7 +921,7 @@ private struct CodeTab: View {
     }
 }
 
-private struct PanelHeader: View {
+struct PanelHeader: View {
     let symbol: String
     var title: String?
     var name: Binding<String>?
@@ -1272,6 +1274,8 @@ private struct DesignControls: View {
                 ForEach(model.store.tree.screens) { screen in
                     Text("Push \(screen.name)").tag("push:\(screen.id.uuidString)")
                     Text("Sheet \(screen.name)").tag("sheet:\(screen.id.uuidString)")
+                    Text("Cover \(screen.name)").tag("cover:\(screen.id.uuidString)")
+                    Text("Tab \(screen.name)").tag("tab:\(screen.id.uuidString)")
                 }
             }
             .pickerStyle(.menu)
@@ -1317,21 +1321,28 @@ private struct DesignControls: View {
         switch node.interaction {
         case nil: "none"
         case .dismiss: "dismiss"
-        case .push(let id): "push:\(id.uuidString)"
-        case .presentSheet(let id): "sheet:\(id.uuidString)"
+        case .push(let id, _): "push:\(id.uuidString)"
+        case .presentSheet(let id, _): "sheet:\(id.uuidString)"
+        case .fullScreenCover(let id, _): "cover:\(id.uuidString)"
+        case .switchTab(let id, _): "tab:\(id.uuidString)"
         }
     }
 
     private func apply(_ choice: String) {
         change { node in
+            let kept = node.interaction?.transition ?? .default
             if choice == "none" {
                 node.interaction = nil
             } else if choice == "dismiss" {
-                node.interaction = .dismiss
+                node.interaction = .dismiss(transition: kept)
             } else if choice.hasPrefix("push:"), let id = UUID(uuidString: String(choice.dropFirst(5))) {
-                node.interaction = .push(screenID: id)
+                node.interaction = .push(screenID: id, transition: kept)
             } else if choice.hasPrefix("sheet:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
-                node.interaction = .presentSheet(screenID: id)
+                node.interaction = .presentSheet(screenID: id, transition: kept)
+            } else if choice.hasPrefix("cover:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
+                node.interaction = .fullScreenCover(screenID: id, transition: kept)
+            } else if choice.hasPrefix("tab:"), let id = UUID(uuidString: String(choice.dropFirst(4))) {
+                node.interaction = .switchTab(screenID: id, transition: kept)
             }
         }
     }

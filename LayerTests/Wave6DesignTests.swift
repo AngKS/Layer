@@ -45,8 +45,8 @@ import Testing
         #expect(try JSONDecoder().decode(LayerNode.self, from: encoded).interaction == node.interaction)
         node.interaction = .presentSheet(screenID: UUID())
         #expect(try JSONDecoder().decode(LayerNode.self, from: JSONEncoder().encode(node)).interaction == node.interaction)
-        node.interaction = .dismiss
-        #expect(try JSONDecoder().decode(LayerNode.self, from: JSONEncoder().encode(node)).interaction == .dismiss)
+        node.interaction = .dismiss()
+        #expect(try JSONDecoder().decode(LayerNode.self, from: JSONEncoder().encode(node)).interaction?.isDismiss == true)
 
         let legacy = """
         {"id":"\(UUID().uuidString)","kind":"button","interaction":{"tap":"next"}}
@@ -87,9 +87,9 @@ import Testing
         #expect(session.shown == detail)
         session = PreviewPlay.applying(.presentSheet(screenID: sheet), to: session, screens: named)
         #expect(session.shown == sheet)
-        session = PreviewPlay.applying(.dismiss, to: session, screens: named)
+        session = PreviewPlay.applying(.dismiss(), to: session, screens: named)
         #expect(session.shown == detail)
-        session = PreviewPlay.applying(.dismiss, to: session, screens: named)
+        session = PreviewPlay.applying(.dismiss(), to: session, screens: named)
         #expect(session.shown == home)
     }
 
@@ -142,7 +142,7 @@ import Testing
         var dismiss = detail
         var close = LayerNode(kind: .button)
         close.content.text = "Close"
-        close.interaction = .dismiss
+        close.interaction = .dismiss()
         dismiss.root.children = [close]
         let dismissCode = SwiftUICodeGenerator.code(for: dismiss, in: SwiftUICodeGenerator.Context(content), settings: CodeSettings())
         #expect(dismissCode.contains("@Environment(\\.dismiss)"))

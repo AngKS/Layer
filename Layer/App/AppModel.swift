@@ -54,6 +54,21 @@ final class AppModel {
         case layers, code
     }
 
+    enum CanvasMode: String, Sendable {
+        case design, flow
+    }
+
+    struct FlowLink: Equatable, Sendable {
+        var nodeID: UUID
+        var sourceScreenID: UUID
+    }
+
+    struct FlowDraft: Equatable, Sendable {
+        var nodeID: UUID
+        var sourceScreenID: UUID
+        var point: CGPoint
+    }
+
     let document: LayerDocument
     let store: DesignStore
     let engine: SketchEngine
@@ -116,7 +131,7 @@ final class AppModel {
                 turnSession = nil
                 if !isRehosting, !isTwisting { endTurn() }
             }
-            if selection == nil, isInspectorOpen {
+            if selection == nil, flowLink == nil, isInspectorOpen {
                 withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = false }
             }
         }
@@ -144,6 +159,17 @@ final class AppModel {
     var isBoardMenuOpen = false
     var isPreviewing = false
     var previewSession: PreviewPlay.Session?
+    var canvasMode: CanvasMode = .design {
+        didSet {
+            guard canvasMode != oldValue else { return }
+            flowDraft = nil
+            if canvasMode == .design { flowLink = nil }
+        }
+    }
+    var flowLink: FlowLink?
+    var flowDraft: FlowDraft?
+    var previewPressed: UUID?
+    var previewHotspots = false
 
     var isEditingText = false
     var imagePlaygroundRequest: ImagePlaygroundRequest?
@@ -984,7 +1010,7 @@ final class AppModel {
     func targetTapped(_ thing: CanvasSelection, at viewPoint: CGPoint) {
         if isPreviewing {
             if case .element(let ref) = thing, let node = store.node(ref.node) {
-                previewTapped(node)
+                previewTapped(PreviewPlay.Target(node: node, instanceID: nil, frame: node.frame))
             }
             return
         }
