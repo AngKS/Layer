@@ -74,13 +74,14 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
     var unreadScreens: [LayerNode.UnreadChild] = []
     var title: String?
     var settings = CanvasSettings()
+    var components: [UserComponent] = []
     var unknownKeys = UnknownKeys()
     var manifestUnknownKeys = UnknownKeys()
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case screens, canvas, title, settings
+        case screens, canvas, title, settings, components
     }
 
     init(from decoder: any Decoder) throws {
@@ -102,6 +103,7 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
         }
         title = try container.decodeIfPresent(String.self, forKey: .title)
         settings = try container.decodeIfPresent(CanvasSettings.self, forKey: .settings) ?? CanvasSettings()
+        components = (try? container.decodeIfPresent([UserComponent].self, forKey: .components)) ?? []
         unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
     }
 
@@ -114,6 +116,7 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
         try LayerNode.write(canvas, with: unreadCanvas, to: &list)
         try container.encodeIfPresent(title, forKey: .title)
         try container.encode(settings, forKey: .settings)
+        if !components.isEmpty { try container.encode(components, forKey: .components) }
     }
 }
 

@@ -30,6 +30,9 @@ enum TreeRules {
             && canvasKept?.holds(content.canvas, at: index) != true {
             content.canvas[index].keepBlockValuesInside()
         }
+        for index in content.components.indices {
+            tidyInside(&content.components[index].root)
+        }
         return layOut(&content, after: previous, kept: kept, measure: measure)
     }
 
@@ -215,11 +218,11 @@ enum TreeRules {
     }
 
     private static func isEmptyGroup(_ node: LayerNode) -> Bool {
-        node.kind == .group && node.resolvedLayout == .free && node.children.isEmpty && node.unreadChildren.isEmpty
+        node.instance == nil && node.kind == .group && node.resolvedLayout == .free && node.children.isEmpty && node.unreadChildren.isEmpty
     }
 
     private static func isFreeGroupOfOne(_ node: LayerNode) -> Bool {
-        node.kind == .group && node.resolvedLayout == .free && node.children.count == 1 && node.unreadChildren.isEmpty
+        node.instance == nil && node.kind == .group && node.resolvedLayout == .free && node.children.count == 1 && node.unreadChildren.isEmpty
     }
 
     private static func dissolved(_ group: LayerNode) -> LayerNode {

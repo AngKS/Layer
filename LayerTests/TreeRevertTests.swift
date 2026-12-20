@@ -75,7 +75,9 @@ import Testing
                                              normalizedBounds: CGRect(x: 0, y: 0, width: 1, height: 1),
                                              confidence: 0.9, decidedBy: .rules, placement: .leading, structureDeclined: true)
         full.source = LayerNode.Source(origin: .generated, key: "key")
-        full.interaction = .object(["tap": .string("next")])
+        full.interaction = .dismiss
+        full.controlState = .error
+        full.instance = ComponentInstance(componentID: UUID())
         full.unknownKeys["future"] = .bool(true)
         full.unknownPartKeys["style", default: UnknownKeys()]["letterSpacing"] = .number(2)
         return full
@@ -124,7 +126,9 @@ import Testing
         "accessibility": { $0.accessibility?.hint = "Other" },
         "sketch": { $0.sketch?.confidence = 0.1 },
         "source": { $0.source?.key = "other" },
-        "interaction": { $0.interaction = .null },
+        "interaction": { $0.interaction = .push(screenID: UUID()) },
+        "controlState": { $0.controlState = .selected },
+        "instance": { $0.instance = ComponentInstance(componentID: UUID()) },
         "unknownKeys": { $0.unknownKeys["future"] = .bool(false) },
         "unknownPartKeys": { $0.unknownPartKeys["style", default: UnknownKeys()]["letterSpacing"] = .number(4) },
     ]

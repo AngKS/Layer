@@ -7,6 +7,7 @@ extension SwiftUICodeGenerator {
         var frame: CGRect
         var rotation: Double?
         var tokens: DesignTokens
+        var typeNames: [UUID: String] = [:]
 
         var kind: ElementKind { node.kind }
         var text: String { node.content.text }
@@ -49,8 +50,9 @@ extension SwiftUICodeGenerator {
         let (frames, tail) = inferredFrames(element, fillsWidth: fillsWidth, centred: centered)
         let lines = RecipePrinter.lines(element.kind.spec.recipe, for: element, at: .inferred, frames: frames)
         guard !lines.isEmpty else { return [] }
-        return lines + finish(element) + turn(element)
-            + (tail ?? placement(of: frame, margin: margin, fillsWidth: fillsWidth, centered: centered))
+        return decorate(lines + finish(element) + turn(element)
+            + (tail ?? placement(of: frame, margin: margin, fillsWidth: fillsWidth, centered: centered)),
+                        node: element.node, typeNames: element.typeNames)
     }
 
     static func inferredFrames(_ leaf: Leaf, fillsWidth: Bool, centred: Bool) -> (frames: [String], tail: [String]?) {
@@ -90,7 +92,8 @@ extension SwiftUICodeGenerator {
         let frame = element.frame
         let lines = RecipePrinter.lines(element.kind.spec.recipe, for: element, at: .positioned, frames: positionedFrames(element))
         guard !lines.isEmpty else { return [] }
-        return lines + finish(element) + turn(element) + ["    .offset(x: \(number(frame.minX)), y: \(number(frame.minY)))"]
+        return decorate(lines + finish(element) + turn(element) + ["    .offset(x: \(number(frame.minX)), y: \(number(frame.minY)))"],
+                        node: element.node, typeNames: element.typeNames)
     }
 
     static func positionedFrames(_ leaf: Leaf) -> [String] {
@@ -107,7 +110,7 @@ extension SwiftUICodeGenerator {
     static func laidOutLeaf(_ element: Leaf, frames: [String]) -> [String] {
         let lines = RecipePrinter.lines(element.kind.spec.recipe, for: element, at: .laidOut, frames: frames)
         guard !lines.isEmpty else { return [] }
-        return lines + finish(element) + turn(element)
+        return decorate(lines + finish(element) + turn(element), node: element.node, typeNames: element.typeNames)
     }
 
     static func turn(_ element: Leaf) -> [String] {
@@ -135,6 +138,7 @@ extension SwiftUICodeGenerator {
         if element.resolvedOpacity < 1 {
             lines.append("    .opacity(\(number(element.resolvedOpacity)))")
         }
+        lines += controlStateModifiers(element.node)
         return lines
     }
 

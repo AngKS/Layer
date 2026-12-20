@@ -189,6 +189,7 @@ private struct ElementSettings: View {
             }
             PropertyControls(node: node, change: change)
             PinToBottomToggle(node: node, change: change)
+            DesignControls(node: node, change: change)
         }
 
         if node.kind.hasText {
@@ -340,6 +341,10 @@ private struct ContainerSettings: View {
             CardLook(node: node)
                 .disabled(isLocked)
         }
+        PanelSection {
+            DesignControls(node: node) { body in model.adjusting { model.store.update(node.id, body) } }
+        }
+        .disabled(isLocked)
     }
 }
 
@@ -1237,5 +1242,97 @@ struct ColorField: View {
         ColorPicker(label, selection: Binding(get: { color.color }, set: { color = RGBColor(UIColor($0)) }), supportsOpacity: false)
             .labelsHidden()
             .accessibilityValue(color.hex)
+    }
+}
+
+private struct DesignControls: View {
+    @Environment(AppModel.self) private var model
+    let node: LayerNode
+    let change: ((inout LayerNode) -> Void) -> Void
+
+    var body: some View {
+        PanelRow("State") {
+            Picker("Control state", selection: Binding(
+                get: { node.controlState },
+                set: { state in change { $0.controlState = state } }
+            )) {
+                ForEach(ControlState.allCases, id: \.self) { state in
+                    Text(state.rawValue.capitalized).tag(state)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        PanelRow("Tap") {
+            Picker("Interaction", selection: Binding(
+                get: { interactionChoice },
+                set: { apply($0) }
+            )) {
+                Text("None").tag("none")
+                Text("Dismiss").tag("dismiss")
+                ForEach(model.store.tree.screens) { screen in
+                    Text("Push \(screen.name)").tag("push:\(screen.id.uuidString)")
+                    Text("Sheet \(screen.name)").tag("sheet:\(screen.id.uuidString)")
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        if let instance = node.instance, let component = ComponentResolver.component(instance.componentID, in: model.store.tree.components) {
+            Text(component.name)
+                .font(.system(size: 13, weight: .semibold))
+            ForEach(ComponentResolver.overridableNodes(in: component.root)) { slot in
+                if slot.kind.hasText {
+                    TextField(slot.displayName, text: Binding(
+                        get: { instance.override(for: slot.id)?.text ?? slot.content.text },
+                        set: { text in
+                            change { node in
+                                var overrides = node.instance?.overrides.filter { $0.nodeID != slot.id } ?? []
+                                overrides.append(ComponentOverride(nodeID: slot.id, text: text))
+                                node.instance?.overrides = overrides
+                            }
+                        }
+                    ))
+                }
+            }
+            Button("Update component") {
+                model.store.updateComponent(component.id) { $0.root = ComponentResolver.resolved(node, in: model.store.tree.components) }
+            }
+        } else if node.kind != .drawing {
+            Button("Make component") {
+                _ = model.store.makeComponent(from: node, named: node.displayName)
+            }
+        }
+        if !model.store.tree.components.isEmpty, node.instance == nil {
+            ForEach(model.store.tree.components) { component in
+                Button("Place \(component.name)") {
+                    _ = model.store.placeComponent(component.id, on: {
+                        if case .screen(let id) = model.selectedNode?.ref.host { return id }
+                        return model.selectedScreenID
+                    }())
+                }
+            }
+        }
+    }
+
+    private var interactionChoice: String {
+        switch node.interaction {
+        case nil: "none"
+        case .dismiss: "dismiss"
+        case .push(let id): "push:\(id.uuidString)"
+        case .presentSheet(let id): "sheet:\(id.uuidString)"
+        }
+    }
+
+    private func apply(_ choice: String) {
+        change { node in
+            if choice == "none" {
+                node.interaction = nil
+            } else if choice == "dismiss" {
+                node.interaction = .dismiss
+            } else if choice.hasPrefix("push:"), let id = UUID(uuidString: String(choice.dropFirst(5))) {
+                node.interaction = .push(screenID: id)
+            } else if choice.hasPrefix("sheet:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
+                node.interaction = .presentSheet(screenID: id)
+            }
+        }
     }
 }

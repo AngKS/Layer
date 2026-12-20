@@ -234,7 +234,46 @@ struct GeneratedCodeExportTests {
         var tokenDesign = TreeContent()
         tokenDesign.screens = [tokenScreen]
         designs.append(("token-bound-dark-screen", tokenDesign))
+        designs.append(("wave6-components-interactions-states", Self.wave6()))
         return designs
+    }
+
+    private static func wave6() -> TreeContent {
+        var home = TreeScreen(name: "Home", origin: .zero, scale: 1, deviceID: nil)
+        home.root.layout = column
+        var detail = TreeScreen(name: "Detail", origin: CGPoint(x: 500, y: 0), scale: 1, deviceID: nil)
+        detail.root.layout = column
+        var sheet = TreeScreen(name: "Sheet", origin: CGPoint(x: 1000, y: 0), scale: 1, deviceID: nil)
+        sheet.root.layout = column
+        var title = Tests.leaf(.title, "Welcome")
+        var open = Tests.leaf(.button, "Open")
+        open.interaction = .push(screenID: detail.id)
+        var more = Tests.leaf(.button, "More")
+        more.interaction = .presentSheet(screenID: sheet.id)
+        var disabled = Tests.leaf(.button, "Wait")
+        disabled.controlState = .disabled
+        var selected = Tests.leaf(.button, "Pick")
+        selected.controlState = .selected
+        var failed = Tests.leaf(.textField, "Email")
+        failed.controlState = .error
+        var close = Tests.leaf(.button, "Close")
+        close.interaction = .dismiss
+        home.root.children = [title, open, more, disabled, selected, failed]
+        detail.root.children = [Tests.leaf(.title, "Detail"), close]
+        sheet.root.children = [Tests.leaf(.body, "Sheet")]
+        var label = Tests.leaf(.title, "Card")
+        var root = LayerNode(kind: .group)
+        root.layout = column
+        root.children = [label]
+        let component = UserComponent(name: "Info Card", root: root)
+        var instance = LayerNode(kind: .group)
+        instance.instance = ComponentInstance(componentID: component.id, overrides: [ComponentOverride(nodeID: label.id, text: "Hello")])
+        instance.frame = CGRect(x: 20, y: 360, width: 300, height: 80)
+        home.root.children.append(instance)
+        var content = TreeContent()
+        content.screens = [home, detail, sheet]
+        content.components = [component]
+        return content
     }
 
     private static func write(_ files: [(name: String, source: String)], to folder: URL) throws -> Int {
@@ -263,6 +302,7 @@ struct GeneratedCodeExportTests {
                         let files = Generator.files(for: content, settings: settings)
                         written += try Self.write(files, to: together)
                         expected += content.screens.count + (files.contains { $0.name == "DesignTokens.swift" } ? 1 : 0)
+                            + (files.contains { $0.name == "UserComponents.swift" } ? 1 : 0)
                         for (index, screen) in content.screens.enumerated() {
                             let source = Generator.code(for: screen, in: context, settings: settings)
                             let alone = root.appendingPathComponent("\(name)--alone-\(index + 1)--\(variant)", isDirectory: true)

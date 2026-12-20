@@ -160,9 +160,16 @@ extension SwiftUICodeGenerator.ScreenWriter {
     }
 
     private mutating func view(for item: Generator.Item, margin: CGFloat, contentWidth: CGFloat, screenWidth: CGFloat) -> [String] {
+        if item.node.instance != nil {
+            return Generator.decorate(instanceCall(item.node), node: item.node, typeNames: context.typeNames)
+        }
         guard item.node.isContainer else {
-            return Generator.inferredLeaf(Generator.Leaf(node: item.node, frame: item.frame, rotation: item.rotation, tokens: context.tokens),
-                                          margin: margin, contentWidth: contentWidth, screenWidth: screenWidth)
+            return Generator.inferredLeaf(
+                Generator.Leaf(node: item.node, frame: item.frame, rotation: item.rotation, tokens: context.tokens, typeNames: context.typeNames),
+                margin: margin,
+                contentWidth: contentWidth,
+                screenWidth: screenWidth
+            )
         }
         let fillsWidth = item.frame.width >= contentWidth - 1
         let centered = ElementLayout.isCentered(item.frame, in: screenWidth)

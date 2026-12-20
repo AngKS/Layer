@@ -23,6 +23,9 @@ struct Look: Equatable, Sendable {
     var spacingToken: SpacingToken?
     var radiusToken: RadiusToken?
     var textStyle: TextStyleName?
+    var controlState: ControlState?
+    var interaction: LayerInteraction?
+    var clearsInteraction = false
     var properties: [PropertyKey: PropertyValue] = [:]
     var named: [PropertyKey: PropertyValue] = [:]
 
@@ -85,6 +88,9 @@ struct Look: Equatable, Sendable {
         if let borderWidth { node.style.borderWidth = borderWidth > 0 ? borderWidth : nil }
         if let opacity { node.style.opacity = opacity >= 0.995 ? nil : min(max(opacity, 0), 1) }
         if let pinned { node.pin = pinned ? .bottom : nil }
+        if let controlState { node.controlState = controlState }
+        if clearsInteraction { node.interaction = nil }
+        if let interaction { node.interaction = interaction }
     }
 
     static func patternOrder(_ keys: [PropertyKey], among specs: [PropertySpec]) -> [PropertyKey] {
@@ -105,13 +111,14 @@ struct Look: Equatable, Sendable {
 
     enum Part: Hashable, Sendable {
         case width, tint, textColor, fontSize, fontWeight, cornerRadius, alignment, hasShadow, borderColor, borderWidth,
-             opacity, pin, tintToken, textColorToken, borderColorToken, surfaceToken, spacingToken, radiusToken, textStyle
+             opacity, pin, tintToken, textColorToken, borderColorToken, surfaceToken, spacingToken, radiusToken, textStyle,
+             controlState, interaction
         case property(PropertyKey)
 
         static func ordered(_ parts: Set<Part>) -> [Part] {
             let before: [Part] = [.width, .tint, .tintToken, .surfaceToken, .textColor, .textColorToken, .fontSize, .textStyle,
                                   .fontWeight, .cornerRadius, .radiusToken, .spacingToken, .alignment]
-            let after: [Part] = [.hasShadow, .borderColor, .borderColorToken, .borderWidth, .opacity, .pin]
+            let after: [Part] = [.hasShadow, .borderColor, .borderColorToken, .borderWidth, .opacity, .pin, .controlState, .interaction]
             let keys = Set(parts.compactMap { part -> PropertyKey? in
                 if case .property(let key) = part { key } else { nil }
             })
@@ -130,6 +137,7 @@ struct Look: Equatable, Sendable {
             (.tintToken, tintToken != nil), (.textColorToken, textColorToken != nil), (.borderColorToken, borderColorToken != nil),
             (.surfaceToken, surfaceToken != nil), (.spacingToken, spacingToken != nil), (.radiusToken, radiusToken != nil),
             (.textStyle, textStyle != nil),
+            (.controlState, controlState != nil), (.interaction, interaction != nil || clearsInteraction),
         ]
         return Set(fields.filter(\.1).map(\.0)).union(properties.keys.map(Part.property)).union(named.keys.map(Part.property))
     }
@@ -160,6 +168,10 @@ struct Look: Equatable, Sendable {
             case .spacingToken: look.spacingToken = nil
             case .radiusToken: look.radiusToken = nil
             case .textStyle: look.textStyle = nil
+            case .controlState: look.controlState = nil
+            case .interaction:
+                look.interaction = nil
+                look.clearsInteraction = false
             }
         }
         return look
@@ -209,6 +221,18 @@ enum LookWords {
                 look.pinned = true
             } else if unpinWords.contains(word) {
                 look.pinned = false
+            } else if word == "disabled" {
+                look.controlState = .disabled
+            } else if word == "error" || word == "error state" {
+                look.controlState = .error
+            } else if word == "selected state" {
+                look.controlState = .selected
+            } else if word == "normal" || word == "enabled" {
+                look.controlState = .normal
+            } else if word == "dismiss" {
+                look.interaction = .dismiss
+            } else if word == "no interaction" || word == "clear interaction" {
+                look.clearsInteraction = true
             } else if let amount = stripPrefix(word, ["opacity"]).flatMap(fraction) {
                 look.opacity = amount
             } else if let border = stripPrefix(word, ["border", "outline"]) {

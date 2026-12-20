@@ -22,7 +22,9 @@ struct LayerNode: Identifiable, Equatable, Sendable, Codable {
     var accessibility: Accessibility?
     var sketch: SketchIntent?
     var source: Source?
-    var interaction: JSONValue?
+    var interaction: LayerInteraction?
+    var controlState = ControlState.normal
+    var instance: ComponentInstance?
     var unknownKeys = UnknownKeys()
     var unknownPartKeys: [String: UnknownKeys] = [:]
 
