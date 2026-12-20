@@ -267,7 +267,7 @@ extension HostedModelTests {
         let system = try #require(first["system"] as? String)
         #expect(system.contains(VoiceRules.full))
         #expect(system.contains(#"E2 button "Sign in" x20 y420 w353 h50"#))
-        #expect((first["tools"] as? [[String: Any]])?.count == 25)
+        #expect((first["tools"] as? [[String: Any]])?.count == 26)
         #expect(first["model"] as? String == "claude-test")
         let second = try #require(voice[1]["system"] as? String)
         #expect(second.contains("colour green"))
@@ -511,9 +511,10 @@ extension HostedModelTests {
             "zoom": ["level"],
             "undo": [],
             "redo": [],
+            "batchEdit": [],
             "endCall": [],
         ]
-        #expect(tools.count == 25)
+        #expect(tools.count == 26)
         #expect(Set(tools.map(\.name)) == Set(expected.keys))
         for tool in tools {
             let schema = try HostedModelExecutor.jsonSchema(of: tool.parameters)

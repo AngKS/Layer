@@ -250,6 +250,12 @@ final class VoiceToolbox: VoiceActing {
         return .success(newest)
     }
 
+    func rewindReports(linesTo: Int, failuresTo: Int) {
+        if lines.count > linesTo { lines.removeSubrange(linesTo...) }
+        if failures.count > failuresTo { failures.removeSubrange(failuresTo...) }
+        lastFailed = false
+    }
+
     func done(_ line: String) -> String {
         VoiceLog.log.info("tool: done. \(line, privacy: .private)")
         lines.append(line.replacing(#/ It is the [ES]\d+ now in the canvas list\./#, with: "").replacing(#/ as [ES]\d+/#, with: ""))

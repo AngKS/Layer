@@ -748,4 +748,8 @@ final class RecordingToolbox: VoiceActing {
     func undo() -> String { note("undo", [:], inner.undo()) }
     func redo() -> String { note("redo", [:], inner.redo()) }
     func endCall() -> String { note("endCall", [:], inner.endCall()) }
+
+    func batchEdit(operations: [BatchEditOperation]) -> String {
+        note("batchEdit", ["operations": String(operations.count)], inner.batchEdit(operations: operations))
+    }
 }
