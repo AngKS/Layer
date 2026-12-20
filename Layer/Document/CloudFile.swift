@@ -40,6 +40,48 @@ enum SyncState: Equatable, Sendable {
     var isInFlux: Bool { self == .uploading || self == .waitingToUpload }
 }
 
+struct SettledConflicts: Equatable, Sendable {
+    var kept: [String] = []
+    var failed: Int = 0
+    var reasons: [String] = []
+
+    var isEmpty: Bool { kept.isEmpty && failed == 0 }
+
+    var noticeTitle: String {
+        if failed == 0 { return "Another Version Was Kept" }
+        if kept.isEmpty { return "Another Version Couldn't Be Kept" }
+        return "Some Versions Couldn't Be Kept"
+    }
+
+    var notice: String? {
+        guard !isEmpty else { return nil }
+        if failed == 0 {
+            let names = kept.map { "“\($0)”" }.formatted(.list(type: .and))
+            return kept.count == 1
+                ? "This design was changed on another device at the same time. That version is kept as \(names), beside this one."
+                : "This design was changed on other devices at the same time. Those versions are kept as \(names), beside this one."
+        }
+        let failedLine = failed == 1
+            ? "Layer couldn't keep 1 other version, so that version is still waiting to be settled."
+            : "Layer couldn't keep \(failed) other versions, so those versions are still waiting to be settled."
+        if kept.isEmpty {
+            return failed == 1
+                ? "This design was changed on another device at the same time, but Layer couldn't keep that version. It is still waiting to be settled."
+                : "This design was changed on other devices at the same time, but Layer couldn't keep those versions. They are still waiting to be settled."
+        }
+        let names = kept.map { "“\($0)”" }.formatted(.list(type: .and))
+        let keptLine = kept.count == 1
+            ? "This design was changed on another device at the same time. That version is kept as \(names), beside this one."
+            : "This design was changed on other devices at the same time. Those versions are kept as \(names), beside this one."
+        return "\(keptLine) \(failedLine)"
+    }
+}
+
+struct ConflictCopy: Equatable, Sendable {
+    var source: URL
+    var savedOn: String?
+}
+
 enum CloudFile {
     static func syncState(of url: URL) -> SyncState {
         var url = url
@@ -80,7 +122,10 @@ enum CloudFile {
         return "\(name) (from \(DesignFileName.fileName(for: device)))"
     }
 
-    static func keepConflictingVersions(of url: URL, resolving resolve: @escaping @Sendable (URL) -> [String] = keepConflictingVersionsNow) async -> [String] {
+    static func keepConflictingVersions(
+        of url: URL,
+        resolving resolve: @escaping @Sendable (URL) -> SettledConflicts = keepConflictingVersionsNow
+    ) async -> SettledConflicts {
         await withCheckedContinuation { continuation in
             settling.async {
                 continuation.resume(returning: resolve(url))
@@ -88,33 +133,58 @@ enum CloudFile {
         }
     }
 
-    nonisolated static func keepConflictingVersionsNow(of url: URL) -> [String] {
+    nonisolated static func keepConflictingVersionsNow(of url: URL) -> SettledConflicts {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
 
         guard let versions = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !versions.isEmpty else {
-            return []
+            return SettledConflicts()
         }
         let folder = url.deletingLastPathComponent()
         let name = url.deletingPathExtension().lastPathComponent
-        var copies: [String] = []
-        for version in versions {
-            let copyName = copyName(for: name, savedOn: version.localizedNameOfSavingComputer)
-            let destination = DesignFileName.unused(copyName, extension: url.pathExtension, in: folder) {
-                FileManager.default.fileExists(atPath: $0.path)
-            }
-            var coordinationError: NSError?
-            var isCopied = false
-            NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: destination, options: .forReplacing, error: &coordinationError) { to in
-                isCopied = (try? FileManager.default.copyItem(at: version.url, to: to)) != nil
-            }
-            guard isCopied else { continue }
-            version.isResolved = true
-            copies.append(destination.deletingPathExtension().lastPathComponent)
-        }
+        let copies = versions.map { ConflictCopy(source: $0.url, savedOn: $0.localizedNameOfSavingComputer) }
+        let settled = keepCopies(copies, of: name, extension: url.pathExtension, in: folder, markResolved: { index in
+            versions[index].isResolved = true
+        })
         if NSFileVersion.unresolvedConflictVersionsOfItem(at: url)?.isEmpty ?? true {
             try? NSFileVersion.removeOtherVersionsOfItem(at: url)
         }
-        return copies
+        return settled
+    }
+
+    nonisolated static func keepCopies(
+        _ versions: [ConflictCopy],
+        of name: String,
+        extension ext: String,
+        in folder: URL,
+        copying: (URL, URL) throws -> Void = { try FileManager.default.copyItem(at: $0, to: $1) },
+        markResolved: (Int) -> Void = { _ in }
+    ) -> SettledConflicts {
+        var kept: [String] = []
+        var reasons: [String] = []
+        for (index, version) in versions.enumerated() {
+            let copyName = copyName(for: name, savedOn: version.savedOn)
+            let destination = DesignFileName.unused(copyName, extension: ext, in: folder) {
+                FileManager.default.fileExists(atPath: $0.path)
+            }
+            var coordinationError: NSError?
+            var copyError: (any Error)?
+            var isCopied = false
+            NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: destination, options: .forReplacing, error: &coordinationError) { to in
+                do {
+                    try copying(version.source, to)
+                    isCopied = true
+                } catch {
+                    copyError = error
+                }
+            }
+            guard isCopied else {
+                reasons.append(copyError?.localizedDescription ?? coordinationError?.localizedDescription ?? "The copy could not be written.")
+                continue
+            }
+            markResolved(index)
+            kept.append(destination.deletingPathExtension().lastPathComponent)
+        }
+        return SettledConflicts(kept: kept, failed: reasons.count, reasons: reasons)
     }
 }
