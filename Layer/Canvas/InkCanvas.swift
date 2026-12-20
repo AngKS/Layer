@@ -2,6 +2,7 @@ import PencilKit
 import SwiftUI
 
 final class InkUndoManager: UndoManager {
+    var flushPendingInk: (() -> Void)?
     weak var document: UndoManager? {
         didSet {
             guard document !== oldValue else { return }
@@ -25,8 +26,14 @@ final class InkUndoManager: UndoManager {
 
     override var canUndo: Bool { document?.canUndo ?? false }
     override var canRedo: Bool { document?.canRedo ?? false }
-    override func undo() { document?.undo() }
-    override func redo() { document?.redo() }
+    override func undo() {
+        flushPendingInk?()
+        document?.undo()
+    }
+    override func redo() {
+        flushPendingInk?()
+        document?.redo()
+    }
     override var undoMenuItemTitle: String { document?.undoMenuItemTitle ?? super.undoMenuItemTitle }
     override var redoMenuItemTitle: String { document?.redoMenuItemTitle ?? super.redoMenuItemTitle }
 
@@ -157,6 +164,7 @@ struct InkCanvas: UIViewRepresentable {
                 canvas.delegate = self
             }
             showDrawings()
+            documentCanvas.inkUndoManager.flushPendingInk = { [weak self] in self?.flushPendingInk() }
             documentCanvas.onMoveToWindow = { [weak self] in
                 guard let self else { return }
                 if pencilDetector.view !== documentCanvas.window {
@@ -544,15 +552,12 @@ struct InkCanvas: UIViewRepresentable {
             }
             inkAreas = nil
             guard !isShowingDrawings else { return }
-            if isUsingDocumentTool, hasFollowedThisUse {
+            if isUsingDocumentTool {
                 hasInkToFollow = true
                 return
             }
-            if isUsingDocumentTool { hasFollowedThisUse = true }
             followInk()
         }
-
-        private var hasFollowedThisUse = false
 
         private var isUsingDocumentTool = false
         private var hasInkToFollow = false
@@ -586,8 +591,8 @@ struct InkCanvas: UIViewRepresentable {
 
         private func followBeforeHistoryMoves() {
             guard hasInkToFollow else { return }
+            guard toolEdit?.isInHistory == true else { return }
             hasInkToFollow = false
-            guard hasFollowedThisUse, toolEdit?.isInHistory == true else { return }
             followInk(evenWhileTheHistoryMoves: true)
         }
 
@@ -632,7 +637,6 @@ struct InkCanvas: UIViewRepresentable {
                 model.penDown()
             } else {
                 isUsingDocumentTool = true
-                hasFollowedThisUse = false
                 if let toolEdit { model.store.endEdit(toolEdit) }
                 toolEdit = model.store.beginEdit()
                 model.store.name(toolEdit, Self.stepName(for: canvasView.tool))

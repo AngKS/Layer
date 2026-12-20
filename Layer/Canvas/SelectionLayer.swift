@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SelectionLayer: View {
     static let space = "SelectionLayer"
+    static let handleMark: CGFloat = 11
+    static let handleTarget: CGFloat = 44
     @Environment(AppModel.self) private var model
     @State private var drags = CanvasDrags()
 
@@ -142,8 +144,8 @@ struct SelectionLayer: View {
         return Circle()
             .fill(Theme.chrome)
             .overlay { Circle().strokeBorder(Theme.accent.color, lineWidth: 1.5) }
-            .frame(width: 11, height: 11)
-            .frame(width: 36, height: 36)
+            .frame(width: Self.handleMark, height: Self.handleMark)
+            .frame(width: Self.handleTarget, height: Self.handleTarget)
             .contentShape(Rectangle())
             .position(point)
             .canvasDrag(drags, model: model) { owner in

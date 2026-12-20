@@ -54,7 +54,7 @@ private struct DesignEditor: View {
                 } else if phase == .background {
                     model.leavingTheScreen()
                 } else {
-                    model.refreshPreview()
+                    Task { await model.refreshPreview() }
                     model.withdrawTakenActionsWithNothingLeft()
                 }
             }

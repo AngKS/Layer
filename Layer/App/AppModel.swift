@@ -652,7 +652,7 @@ final class AppModel {
         }
         guard !isClosed else { return false }
         let getting = Task {
-            refreshPreview()
+            await refreshPreview()
             if titleSuggestion != nil, store.title == nil, !hasBeenNamed {
                 store.setTitle(engine.fallbackTitle(for: store.content), undoable: false)
             }
@@ -690,6 +690,10 @@ final class AppModel {
             action.withdraw()
             return true
         }
+    }
+
+    func prepareHistoryMove() {
+        ink?.flushPendingInk()
     }
 
     func close() {
@@ -836,7 +840,7 @@ final class AppModel {
 
     func fileToShare(in temporary: URL = FileManager.default.temporaryDirectory) async throws -> URL {
         ink?.flushPendingInk()
-        refreshPreview()
+        await refreshPreview()
         let file = document.current
         let name = [fileURL?.deletingPathExtension().lastPathComponent, store.title.map(DesignFileName.fileName(for:))]
             .compactMap(\.self).first { !$0.isEmpty } ?? DesignFileName.untitled
@@ -855,19 +859,15 @@ final class AppModel {
         }.value
     }
 
-    func refreshPreview() {
+    func refreshPreview() async {
         previewRefresh?.cancel()
         previewRefresh = nil
-        guard needsPreview else { return }
-        isPreviewStale = false
-        previewedBoard = board
-        let picture = BoardSnapshot.thumbnail(of: self)
-        document.update { $0.preview = picture }
+        await refreshPreviewInBackground()
     }
 
     func leavingTheScreen() {
         ink?.flushPendingInk()
-        refreshPreview()
+        Task { await refreshPreview() }
         withdrawTakenActionsWithNothingLeft()
         if document.hasChangesSinceSnapshot { store.markNeedsSaving() }
     }
@@ -876,7 +876,7 @@ final class AppModel {
         guard needsPreview, !isClosed else { return }
         let shown = board
         isPreviewStale = false
-        guard let parts = BoardSnapshot.thumbnailParts(of: self) else {
+        guard let parts = await BoardSnapshot.thumbnailParts(of: self) else {
             previewedBoard = shown
             document.update { $0.preview = nil }
             return
@@ -1011,6 +1011,7 @@ final class AppModel {
     @ObservationIgnored var lastFingerTouch: () -> (landed: ContinuousClock.Instant, lifted: ContinuousClock.Instant)? = { nil }
     static let liftToHandling: Duration = .milliseconds(100)
     static let longestTap: Duration = .milliseconds(750)
+    static let retraceFloor: Duration = .milliseconds(750)
     @ObservationIgnored private var lastTap: (thing: CanvasSelection, at: ContinuousClock.Instant, before: CanvasSelection?, after: CanvasSelection?)?
 
     var enteredGroups: Set<UUID> {
@@ -1996,12 +1997,17 @@ final class AppModel {
         let effect = RetraceEffect(strokes: canvasStrokes, band: band)
         withAnimation(.easeOut(duration: 0.2)) { effects.append(effect) }
 
-        async let minimum: Void? = try? Task.sleep(for: .milliseconds(750))
+        let started = ContinuousClock.now
         let outcome = await engine.outcome(for: request)
         let reading = outcome.reading
         let readingLogID = outcome.logID
         let recognizedText = outcome.recognizedText
-        _ = await minimum
+        if outcome.decidedBy != .rules {
+            let elapsed = ContinuousClock.now - started
+            if elapsed < Self.retraceFloor {
+                try? await Task.sleep(for: Self.retraceFloor - elapsed)
+            }
+        }
         guard !isClosed, !Task.isCancelled else {
             effects.removeAll { $0.id == effect.id }
             return

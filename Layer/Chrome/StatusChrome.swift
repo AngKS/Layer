@@ -198,6 +198,7 @@ private struct ZoomRuler: View {
 }
 
 struct UndoControl: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.undoManager) private var undoManager
     @State private var canUndo = false
     @State private var canRedo = false
@@ -210,10 +211,16 @@ struct UndoControl: View {
             if canUndo || canRedo {
                 layout {
                     if canUndo {
-                        button("arrow.uturn.backward", label: "Undo") { undoManager?.undo() }
+                        button("arrow.uturn.backward", label: "Undo") {
+                            model.prepareHistoryMove()
+                            undoManager?.undo()
+                        }
                     }
                     if canRedo {
-                        button("arrow.uturn.forward", label: "Redo") { undoManager?.redo() }
+                        button("arrow.uturn.forward", label: "Redo") {
+                            model.prepareHistoryMove()
+                            undoManager?.redo()
+                        }
                     }
                     if isBare {
                         Rectangle()
