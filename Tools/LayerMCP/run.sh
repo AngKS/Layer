@@ -10,8 +10,8 @@ trap 'rm -rf "$STAGE"' EXIT
 cp -p "$R"/Layer/Tree/*.swift "$STAGE/"
 find "$R/Layer/Components" -name '*.swift' -exec cp -p {} "$STAGE/" \;
 cp -p "$R/Layer/Code/SwiftUICodeGenerator.swift" "$R/Layer/Code/SwiftUICodeGenerator+Leaves.swift" \
-    "$R/Layer/Code/SwiftUICodeGenerator+Inference.swift" "$R/Layer/Code/RecipePrinter.swift" \
-    "$R/Layer/Code/CodeTokens.swift" "$STAGE/"
+    "$R/Layer/Code/SwiftUICodeGenerator+Inference.swift" "$R/Layer/Code/SwiftUICodeGenerator+Design.swift" \
+    "$R/Layer/Code/RecipePrinter.swift" "$R/Layer/Code/CodeTokens.swift" "$STAGE/"
 cp -p "$R/Layer/Document/JSONValue.swift" "$R/Layer/Document/DesignPackage.swift" "$STAGE/"
 cp -p "$R/Layer/Model/Design.swift" "$R/Layer/Model/ShapeKind.swift" "$R/Layer/Model/TurnedRect.swift" \
     "$R/Layer/Model/ElementLayout.swift" "$R/Layer/Model/LayerNode+Look.swift" "$R/Layer/Model/RecipeReading.swift" "$STAGE/"

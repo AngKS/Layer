@@ -350,12 +350,13 @@ enum BoardSnapshot {
         let tokens = tree.settings.tokens
         let board = ZStack(alignment: .topLeading) {
             ForEach(tree.screens) { screen in
-                ScreenView(screen: screen, device: tree.device(of: screen), tokens: tokens, showsName: tree.settings.showsFrameNames)
+                ScreenView(screen: screen, device: tree.device(of: screen), tokens: tokens, showsName: tree.settings.showsFrameNames,
+                           components: tree.components)
                     .equatable()
                     .offset(x: screen.origin.x, y: screen.origin.y)
             }
             ForEach(tree.canvas) { node in
-                CanvasNodeView(node: node, tokens: tokens)
+                CanvasNodeView(node: node, tokens: tokens, components: tree.components)
                     .equatable()
                     .zIndex(node.kind == .drawing ? 1 : 0)
             }

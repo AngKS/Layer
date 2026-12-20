@@ -9,9 +9,15 @@ enum SwiftUICodeGenerator {
         var typeNames: [TreeScreen.ID: String]
         var marginNames: [TreeScreen.ID: String]
         var maxContentWidthNames: [TreeScreen.ID: String]
+        var components: [UserComponent]
+        var componentTypeNames: [UUID: String]
+        var screens: [TreeScreen]
 
         init(_ content: TreeContent) {
             tokens = content.settings.tokens
+            components = content.components
+            screens = content.screens
+            componentTypeNames = SwiftUICodeGenerator.componentTypeNames(for: content.components, screens: content.screens)
             var devices: [TreeScreen.ID: DeviceFrame] = [:]
             for screen in content.screens where devices[screen.id] == nil {
                 devices[screen.id] = content.device(of: screen)
@@ -56,7 +62,14 @@ enum SwiftUICodeGenerator {
     static func code(for screen: TreeScreen, in context: Context, settings: CodeSettings) -> String {
         let view = view(for: screen, in: context, settings: settings)
         var lines = view.lines
-        if view.usesTokens { lines += ["", "import UIKit"] + tokenEnum(in: context) }
+        let used = referencedComponents(in: screen.root, context: context)
+        if !used.isEmpty {
+            lines += [""] + used.flatMap { componentSource($0, in: context, settings: settings) + [""] }
+            if lines.last?.isEmpty == true { lines.removeLast() }
+        }
+        lines += destinationStubs(for: screen, in: context)
+        let usesTokens = view.usesTokens || lines.contains { $0.contains("DesignTokens.") }
+        if usesTokens { lines += ["", "import UIKit"] + tokenEnum(in: context) }
         lines += preview(for: screen, in: context, settings: settings)
         return lines.joined(separator: "\n")
     }
@@ -68,6 +81,15 @@ enum SwiftUICodeGenerator {
             let view = view(for: screen, in: context, settings: settings)
             usesTokens = usesTokens || view.usesTokens
             return (fileName(for: screen, in: context), (view.lines + preview(for: screen, in: context, settings: settings)).joined(separator: "\n"))
+        }
+        let used = content.screens.flatMap { referencedComponents(in: $0.root, context: context) }
+        var seen: Set<UUID> = []
+        let unique = used.filter { seen.insert($0.id).inserted }
+        if !unique.isEmpty {
+            let source = (["import SwiftUI", ""] + unique.flatMap { componentSource($0, in: context, settings: settings) + [""] })
+                .joined(separator: "\n")
+            files.insert(("UserComponents.swift", source), at: 0)
+            usesTokens = usesTokens || source.contains("DesignTokens.")
         }
         if usesTokens { files.insert(tokensFile(in: context), at: 0) }
         return files
@@ -84,7 +106,9 @@ enum SwiftUICodeGenerator {
             needed.insert("UIKit")
         }
         let imports = needed.sorted().map { "import \($0)" }
-        var lines = imports + ["", "struct \(context.typeName(of: screen)): View {", "    var body: some View {"]
+        var lines = imports + ["", "struct \(context.typeName(of: screen)): View {"]
+        lines += screenStorage(for: screen, body: body)
+        lines += ["    var body: some View {"]
         lines += body.map { "        " + $0 }
         lines += ["    }", "}"]
         let usesTokens = writer.usesTokens || lines.contains { $0.contains("DesignTokens.") }
@@ -157,6 +181,10 @@ extension SwiftUICodeGenerator {
                 root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root + [".navigationTitle(\(SwiftUICodeGenerator.literal(navigationTitle.content.text)))"]) + ["}"]
             }
             if let screenTabBar { root = tabView(screenTabBar, holding: root) }
+            if navigationTitle == nil, holdsPush(in: screen.root) {
+                root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root) + ["}"]
+            }
+            root += sheetModifiers(in: screen.root)
             if let scheme = screen.colorScheme {
                 root.append(".preferredColorScheme(.\(scheme.rawValue))")
             }
@@ -342,10 +370,15 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var lines = Generator.comment(child.name).map { ["// \($0)"] } ?? []
         let frames = Self.sizingFrames(of: child, in: parent)
         let rotation = Rotation.kept(child.rotation ?? 0)
-        if child.isContainer {
+        if child.instance != nil {
+            lines += instanceCall(child)
+        } else if child.isContainer {
             lines += container(child, frames: frames.lines, stretched: (frames.stretchedAcross, frames.stretchedDown), rotation: rotation)
         } else {
-            lines += Generator.laidOutLeaf(Generator.Leaf(node: child, frame: child.frame, rotation: rotation, tokens: context.tokens), frames: frames.lines)
+            lines += Generator.laidOutLeaf(
+                Generator.Leaf(node: child, frame: child.frame, rotation: rotation, tokens: context.tokens, typeNames: context.typeNames),
+                frames: frames.lines
+            )
         }
         return lines
     }
@@ -561,9 +594,16 @@ extension SwiftUICodeGenerator.ScreenWriter {
             let placed = shape(entry.node)
             body += entry.isCard
                 ? positionedCard(entry.node, at: placed)
-                : Generator.positionedLeaf(Generator.Leaf(
-                    node: entry.node, frame: placed.rect, rotation: Rotation.kept(placed.degrees), tokens: context.tokens
-                ))
+                : entry.node.instance != nil
+                    ? Generator.decorate(
+                        instanceCall(entry.node) + ["    .offset(x: \(Generator.number(placed.rect.minX)), y: \(Generator.number(placed.rect.minY)))"],
+                        node: entry.node,
+                        typeNames: context.typeNames
+                    )
+                    : Generator.positionedLeaf(Generator.Leaf(
+                        node: entry.node, frame: placed.rect, rotation: Rotation.kept(placed.degrees), tokens: context.tokens,
+                        typeNames: context.typeNames
+                    ))
         }
         return ["ZStack(alignment: .topLeading) {"] + Generator.indented(body) + [
             "}",

@@ -52,7 +52,11 @@ extension LayerNode {
         return kind == .card ? tokens.card.radius : kind.spec.cornerRadius.points(in: frame)
     }
 
-    var resolvedOpacity: Double { style.opacity ?? 1 }
+    var resolvedOpacity: Double { (style.opacity ?? 1) * controlState.canvasOpacity }
+
+    var showsSelectedChrome: Bool { controlState == .selected }
+
+    var showsErrorChrome: Bool { controlState == .error }
 
     var resolvedButtonLook: ButtonLook { content.buttonLook ?? .filled }
 

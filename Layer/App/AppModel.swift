@@ -141,19 +141,8 @@ final class AppModel {
         didSet { if isInspectorOpen, fitsOnePanel { isLayersOpen = false } }
     }
     var isBoardMenuOpen = false
-
-    func openBoardMenu() {
-        guard isCompactSizeClass, isInspectorOpen || isLayersOpen else {
-            isBoardMenuOpen = true
-            return
-        }
-        isInspectorOpen = false
-        isLayersOpen = false
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
-            self?.isBoardMenuOpen = true
-        }
-    }
+    var isPreviewing = false
+    var previewSession: PreviewPlay.Session?
 
     var isEditingText = false
     var imagePlaygroundRequest: ImagePlaygroundRequest?
@@ -987,6 +976,12 @@ final class AppModel {
     }
 
     func targetTapped(_ thing: CanvasSelection, at viewPoint: CGPoint) {
+        if isPreviewing {
+            if case .element(let ref) = thing, let node = store.node(ref.node) {
+                previewTapped(node)
+            }
+            return
+        }
         if let drawing = inkTarget(at: viewPoint) {
             pick(.element(drawing))
         } else if case .element(let ref) = thing, store.node(ref.node)?.isContainer == true {

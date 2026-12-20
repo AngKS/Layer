@@ -70,6 +70,8 @@ extension LayerNode {
         visitor.visit("sketch", \.sketch)
         visitor.visit("source", \.source)
         visitor.visit("interaction", \.interaction)
+        visitor.visit("controlState", \.controlState)
+        visitor.visit("instance", \.instance)
         visitor.visit("unknownKeys", \.unknownKeys)
         visitor.visit("unknownPartKeys", \.unknownPartKeys)
     }
@@ -155,6 +157,7 @@ extension TreeContent {
         var result = self
         if after.title != before.title, title == after.title { result.title = before.title }
         if after.settings != before.settings { result.settings = before.settings }
+        if after.components != before.components { result.components = before.components }
         if after.unknownKeys != before.unknownKeys { result.unknownKeys = before.unknownKeys }
         if after.manifestUnknownKeys != before.manifestUnknownKeys { result.manifestUnknownKeys = before.manifestUnknownKeys }
         if after.unreadCanvas != before.unreadCanvas { result.unreadCanvas = before.unreadCanvas }
@@ -194,6 +197,7 @@ extension TreeContent {
     mutating func takeBack(_ after: TreeContent, to before: TreeContent) {
         if before.title != after.title, title == after.title { title = before.title }
         if before.settings != after.settings, settings == after.settings { settings = before.settings }
+        if before.components != after.components, components == after.components { components = before.components }
         if before.unknownKeys != after.unknownKeys, unknownKeys == after.unknownKeys { unknownKeys = before.unknownKeys }
         if before.manifestUnknownKeys != after.manifestUnknownKeys, manifestUnknownKeys == after.manifestUnknownKeys {
             manifestUnknownKeys = before.manifestUnknownKeys

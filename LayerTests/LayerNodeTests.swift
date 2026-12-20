@@ -28,7 +28,8 @@ import UIKit
             confidence: 0.75, decidedBy: .handwriting, placement: .leading, structureDeclined: true)
         text.source = LayerNode.Source(origin: .sketch, key: "k")
         text.accessibility = LayerNode.Accessibility(label: "Greeting", hint: "Says hello")
-        text.interaction = .object(["future": .bool(true)])
+        text.interaction = .dismiss
+        text.controlState = .disabled
         text.rotation = 30
         text.width = LayerNode.Sizing(.fill(weight: 2), minimum: 40, maximum: 300)
         text.height = LayerNode.Sizing(.fit)

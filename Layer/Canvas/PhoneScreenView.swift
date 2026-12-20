@@ -45,7 +45,22 @@ struct ElementView: View {
                 }
             }
             .modifier(ElementShadow(isOn: node.style.hasShadow))
+            .overlay {
+                if node.showsSelectedChrome {
+                    RoundedRectangle(cornerRadius: node.hasCornerRadius ? radius : 8, style: .continuous)
+                        .strokeBorder(tokens.colors.accent.resolved(scheme).color, lineWidth: 2)
+                        .background(tokens.colors.accent.resolved(scheme).color.opacity(0.12),
+                                    in: .rect(cornerRadius: node.hasCornerRadius ? radius : 8))
+                }
+            }
+            .overlay {
+                if node.showsErrorChrome {
+                    RoundedRectangle(cornerRadius: node.hasCornerRadius ? radius : 8, style: .continuous)
+                        .strokeBorder(Color.red, lineWidth: 2)
+                }
+            }
             .opacity(node.resolvedOpacity)
+            .allowsHitTesting(node.controlState != .disabled)
     }
 }
 

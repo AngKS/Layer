@@ -21,14 +21,15 @@ struct CanvasScreen: View {
                     let showsNames = tree.settings.showsFrameNames
                     let raised = model.screensBeingDraggedFrom
                     ForEach(tree.screens) { screen in
-                        ScreenView(screen: screen, device: tree.device(of: screen), tokens: tokens, showsName: showsNames)
+                        ScreenView(screen: screen, device: tree.device(of: screen), tokens: tokens, showsName: showsNames,
+                                   components: tree.components)
                             .equatable()
                             .offset(x: screen.origin.x, y: screen.origin.y)
                             .zIndex(raised.contains(screen.id) ? 1 : 0)
                             .transition(.blurReplace)
                     }
                     ForEach(tree.canvas) { node in
-                        CanvasNodeView(node: node, tokens: tokens)
+                        CanvasNodeView(node: node, tokens: tokens, components: tree.components)
                             .equatable()
                             .zIndex(node.kind == .drawing ? 3 : 2)
                             .transition(.blurReplace)
@@ -54,6 +55,7 @@ struct CanvasScreen: View {
                 }
                 .allowsHitTesting(false)
 
+                PreviewPlayView()
                 SelectionLayer()
                 HoverOutline()
                 SweepOutline()

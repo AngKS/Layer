@@ -4,7 +4,7 @@ import Foundation
 extension LayerNode: KeepsUnknownKeys {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, kind, children, layout, padding, width, height, frame, rotation, scale, pin
-        case style, name, isLocked, isHidden, accessibility, sketch, source, interaction
+        case style, name, isLocked, isHidden, accessibility, sketch, source, interaction, controlState, instance
     }
 
     static let ownKeys: Set<String> = Set(CodingKeys.allCases.map(\.stringValue))
@@ -34,7 +34,9 @@ extension LayerNode: KeepsUnknownKeys {
         accessibility = try container.decodeIfPresent(Accessibility.self, forKey: .accessibility)
         sketch = try container.decodeIfPresent(SketchIntent.self, forKey: .sketch)
         source = try container.decodeIfPresent(Source.self, forKey: .source)
-        interaction = try container.decodeIfPresent(JSONValue.self, forKey: .interaction)
+        interaction = try? container.decodeIfPresent(LayerInteraction.self, forKey: .interaction)
+        controlState = (try? container.decodeIfPresent(ControlState.self, forKey: .controlState)) ?? .normal
+        instance = try? container.decodeIfPresent(ComponentInstance.self, forKey: .instance)
         unknownKeys = try UnknownKeys(from: decoder, besidesNamed: Self.readKeys)
         for part in Self.parts where container.contains(part) {
             guard let known = Self.keys(readIn: part, layout: layout),
@@ -70,6 +72,8 @@ extension LayerNode: KeepsUnknownKeys {
         if let sketch { try container.encode(part(sketch, .sketch), forKey: .sketch) }
         if let source { try container.encode(part(source, .source), forKey: .source) }
         try container.encodeIfPresent(interaction, forKey: .interaction)
+        if controlState != .normal { try container.encode(controlState, forKey: .controlState) }
+        try container.encodeIfPresent(instance, forKey: .instance)
     }
 
     private static let parts: [CodingKeys] = [.layout, .padding, .width, .height, .style, .accessibility, .sketch, .source]

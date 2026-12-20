@@ -458,6 +458,8 @@ final class VoiceToolbox: VoiceActing {
         case .spacingToken: "spacing token"
         case .radiusToken: "radius token"
         case .textStyle: "text style"
+        case .controlState: "control state"
+        case .interaction: "interaction"
         }
     }
 

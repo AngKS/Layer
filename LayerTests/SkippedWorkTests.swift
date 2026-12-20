@@ -173,7 +173,8 @@ import Testing
         "style.spacingToken",
     ]
     static let layoutFree: Set<String> = [
-        "name", "isLocked", "accessibility", "sketch", "source", "interaction", "unknownKeys", "unknownPartKeys",
+        "name", "isLocked", "accessibility", "sketch", "source", "interaction", "controlState", "instance",
+        "unknownKeys", "unknownPartKeys",
         "content.symbol", "content.shape", "content.imageID", "content.isOn", "content.value", "content.buttonLook",
         "content.ink", "style.tint", "style.textColor", "style.textAlignment", "style.cornerRadius", "style.opacity",
         "style.borderColor", "style.borderWidth", "style.hasShadow", "style.tintToken", "style.textColorToken",
@@ -206,7 +207,7 @@ import Testing
         #expect(Self.fields(of: LayerNode(kind: .text)) == [
             "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
             "pin", "content", "style", "name", "isLocked", "isHidden", "accessibility", "sketch", "source", "interaction",
-            "unknownKeys", "unknownPartKeys",
+            "controlState", "instance", "unknownKeys", "unknownPartKeys",
         ], "a node's fields changed: class the new one for the index too (readByTheIndex)")
         #expect(Self.fields(of: LayerNode.Stack(axis: .horizontal)) == ["axis", "spacing", "alignment", "justify", "scrolls"])
         #expect(Self.fields(of: LayerNode.Grid(columns: 2)) == ["columns", "columnSpacing", "rowSpacing", "alignment"])
@@ -241,7 +242,9 @@ import Testing
             "accessibility": { $0.accessibility = LayerNode.Accessibility(label: "Label", hint: nil) },
             "sketch": { $0.sketch = LayerNode.SketchIntent(sketched: .zero, on: nil, margin: 0, confidence: 1, decidedBy: .structure) },
             "source": { $0.source = LayerNode.Source(origin: .user, key: nil) },
-            "interaction": { $0.interaction = .bool(true) },
+            "interaction": { $0.interaction = .dismiss },
+            "controlState": { $0.controlState = .disabled },
+            "instance": { $0.instance = ComponentInstance(componentID: UUID()) },
             "unknownKeys": { $0.unknownKeys.values["future"] = .string("kept") },
             "unknownPartKeys": { $0.unknownPartKeys["style"] = UnknownKeys() },
             "content.symbol": { $0.content.symbol = "star" },

@@ -5,23 +5,30 @@ struct NodeView: View, Equatable {
     let isLaidOut: Bool
     let tokens: DesignTokens
     let scheme: ColorSchemeChoice
+    let components: [UserComponent]
 
-    init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard, scheme: ColorSchemeChoice = .light) {
+    init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard, scheme: ColorSchemeChoice = .light,
+         components: [UserComponent] = []) {
         self.node = node
         self.isLaidOut = isLaidOut
         self.tokens = tokens
         self.scheme = scheme
+        self.components = components
     }
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.isLaidOut == b.isLaidOut && a.tokens == b.tokens && a.node == b.node && a.scheme == b.scheme
+        a.isLaidOut == b.isLaidOut && a.tokens == b.tokens && a.node == b.node && a.scheme == b.scheme && a.components == b.components
     }
 
     var body: some View {
         #if DEBUG
         let _ = CanvasWork.builtNodeView(node.id)
         #endif
-        if node.isContainer {
+        if let instance = node.instance, ComponentResolver.component(instance.componentID, in: components) != nil {
+            NodeView(node: ComponentResolver.resolved(node, in: components), isLaidOut: isLaidOut, tokens: tokens, scheme: scheme,
+                     components: components)
+                .equatable()
+        } else if node.isContainer {
             ZStack(alignment: .topLeading) {
                 if node.kind == .card {
                     ElementView(node: node, tokens: tokens, scheme: scheme)
@@ -43,7 +50,7 @@ struct NodeView: View, Equatable {
     private var children: some View {
         let laysOut = node.resolvedLayout != .free
         return ForEach(node.children.filter { !$0.isHidden }) { child in
-            NodeView(node: child, isLaidOut: laysOut, tokens: tokens, scheme: scheme)
+            NodeView(node: child, isLaidOut: laysOut, tokens: tokens, scheme: scheme, components: components)
                 .equatable()
                 .placed(as: child)
                 .transition(.blurReplace)
@@ -57,16 +64,20 @@ struct ScreenView: View, Equatable {
     let device: DeviceFrame
     let tokens: DesignTokens
     var showsName = true
+    var components: [UserComponent] = []
 
-    init(screen: TreeScreen, device: DeviceFrame, tokens: DesignTokens, showsName: Bool = true) {
+    init(screen: TreeScreen, device: DeviceFrame, tokens: DesignTokens, showsName: Bool = true,
+         components: [UserComponent] = []) {
         self.screen = screen
         self.device = device
         self.tokens = tokens
         self.showsName = showsName
+        self.components = components
     }
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
         a.showsName == b.showsName && a.device == b.device && a.tokens == b.tokens && a.screen == b.screen
+            && a.components == b.components
     }
 
     var body: some View {
@@ -86,7 +97,7 @@ struct ScreenView: View, Equatable {
                 statusBar
             }
 
-            NodeView(node: screen.root, isLaidOut: false, tokens: tokens, scheme: screen.resolvedColorScheme)
+            NodeView(node: screen.root, isLaidOut: false, tokens: tokens, scheme: screen.resolvedColorScheme, components: components)
                 .equatable()
                 .placed(as: screen.root)
 
@@ -164,16 +175,17 @@ struct CanvasNodeView: View, Equatable {
     let node: LayerNode
     let tokens: DesignTokens
     var scheme: ColorSchemeChoice = .light
+    var components: [UserComponent] = []
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.tokens == b.tokens && a.node == b.node && a.scheme == b.scheme
+        a.tokens == b.tokens && a.node == b.node && a.scheme == b.scheme && a.components == b.components
     }
 
     var body: some View {
         if !node.isHidden {
             let frame = node.frame
             let scale = node.scale.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
-            NodeView(node: node, isLaidOut: false, tokens: tokens, scheme: scheme)
+            NodeView(node: node, isLaidOut: false, tokens: tokens, scheme: scheme, components: components)
                 .equatable()
                 .frame(width: frame.width, height: frame.height)
                 .scaleEffect(scale, anchor: .topLeading)
