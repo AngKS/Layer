@@ -43,6 +43,12 @@ enum IntentMetadata {
         }
     }
 
+    static func userFacingText() throws -> [(place: String, text: String)] {
+        var found: [(place: String, text: String)] = []
+        collect(try metadata(), path: "", into: &found)
+        return found
+    }
+
     static func listedNames(in text: String, after opening: String) -> [String] {
         guard let start = text.range(of: opening) else { return [] }
         var names = [String(text[start.upperBound...].prefix { $0 != "." })]
@@ -57,6 +63,31 @@ enum IntentMetadata {
             throw Missing.intent(intent)
         }
         return action
+    }
+
+    private static func collect(_ any: Any, path: String, into found: inout [(place: String, text: String)]) {
+        if let dict = any as? [String: Any] {
+            if let key = dict["key"] as? String, isUserFacing(path) {
+                found.append((path, key))
+            }
+            for (name, value) in dict {
+                collect(value, path: path.isEmpty ? name : "\(path).\(name)", into: &found)
+            }
+        } else if let array = any as? [Any] {
+            for (index, value) in array.enumerated() {
+                collect(value, path: "\(path)[\(index)]", into: &found)
+            }
+        } else if let text = any as? String, isUserFacing(path) {
+            found.append((path, text))
+        }
+    }
+
+    private static func isUserFacing(_ path: String) -> Bool {
+        let lowered = path.lowercased()
+        return lowered.contains("title")
+            || lowered.contains("description")
+            || lowered.contains("phrase")
+            || lowered.contains("displayrepresentation")
     }
 
     private static func metadata() throws -> [String: Any] {

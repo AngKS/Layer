@@ -12,7 +12,9 @@
 > - `HStack` rows in the generated code.
 >
 > Body text went to 15 pt (subheadline) rather than 17 so existing 44 pt body frames
-> still fit two lines. Next: §3E scoring, §3B glyphs, §4 tokens.
+> still fit two lines. Wave 5 bound `LayerNode.Style` to design tokens, Dynamic Type
+> and per-screen Dark Mode. Wave 6 added `UserComponent`, `LayerInteraction` and
+> `ControlState`. Next: §3E scoring and §3B glyphs.
 
 Notes on where the Magic Pen stands today and how to grow it: which components to add,
 how to tell their doodles apart, and how to make what it produces look designed rather
@@ -261,6 +263,10 @@ Put **context priors** into the scores rather than into branches:
 | Placeholders "Placeholder", "Continue" | Every screen reads the same | Context copy: the 1st/2nd text field on a screen with a "Sign in" button becomes Email / Password; use the model (as `suggestTitle` does) to write coherent copy for the whole screen in one call |
 
 ### Add a board-level design system
+
+Wave 5 shipped this. `DesignTokens` stores light and dark pairs, `LayerNode.Style` can
+bind colour, surface, spacing, radius and Dynamic Type, and a screen can preview Light
+or Dark Mode. The original proposal is kept below as the design that landed.
 
 The biggest styling improvement is to stop storing raw values per element and refer to
 **tokens**:

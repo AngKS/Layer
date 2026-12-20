@@ -4,6 +4,17 @@ import Foundation
 import Testing
 
 @Suite struct CatalogueLiteralTests {
+    @Test func intentTextHasNoAppleTrademarks() throws {
+        let banned = ["Siri", "iPhone", "iPad", "Apple"]
+        let phrases = try IntentMetadata.userFacingText()
+        #expect(!phrases.isEmpty)
+        for (place, text) in phrases {
+            for word in banned {
+                #expect(!text.contains(word), "\(place) contains \(word): \(text)")
+            }
+        }
+    }
+
     @Test func siriOffersTheKindsTheCatalogueGivesIt() throws {
         let siri = Catalogue.kinds(exposedTo: .siri)
         let cases = try IntentMetadata.enumCases("ElementKindChoice")

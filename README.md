@@ -19,12 +19,13 @@ To learn how each feature works and why it is built that way, read the [Layer wi
 - **Arranging.** Bring to Front, Bring Forward, Send Backward and Send to Back, from the selection's Arrange menu, the Format panel or the keyboard, for one thing or several.
 - **Layers panel as a tree.** Groups show as rows that open to their contents. Press and hold a row, then drag it to reorder, into an open group, out of one, or onto a closed group's row to put it inside.
 - **Several things at once.** Draw a loop with the palette's lasso and everything it goes round is selected together: elements, drawings and whole screens. Without the lasso, rest a finger on the canvas and drag out a box, or hold one thing and tap others with another finger, as in Freeform. Several things move together, are lined up with one another or spaced evenly, and are copied, locked and deleted as one step.
-- **Format panel.** Position, size, fill, border, shadow, corner radius, opacity, alignment and type for the selection, plus arranging and aligning it on its screen. With several things selected, a setting is changed for every one of them that has it.
+- **Format panel.** Position, size, fill, border, shadow, corner radius, opacity, alignment and type for the selection, plus arranging and aligning it on its screen. With several things selected, a setting is changed for every one of them that has it. A selected screen can preview Light or Dark Mode. Look words can bind colour, spacing, radius and Dynamic Type to the board's design tokens, and can set a control to disabled, selected or error.
+- **Components, preview and voice batches.** A selection can be saved as a reusable component; instances keep their own text, symbol, picture and on/off overrides. Preview follows a tap that pushes a screen, presents a sheet or dismisses. Voice and hosted models can send `batchEdit` to apply several screen and element changes as one undo step.
 - **Board menu.** Tap the board's name to rename it. Tabs below hold the canvas, Magic Pen and code settings, and converting or discarding a Magic Pen sketch by hand; the icon in the name field shows where the file stands with iCloud.
 - **More Magic Pen shapes.** A small pill becomes a toggle, on or off by which end its knob is drawn at, and a small circle an avatar. A tiny square becomes a checkbox (ticked if you draw a tick or an X in it), a tiny circle a radio button (selected by a dot), and a long, thin box a progress bar filled as far as you shade it. Beside the screens, a box becomes a sticky note and a squiggle becomes text.
 - **Tidy sketched layout.** A box drawn half the screen wide becomes one of two columns, so two buttons side by side stay side by side, and the second button on a screen is outlined. Text drawn against the leading edge is leading-aligned, a title's size follows how tall it was drawn, text beside a checkbox starts after it, and gaps to the element above snap to 8, 12, 16, 24 or 32 points. In the code, elements side by side become an `HStack`.
 - **SwiftUI code.** The Layers panel's Code tab shows each screen as SwiftUI, ready to copy or share. The code can be a stack or use exact positions, end with a `#Preview`, and use the title as a navigation title. Every screen can be shared as files at once.
-- **Automation.** Everything on the canvas can also be done through Siri and Shortcuts actions: adding and styling every kind of element, building whole screens from a description, moving screens and elements, canvas settings and view, reading the layout back as JSON, and drawing strokes with the Magic Pen or ordinary pens. See [docs/automation.md](docs/automation.md).
+- **Automation.** Everything on the canvas can also be done through Siri and Shortcuts actions: adding and styling every kind of element, building whole screens from a description, moving screens and elements, canvas settings and view, reading the layout back as JSON, and drawing strokes with the Magic Pen or ordinary pens. See [docs/automation.md](docs/automation.md). On a Mac, `Tools/LayerMCP` inspects a `.layer` bundle, applies `batchEdit`, and prints SwiftUI.
 - **Documents and iCloud.** Designs are documents in Files and iCloud Drive. A design's file is named after its board, the document browser shows a thumbnail of each board, and versions edited on two devices at once are both kept.
 - **Any window size.** In a narrow window the tools fold into a menu, the panels become sheets and the palette can be tucked away.
 
@@ -70,9 +71,6 @@ Xcode Cloud builds every push to `main`, archives it and sends it to TestFlight 
 testers. `ci_scripts/ci_post_xcodebuild.sh` fills in each build's "What to Test" notes from
 the latest commit messages. Xcode Cloud sets the build number itself.
 
-App Intent titles, descriptions and enum names must not contain Apple trademarks
-(Siri, iPhone, iPad, Apple). App Store Connect rejects the upload with ITMS-90626.
-
 ## Project layout
 
 | Folder | What's in it |
@@ -93,6 +91,7 @@ App Intent titles, descriptions and enum names must not contain Apple trademarks
 | `Layer/Voice` | Voice mode, dictation and the on-canvas voice tools |
 | `LayerThumbnails` | Quick Look extension that draws thumbnails for Files |
 | `LayerTests`, `LayerUITests` | Unit tests and end-to-end UI tests |
+| `Tools/LayerMCP` | Stdio MCP server that inspects, edits and prints SwiftUI from `.layer` bundles |
 
 ## Adding another model provider
 
