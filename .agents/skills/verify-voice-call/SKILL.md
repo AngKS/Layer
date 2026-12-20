@@ -134,8 +134,8 @@ The fakes are in `LayerTests/VoiceCallTests.swift`: `FakeRoute`, `FakeRunner`, `
 ## When you change the covered code on purpose
 
 1. Before the change, run `check.sh` and keep the result.
-2. Change the model from the code, not from the result. Each run of code between two `await`s on the main actor is one action, so a new `await` splits an action in two. A new branch, a new caller of the guarded state, or a moved check changes an action. Name each action after what the person sees happen, put it in `Next`, and add it to the coverage table. Add no comments to the model: `.claude/rules/clean-code.md` forbids them.
-3. Change a rule only when the promise changed on purpose, with evidence in the change: the doc comment, the tests, the commit message. Write the old wording, the new wording and the evidence in the report. Keep the bounds unless the change makes them wrong.
+2. Change the model from the code, not from the result. Each run of code between two `await`s on the main actor is one action, so a new `await` splits an action in two. A new branch, a new caller of the guarded state, or a moved check changes an action. Name each action after what the person sees happen, put it in `Next`, and add it to the coverage table.
+3. Change a rule only when the promise changed on purpose, with evidence in the change: the tests and the commit message. Write the old wording, the new wording and the evidence in the report. Keep the bounds unless the change makes them wrong.
 4. Rerun. If it passes, break your new code the way the rule guards against (drop the new guard, reorder the new step), mirror that break in a scratch copy of the model, and confirm `check.sh` catches it. Then drop the break.
 5. Update the coverage table and the sync commit here, and `KNOWN_FINDINGS` in `check.sh` if a finding was fixed.
 

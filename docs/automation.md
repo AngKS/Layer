@@ -73,8 +73,13 @@ Voice mode (the call pill, and Squeeze to Talk) hands its model the canvas as a 
 - **Elements:** `addElement`, `setText`, `styleElement`, `moveElement` (with `takeOut` to take a row's, column's or grid's child out of it), `rotateElement`, `alignElement` (in a row, column, grid or overlay, by that container's alignment, as Siri's Align), `stackElements`, `placeElement`, `duplicateElement`, `deleteElement`.
 - **Structure:** `groupElements` puts things in a new group, row, column, grid or card; `setLayout` changes how a container or a screen lays out what it holds (`free`, `row`, `column`, `grid of 2`, `overlay`, an alignment and a spacing); `ungroup` takes one apart, leaving what it held where it is; `reorder` puts a thing before or after another in the container they share. In a row, column or grid that is its place; elsewhere it is only which is in front.
 - **The view:** `show`, `pan`, `zoom`, `undo`, `redo`, `endCall`.
+- **Several changes at once:** `batchEdit` takes an ordered list of add, update, move, delete, restyle and rename operations and applies them as one undo step. If one operation fails, none of them are kept.
 
 The on-device model is handed every tool but `setLayout` and `reorder`, to keep within its context; a hosted model has all of them. A screen voice makes says, like Build Screen, what its generation couldn't put right. Each spoken command is one undo step.
+
+## Layer MCP
+
+`Tools/LayerMCP/run.sh` starts a stdio JSON-RPC server. `inspect` lists a `.layer` bundle by `S1` and `E1` handles, `batchEdit` applies the same kinds of operations as voice, and `generateSwiftUI` prints a screen's SwiftUI. `Tools/LayerMCP/run.sh test` runs the package tests.
 
 ## Generated screens
 
@@ -124,6 +129,10 @@ Kinds: title, body, button, text field, image, symbol (`symbol: heart.fill`), di
 | `left`, `centre`, `right` | Text alignment |
 | `shadow`, `no shadow` | Shadow |
 | `border red` | Outline colour |
+| `token accent`, `text token label`, `surface card` | Colour, text or surface token |
+| `spacing 2`, `radius token medium`, `text style title` | Spacing, radius or Dynamic Type token |
+| `disabled`, `selected state`, `error`, `normal` | Control state |
+| `dismiss`, `no interaction` | Tap interaction |
 
 These numbers apply to Add Element's and Style Element's **Look** only. Build Screen passes them over, and each kind keeps its own size, corner and outline, as a generated screen does:
 
