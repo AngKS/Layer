@@ -532,6 +532,13 @@ struct TurnAndResizeOnTheTreeTests {
         #expect([a, b].map { model.ownFrame(of: $0.id) } == texts)
     }
 
+    @Test func resizeHandlesKeepAFortyFourPointTargetAroundTheMark() {
+        #expect(SelectionLayer.handleTarget == 44)
+        #expect(SelectionLayer.handleMark == 11)
+        #expect(SelectionLayer.handleTarget >= 44)
+        #expect(SelectionLayer.handleMark < SelectionLayer.handleTarget)
+    }
+
     #if DEBUG
     @Test func aTurnSessionIsFormedOncePerSelectionAndVersion() throws {
         let x = leaf(.text, CGRect(x: 20, y: 100, width: 80, height: 30))

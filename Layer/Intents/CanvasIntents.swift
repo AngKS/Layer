@@ -366,6 +366,7 @@ struct UndoIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let model = try await DesignActions.model(for: nil as String?)
+        model.prepareHistoryMove()
         guard let undoManager = model.store.undoManager, undoManager.canUndo else {
             return .result(dialog: "There's nothing to undo.")
         }
@@ -383,6 +384,7 @@ struct RedoIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let model = try await DesignActions.model(for: nil as String?)
+        model.prepareHistoryMove()
         guard let undoManager = model.store.undoManager, undoManager.canRedo else {
             return .result(dialog: "There's nothing to redo.")
         }

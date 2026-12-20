@@ -12,6 +12,7 @@ extension VoiceToolbox {
 
     private func stepThroughHistory(isUndo: Bool) -> String {
         guard let model else { return gone }
+        model.prepareHistoryMove()
         guard let history = model.store.undoManager, isUndo ? history.canUndo : history.canRedo else {
             return failed(isUndo ? "There is nothing to undo." : "There is nothing to redo.")
         }

@@ -882,4 +882,73 @@ private func makeModel() -> (model: AppModel, undo: UndoManager) {
         #expect(model.hasSketch)
         #expect(!model.isBusy)
     }
+
+    @Test func aRulesOnlyConversionDoesNotWaitOutTheRetraceFloor() async throws {
+        let (model, _) = makeModel()
+        let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1)))
+        model.engine.readHandwriting = { _ in nil }
+        let sketch = try strokes("pill 30 700 330 56")
+        let observation = try #require(SketchAnalyzer.observe(sketch))
+        let request = SketchRequest(observation: observation,
+                                    placement: .onScreen(local: observation.bounds, existing: [], size: DeviceFrame.iPhone.size),
+                                    strokes: sketch.map(\.points))
+        #expect(!RuleInterpreter().isCloseCall(request))
+
+        model.sketchChanged(sketch)
+        let start = ContinuousClock.now
+        model.convertNow()
+        #expect(await eventually(within: .seconds(10)) { model.store.treeScreen(screen.id)?.root.children.count == 1 })
+        let elapsed = ContinuousClock.now - start
+        model.sketchChanged([])
+        await model.waitForConversions()
+
+        let node = try #require(model.store.treeScreen(screen.id)?.root.children.last)
+        #expect(node.kind == .button)
+        #expect(node.sketch?.decidedBy == .rules)
+        #expect(elapsed < AppModel.retraceFloor, "rules settled in \(elapsed)")
+        #expect(model.effects.isEmpty)
+    }
+
+    @Test func aCloseCallStillHoldsTheRetraceFloorWhileTheModelReads() async throws {
+        let (model, _) = makeModel()
+        let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1)))
+        model.engine.use(SketchProvider(
+            id: "stub-floor", name: "Stub", symbol: "sparkle", needsAPIKey: false,
+            readiness: { .ready },
+            makeInterpreter: { _ in FloorStubInterpreter() }
+        ))
+        let rect = CGRect(x: 30, y: 740, width: 330, height: 56)
+        let sketch = SketchSamples.strokes([SketchSamples.box(rect, radius: rect.height * 0.22)])
+            .enumerated().map { SketchStroke(key: Double($0.offset + 1), points: $0.element.points) }
+        let observation = try #require(SketchAnalyzer.observe(sketch))
+        let request = SketchRequest(observation: observation,
+                                    placement: .onScreen(local: observation.bounds, existing: [], size: DeviceFrame.iPhone.size),
+                                    strokes: sketch.map(\.points))
+        #expect(RuleInterpreter().isCloseCall(request))
+
+        model.sketchChanged(sketch)
+        let start = ContinuousClock.now
+        model.convertNow()
+        #expect(await eventually(within: .seconds(10)) { model.store.treeScreen(screen.id)?.root.children.count == 1 })
+        let elapsed = ContinuousClock.now - start
+        model.sketchChanged([])
+        await model.waitForConversions()
+
+        #expect(elapsed >= AppModel.retraceFloor, "the model read still holds the retrace for \(elapsed)")
+        #expect(model.store.treeScreen(screen.id)?.root.children.last?.sketch?.decidedBy == .model)
+    }
+}
+
+private struct FloorStubInterpreter: SketchInterpreter {
+    func read(_ request: SketchRequest) async throws -> SketchReading {
+        request.scoredReadings.first?.reading ?? .unknown
+    }
+
+    func decide(_ request: SketchRequest) async throws -> SketchDecision {
+        SketchDecision(chosen: request.candidates.first ?? .unknown, runnerUp: request.candidates.dropFirst().first)
+    }
+
+    func suggestTitle(for board: String) async throws -> String {
+        "Board"
+    }
 }

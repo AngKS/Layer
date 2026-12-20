@@ -257,15 +257,31 @@ struct ActivityView: UIViewControllerRepresentable {
 
 @MainActor
 enum BoardSnapshot {
-    static func thumbnail(of model: AppModel) -> Data? {
-        thumbnailParts(of: model)?.thumbnail()
+    static func thumbnail(of model: AppModel) async -> Data? {
+        guard let parts = await thumbnailParts(of: model) else { return nil }
+        return await Task.detached(priority: .utility) { parts.thumbnail() }.value
     }
 
-    static func thumbnailParts(of model: AppModel) -> Parts? {
-        parts(of: model, longestSide: 480, aspect: 0.8...1.25)
+    static func thumbnailParts(of model: AppModel) async -> Parts? {
+        await parts(of: model, longestSide: 480, aspect: 0.8...1.25)
     }
 
-    struct Parts: @unchecked Sendable {
+    nonisolated struct Capture: @unchecked Sendable {
+        let tree: TreeContent
+        let images: ImageLibrary
+        let contentBounds: CGRect?
+        let background: RGBColor
+        let longestSide: CGFloat
+        let aspect: ClosedRange<CGFloat>?
+    }
+
+    nonisolated struct InkLayout: Sendable {
+        let drawing: PKDrawing?
+        let area: CGRect
+        let scale: CGFloat
+    }
+
+    nonisolated struct Parts: @unchecked Sendable {
         let design: UIImage
         let drawing: PKDrawing?
         let area: CGRect
@@ -290,26 +306,47 @@ enum BoardSnapshot {
         }
     }
 
+    static func capture(of model: AppModel, longestSide: CGFloat, aspect: ClosedRange<CGFloat>?) -> Capture {
+        Capture(
+            tree: model.store.tree,
+            images: model.images,
+            contentBounds: model.store.contentBounds,
+            background: model.store.canvas.resolvedBackground,
+            longestSide: longestSide,
+            aspect: aspect
+        )
+    }
+
+    nonisolated static func inkLayout(of capture: Capture) -> InkLayout? {
+        let drawing = capture.tree.visibleInk
+        let ink = drawing.strokes.isEmpty ? nil : drawing.bounds
+        guard var area = (capture.contentBounds.map { ink?.union($0) ?? $0 } ?? ink)?.insetBy(dx: -40, dy: -40).integral else { return nil }
+        if let aspect = capture.aspect {
+            let width = max(area.width, area.height * aspect.lowerBound)
+            let height = max(area.height, area.width / aspect.upperBound)
+            area = area.insetBy(dx: (area.width - width) / 2, dy: (area.height - height) / 2).integral
+        }
+        let scale = min(2, capture.longestSide / max(area.width, area.height))
+        return InkLayout(drawing: ink == nil ? nil : drawing, area: area, scale: scale)
+    }
+
     static func png(of model: AppModel, offTheMainThread: @escaping @Sendable () async -> Void = {}) async -> Data? {
-        guard let parts = parts(of: model, longestSide: 4096, aspect: nil) else { return nil }
+        guard let parts = await parts(of: model, longestSide: 4096, aspect: nil) else { return nil }
         return await Task.detached(priority: .userInitiated) {
             await offTheMainThread()
             return parts.png()
         }.value
     }
 
-    private static func parts(of model: AppModel, longestSide: CGFloat, aspect: ClosedRange<CGFloat>?) -> Parts? {
-        let drawing = model.store.tree.visibleInk
-        let ink = drawing.strokes.isEmpty ? nil : drawing.bounds
-        let design = model.store.contentBounds
-        guard var area = (design.map { ink?.union($0) ?? $0 } ?? ink)?.insetBy(dx: -40, dy: -40).integral else { return nil }
-        if let aspect {
-            let width = max(area.width, area.height * aspect.lowerBound)
-            let height = max(area.height, area.width / aspect.upperBound)
-            area = area.insetBy(dx: (area.width - width) / 2, dy: (area.height - height) / 2).integral
-        }
+    private static func parts(of model: AppModel, longestSide: CGFloat, aspect: ClosedRange<CGFloat>?) async -> Parts? {
+        let capture = capture(of: model, longestSide: longestSide, aspect: aspect)
+        guard let layout = await Task.detached(priority: .userInitiated, operation: { inkLayout(of: capture) }).value else { return nil }
+        guard let design = render(capture, layout: layout) else { return nil }
+        return Parts(design: design, drawing: layout.drawing, area: layout.area, scale: layout.scale)
+    }
 
-        let tree = model.store.tree
+    private static func render(_ capture: Capture, layout: InkLayout) -> UIImage? {
+        let tree = capture.tree
         let tokens = tree.settings.tokens
         let board = ZStack(alignment: .topLeading) {
             ForEach(tree.screens) { screen in
@@ -323,16 +360,14 @@ enum BoardSnapshot {
                     .zIndex(node.kind == .drawing ? 1 : 0)
             }
         }
-        .offset(x: -area.minX, y: -area.minY)
-        .frame(width: area.width, height: area.height, alignment: .topLeading)
-        .background(model.store.canvas.resolvedBackground.color)
-        .environment(model.images)
+        .offset(x: -layout.area.minX, y: -layout.area.minY)
+        .frame(width: layout.area.width, height: layout.area.height, alignment: .topLeading)
+        .background(capture.background.color)
+        .environment(capture.images)
 
-        let scale = min(2, longestSide / max(area.width, area.height))
         let renderer = ImageRenderer(content: board)
-        renderer.scale = scale
-        guard let design = renderer.uiImage else { return nil }
-        return Parts(design: design, drawing: ink == nil ? nil : drawing, area: area, scale: scale)
+        renderer.scale = layout.scale
+        return renderer.uiImage
     }
 
     static func file(of model: AppModel) async -> URL? {

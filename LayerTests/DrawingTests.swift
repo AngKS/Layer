@@ -509,12 +509,25 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
         coordinator.documentCanvas.drawing = PKDrawing(strokes: strokes)
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
-        #expect(model.store.tree.canvasLeaves.first?.strokeCount == 1, "followed once more only when the tool is put down")
+        #expect(model.store.tree.canvasLeaves.isEmpty, "the first sample is not encoded until the tool is put down")
+        #expect(coordinator.documentCanvas.drawing.strokes.count == 2)
 
         coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
         #expect(model.store.tree.canvasLeaves.count == 1)
         #expect(model.store.tree.canvasLeaves.first?.strokeCount == 2)
         #expect(model.store.historyMark == mark + 1)
+    }
+
+    @Test func theFirstSampleLeavesTheTreeAloneUntilTheToolEnds() {
+        let model = AppModel(document: LayerDocument())
+        let coordinator = InkCanvas.Coordinator(model: model)
+        coordinator.canvasViewDidBeginUsingTool(coordinator.documentCanvas)
+        coordinator.documentCanvas.drawing = PKDrawing(strokes: cross(at: CGPoint(x: 100, y: 100)))
+        coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
+        #expect(model.store.tree.canvasLeaves.isEmpty)
+        #expect(coordinator.documentCanvas.drawing.strokes.count == 2)
+        coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
+        #expect(model.store.tree.canvasLeaves.first?.strokeCount == 2)
     }
 
     @Test func inkNotYetFollowedIsKeptWhenTheDesignChangesMidUse() {
@@ -558,6 +571,8 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDidBeginUsingTool(coordinator.documentCanvas)
         coordinator.documentCanvas.drawing = PKDrawing(strokes: cross(at: CGPoint(x: 100, y: 100)))
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
+        #expect(model.store.tree.canvasLeaves.isEmpty)
+        coordinator.flushPendingInk()
         undo.undo()
 
         #expect(model.store.tree.screens.count == 1, "the screen added before stays")
@@ -583,6 +598,7 @@ struct InkFollowedAtTheEndTests {
         coordinator.documentCanvas.drawing = PKDrawing(strokes: strokes)
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
 
+        coordinator.flushPendingInk()
         undo.undo()
         #expect(model.store.tree.canvasLeaves.isEmpty)
         undo.redo()
@@ -607,6 +623,7 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
         coordinator.documentCanvas.drawing = PKDrawing(strokes: strokes)
         coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
+        coordinator.flushPendingInk()
         undo.undo()
         #expect(model.store.tree.canvasLeaves.isEmpty)
         #expect(model.store.isEditing && !model.store.editIsInHistory)
@@ -620,5 +637,26 @@ struct InkFollowedAtTheEndTests {
         coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
         undo.undo()
         #expect(model.store.tree.canvasLeaves.isEmpty)
+    }
+
+    @Test func undoThroughTheCanvasCommitsPendingInkFirst() {
+        let model = AppModel(document: LayerDocument())
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        model.store.undoManager = undo
+        let coordinator = InkCanvas.Coordinator(model: model)
+        model.ink = coordinator
+        coordinator.documentCanvas.documentUndoManager = undo
+        coordinator.watchHistory(undo)
+        defer { coordinator.stopWatchingHistory() }
+
+        coordinator.canvasViewDidBeginUsingTool(coordinator.documentCanvas)
+        coordinator.documentCanvas.drawing = PKDrawing(strokes: cross(at: CGPoint(x: 100, y: 100)))
+        coordinator.canvasViewDrawingDidChange(coordinator.documentCanvas)
+        #expect(model.store.tree.canvasLeaves.isEmpty)
+
+        coordinator.documentCanvas.inkUndoManager.undo()
+        #expect(model.store.tree.canvasLeaves.isEmpty)
+        coordinator.canvasViewDidEndUsingTool(coordinator.documentCanvas)
     }
 }

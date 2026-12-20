@@ -1472,6 +1472,28 @@ struct ResourceTests {
         #expect(UIImage(contentsOfFile: shared.path)?.size == picture.size)
     }
 
+    @Test func aThumbnailLaysOutInkAndEncodesOffTheMainThread() async throws {
+        let model = bigBoard()
+        let capture = BoardSnapshot.capture(of: model, longestSide: 480, aspect: 0.8...1.25)
+        let laidOutOffMain = OSAllocatedUnfairLock(initialState: false)
+        let layout = await Task.detached(priority: .userInitiated) {
+            laidOutOffMain.withLock { $0 = !Thread.isMainThread }
+            return BoardSnapshot.inkLayout(of: capture)
+        }.value
+        #expect(laidOutOffMain.withLock { $0 })
+        #expect(layout != nil)
+
+        let parts = try #require(await BoardSnapshot.thumbnailParts(of: model))
+        let encodedOffMain = OSAllocatedUnfairLock(initialState: false)
+        let picture = await Task.detached(priority: .utility) {
+            encodedOffMain.withLock { $0 = !Thread.isMainThread }
+            return parts.thumbnail()
+        }.value
+        #expect(encodedOffMain.withLock { $0 })
+        #expect(try #require(picture).isEmpty == false)
+        #expect(try #require(await BoardSnapshot.thumbnail(of: model)).isEmpty == false)
+    }
+
     nonisolated private static func isMainThread() -> Bool { Thread.isMainThread }
 
     @Test func theUndoHistoryIsCappedAtFiftySteps() {

@@ -181,12 +181,12 @@ import UIKit
         #expect(card.displayName == "Card", "a name of spaces alone is none")
     }
 
-    @Test func theBoardSnapshotDrawsTheTree() throws {
+    @Test func theBoardSnapshotDrawsTheTree() async throws {
         let model = AppModel(document: LayerDocument())
         let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: CGPoint(x: 100, y: 100), scale: 0.5)))
         let card = Self.node(.card, CGRect(x: 40, y: 300, width: 200, height: 100))
         try #require(model.store.add(card, to: .screen(screen.id)))
-        let parts = try #require(BoardSnapshot.thumbnailParts(of: model))
+        let parts = try #require(await BoardSnapshot.thumbnailParts(of: model))
         let picture = try Picture(try #require(parts.design.cgImage))
         func drawn(_ local: CGPoint) -> CGPoint {
             let canvas = screen.placement.canvasPoint(for: local)
