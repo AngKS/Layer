@@ -23,7 +23,10 @@ import Testing
         let standard = DesignTokens.standard
         #expect(standard.rhythm == [8, 12, 16, 24, 32])
         #expect(standard.cornerRadii == DesignTokens.CornerRadii(small: 8, medium: 12, large: 16))
-        #expect(standard.card == DesignTokens.Card(padding: 16, radius: 16, fill: RGBColor(hex: 0xF2F2F7)))
+        #expect(standard.card == DesignTokens.Card(padding: 16, radius: 16, fill: RGBColor(hex: 0xF2F2F7), fillDark: RGBColor(hex: 0x1C1C1E)))
+        #expect(standard.colors.background.light == RGBColor(hex: 0xFFFFFF))
+        #expect(standard.colors.background.dark == RGBColor(hex: 0x000000))
+        #expect(standard.cardFillPair.resolved(.dark) == RGBColor(hex: 0x1C1C1E))
         #expect(standard.textSizes == DesignTokens.TextSizes(title: 28, body: 15, text: 17))
         #expect(NaturalSize.fontSize(of: LayerNode(kind: .title)) == standard.textSizes.title)
         #expect(NaturalSize.fontSize(of: LayerNode(kind: .body)) == standard.textSizes.body)

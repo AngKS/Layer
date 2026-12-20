@@ -88,7 +88,8 @@ extension LayerNode: KeepsUnknownKeys {
         case .width, .height: ["mode", "weight", "min", "max"]
         case .style:
             ["tint", "fontSize", "fontWeight", "textColor", "textAlignment", "cornerRadius", "opacity", "borderColor",
-             "borderWidth", "hasShadow"]
+             "borderWidth", "hasShadow", "tintToken", "textColorToken", "borderColorToken", "surfaceToken", "spacingToken",
+             "radiusToken", "textStyle"]
         case .accessibility: ["label", "hint"]
         case .sketch: ["originalBounds", "normalizedBounds", "confidence", "decidedBy", "placement", "structureDeclined"]
         case .source: ["origin", "key"]
@@ -259,6 +260,7 @@ extension LayerNode.Sizing {
 extension LayerNode.Style {
     private enum Keys: String, CodingKey {
         case tint, fontSize, fontWeight, textColor, textAlignment, cornerRadius, opacity, borderColor, borderWidth, hasShadow
+        case tintToken, textColorToken, borderColorToken, surfaceToken, spacingToken, radiusToken, textStyle
     }
 
     init(from decoder: any Decoder) throws {
@@ -274,6 +276,13 @@ extension LayerNode.Style {
         borderColor = try container.decodeIfPresent(RGBColor.self, forKey: .borderColor)
         borderWidth = try container.decodeIfPresent(CGFloat.self, forKey: .borderWidth)
         hasShadow = try container.decodeIfPresent(Bool.self, forKey: .hasShadow) ?? false
+        tintToken = try? container.decodeIfPresent(ColorToken.self, forKey: .tintToken)
+        textColorToken = try? container.decodeIfPresent(ColorToken.self, forKey: .textColorToken)
+        borderColorToken = try? container.decodeIfPresent(ColorToken.self, forKey: .borderColorToken)
+        surfaceToken = try? container.decodeIfPresent(SurfaceToken.self, forKey: .surfaceToken)
+        spacingToken = try? container.decodeIfPresent(SpacingToken.self, forKey: .spacingToken)
+        radiusToken = try? container.decodeIfPresent(RadiusToken.self, forKey: .radiusToken)
+        textStyle = try? container.decodeIfPresent(TextStyleName.self, forKey: .textStyle)
     }
 }
 

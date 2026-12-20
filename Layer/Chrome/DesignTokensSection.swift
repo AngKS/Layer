@@ -33,6 +33,40 @@ struct DesignTokensSection: View {
                         get: { tokens.card.fill },
                         set: { fill in Self.edit(model) { $0.card.fill = fill } }
                     ))
+                    ColorField(label: "Card fill dark", color: Binding(
+                        get: { tokens.card.fillDark },
+                        set: { fill in Self.edit(model) { $0.card.fillDark = fill } }
+                    ))
+                }
+                PanelRow("Accent") {
+                    ColorField(label: "Accent", color: Binding(
+                        get: { tokens.colors.accent.light },
+                        set: { colour in Self.edit(model) { $0.colors.accent.light = colour } }
+                    ))
+                    ColorField(label: "Accent dark", color: Binding(
+                        get: { tokens.colors.accent.dark },
+                        set: { colour in Self.edit(model) { $0.colors.accent.dark = colour } }
+                    ))
+                }
+                PanelRow("Label") {
+                    ColorField(label: "Label", color: Binding(
+                        get: { tokens.colors.label.light },
+                        set: { colour in Self.edit(model) { $0.colors.label.light = colour } }
+                    ))
+                    ColorField(label: "Label dark", color: Binding(
+                        get: { tokens.colors.label.dark },
+                        set: { colour in Self.edit(model) { $0.colors.label.dark = colour } }
+                    ))
+                }
+                PanelRow("Background") {
+                    ColorField(label: "Background", color: Binding(
+                        get: { tokens.colors.background.light },
+                        set: { colour in Self.edit(model) { $0.colors.background.light = colour } }
+                    ))
+                    ColorField(label: "Background dark", color: Binding(
+                        get: { tokens.colors.background.dark },
+                        set: { colour in Self.edit(model) { $0.colors.background.dark = colour } }
+                    ))
                 }
                 PanelRow("Text") {
                     size("T", "Title size", \.textSizes.title, of: tokens)

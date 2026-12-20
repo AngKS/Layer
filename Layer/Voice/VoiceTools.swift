@@ -238,7 +238,7 @@ struct SetTextTool: Tool {
 struct StyleElementTool: Tool {
     let actor: any VoiceActing
     let name = "styleElement"
-    let description = "Changes how an element looks: its colour, its text colour, bold, text size, corners, border, shadow, or a toggle's state."
+    let description = "Changes how an element looks: its colour, its text colour, bold, text size, corners, border, shadow, a toggle's state, a design token such as token accent or text token label, a Dynamic Type style such as text style title, or a radius token such as radius token medium."
 
     @Generable
     struct Arguments {

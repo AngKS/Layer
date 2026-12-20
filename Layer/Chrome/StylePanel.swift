@@ -59,8 +59,7 @@ private extension LayerNode {
     var hasTextAlignment: Bool { traits.contains(.textAlignment) }
     var hasEffects: Bool { kind.spec.hasEffects }
 
-    var shownTint: RGBColor { style.tint ?? kind.spec.tint }
-    var resolvedCornerRadius: CGFloat { style.cornerRadius ?? kind.spec.cornerRadius.points(in: frame) }
+    var shownTint: RGBColor { resolvedTint }
 }
 
 extension StylePanel {
@@ -130,9 +129,18 @@ private struct ElementSettings: View {
             HStack(spacing: 8) {
                 if node.hasCornerRadius {
                     NumberField("R", label: "Corner radius", value: Binding(
-                        get: { node.resolvedCornerRadius },
-                        set: { radius in change { $0.style.cornerRadius = radius } }
+                        get: { node.resolvedCornerRadius(tokens: model.store.tree.settings.tokens) },
+                        set: { radius in change { $0.style.cornerRadius = radius; $0.style.radiusToken = nil } }
                     ), range: 0...999)
+                    TokenPicker("Radius token", tokens: RadiusToken.allCases.map(\.rawValue), selection: Binding(
+                        get: { node.style.radiusToken?.rawValue },
+                        set: { name in
+                            change {
+                                $0.style.radiusToken = name.flatMap(RadiusToken.init(rawValue:))
+                                if name != nil { $0.style.cornerRadius = nil }
+                            }
+                        }
+                    ))
                 }
                 if node.hasEffects {
                     NumberField("%", label: "Opacity", value: Binding(
@@ -157,6 +165,10 @@ private struct ElementSettings: View {
             if node.hasFill {
                 PanelRow("Fill") {
                     ColorField(label: "Fill colour", color: Binding(get: { node.shownTint }, set: { color in change { $0.style.tint = color } }))
+                    TokenPicker("Fill token", selection: Binding(
+                        get: { node.style.tintToken },
+                        set: { token in change { $0.style.tintToken = token; if token != nil { $0.style.tint = nil } } }
+                    ))
                 }
             }
             if node.hasBorder {
@@ -188,8 +200,17 @@ private struct ElementSettings: View {
                 HStack(spacing: 8) {
                     NumberField("pt", label: "Font size", value: Binding(
                         get: { StylePanel.fontSizeShown(for: node, tokens: model.store.tree.settings.tokens) },
-                        set: { size in change { $0.style.fontSize = size } }
+                        set: { size in change { $0.style.fontSize = size; $0.style.textStyle = nil } }
                     ), range: 6...400)
+                    TokenPicker("Text style", tokens: TextStyleName.allCases.map(\.rawValue), selection: Binding(
+                        get: { node.style.textStyle?.rawValue },
+                        set: { name in
+                            change {
+                                $0.style.textStyle = name.flatMap(TextStyleName.init(rawValue:))
+                                if name != nil { $0.style.fontSize = nil }
+                            }
+                        }
+                    ))
                         .frame(width: 84)
                     Spacer(minLength: 0)
                     Picker("Weight", selection: Binding(get: { node.resolvedFontWeight }, set: { weight in change { $0.style.fontWeight = weight } })) {
@@ -204,6 +225,10 @@ private struct ElementSettings: View {
                         set: { color in change { $0.style.textColor = RGBColor(UIColor(color)) } }
                     ), supportsOpacity: false)
                         .labelsHidden()
+                    TokenPicker("Text token", selection: Binding(
+                        get: { node.style.textColorToken },
+                        set: { token in change { $0.style.textColorToken = token; if token != nil { $0.style.textColor = nil } } }
+                    ))
                 }
                 if node.hasTextAlignment {
                     Picker("Text alignment", selection: Binding(
@@ -352,6 +377,38 @@ private struct CardLook: View {
     }
 }
 
+private struct TokenPicker: View {
+    let title: String
+    let tokens: [String]
+    @Binding var selection: String?
+
+    init(_ title: String, tokens: [String] = ColorToken.allCases.map(\.rawValue), selection: Binding<String?>) {
+        self.title = title
+        self.tokens = tokens
+        self._selection = selection
+    }
+
+    init(_ title: String, selection: Binding<ColorToken?>) {
+        self.title = title
+        tokens = ColorToken.allCases.map(\.rawValue)
+        _selection = Binding(
+            get: { selection.wrappedValue?.rawValue },
+            set: { selection.wrappedValue = $0.flatMap(ColorToken.init(rawValue:)) }
+        )
+    }
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            Text("None").tag(String?.none)
+            ForEach(tokens, id: \.self) { token in
+                Text(token).tag(Optional(token))
+            }
+        }
+        .labelsHidden()
+        .accessibilityLabel(title)
+    }
+}
+
 private struct FrameSettings: View {
     @Environment(AppModel.self) private var model
     let screen: TreeScreen
@@ -383,6 +440,15 @@ private struct FrameSettings: View {
                 get: { (screen.scale * 100).rounded() },
                 set: { percent in change { $0.scale = percent / 100 } }
             ), range: 15...200)
+            Picker("Appearance", selection: Binding(
+                get: { screen.resolvedColorScheme },
+                set: { scheme in change { $0.colorScheme = scheme } }
+            )) {
+                Text("Light").tag(ColorSchemeChoice.light)
+                Text("Dark").tag(ColorSchemeChoice.dark)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Screen appearance")
         }
 
         LayoutSection(id: screen.root.id, layout: screen.root.resolvedLayout, padding: screen.root.padding, isScreenRoot: true,
@@ -518,7 +584,7 @@ private struct LeafStyleSections<Angle: View>: View {
                 HStack(spacing: 8) {
                     if let rounded {
                         NumberField("R", label: "Corner radius", value: Binding(
-                            get: { rounded.resolvedCornerRadius },
+                            get: { rounded.resolvedCornerRadius(tokens: model.store.tree.settings.tokens) },
                             set: { radius in change(ids, unlockedOnly: true, where: \.hasCornerRadius) { $0.style.cornerRadius = radius } }
                         ), range: 0...999)
                     }

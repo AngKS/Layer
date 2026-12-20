@@ -56,7 +56,7 @@ enum SwiftUICodeGenerator {
     static func code(for screen: TreeScreen, in context: Context, settings: CodeSettings) -> String {
         let view = view(for: screen, in: context, settings: settings)
         var lines = view.lines
-        if view.usesTokens { lines += [""] + tokenEnum(in: context) }
+        if view.usesTokens { lines += ["", "import UIKit"] + tokenEnum(in: context) }
         lines += preview(for: screen, in: context, settings: settings)
         return lines.joined(separator: "\n")
     }
@@ -79,11 +79,16 @@ enum SwiftUICodeGenerator {
         #endif
         var writer = ScreenWriter(screen: screen, context: context, settings: settings)
         let body = writer.body()
-        let imports = Self.imports(in: screen.root).union(["SwiftUI"]).sorted().map { "import \($0)" }
+        var needed = Self.imports(in: screen.root).union(["SwiftUI"])
+        if writer.usesTokens || body.contains(where: { $0.contains("DesignTokens.") }) || body.contains(where: { $0.contains("UIColor") }) {
+            needed.insert("UIKit")
+        }
+        let imports = needed.sorted().map { "import \($0)" }
         var lines = imports + ["", "struct \(context.typeName(of: screen)): View {", "    var body: some View {"]
         lines += body.map { "        " + $0 }
         lines += ["    }", "}"]
-        return (lines, writer.usesTokens)
+        let usesTokens = writer.usesTokens || lines.contains { $0.contains("DesignTokens.") }
+        return (lines, usesTokens)
     }
 
     static func imports(in node: LayerNode) -> Set<String> {
@@ -152,6 +157,9 @@ extension SwiftUICodeGenerator {
                 root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root + [".navigationTitle(\(SwiftUICodeGenerator.literal(navigationTitle.content.text)))"]) + ["}"]
             }
             if let screenTabBar { root = tabView(screenTabBar, holding: root) }
+            if let scheme = screen.colorScheme {
+                root.append(".preferredColorScheme(.\(scheme.rawValue))")
+            }
             return root
         }
     }
@@ -611,6 +619,11 @@ extension SwiftUICodeGenerator {
     static func color(_ tint: RGBColor) -> String {
         func component(_ value: Double) -> String { String(format: "%.2f", value) }
         return "Color(red: \(component(tint.red)), green: \(component(tint.green)), blue: \(component(tint.blue)))"
+    }
+
+    static func adaptive(_ pair: AdaptiveColor) -> String {
+        if pair.light == pair.dark { return color(pair.light) }
+        return "Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(\(color(pair.dark))) : UIColor(\(color(pair.light))) })"
     }
 }
 

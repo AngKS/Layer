@@ -27,8 +27,13 @@ enum RecipePrinter {
                 .flatMap { lines(of: $0, for: leaf, reading: reading, at: target, frames: frames, isPart: true) }
                 .map { "    " + $0 }
         }
-        let tint = Generator.color(reading.colour(.style(.tint)))
-        let radius = Generator.number(reading.points(.style(.cornerRadius)))
+        let tint = paint(.style(.tint), of: leaf, reading: reading)
+        let radius: String
+        if leaf.node.style.cornerRadius == nil, let token = leaf.node.style.radiusToken {
+            radius = "DesignTokens.\(token.codeName)"
+        } else {
+            radius = Generator.number(reading.points(.style(.cornerRadius)))
+        }
 
         switch step.view {
         case .text(let words, _), .note(let words):
@@ -216,11 +221,11 @@ enum RecipePrinter {
         case .multilineTextAlignment(let value):
             return [".multilineTextAlignment(.\(reading.alignment(value).rawValue))"]
         case .tint(let value):
-            return [".tint(\(Generator.color(reading.colour(value))))"]
+            return [".tint(\(paint(value, of: leaf, reading: reading)))"]
         case .padding(let amount, let acrossOnly):
             return [acrossOnly ? ".padding(.horizontal, \(Generator.number(amount)))" : ".padding(\(Generator.number(amount)))"]
         case .background(let fill, let radius):
-            return [".background(\(Generator.color(reading.colour(fill))), in: .rect(cornerRadius: \(Generator.number(reading.points(radius)))))"]
+            return [".background(\(paint(fill, of: leaf, reading: reading)), in: .rect(cornerRadius: \(Generator.number(reading.points(radius)))))"]
         case .clipShape(let radius):
             return [".clipShape(\(leaf.isCircular ? ".circle" : ".rect(cornerRadius: \(Generator.number(reading.points(radius))))"))"]
         case .resizable:
@@ -240,11 +245,22 @@ enum RecipePrinter {
 
     private static func paint(_ value: Recipe.Value, of leaf: SwiftUICodeGenerator.Leaf, reading: RecipeReading) -> String {
         if case .role(let role) = value { return role == .secondary ? ".secondary" : ".tertiary" }
+        if case .style(.tint) = value, leaf.node.style.tint == nil {
+            if let token = leaf.node.style.tintToken { return "DesignTokens.\(token.codeName)" }
+            if let surface = leaf.node.style.surfaceToken { return "DesignTokens.\(surface.codeName)" }
+        }
+        if case .style(.fill) = value, leaf.node.style.tint == nil {
+            if let token = leaf.node.style.tintToken { return "DesignTokens.\(token.codeName)" }
+            if let surface = leaf.node.style.surfaceToken { return "DesignTokens.\(surface.codeName)" }
+        }
         guard case .style(.textColor) = value, !reading.isOwn(.textColor) else {
+            if case .style(.textColor) = value, leaf.node.style.textColor == nil, let token = leaf.node.style.textColorToken {
+                return "DesignTokens.\(token.codeName)"
+            }
             return Generator.color(reading.colour(value))
         }
         if case .onFill = leaf.kind.spec.textColour {
-            return leaf.resolvedButtonLook == .filled ? ".white" : Generator.color(reading.colour(.style(.tint)))
+            return leaf.resolvedButtonLook == .filled ? ".white" : paint(.style(.tint), of: leaf, reading: reading)
         }
         return Generator.color(reading.colour(value))
     }
@@ -256,9 +272,13 @@ enum RecipePrinter {
     }
 
     private static func font(_ form: Recipe.FontForm, of leaf: SwiftUICodeGenerator.Leaf, at target: Recipe.Target) -> String {
+        if leaf.node.style.fontSize == nil, let textStyle = leaf.node.style.textStyle {
+            let weight = leaf.resolvedFontWeight
+            return weight == leaf.kind.spec.fontWeight ? ".\(textStyle.fontName)" : ".\(textStyle.fontName).weight(.\(weight.rawValue))"
+        }
         let size = leaf.resolvedFontSize
         let weight = leaf.resolvedFontWeight
-        let ownsNone = leaf.fontSize == nil && leaf.fontWeight == nil
+        let ownsNone = leaf.fontSize == nil && leaf.fontWeight == nil && leaf.node.style.textStyle == nil
         switch form {
         case .titleStyles:
             if weight == leaf.kind.spec.fontWeight {

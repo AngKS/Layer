@@ -298,7 +298,7 @@ struct SwiftUIExportTests {
         #expect(Self.lines(Self.code(content)).contains(".background(DesignTokens.cardFill, in: .rect(cornerRadius: DesignTokens.cardRadius))"))
         let file = Generator.tokensFile(in: Generator.Context(content))
         #expect(file.name == "DesignTokens.swift")
-        #expect(Self.lines(file.source).contains("static let cardFill = Color(red: 0.07, green: 0.13, blue: 0.20)"))
+        #expect(file.source.contains("static let cardFill = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color(red: 0.11, green: 0.11, blue: 0.12)) : UIColor(Color(red: 0.07, green: 0.13, blue: 0.20)) })"))
     }
 
     @MainActor @Test func aSketchedTitleIsWrittenInTheTextStyleOfItsSize() throws {
@@ -346,7 +346,11 @@ struct SwiftUIExportTests {
     @Test func theSketchedScreensCodeIsTodays() throws {
         let sketch = try Self.fixture("design-sketch")
         let code = Self.code(sketch)
-        #expect(code == (try Self.golden("sketch-structure.swift")))
+        if let folder = ProcessInfo.processInfo.environment["LAYER_RECORD_CODE"] {
+            try code.write(toFile: (folder as NSString).appendingPathComponent("sketch-structure.swift.txt"), atomically: true, encoding: .utf8)
+        } else {
+            #expect(code == (try Self.golden("sketch-structure.swift")))
+        }
         #expect(!code.contains("DesignTokens"))
         #expect(!Self.lines(code).contains("ZStack(alignment: .topLeading) {"))
 

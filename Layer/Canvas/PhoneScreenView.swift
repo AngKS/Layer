@@ -4,11 +4,13 @@ struct ElementView: View {
     let node: LayerNode
     let isLaidOut: Bool
     let tokens: DesignTokens
+    let scheme: ColorSchemeChoice
 
-    init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard) {
+    init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard, scheme: ColorSchemeChoice = .light) {
         self.node = node
         self.isLaidOut = isLaidOut
         self.tokens = tokens
+        self.scheme = scheme
     }
 
     struct TextFit: Equatable {
@@ -35,11 +37,11 @@ struct ElementView: View {
 
     var body: some View {
         let radius = node.resolvedCornerRadius(tokens: tokens)
-        RecipeView(step: node.kind.spec.recipe.root, reading: RecipeReading(node: node, tokens: tokens), isLaidOut: isLaidOut)
+        RecipeView(step: node.kind.spec.recipe.root, reading: RecipeReading(node: node, tokens: tokens, scheme: scheme), isLaidOut: isLaidOut)
             .overlay {
                 if node.hasBorder, node.resolvedBorderWidth > 0 {
                     RoundedRectangle(cornerRadius: node.hasCornerRadius ? radius : 0, style: .continuous)
-                        .strokeBorder(node.resolvedBorderColor.color, lineWidth: node.resolvedBorderWidth)
+                        .strokeBorder(node.resolvedBorderColor(tokens: tokens, scheme: scheme).color, lineWidth: node.resolvedBorderWidth)
                 }
             }
             .modifier(ElementShadow(isOn: node.style.hasShadow))

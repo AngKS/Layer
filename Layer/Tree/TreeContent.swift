@@ -8,8 +8,11 @@ struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys 
     var scale: CGFloat
     var deviceID: String?
     var isLocked: Bool?
+    var colorScheme: ColorSchemeChoice?
     var root: LayerNode
     var unknownKeys = UnknownKeys()
+
+    var resolvedColorScheme: ColorSchemeChoice { colorScheme ?? .light }
 
     var device: DeviceFrame { DeviceFrame.named(deviceID) }
 
@@ -33,7 +36,7 @@ struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys 
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, origin, scale, deviceID, isLocked, root
+        case id, name, origin, scale, deviceID, isLocked, colorScheme, root
     }
 
     init(from decoder: any Decoder) throws {
@@ -44,6 +47,7 @@ struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys 
         scale = try container.decode(CGFloat.self, forKey: .scale)
         deviceID = try container.decodeIfPresent(String.self, forKey: .deviceID)
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked)
+        colorScheme = try? container.decodeIfPresent(ColorSchemeChoice.self, forKey: .colorScheme)
         root = try container.decode(LayerNode.self, forKey: .root)
         unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
         keepRootToDevice()
@@ -58,6 +62,7 @@ struct TreeScreen: Identifiable, Equatable, Sendable, Codable, KeepsUnknownKeys 
         try container.encode(scale, forKey: .scale)
         try container.encodeIfPresent(deviceID, forKey: .deviceID)
         try container.encodeIfPresent(isLocked, forKey: .isLocked)
+        try container.encodeIfPresent(colorScheme, forKey: .colorScheme)
         try container.encode(root, forKey: .root)
     }
 }

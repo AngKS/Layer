@@ -169,13 +169,15 @@ import Testing
 
     static let readByLayout: Set<String> = [
         "id", "kind", "children", "unreadChildren", "layout", "padding", "width", "height", "frame", "rotation", "scale",
-        "pin", "isHidden", "content.text", "content.others", "style.fontSize", "style.fontWeight",
+        "pin", "isHidden", "content.text", "content.others", "style.fontSize", "style.fontWeight", "style.textStyle",
+        "style.spacingToken",
     ]
     static let layoutFree: Set<String> = [
         "name", "isLocked", "accessibility", "sketch", "source", "interaction", "unknownKeys", "unknownPartKeys",
         "content.symbol", "content.shape", "content.imageID", "content.isOn", "content.value", "content.buttonLook",
         "content.ink", "style.tint", "style.textColor", "style.textAlignment", "style.cornerRadius", "style.opacity",
-        "style.borderColor", "style.borderWidth", "style.hasShadow",
+        "style.borderColor", "style.borderWidth", "style.hasShadow", "style.tintToken", "style.textColorToken",
+        "style.borderColorToken", "style.surfaceToken", "style.radiusToken",
     ]
 
     static let readByTheIndex: Set<String> = [
@@ -258,6 +260,13 @@ import Testing
             "style.borderColor": { $0.style.borderColor = RGBColor(hex: 0x007AFF) },
             "style.borderWidth": { $0.style.borderWidth = 2 },
             "style.hasShadow": { $0.style.hasShadow.toggle() },
+            "style.tintToken": { $0.style.tintToken = .accent },
+            "style.textColorToken": { $0.style.textColorToken = .label },
+            "style.borderColorToken": { $0.style.borderColorToken = .separator },
+            "style.surfaceToken": { $0.style.surfaceToken = .card },
+            "style.spacingToken": { $0.style.spacingToken = .large },
+            "style.radiusToken": { $0.style.radiusToken = .medium },
+            "style.textStyle": { $0.style.textStyle = .title },
         ]
     }
 

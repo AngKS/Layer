@@ -305,13 +305,22 @@ struct RecipeView: View {
         step.modifiers.filter { reading.holds($0.when, at: .canvas) }.map(\.modifier)
     }
 
+    private var canvasFont: Font {
+        let weight = reading.weight(.style(.fontWeight)).fontWeight
+        if reading.node.usesDynamicType, let style = reading.node.style.textStyle {
+            return Font.system(style.swiftUI, weight: weight)
+        }
+        return .system(size: reading.points(.style(.fontSize)), weight: weight)
+    }
+
     private func styled(_ view: some View) -> some View {
-        var font = Font.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight)
+        var font = canvasFont
         var colour = reading.colour(.style(.textColor)).color
         var lines = 1
         for modifier in shownModifiers {
             switch modifier {
-            case .font(.textStyle(_, let size)): font = .system(size: size)
+            case .font(.textStyle(_, let size)):
+                if !reading.node.usesDynamicType { font = .system(size: size) }
             case .foregroundStyle(let value): colour = reading.colour(value).color
             case .lineLimit(let limit): lines = limit
             default: break
@@ -338,7 +347,7 @@ struct RecipeView: View {
 
     private func text(_ words: String) -> some View {
         Text(words)
-            .font(.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight))
+            .font(canvasFont)
             .foregroundStyle(reading.colour(.style(.textColor)).color)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -346,8 +355,26 @@ struct RecipeView: View {
 
     private func label(_ words: Recipe.Value) -> some View {
         Text(reading.text(words) ?? "")
-            .font(.system(size: reading.points(.style(.fontSize)), weight: reading.weight(.style(.fontWeight)).fontWeight))
+            .font(canvasFont)
             .foregroundStyle(reading.colour(.style(.textColor)).color)
+    }
+}
+
+private extension TextStyleName {
+    var swiftUI: Font.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .body: .body
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption
+        case .caption2: .caption2
+        }
     }
 }
 

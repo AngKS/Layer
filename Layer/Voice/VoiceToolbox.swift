@@ -451,6 +451,13 @@ final class VoiceToolbox: VoiceActing {
         case .borderWidth: "border width"
         case .opacity: "opacity"
         case .pin: "pin"
+        case .tintToken: "fill token"
+        case .textColorToken: "text token"
+        case .borderColorToken: "border token"
+        case .surfaceToken: "surface token"
+        case .spacingToken: "spacing token"
+        case .radiusToken: "radius token"
+        case .textStyle: "text style"
         }
     }
 
