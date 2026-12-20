@@ -197,6 +197,10 @@ final class Recorder: VoiceActing {
     func endCall() -> String {
         note("endCall", [:], saying: "Hanging up.")
     }
+
+    func batchEdit(operations: [BatchEditOperation]) -> String {
+        note("batchEdit", ["operations": String(operations.count)], saying: "Changed \(operations.count) things.")
+    }
 }
 
 enum Canvas: String {

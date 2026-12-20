@@ -27,6 +27,25 @@ protocol VoiceActing: AnyObject, Sendable {
     @MainActor func undo() -> String
     @MainActor func redo() -> String
     @MainActor func endCall() -> String
+    @MainActor func batchEdit(operations: [BatchEditOperation]) -> String
+}
+
+struct BatchEditOperation: Equatable, Sendable {
+    var op: String
+    var screen: String?
+    var element: String?
+    var kind: String?
+    var text: String?
+    var look: String?
+    var x: String?
+    var y: String?
+    var width: String?
+    var height: String?
+    var takeOut: String?
+    var name: String?
+    var named: String?
+    var relation: String?
+    var target: String?
 }
 
 extension VoiceActing {
@@ -94,7 +113,7 @@ enum VoiceTools {
             GroupElementsTool(actor: actor), SetLayoutTool(actor: actor), UngroupTool(actor: actor), ReorderTool(actor: actor),
             RenameScreenTool(actor: actor), DeleteScreenTool(actor: actor), TidyScreenTool(actor: actor), ChangeScreenDeviceTool(actor: actor),
             ShowTool(actor: actor), PanTool(actor: actor), ZoomTool(actor: actor),
-            UndoTool(actor: actor), RedoTool(actor: actor),
+            UndoTool(actor: actor), RedoTool(actor: actor), BatchEditTool(actor: actor),
         ]
         return canEndCall ? tools + [EndCallTool(actor: actor)] : tools
     }
@@ -136,6 +155,7 @@ enum VoiceTools {
         case "zoom": "Zooming…"
         case "undo": "Undoing…"
         case "redo": "Redoing…"
+        case "batchEdit": "Changing several things…"
         case "endCall": "Hanging up…"
         default: "Working…"
         }
@@ -607,5 +627,100 @@ struct EndCallTool: Tool {
 
     func call(arguments: Arguments) async throws -> String {
         await actor.endCall()
+    }
+}
+
+struct BatchEditTool: Tool {
+    let actor: any VoiceActing
+    let name = "batchEdit"
+    let description = "Makes several changes in one step: add, update, move, delete, restyle or rename. If one change can't be done, none of them are kept."
+
+    @Generable
+    struct Operation {
+        @Guide(description: "One of: add, update, move, delete, restyle, rename.")
+        var op: String
+        @Guide(description: "The screen's handle, such as S1, when the change is to a screen or adds to one.")
+        var screen: String?
+        @Guide(description: "The element's handle, such as E2, when the change is to an element.")
+        var element: String?
+        @Guide(description: "For add: the kind, such as button or title.")
+        var kind: String?
+        @Guide(description: "For add or update: the words on it.")
+        var text: String?
+        @Guide(description: "For add or restyle: look words, comma separated, such as blue, bold.")
+        var look: String?
+        @Guide(description: "For move: left edge.")
+        var x: String?
+        @Guide(description: "For move: top edge.")
+        var y: String?
+        @Guide(description: "For move: width.")
+        var width: String?
+        @Guide(description: "For move: height.")
+        var height: String?
+        @Guide(description: "For move: yes to take it out of its row, column or grid.")
+        var takeOut: String?
+        @Guide(description: "For rename: the new name.")
+        var name: String?
+        @Guide(description: "For delete: the person's word for what to delete.")
+        var named: String?
+        @Guide(description: "For add: below, above, left of or right of another element.")
+        var relation: String?
+        @Guide(description: "For add: the handle of that other element.")
+        var target: String?
+    }
+
+    @Generable
+    struct Arguments {
+        @Guide(description: "The changes to make, in order.")
+        var operations: [Operation]
+    }
+
+    func call(arguments: Arguments) async throws -> String {
+        await actor.batchEdit(operations: arguments.operations.map {
+            BatchEditOperation(
+                op: $0.op, screen: $0.screen, element: $0.element, kind: $0.kind, text: $0.text, look: $0.look,
+                x: $0.x, y: $0.y, width: $0.width, height: $0.height, takeOut: $0.takeOut, name: $0.name,
+                named: $0.named, relation: $0.relation, target: $0.target
+            )
+        })
+    }
+}
+
+enum BatchEditArguments {
+    struct Refusal: Error {
+        var line: String
+    }
+
+    static func operations(fromJSON json: String) -> Result<[BatchEditOperation], Refusal> {
+        guard let data = json.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return .failure(Refusal(line: "The tool arguments weren't a JSON object.")) }
+        return operations(from: object)
+    }
+
+    static func operations(from object: [String: Any]) -> Result<[BatchEditOperation], Refusal> {
+        guard let raw = object["operations"] else { return .failure(Refusal(line: "batchEdit needs an operations array.")) }
+        guard let items = raw as? [Any] else { return .failure(Refusal(line: "batchEdit needs an operations array.")) }
+        var operations: [BatchEditOperation] = []
+        for item in items {
+            guard let fields = item as? [String: Any] else { return .failure(Refusal(line: "Each operation must be a JSON object.")) }
+            guard let op = text(fields["op"]), !op.isEmpty else { return .failure(Refusal(line: "Each operation needs an op.")) }
+            operations.append(BatchEditOperation(
+                op: op, screen: text(fields["screen"]), element: text(fields["element"]), kind: text(fields["kind"]),
+                text: text(fields["text"]), look: text(fields["look"]), x: text(fields["x"]), y: text(fields["y"]),
+                width: text(fields["width"]), height: text(fields["height"]), takeOut: text(fields["takeOut"]),
+                name: text(fields["name"]), named: text(fields["named"]), relation: text(fields["relation"]),
+                target: text(fields["target"])
+            ))
+        }
+        return .success(operations)
+    }
+
+    private static func text(_ value: Any?) -> String? {
+        switch value {
+        case let text as String: text
+        case let number as NSNumber: number.stringValue
+        default: nil
+        }
     }
 }

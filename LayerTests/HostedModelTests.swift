@@ -534,7 +534,7 @@ struct HostedReplyLimitLiveTests {
         let tools = try VoiceTools.all(VoiceToolbox(model: app, handles: VoiceHandles())).map {
             HostedTool(name: $0.name, description: $0.description, schema: try HostedModelExecutor.jsonSchema(of: $0.parameters))
         }
-        #expect(tools.count == 25)
+        #expect(tools.count == 26)
         let conversation = HostedConversation(system: VoiceRules.full, messages: [.init(role: .user, text: "Make the title bigger")], tools: tools)
         await QuietWindow.wait()
         var events: [HostedModelClient.StreamEvent] = []

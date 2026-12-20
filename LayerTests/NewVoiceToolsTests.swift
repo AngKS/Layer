@@ -366,8 +366,8 @@ struct NewVoiceToolsTests {
 
     @Test func theToolListsGrew() {
         let bench = bench()
-        #expect(VoiceTools.all(bench.box).count == 25)
-        #expect(VoiceTools.all(bench.box, canEndCall: false).count == 24)
+        #expect(VoiceTools.all(bench.box).count == 26)
+        #expect(VoiceTools.all(bench.box, canEndCall: false).count == 25)
         #expect(VoiceTools.forEmptyCanvas(bench.box).map(\.name) == ["createScreen", "show", "zoom", "undo", "redo", "endCall"])
         #expect(Set(VoiceTools.all(bench.box).map(\.name)).isSuperset(of: ["groupElements", "setLayout", "ungroup", "reorder"]))
         #expect(["groupElements", "setLayout", "ungroup", "reorder"].map(VoiceTools.step(for:))
@@ -511,8 +511,8 @@ struct NewVoiceToolsTests {
         let all = VoiceTools.all(bench.box).map(\.name)
         let compact = VoiceTools.compact(bench.box).map(\.name)
         #expect(compact == all.filter { $0 != "setLayout" && $0 != "reorder" })
-        #expect(compact.count == 23)
-        #expect(VoiceTools.compact(bench.box, canEndCall: false).count == 22)
+        #expect(compact.count == 24)
+        #expect(VoiceTools.compact(bench.box, canEndCall: false).count == 23)
         #expect(VoiceProfile.onDeviceTools(bench.box, canEndCall: true, hasScreens: true).map(\.name) == compact)
         #expect(VoiceProfile.onDeviceTools(bench.box, canEndCall: false, hasScreens: false).map(\.name)
             == VoiceTools.forEmptyCanvas(bench.box, canEndCall: false).map(\.name))
