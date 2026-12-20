@@ -75,13 +75,19 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
     var title: String?
     var settings = CanvasSettings()
     var components: [UserComponent] = []
+    var startScreenID: UUID?
     var unknownKeys = UnknownKeys()
     var manifestUnknownKeys = UnknownKeys()
 
     init() {}
 
+    var resolvedStartScreenID: UUID? {
+        if let startScreenID, screens.contains(where: { $0.id == startScreenID }) { return startScreenID }
+        return screens.first?.id
+    }
+
     enum CodingKeys: String, CodingKey {
-        case screens, canvas, title, settings, components
+        case screens, canvas, title, settings, components, startScreenID
     }
 
     init(from decoder: any Decoder) throws {
@@ -104,6 +110,7 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
         title = try container.decodeIfPresent(String.self, forKey: .title)
         settings = try container.decodeIfPresent(CanvasSettings.self, forKey: .settings) ?? CanvasSettings()
         components = (try? container.decodeIfPresent([UserComponent].self, forKey: .components)) ?? []
+        startScreenID = try container.decodeIfPresent(UUID.self, forKey: .startScreenID)
         unknownKeys = try UnknownKeys(from: decoder, besides: CodingKeys.self)
     }
 
@@ -117,6 +124,7 @@ struct TreeContent: Equatable, Sendable, Codable, KeepsUnknownKeys {
         try container.encodeIfPresent(title, forKey: .title)
         try container.encode(settings, forKey: .settings)
         if !components.isEmpty { try container.encode(components, forKey: .components) }
+        try container.encodeIfPresent(startScreenID, forKey: .startScreenID)
     }
 }
 

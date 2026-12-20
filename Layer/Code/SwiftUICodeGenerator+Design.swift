@@ -58,11 +58,15 @@ extension SwiftUICodeGenerator {
         guard !lines.isEmpty else { return lines }
         guard let interaction = node.interaction else { return lines }
         switch interaction {
-        case .push(let screenID):
+        case .push(let screenID, _):
             let destination = typeNames[screenID] ?? "Screen"
             return ["NavigationLink {", "    \(destination)()", "} label: {"] + indented(lines) + ["}"]
-        case .presentSheet(let screenID):
+        case .presentSheet(let screenID, _):
             return ["Button { showsSheet\(sheetToken(screenID)) = true } label: {"] + indented(lines) + ["}", ".buttonStyle(.plain)"]
+        case .fullScreenCover(let screenID, _):
+            return ["Button { showsCover\(sheetToken(screenID)) = true } label: {"] + indented(lines) + ["}", ".buttonStyle(.plain)"]
+        case .switchTab(let screenID, _):
+            return ["Button { showsTab\(sheetToken(screenID)) = true } label: {"] + indented(lines) + ["}", ".buttonStyle(.plain)"]
         case .dismiss:
             return ["Button { dismiss() } label: {"] + indented(lines) + ["}", ".buttonStyle(.plain)"]
         }
@@ -80,27 +84,52 @@ extension SwiftUICodeGenerator {
         for id in sheetIDs(in: screen.root) {
             lines.append("    @State private var showsSheet\(sheetToken(id)) = false")
         }
+        for id in coverIDs(in: screen.root) {
+            lines.append("    @State private var showsCover\(sheetToken(id)) = false")
+        }
+        for id in tabIDs(in: screen.root) {
+            lines.append("    @State private var showsTab\(sheetToken(id)) = false")
+        }
         return lines
     }
 
     static func holdsDismiss(in node: LayerNode) -> Bool {
-        if node.interaction == .dismiss { return true }
+        if node.interaction?.isDismiss == true { return true }
         return node.children.contains(where: holdsDismiss(in:))
     }
 
     static func holdsPush(in node: LayerNode) -> Bool {
         if case .push = node.interaction { return true }
+        if case .switchTab = node.interaction { return true }
         return node.children.contains(where: holdsPush(in:))
     }
 
     static func sheetIDs(in node: LayerNode) -> [UUID] {
-        var ids: [UUID] = []
+        ids(in: node) { interaction in
+            if case .presentSheet(let id, _) = interaction { id } else { nil }
+        }
+    }
+
+    static func coverIDs(in node: LayerNode) -> [UUID] {
+        ids(in: node) { interaction in
+            if case .fullScreenCover(let id, _) = interaction { id } else { nil }
+        }
+    }
+
+    static func tabIDs(in node: LayerNode) -> [UUID] {
+        ids(in: node) { interaction in
+            if case .switchTab(let id, _) = interaction { id } else { nil }
+        }
+    }
+
+    private static func ids(in node: LayerNode, of screenID: (LayerInteraction) -> UUID?) -> [UUID] {
+        var found: [UUID] = []
         func walk(_ node: LayerNode) {
-            if case .presentSheet(let id) = node.interaction, !ids.contains(id) { ids.append(id) }
+            if let interaction = node.interaction, let id = screenID(interaction), !found.contains(id) { found.append(id) }
             for child in node.children { walk(child) }
         }
         walk(node)
-        return ids
+        return found
     }
 
     static func destinationStubs(for screen: TreeScreen, in context: Context) -> [String] {
@@ -187,10 +216,19 @@ extension SwiftUICodeGenerator.ScreenWriter {
     func holdsPush(in node: LayerNode) -> Bool { SwiftUICodeGenerator.holdsPush(in: node) }
 
     func sheetModifiers(in root: LayerNode) -> [String] {
-        SwiftUICodeGenerator.sheetIDs(in: root).compactMap { id in
+        let sheets = SwiftUICodeGenerator.sheetIDs(in: root).compactMap { id -> String? in
             guard let name = context.typeNames[id] else { return nil }
             return ".sheet(isPresented: $showsSheet\(SwiftUICodeGenerator.sheetToken(id))) { \(name)() }"
         }
+        let covers = SwiftUICodeGenerator.coverIDs(in: root).compactMap { id -> String? in
+            guard let name = context.typeNames[id] else { return nil }
+            return ".fullScreenCover(isPresented: $showsCover\(SwiftUICodeGenerator.sheetToken(id))) { \(name)() }"
+        }
+        let tabs = SwiftUICodeGenerator.tabIDs(in: root).compactMap { id -> String? in
+            guard let name = context.typeNames[id] else { return nil }
+            return ".navigationDestination(isPresented: $showsTab\(SwiftUICodeGenerator.sheetToken(id))) { \(name)() }"
+        }
+        return sheets + covers + tabs
     }
 
     func instanceCall(_ node: LayerNode) -> [String] {

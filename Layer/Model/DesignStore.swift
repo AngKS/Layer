@@ -251,7 +251,20 @@ final class DesignStore {
     }
 
     func deleteScreen(_ id: TreeScreen.ID) {
-        change { $0.screens.removeAll { $0.id == id } }
+        change {
+            $0.screens.removeAll { $0.id == id }
+            if $0.startScreenID == id { $0.startScreenID = nil }
+        }
+    }
+
+    func setStartScreen(_ id: UUID?) {
+        let resolved = id.flatMap { candidate in content.screens.contains(where: { $0.id == candidate }) ? candidate : nil }
+        guard content.startScreenID != resolved else { return }
+        change { $0.startScreenID = resolved }
+    }
+
+    func wire(_ nodeID: UUID, to interaction: LayerInteraction?) {
+        update(nodeID) { $0.interaction = interaction }
     }
 
     func setTitle(_ title: String?, undoable: Bool = true) {

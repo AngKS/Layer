@@ -37,7 +37,7 @@ struct CanvasScreen: View {
                 }
 
                 InkCanvas(
-                    model: model, tool: model.tool, isLocked: model.isCanvasLocked,
+                    model: model, tool: model.canvasMode == .flow ? .select : model.tool, isLocked: model.isCanvasLocked,
                     hidesPalette: usesSheets && (model.isLayersOpen || model.isInspectorOpen),
                     fingerDraws: model.fingerDraws,
                     watchesPencil: model.needsPencilDetector,
@@ -56,11 +56,14 @@ struct CanvasScreen: View {
                 .allowsHitTesting(false)
 
                 PreviewPlayView()
-                SelectionLayer()
-                HoverOutline()
-                HoverToolPreview()
-                SweepOutline()
-                SelectionActions()
+                if model.canvasMode == .design {
+                    SelectionLayer()
+                    HoverOutline()
+                    HoverToolPreview()
+                    SweepOutline()
+                    SelectionActions()
+                }
+                FlowLayer()
                 SqueezePalette()
                 SuggestionPill()
                 PenCursor(pen: model.pen)

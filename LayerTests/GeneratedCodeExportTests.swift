@@ -245,11 +245,19 @@ struct GeneratedCodeExportTests {
         detail.root.layout = column
         var sheet = TreeScreen(name: "Sheet", origin: CGPoint(x: 1000, y: 0), scale: 1, deviceID: nil)
         sheet.root.layout = column
+        var cover = TreeScreen(name: "Cover", origin: CGPoint(x: 1500, y: 0), scale: 1, deviceID: nil)
+        cover.root.layout = column
+        var tab = TreeScreen(name: "Tab", origin: CGPoint(x: 2000, y: 0), scale: 1, deviceID: nil)
+        tab.root.layout = column
         var title = Tests.leaf(.title, "Welcome")
         var open = Tests.leaf(.button, "Open")
         open.interaction = .push(screenID: detail.id)
         var more = Tests.leaf(.button, "More")
         more.interaction = .presentSheet(screenID: sheet.id)
+        var rise = Tests.leaf(.button, "Rise")
+        rise.interaction = .fullScreenCover(screenID: cover.id)
+        var jump = Tests.leaf(.button, "Jump")
+        jump.interaction = .switchTab(screenID: tab.id)
         var disabled = Tests.leaf(.button, "Wait")
         disabled.controlState = .disabled
         var selected = Tests.leaf(.button, "Pick")
@@ -257,10 +265,12 @@ struct GeneratedCodeExportTests {
         var failed = Tests.leaf(.textField, "Email")
         failed.controlState = .error
         var close = Tests.leaf(.button, "Close")
-        close.interaction = .dismiss
-        home.root.children = [title, open, more, disabled, selected, failed]
+        close.interaction = .dismiss()
+        home.root.children = [title, open, more, rise, jump, disabled, selected, failed]
         detail.root.children = [Tests.leaf(.title, "Detail"), close]
         sheet.root.children = [Tests.leaf(.body, "Sheet")]
+        cover.root.children = [Tests.leaf(.body, "Cover")]
+        tab.root.children = [Tests.leaf(.body, "Tab")]
         var label = Tests.leaf(.title, "Card")
         var root = LayerNode(kind: .group)
         root.layout = column
@@ -271,7 +281,7 @@ struct GeneratedCodeExportTests {
         instance.frame = CGRect(x: 20, y: 360, width: 300, height: 80)
         home.root.children.append(instance)
         var content = TreeContent()
-        content.screens = [home, detail, sheet]
+        content.screens = [home, detail, sheet, cover, tab]
         content.components = [component]
         return content
     }

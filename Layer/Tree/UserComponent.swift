@@ -12,51 +12,6 @@ enum ControlState: String, Equatable, Sendable, Codable, CaseIterable {
     }
 }
 
-enum LayerInteraction: Equatable, Sendable {
-    case push(screenID: UUID)
-    case presentSheet(screenID: UUID)
-    case dismiss
-
-    var screenID: UUID? {
-        switch self {
-        case .push(let screenID), .presentSheet(let screenID): screenID
-        case .dismiss: nil
-        }
-    }
-}
-
-extension LayerInteraction: Codable {
-    private enum CodingKeys: String, CodingKey { case kind, screenID }
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        switch try container.decode(String.self, forKey: .kind) {
-        case "push":
-            self = .push(screenID: try container.decode(UUID.self, forKey: .screenID))
-        case "presentSheet", "sheet":
-            self = .presentSheet(screenID: try container.decode(UUID.self, forKey: .screenID))
-        case "dismiss":
-            self = .dismiss
-        case let other:
-            throw DecodingError.dataCorruptedError(forKey: .kind, in: container, debugDescription: other)
-        }
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        switch self {
-        case .push(let screenID):
-            try container.encode("push", forKey: .kind)
-            try container.encode(screenID, forKey: .screenID)
-        case .presentSheet(let screenID):
-            try container.encode("presentSheet", forKey: .kind)
-            try container.encode(screenID, forKey: .screenID)
-        case .dismiss:
-            try container.encode("dismiss", forKey: .kind)
-        }
-    }
-}
-
 struct ComponentOverride: Equatable, Sendable, Codable {
     var nodeID: UUID
     var text: String?
@@ -149,52 +104,5 @@ enum ComponentResolver {
         }
         used.insert(name.lowercased())
         return name
-    }
-}
-
-enum PreviewPlay {
-    struct Session: Equatable, Sendable {
-        var origin: UUID
-        var stack: [UUID]
-        var sheet: UUID?
-
-        var shown: UUID { sheet ?? stack.last ?? origin }
-    }
-
-    static func start(on screenID: UUID) -> Session {
-        Session(origin: screenID, stack: [screenID], sheet: nil)
-    }
-
-    static func applying(_ interaction: LayerInteraction, to session: Session, screens: [TreeScreen]) -> Session {
-        var next = session
-        switch interaction {
-        case .push(let screenID):
-            guard screens.contains(where: { $0.id == screenID }) else { return session }
-            next.sheet = nil
-            next.stack.append(screenID)
-        case .presentSheet(let screenID):
-            guard screens.contains(where: { $0.id == screenID }) else { return session }
-            next.sheet = screenID
-        case .dismiss:
-            if next.sheet != nil {
-                next.sheet = nil
-            } else if next.stack.count > 1 {
-                next.stack.removeLast()
-            }
-        }
-        return next
-    }
-
-    static func interaction(at node: LayerNode, in root: LayerNode) -> LayerInteraction? {
-        if let found = node.interaction { return found }
-        return firstInteraction(in: root)
-    }
-
-    private static func firstInteraction(in node: LayerNode) -> LayerInteraction? {
-        if let interaction = node.interaction { return interaction }
-        for child in node.children {
-            if let found = firstInteraction(in: child) { return found }
-        }
-        return nil
     }
 }
