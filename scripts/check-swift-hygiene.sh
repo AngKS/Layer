@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-roots=(Layer LayerTests LayerUITests Tools/LayerMCP)
+roots=(Layer LayerClip LayerTests LayerUITests Tools/LayerMCP)
 for root in "${roots[@]}"; do
   [ -d "$root" ] || { echo "check-swift-hygiene: $root is missing" >&2; exit 2; }
 done

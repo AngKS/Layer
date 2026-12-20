@@ -134,6 +134,10 @@ struct CanvasScreen: View {
         .sheet(isPresented: sheet(\.isInspectorOpen)) {
             PanelSheet(model: model) { StylePanel(isSheet: true) }
         }
+        .sheet(isPresented: Binding(get: { model.flowShare.isSheetOpen }, set: { model.flowShare.isSheetOpen = $0 })) {
+            FlowShareSheet()
+                .environment(model)
+        }
         .overlay {
             if !isInCall {
                 ViewControls()

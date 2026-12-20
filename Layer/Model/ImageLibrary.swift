@@ -49,6 +49,10 @@ final class ImageLibrary {
         }
     }
 
+    func data(for id: UUID) -> Data? {
+        data[id]
+    }
+
     func image(_ id: UUID?) -> UIImage? {
         _ = revision
         guard let id else { return nil }
