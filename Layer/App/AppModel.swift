@@ -82,6 +82,7 @@ final class AppModel {
     private(set) var designID: String?
     private(set) var syncState = SyncState.local(canUseICloud: false)
     var keptVersionsNotice: String?
+    var keptVersionsNoticeTitle = "Another Version Was Kept"
 
     @ObservationIgnored weak var drags: CanvasDrags?
 
@@ -762,7 +763,7 @@ final class AppModel {
     }
 
     @ObservationIgnored private var fileCheck: Task<Void, Never>?
-    @ObservationIgnored var keepConflictingVersions: @Sendable (URL) async -> [String] = { await CloudFile.keepConflictingVersions(of: $0) }
+    @ObservationIgnored var keepConflictingVersions: @Sendable (URL) async -> SettledConflicts = { await CloudFile.keepConflictingVersions(of: $0) }
 
     @ObservationIgnored var isActive = true {
         didSet { if isActive, !oldValue { OpenDesigns.shared.activated(self) } }
@@ -779,12 +780,10 @@ final class AppModel {
         fileCheck?.cancel()
         fileCheck = Task { [weak self] in
             guard let keep = self?.keepConflictingVersions else { return }
-            let copies = await keep(url)
-            if !copies.isEmpty, let self, !isClosed, fileURL == url {
-                let names = copies.map { "“\($0)”" }.formatted(.list(type: .and))
-                keptVersionsNotice = copies.count == 1
-                    ? "This design was changed on another device at the same time. That version is kept as \(names), beside this one."
-                    : "This design was changed on other devices at the same time. Those versions are kept as \(names), beside this one."
+            let settled = await keep(url)
+            if let notice = settled.notice, let self, !isClosed, fileURL == url {
+                keptVersionsNoticeTitle = settled.noticeTitle
+                keptVersionsNotice = notice
             }
             guard !Task.isCancelled else { return }
             let state = await Task.detached { CloudFile.syncState(of: url) }.value

@@ -44,10 +44,13 @@ final class DesignStore {
     #endif
 
     @ObservationIgnored private let followsTheRules: Bool
+    @ObservationIgnored private let ink = SharedInk()
 
     init(content: TreeContent = TreeContent()) {
-        self.content = content
-        followsTheRules = Self.rulesLeaveAsItIs(content)
+        var held = content
+        ink.share(&held)
+        self.content = held
+        followsTheRules = Self.rulesLeaveAsItIs(held)
     }
 
     private static func rulesLeaveAsItIs(_ content: TreeContent) -> Bool {
@@ -74,6 +77,37 @@ final class DesignStore {
         keptIndex = KeptIndex(index: index, content: content, version: changeCount)
         return index
     }
+
+    #if DEBUG
+    var uniqueHistoryInkBlobs: Int { historyInkIdentity().blobs }
+    var uniqueHistoryInkBytes: Int { historyInkIdentity().bytes }
+
+    private func historyInkIdentity() -> (blobs: Int, bytes: Int) {
+        var seen: Set<UInt> = []
+        var bytes = 0
+        func take(_ tree: TreeContent) {
+            tree.eachInk { ink in
+                ink.withUnsafeBytes { buffer in
+                    guard let base = buffer.baseAddress else { return }
+                    let id = UInt(bitPattern: base)
+                    guard seen.insert(id).inserted else { return }
+                    bytes += ink.count
+                }
+            }
+        }
+        take(content)
+        for steps in [undoable, redoable] {
+            for weak in steps {
+                guard let step = weak.step else { continue }
+                for run in step.runs {
+                    take(run.before)
+                    take(run.after)
+                }
+            }
+        }
+        return (seen.count, bytes)
+    }
+    #endif
 
     @ObservationIgnored private var targets: (entered: Set<UUID>, found: TreeTargets)?
 
@@ -232,13 +266,16 @@ final class DesignStore {
 
     func numberTitle(_ numbered: String, for title: String) {
         guard content.title == title, numbered != title else { return }
+        internLive()
         let before = content
         isChanging = true
         content.title = numbered
+        internLive()
         isChanging = false
         for steps in [undoable, redoable] {
             steps.last { $0.step?.lastNamed == title }?.step?.record(from: before, to: content, change: changeCount)
         }
+        pruneInk()
         onChange?(content)
     }
 
@@ -524,6 +561,7 @@ final class DesignStore {
     }
 
     private func change(_ body: (inout TreeContent) -> Void) {
+        internLive()
         let before = content
         let count = changeCount
         let ahead = laidOutAhead
@@ -534,6 +572,7 @@ final class DesignStore {
         Self.applying(body, to: &content, previous: before, followingTheRules: followsTheRules, laidOutAhead: ahead,
                       followingPlacements: !keepsPlacementIntents, decliningWhatLeftAStructure: !isUndoingOrRedoing,
                       structures: structures)
+        internLive()
         isChanging = false
         guard changeCount != count else { return }
         let owner = acting ?? implicitOwner
@@ -548,14 +587,17 @@ final class DesignStore {
             register(step)
         }
         step.record(from: before, to: content, change: changeCount)
+        pruneInk()
         onChange?(content)
     }
 
     @discardableResult
     func markDeclinedOutsideTheHistory(_ ids: [UUID]) -> Bool {
-        let marked = Self.declining(Set(ids), in: content)
+        var marked = Self.declining(Set(ids), in: content)
         guard marked != content else { return false }
+        ink.share(&marked)
         content = marked
+        pruneInk()
         return true
     }
 
@@ -687,6 +729,7 @@ final class DesignStore {
     private func forget(_ step: HistoryStep) {
         undoable.removeAll { $0.step == nil || $0.step === step }
         redoable.removeAll { $0.step == nil || $0.step === step }
+        pruneInk()
     }
 
     var nextRedoIsCommand: Bool { redoable.last { $0.step != nil }?.step?.isCommand == true }
@@ -747,6 +790,7 @@ final class DesignStore {
                 undoable.removeFirst(undoable.count - undoManager.levelsOfUndo)
             }
             if !undoManager.isRedoing { redoable = [] }
+            pruneInk()
         }
         if !undoManager.isUndoing {
             for edit in edits where edit.step != nil && edit.step !== step { edit.later.append(Weak(step: step)) }
@@ -772,11 +816,81 @@ final class DesignStore {
         let current = content
         var result = step.undone(from: current)
         TreeRules.apply(to: &result, after: current, kept: followsTheRules ? current : nil)
+        ink.share(&result)
         content = result
-        let reverse = HistoryStep(runs: [.init(before: current, after: result)])
+        var held = current
+        ink.share(&held)
+        let reverse = HistoryStep(runs: [.init(before: held, after: result)])
         reverse.isCommand = step.isCommand
         reverse.name = step.name
         register(reverse)
+        pruneInk()
         for edit in edits where edit.step === step { edit.step = nil }
+    }
+
+    private func internLive() {
+        ink.share(&content)
+    }
+
+    private func pruneInk() {
+        var kept = [content]
+        if let keptIndex { kept.append(keptIndex.content) }
+        for steps in [undoable, redoable] {
+            for weak in steps {
+                guard let step = weak.step else { continue }
+                for run in step.runs {
+                    kept.append(run.before)
+                    kept.append(run.after)
+                }
+            }
+        }
+        ink.dropUnused(keeping: kept)
+    }
+}
+
+@MainActor
+private final class SharedInk {
+    private var blobs: [Data: Data] = [:]
+
+    func share(_ content: inout TreeContent) {
+        content.shareInk { kept($0) }
+    }
+
+    func dropUnused(keeping contents: [TreeContent]) {
+        var live: Set<Data> = []
+        for content in contents {
+            content.eachInk { live.insert($0) }
+        }
+        blobs = blobs.filter { live.contains($0.key) }
+    }
+
+    private func kept(_ ink: Data) -> Data {
+        if let existing = blobs[ink] { return existing }
+        blobs[ink] = ink
+        return ink
+    }
+}
+
+private extension TreeContent {
+    mutating func shareInk(_ keep: (Data) -> Data) {
+        for index in canvas.indices { canvas[index].shareInk(keep) }
+        for index in screens.indices { screens[index].root.shareInk(keep) }
+    }
+
+    func eachInk(_ body: (Data) -> Void) {
+        for node in canvas { node.eachInk(body) }
+        for screen in screens { screen.root.eachInk(body) }
+    }
+}
+
+private extension LayerNode {
+    mutating func shareInk(_ keep: (Data) -> Data) {
+        if let ink = content.ink { content.ink = keep(ink) }
+        for index in children.indices { children[index].shareInk(keep) }
+    }
+
+    func eachInk(_ body: (Data) -> Void) {
+        if let ink = content.ink { body(ink) }
+        for child in children { child.eachInk(body) }
     }
 }

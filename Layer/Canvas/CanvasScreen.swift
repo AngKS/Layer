@@ -245,7 +245,7 @@ private struct CanvasEvents: ViewModifier {
         } message: {
             Text(model.addNotice ?? "")
         }
-        .alert("Another Version Was Kept", isPresented: Binding(
+        .alert(model.keptVersionsNoticeTitle, isPresented: Binding(
             get: { model.keptVersionsNotice != nil },
             set: { if !$0 { model.keptVersionsNotice = nil } }
         )) {

@@ -1401,6 +1401,77 @@ struct CloudFileTests {
         #expect(SyncState.uploading.isInFlux && SyncState.waitingToUpload.isInFlux)
         #expect(!SyncState.upToDate.isInFlux && !SyncState.local(canUseICloud: true).isInFlux)
     }
+
+    @Test func aPartialConflictCopyKeepsTheWrittenVersionAndLeavesTheFailedOneUnresolved() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let keptSource = folder.appendingPathComponent("kept.layer")
+        let failedSource = folder.appendingPathComponent("failed.layer")
+        try DesignFile().wrapper().write(to: keptSource, options: .atomic, originalContentsURL: nil)
+        try DesignFile().wrapper().write(to: failedSource, options: .atomic, originalContentsURL: nil)
+        let resolved = OSAllocatedUnfairLock(initialState: [Int]())
+
+        let settled = CloudFile.keepCopies(
+            [
+                ConflictCopy(source: keptSource, savedOn: "iPad"),
+                ConflictCopy(source: failedSource, savedOn: "Mac"),
+            ],
+            of: "Board",
+            extension: "layer",
+            in: folder,
+            copying: { from, to in
+                if from.lastPathComponent == "failed.layer" { throw CocoaError(.fileWriteUnknown) }
+                try FileManager.default.copyItem(at: from, to: to)
+            },
+            markResolved: { index in resolved.withLock { $0.append(index) } }
+        )
+
+        #expect(settled.kept == ["Board (from iPad)"])
+        #expect(settled.failed == 1)
+        #expect(!settled.reasons.isEmpty)
+        #expect(resolved.withLock { $0 } == [0])
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Board (from iPad).layer").path))
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("Board (from Mac).layer").path))
+        #expect(FileManager.default.fileExists(atPath: failedSource.path))
+        #expect(settled.notice?.contains("Board (from iPad)") == true)
+        #expect(settled.notice?.contains("couldn't keep 1 other version") == true)
+        #expect(settled.noticeTitle == "Some Versions Couldn't Be Kept")
+    }
+
+    @Test func aTotalConflictCopyFailureLeavesEveryVersionUnresolved() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = folder.appendingPathComponent("first.layer")
+        let second = folder.appendingPathComponent("second.layer")
+        try DesignFile().wrapper().write(to: first, options: .atomic, originalContentsURL: nil)
+        try DesignFile().wrapper().write(to: second, options: .atomic, originalContentsURL: nil)
+        let resolved = OSAllocatedUnfairLock(initialState: [Int]())
+
+        let settled = CloudFile.keepCopies(
+            [
+                ConflictCopy(source: first, savedOn: "iPad"),
+                ConflictCopy(source: second, savedOn: nil),
+            ],
+            of: "Board",
+            extension: "layer",
+            in: folder,
+            copying: { _, _ in throw CocoaError(.fileWriteUnknown) },
+            markResolved: { index in resolved.withLock { $0.append(index) } }
+        )
+
+        #expect(settled.kept.isEmpty)
+        #expect(settled.failed == 2)
+        #expect(settled.reasons.count == 2)
+        #expect(resolved.withLock { $0 }.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("Board (from iPad).layer").path))
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("Board (other version).layer").path))
+        #expect(FileManager.default.fileExists(atPath: first.path))
+        #expect(FileManager.default.fileExists(atPath: second.path))
+        #expect(settled.notice?.contains("couldn't keep those versions") == true)
+        #expect(settled.noticeTitle == "Another Version Couldn't Be Kept")
+    }
 }
 
 @Suite("Keeping resources in check")
@@ -1756,11 +1827,11 @@ struct FileCheckTests {
     @Test func conflictsAreSettledOneAtATime() async {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).layer")
         let inFlight = OSAllocatedUnfairLock(initialState: (now: 0, most: 0))
-        let resolve: @Sendable (URL) -> [String] = { _ in
+        let resolve: @Sendable (URL) -> SettledConflicts = { _ in
             inFlight.withLock { $0.now += 1; $0.most = max($0.most, $0.now) }
             Thread.sleep(forTimeInterval: 0.05)
             inFlight.withLock { $0.now -= 1 }
-            return []
+            return SettledConflicts()
         }
         async let first = CloudFile.keepConflictingVersions(of: url, resolving: resolve)
         async let second = CloudFile.keepConflictingVersions(of: url, resolving: resolve)
@@ -1774,9 +1845,9 @@ struct FileCheckTests {
         let calls = OSAllocatedUnfairLock(initialState: 0)
         model.keepConflictingVersions = { _ in
             let call = calls.withLock { $0 += 1; return $0 }
-            guard call == 1 else { return [] }
+            guard call == 1 else { return SettledConflicts() }
             try? await Task.sleep(for: .milliseconds(100))
-            return ["Board (from iPad)"]
+            return SettledConflicts(kept: ["Board (from iPad)"])
         }
         model.fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).layer")
         model.checkFile()
@@ -1784,6 +1855,37 @@ struct FileCheckTests {
             try await Task.sleep(for: .milliseconds(25))
         }
         #expect(model.keptVersionsNotice?.contains("Board (from iPad)") == true)
+    }
+
+    @Test func aPartialConflictCopyFailureIsToldToTheUser() async throws {
+        let model = AppModel(document: LayerDocument())
+        defer { model.close() }
+        model.keepConflictingVersions = { _ in
+            SettledConflicts(kept: ["Board (from iPad)"], failed: 1, reasons: ["The file couldn’t be copied."])
+        }
+        model.fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).layer")
+        model.checkFile()
+        for _ in 0..<40 where model.keptVersionsNotice == nil {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(model.keptVersionsNoticeTitle == "Some Versions Couldn't Be Kept")
+        #expect(model.keptVersionsNotice?.contains("Board (from iPad)") == true)
+        #expect(model.keptVersionsNotice?.contains("couldn't keep 1 other version") == true)
+    }
+
+    @Test func aTotalConflictCopyFailureIsToldToTheUser() async throws {
+        let model = AppModel(document: LayerDocument())
+        defer { model.close() }
+        model.keepConflictingVersions = { _ in
+            SettledConflicts(kept: [], failed: 2, reasons: ["The file couldn’t be copied.", "The file couldn’t be copied."])
+        }
+        model.fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).layer")
+        model.checkFile()
+        for _ in 0..<40 where model.keptVersionsNotice == nil {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(model.keptVersionsNoticeTitle == "Another Version Couldn't Be Kept")
+        #expect(model.keptVersionsNotice?.contains("couldn't keep those versions") == true)
     }
 }
 
