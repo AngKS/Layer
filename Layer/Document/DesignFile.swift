@@ -48,7 +48,29 @@ extension TreeContent {
 }
 
 struct DesignFile: Sendable {
-    typealias ReadError = TreeManifest.ReadError
+    enum ReadError: LocalizedError, Equatable {
+        case olderVersion(Int)
+        case newerVersion(Int)
+        case unreadable
+        case missingInk
+
+        init(_ error: TreeManifest.ReadError) {
+            switch error {
+            case .olderVersion(let version): self = .olderVersion(version)
+            case .newerVersion(let version): self = .newerVersion(version)
+            case .unreadable: self = .unreadable
+            }
+        }
+
+        var errorDescription: String? {
+            switch self {
+            case .olderVersion: TreeManifest.ReadError.olderVersion(0).errorDescription
+            case .newerVersion: TreeManifest.ReadError.newerVersion(0).errorDescription
+            case .unreadable: TreeManifest.ReadError.unreadable.errorDescription
+            case .missingInk: "This design is missing a drawing's ink, so it can't be opened."
+            }
+        }
+    }
 
     static let currentVersion = TreeManifest.version
 
@@ -75,7 +97,8 @@ struct DesignFile: Sendable {
         (content, fileName) = try Self.read(data)
         let ink = parts[DesignPackage.ink]?.fileWrappers ?? [:]
         for index in content.canvas.indices where content.canvas[index].kind == .drawing {
-            content.canvas[index].content.ink = ink[content.canvas[index].id.uuidString]?.regularFileContents
+            guard let strokes = ink[content.canvas[index].id.uuidString]?.regularFileContents else { throw ReadError.missingInk }
+            content.canvas[index].content.ink = strokes
         }
         let named = content.unreadNames
         for (name, strokes) in ink where named.contains(name) {
@@ -91,9 +114,13 @@ struct DesignFile: Sendable {
     }
 
     private static func read(_ data: Data) throws -> (content: TreeContent, fileName: String?) {
-        var (tree, fileName) = try TreeManifest.decode(data)
-        TreeRules.apply(to: &tree, after: nil)
-        return (tree, fileName)
+        do {
+            var (tree, fileName) = try TreeManifest.decode(data)
+            TreeRules.apply(to: &tree, after: nil)
+            return (tree, fileName)
+        } catch let error as TreeManifest.ReadError {
+            throw ReadError(error)
+        }
     }
 
     private static func refusal(ofSingleFile data: Data?) -> ReadError {

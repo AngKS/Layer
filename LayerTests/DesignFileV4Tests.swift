@@ -116,6 +116,18 @@ struct DesignFileV4Tests {
         #expect(reopened.content == file.content)
     }
 
+    @Test func aDrawingWithoutItsInkSidecarIsRefused() throws {
+        let drawing = UUID()
+        let canvas: [[String: Any]] = [
+            ["id": drawing.uuidString, "kind": "drawing", "frame": [[300, 300], [40, 40]], "scale": 1],
+        ]
+        let missing = try package(["version": 4, "content": ["screens": [], "canvas": canvas]])
+
+        let error = #expect(throws: DesignFile.ReadError.self) { try DesignFile(wrapper: missing) }
+        #expect(error == .missingInk)
+        #expect(error?.localizedDescription == "This design is missing a drawing's ink, so it can't be opened.")
+    }
+
     @Test func anOlderDesignIsRefusedWithItsMessage() throws {
         let package = try versionThreePackage()
         let error = #expect(throws: DesignFile.ReadError.self) { try DesignFile(wrapper: package) }

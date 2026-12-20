@@ -74,6 +74,7 @@ enum HostedModelError: LocalizedError, Equatable, Sendable {
     case refused(HostedProvider, String)
     case toolsUnsupported(HostedProvider)
     case replyCutOff(HostedProvider)
+    case malformedToolArguments
 
     var errorDescription: String? {
         switch self {
@@ -88,6 +89,7 @@ enum HostedModelError: LocalizedError, Equatable, Sendable {
         case .refused(let provider, let reason): "\(provider.name) declined: \(reason)"
         case .toolsUnsupported: "This model can't take voice commands. Choose another in Settings."
         case .replyCutOff: "The model went on too long without finishing, so it was stopped. Try again, or put it another way."
+        case .malformedToolArguments: "The model sent a tool call Layer couldn't read."
         }
     }
 }

@@ -36,7 +36,7 @@ A screen holds elements and containers, and a container holds more of either, ne
 | | **Move or Scale Screen** | Canvas `x`, `y`, `scale` (%). |
 | | **Change Screen Device** | Device or **Custom Device**. What is on the screen is laid out for the new size. |
 | | **Lock or Unlock Screen**, Rename, Duplicate, Delete, Show | A duplicate keeps its screen's device. |
-| Elements | **Add Element** | Any of the 14 kinds, with text, symbol, colour, a **Look** string, and optional `x`, `y`, `width`, `height`. With **On Canvas** it goes on the open canvas, at canvas points. |
+| Elements | **Add Element** | Any of the 28 kinds, with text, symbol, colour, a **Look** string, and optional `x`, `y`, `width`, `height`. With **On Canvas** it goes on the open canvas, at canvas points. |
 | | **Add Picture** | An image file or photo as an image element, at an optional frame, or as the new picture of an existing image. |
 | | **Style Element** | Look string; fill, text and outline colour (named or hex); font size and weight; alignment; corner radius; opacity; outline width; shadow; **on/off**; **progress**; **button style**; **SF Symbol**. |
 | | **Move or Resize Element** | `x`, `y`, `width`, `height`: screen points, or canvas points for loose elements. In a row, column or grid, see "The design's tree". |
@@ -44,7 +44,7 @@ A screen holds elements and containers, and a container holds more of either, ne
 | | **Align Element** | Lines it up with an edge or the middle of its screen. In a row, column, grid or overlay, sets that container's alignment instead: see "The design's tree". |
 | | **Change Element Order** | Front, forward, backward or back, among the things its container or screen holds. |
 | | Change Text, Duplicate, Delete, Hide or Show, Lock or Unlock, Rename, Select | A duplicate goes beside the original, in its container. |
-| Canvas | **Change Canvas Settings** | Grid, grid style and spacing, snapping, frame names, spacing guides, background (named or hex), device for sketched screens (or **Custom Device for New Screens**), code layout, `#Preview`, navigation title, Magic Pen convert-after-pause and scratch-out. |
+| Canvas | **Change Canvas Settings** | Grid, grid style and spacing, snapping, frame names, spacing guides, background (named or hex), device for sketched screens (or **Custom Device for New Screens**), code layout, `#Preview`, navigation title and Magic Pen convert-after-pause. |
 | | **Set Canvas View** | Zoom (%), centre `x`/`y` in canvas points, lock against touch. |
 | | Zoom to Fit, Undo, Redo | |
 | Ink | **Draw Strokes** | Strokes drawn with the Magic Pen (read into elements) or with a pen, monoline, marker or pencil (kept as ink). Returns the design afterwards. |
@@ -74,11 +74,11 @@ Voice mode (the call pill, and Squeeze to Talk) hands its model the canvas as a 
 - **Structure:** `groupElements` puts things in a new group, row, column, grid or card; `setLayout` changes how a container or a screen lays out what it holds (`free`, `row`, `column`, `grid of 2`, `overlay`, an alignment and a spacing); `ungroup` takes one apart, leaving what it held where it is; `reorder` puts a thing before or after another in the container they share. In a row, column or grid that is its place; elsewhere it is only which is in front.
 - **The view:** `show`, `pan`, `zoom`, `undo`, `redo`, `endCall`.
 
-The on-device model is handed every tool but `setLayout` and `reorder`, to keep within its context (docs/benchmarks/voice-on-device.md); a hosted model has all of them. A screen voice makes says, like Build Screen, what its generation couldn't put right. Each spoken command is one undo step.
+The on-device model is handed every tool but `setLayout` and `reorder`, to keep within its context; a hosted model has all of them. A screen voice makes says, like Build Screen, what its generation couldn't put right. Each spoken command is one undo step.
 
 ## Generated screens
 
-Generate and voice's `createScreen` have the design's model write the screen in Layer's outline, the format Build Screen reads. Every model writes the outline: hosted models did write A2UI until plan 6 measured both on LM Studio, where the outline was valid 24 times in 24 against A2UI's 13, and came sooner (docs/benchmarks/screen-prompt.md). Layer still reads A2UI wherever it is given: Build Screen, paste and import.
+Generate and voice's `createScreen` have the design's model write the screen in Layer's outline, the format Build Screen reads. Every model writes the outline: hosted models did write A2UI until plan 6 measured both on LM Studio, where the outline was valid 24 times in 24 against A2UI's 13, and came sooner. Layer still reads A2UI wherever it is given: Build Screen, paste and import.
 
 ## Build Screen's layout
 
@@ -149,13 +149,13 @@ These numbers apply to Add Element's and Style Element's **Look** only. Build Sc
 | `cross x y w h` | Two diagonals (two strokes) |
 | `tick x y w h` | A check mark |
 | `dot cx cy [r]` | A dot |
-| `scribble x y w h [passes]` | Back and forth: a scratch-out |
+| `scribble x y w h [passes]` | Back and forth: a scratch |
 
 A JSON array of strokes, each an array of `[x, y]` or `{"x":…, "y":…}` points, works too.
 
 With **Coordinates** set to screen points (the default) the strokes are measured from a screen's top-left corner. Sketching a new screen, or drawing beside the screens, needs canvas points.
 
-With the **Magic Pen**, strokes are read as a hand-drawn sketch: a tall rectangle becomes a screen, a short tall zigzag a title, long low waves body text, a box with a cross an image, a rounded bar a button, a small pill a toggle, a small circle an avatar, a tiny square a checkbox (ticked with a tick inside), a tiny circle a radio button (selected with a dot), a long thin box a progress bar, and a scribble over an element deletes it. With any other pen the ink stays as drawn; give **Read As**, such as "a button saying Sign up", to have that ink read with the description in mind.
+With the **Magic Pen**, strokes are read as a hand-drawn sketch: a tall rectangle becomes a screen, a short tall zigzag a title, long low waves body text, a box with a cross an image, a rounded bar a button, a small pill a toggle, a small circle an avatar, a tiny square a checkbox (ticked with a tick inside), a tiny circle a radio button (selected with a dot), a long thin box a progress bar, and a scribble over an element is recognised as a scratch and changes nothing. With any other pen the ink stays as drawn; give **Read As**, such as "a button saying Sign up", to have that ink read with the description in mind.
 
 Strokes that touch or sit close together are read together, as one sketch, just as they are when drawn by hand. So draw one thing per call, and wait for each call to return before the next: first the screen, then each element on it. A login screen, one call per line:
 
