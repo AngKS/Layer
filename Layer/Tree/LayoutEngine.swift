@@ -52,7 +52,7 @@ enum LayoutEngine {
                 }
             }
         }
-        if free { hug(&node, movingItsFrame: !placedByParent) }
+        if free { hug(&node, movingItsFrame: !placedByParent, tokens: tokens) }
     }
 
     private static func place(_ node: inout LayerNode, previous: LayerNode?, measure: TextMeasure, tokens: DesignTokens,
@@ -73,11 +73,11 @@ enum LayoutEngine {
             }
             return
         case .stack(let stack) where stack.axis == .vertical && kids.contains(where: { $0.pin != nil }):
-            placement = placeColumnWithPins(kids, stack, in: contentBox(of: node), measure: measure, tokens: tokens)
-        case .stack(let stack): placement = placeStack(kids, stack, in: contentBox(of: node), measure: measure, tokens: tokens)
-        case .grid(let grid): placement = placeGrid(kids, grid, in: contentBox(of: node), measure: measure, tokens: tokens)
+            placement = placeColumnWithPins(kids, stack, in: contentBox(of: node, tokens: tokens), measure: measure, tokens: tokens)
+        case .stack(let stack): placement = placeStack(kids, stack, in: contentBox(of: node, tokens: tokens), measure: measure, tokens: tokens)
+        case .grid(let grid): placement = placeGrid(kids, grid, in: contentBox(of: node, tokens: tokens), measure: measure, tokens: tokens)
         case .overlay(let alignment):
-            placement = placeOverlay(kids, alignment, in: contentBox(of: node), measure: measure, tokens: tokens)
+            placement = placeOverlay(kids, alignment, in: contentBox(of: node, tokens: tokens), measure: measure, tokens: tokens)
         }
         for (index, frame) in zip(visible, placement.frames) {
             node.children[index].frame = written(frame, for: node.children[index])
@@ -116,7 +116,7 @@ enum LayoutEngine {
             let room = offered.flatMap { $0 > 0 ? $0 : nil }
             return clean(NaturalSize.of(node, width: room, measure: measure, tokens: tokens).width)
         }
-        let padding = cleaned(node.padding)
+        let padding = cleaned(node.laidOutPadding(tokens: tokens))
         let inner = offered.map { max(0, $0 - padding.leading - padding.trailing) }
         return contentWidth(visibleChildren(of: node), node.resolvedLayout, offered: inner, measure: measure, tokens: tokens)
             + padding.leading + padding.trailing
@@ -127,7 +127,7 @@ enum LayoutEngine {
         guard node.isContainer else {
             return clean(NaturalSize.of(node, width: width > 0 ? width : nil, measure: measure, tokens: tokens).height)
         }
-        let padding = cleaned(node.padding)
+        let padding = cleaned(node.laidOutPadding(tokens: tokens))
         let inner = max(0, width - padding.leading - padding.trailing)
         return contentHeight(visibleChildren(of: node), node.resolvedLayout, width: inner, measure: measure, tokens: tokens)
             + padding.top + padding.bottom
@@ -279,8 +279,8 @@ enum LayoutEngine {
         var overflows: Bool
     }
 
-    private static func contentBox(of node: LayerNode) -> CGRect {
-        let padding = cleaned(node.padding)
+    private static func contentBox(of node: LayerNode, tokens: DesignTokens) -> CGRect {
+        let padding = cleaned(node.laidOutPadding(tokens: tokens))
         return CGRect(
             x: padding.leading, y: padding.top,
             width: max(0, clean(node.frame.size.width) - padding.leading - padding.trailing),
@@ -425,10 +425,10 @@ enum LayoutEngine {
         return reframed(node, size: CGSize(width: width, height: height), shift: .zero)
     }
 
-    private static func hug(_ node: inout LayerNode, movingItsFrame: Bool) {
+    private static func hug(_ node: inout LayerNode, movingItsFrame: Bool, tokens: DesignTokens) {
         let fitsWidth = node.width.mode == .fit, fitsHeight = node.height.mode == .fit
         guard fitsWidth || fitsHeight else { return }
-        let padding = cleaned(node.padding)
+        let padding = cleaned(node.laidOutPadding(tokens: tokens))
         let box = shapesBox(of: visibleChildren(of: node))
         let content = box ?? .zero
         let shift = CGVector(dx: fitsWidth && box != nil ? padding.leading - content.minX : 0,
@@ -488,7 +488,8 @@ enum LayoutEngine {
         guard a.id == b.id, a.kind == b.kind, a.frame == b.frame, a.rotation == b.rotation, a.layout == b.layout,
               a.padding == b.padding, a.width == b.width, a.height == b.height, a.isHidden == b.isHidden,
               a.scale == b.scale, a.pin == b.pin, a.content.text == b.content.text, a.content.others == b.content.others, a.style.fontSize == b.style.fontSize,
-              a.style.fontWeight == b.style.fontWeight, a.unreadChildren == b.unreadChildren,
+              a.style.fontWeight == b.style.fontWeight, a.style.textStyle == b.style.textStyle, a.style.spacingToken == b.style.spacingToken,
+              a.unreadChildren == b.unreadChildren,
               a.children.count == b.children.count else { return false }
         return a.children.isShared(with: b.children) || zip(a.children, b.children).allSatisfy { laysOutAlike($0, $1) }
     }

@@ -136,6 +136,10 @@ extension AppModel {
 
 extension LayerNode {
     func shownFill(tokens: DesignTokens) -> RGBColor {
-        style.tint ?? (kind == .card ? tokens.card.fill : kind.spec.tint)
+        shownFill(tokens: tokens, scheme: .light)
+    }
+
+    func shownFill(tokens: DesignTokens, scheme: ColorSchemeChoice) -> RGBColor {
+        resolvedFill(tokens: tokens, scheme: scheme)
     }
 }

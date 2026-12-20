@@ -8,6 +8,7 @@ enum NaturalSize {
 
     static func fontSize(of node: LayerNode, tokens: DesignTokens) -> CGFloat {
         if let size = node.style.fontSize { return size }
+        if let textStyle = node.style.textStyle { return textStyle.defaultSize }
         return fontSize(of: node.kind.spec, frame: node.frame, tokens: tokens)
     }
 
@@ -26,7 +27,7 @@ enum NaturalSize {
     }
 
     static func isMeasuredDifferently(_ node: LayerNode, with a: DesignTokens, and b: DesignTokens) -> Bool {
-        guard node.style.fontSize == nil, let size = node.kind.spec.designTextSize else { return false }
+        guard node.style.fontSize == nil, node.style.textStyle == nil, let size = node.kind.spec.designTextSize else { return false }
         return size.points(in: a.textSizes) != size.points(in: b.textSizes)
     }
 
@@ -38,7 +39,7 @@ enum NaturalSize {
         let spec = node.kind.spec
         switch spec.natural {
         case .measuredText:
-            let fontSize = node.style.fontSize ?? fontSize(of: spec, frame: node.frame, tokens: tokens)
+            let fontSize = fontSize(of: node, tokens: tokens)
             return measure.size(of: node.content.text, fontSize: fontSize, weight: node.style.fontWeight ?? spec.fontWeight,
                                 width: width)
         case .labelPlus(let padding, let minimumWidth, let height):

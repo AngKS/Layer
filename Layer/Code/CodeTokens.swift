@@ -3,7 +3,7 @@ import Foundation
 
 extension SwiftUICodeGenerator {
     static func tokensFile(in context: Context) -> (name: String, source: String) {
-        ("DesignTokens.swift", (["import SwiftUI", ""] + tokenEnum(in: context)).joined(separator: "\n"))
+        ("DesignTokens.swift", (["import SwiftUI", "import UIKit", ""] + tokenEnum(in: context)).joined(separator: "\n"))
     }
 
     static func tokenEnum(in context: Context) -> [String] {
@@ -18,7 +18,18 @@ extension SwiftUICodeGenerator {
             "    static let cornerRadiusLarge: CGFloat = \(number(tokens.cornerRadii.large))",
             "    static let cardPadding: CGFloat = \(number(tokens.card.padding))",
             "    static let cardRadius: CGFloat = \(number(tokens.card.radius))",
-            "    static let cardFill = \(color(tokens.card.fill))",
+            "    static let cardFill = \(adaptive(tokens.cardFillPair))",
+            "    static let accent = \(adaptive(tokens.colors.accent))",
+            "    static let label = \(adaptive(tokens.colors.label))",
+            "    static let secondaryLabel = \(adaptive(tokens.colors.secondaryLabel))",
+            "    static let background = \(adaptive(tokens.colors.background))",
+            "    static let surface = \(adaptive(tokens.colors.surface))",
+            "    static let separator = \(adaptive(tokens.colors.separator))",
+            "    static let spacingExtraSmall: CGFloat = \(number(tokens.spacing(.extraSmall)))",
+            "    static let spacingSmall: CGFloat = \(number(tokens.spacing(.small)))",
+            "    static let spacingMedium: CGFloat = \(number(tokens.spacing(.medium)))",
+            "    static let spacingLarge: CGFloat = \(number(tokens.spacing(.large)))",
+            "    static let spacingExtraLarge: CGFloat = \(number(tokens.spacing(.extraLarge)))",
             "    static let titleSize: CGFloat = \(number(tokens.textSizes.title))",
             "    static let bodySize: CGFloat = \(number(tokens.textSizes.body))",
             "    static let textSize: CGFloat = \(number(tokens.textSizes.text))",
@@ -92,7 +103,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
     }
 
     mutating func padding(_ node: LayerNode) -> [String] {
-        let padding = node.padding
+        let padding = node.laidOutPadding(tokens: context.tokens)
         let edges = [padding.top, padding.leading, padding.bottom, padding.trailing]
         if node.kind == .card, edges.allSatisfy({ $0 == context.tokens.card.padding }) {
             return ["    .padding(\(token("cardPadding")))"]
@@ -116,11 +127,62 @@ extension SwiftUICodeGenerator.ScreenWriter {
     mutating func cardBackground(_ node: LayerNode) -> (fill: String, radius: String) {
         let tokens = context.tokens
         let fill = node.style.tint ?? tokens.card.fill
-        let radius = node.style.cornerRadius ?? tokens.card.radius
-        let fillName = fill == DesignTokens.standard.card.fill ? ".background.secondary"
-            : fill == tokens.card.fill ? token("cardFill")
-            : SwiftUICodeGenerator.color(fill)
-        let radiusName = radius == tokens.card.radius ? token("cardRadius") : SwiftUICodeGenerator.number(radius)
+        let radius = node.resolvedCornerRadius(tokens: tokens)
+        let fillName: String
+        if node.style.tint == nil, let tintToken = node.style.tintToken {
+            fillName = token(tintToken.codeName)
+        } else if node.style.tint == nil, let surface = node.style.surfaceToken {
+            fillName = token("\(surface.codeName)")
+        } else if node.style.tint == nil, fill == DesignTokens.standard.card.fill {
+            fillName = ".background.secondary"
+        } else if fill == tokens.card.fill {
+            fillName = token("cardFill")
+        } else {
+            fillName = SwiftUICodeGenerator.color(fill)
+        }
+        let radiusName: String
+        if node.style.cornerRadius == nil, let tokenName = node.style.radiusToken {
+            radiusName = token(tokenName.codeName)
+        } else {
+            radiusName = radius == tokens.card.radius ? token("cardRadius") : SwiftUICodeGenerator.number(radius)
+        }
         return (fillName, radiusName)
+    }
+}
+
+extension ColorToken {
+    var codeName: String { rawValue }
+}
+
+extension SurfaceToken {
+    var codeName: String {
+        switch self {
+        case .background: "background"
+        case .surface: "surface"
+        case .card: "cardFill"
+        }
+    }
+}
+
+extension RadiusToken {
+    var codeName: String {
+        switch self {
+        case .small: "cornerRadiusSmall"
+        case .medium: "cornerRadiusMedium"
+        case .large: "cornerRadiusLarge"
+        case .card: "cardRadius"
+        }
+    }
+}
+
+extension SpacingToken {
+    var codeName: String {
+        switch self {
+        case .extraSmall: "spacingExtraSmall"
+        case .small: "spacingSmall"
+        case .medium: "spacingMedium"
+        case .large: "spacingLarge"
+        case .extraLarge: "spacingExtraLarge"
+        }
     }
 }

@@ -56,6 +56,13 @@ extension LayerNode {
         visitor.visit("style.borderColor", \.style.borderColor)
         visitor.visit("style.borderWidth", \.style.borderWidth)
         visitor.visit("style.hasShadow", \.style.hasShadow)
+        visitor.visit("style.tintToken", \.style.tintToken)
+        visitor.visit("style.textColorToken", \.style.textColorToken)
+        visitor.visit("style.borderColorToken", \.style.borderColorToken)
+        visitor.visit("style.surfaceToken", \.style.surfaceToken)
+        visitor.visit("style.spacingToken", \.style.spacingToken)
+        visitor.visit("style.radiusToken", \.style.radiusToken)
+        visitor.visit("style.textStyle", \.style.textStyle)
         visitor.visit("name", \.name)
         visitor.visit("isLocked", \.isLocked)
         visitor.visit("isHidden", \.isHidden)
@@ -131,6 +138,7 @@ extension TreeScreen {
         visitor.visit("scale", \.scale)
         visitor.visit("deviceID", \.deviceID)
         visitor.visit("isLocked", \.isLocked)
+        visitor.visit("colorScheme", \.colorScheme)
         visitor.visit("unknownKeys", \.unknownKeys)
     }
 

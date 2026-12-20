@@ -4,15 +4,17 @@ struct NodeView: View, Equatable {
     let node: LayerNode
     let isLaidOut: Bool
     let tokens: DesignTokens
+    let scheme: ColorSchemeChoice
 
-    init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard) {
+    init(node: LayerNode, isLaidOut: Bool = false, tokens: DesignTokens = .standard, scheme: ColorSchemeChoice = .light) {
         self.node = node
         self.isLaidOut = isLaidOut
         self.tokens = tokens
+        self.scheme = scheme
     }
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.isLaidOut == b.isLaidOut && a.tokens == b.tokens && a.node == b.node
+        a.isLaidOut == b.isLaidOut && a.tokens == b.tokens && a.node == b.node && a.scheme == b.scheme
     }
 
     var body: some View {
@@ -22,7 +24,7 @@ struct NodeView: View, Equatable {
         if node.isContainer {
             ZStack(alignment: .topLeading) {
                 if node.kind == .card {
-                    ElementView(node: node, tokens: tokens)
+                    ElementView(node: node, tokens: tokens, scheme: scheme)
                 }
                 if node.scrolls {
                     ZStack(alignment: .topLeading) { children }
@@ -34,14 +36,14 @@ struct NodeView: View, Equatable {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            ElementView(node: node, isLaidOut: isLaidOut, tokens: tokens)
+            ElementView(node: node, isLaidOut: isLaidOut, tokens: tokens, scheme: scheme)
         }
     }
 
     private var children: some View {
         let laysOut = node.resolvedLayout != .free
         return ForEach(node.children.filter { !$0.isHidden }) { child in
-            NodeView(node: child, isLaidOut: laysOut, tokens: tokens)
+            NodeView(node: child, isLaidOut: laysOut, tokens: tokens, scheme: scheme)
                 .equatable()
                 .placed(as: child)
                 .transition(.blurReplace)
@@ -71,7 +73,7 @@ struct ScreenView: View, Equatable {
         let size = device.size
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
-                .fill(.white)
+                .fill(tokens.background(for: screen.resolvedColorScheme).color)
                 .shadow(color: .black.opacity(isZooming ? 0 : 0.08), radius: isZooming ? 0 : 16, y: isZooming ? 0 : 8)
                 .overlay {
                     RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
@@ -84,7 +86,7 @@ struct ScreenView: View, Equatable {
                 statusBar
             }
 
-            NodeView(node: screen.root, isLaidOut: false, tokens: tokens)
+            NodeView(node: screen.root, isLaidOut: false, tokens: tokens, scheme: screen.resolvedColorScheme)
                 .equatable()
                 .placed(as: screen.root)
 
@@ -105,6 +107,7 @@ struct ScreenView: View, Equatable {
             }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .environment(\.colorScheme, screen.resolvedColorScheme == .dark ? .dark : .light)
         .scaleEffect(screen.scale, anchor: .topLeading)
         .frame(width: size.width * screen.scale, height: size.height * screen.scale, alignment: .topLeading)
     }
@@ -125,10 +128,10 @@ struct ScreenView: View, Equatable {
             }
             .font(.system(size: 13, weight: .medium))
         }
-        .foregroundStyle(Theme.statusGlyph)
+        .foregroundStyle(screen.resolvedColorScheme == .dark ? Color.white.opacity(0.7) : Theme.statusGlyph)
         .padding(.horizontal, 18)
         .frame(width: device.size.width, height: device.safeTop)
-        .background(.black.opacity(0.03))
+        .background(screen.resolvedColorScheme == .dark ? Color.white.opacity(0.06) : .black.opacity(0.03))
     }
 
     private var statusBar: some View {
@@ -149,7 +152,7 @@ struct ScreenView: View, Equatable {
                 }
                 .font(.system(size: device.hasIsland ? 14 : 12, weight: .semibold))
             }
-            .foregroundStyle(Theme.statusGlyph)
+            .foregroundStyle(screen.resolvedColorScheme == .dark ? Color.white.opacity(0.7) : Theme.statusGlyph)
             .padding(.horizontal, device.hasIsland ? 48 : 20)
         }
         .frame(width: device.size.width, height: device.hasIsland ? 33 : 18)
@@ -160,16 +163,17 @@ struct ScreenView: View, Equatable {
 struct CanvasNodeView: View, Equatable {
     let node: LayerNode
     let tokens: DesignTokens
+    var scheme: ColorSchemeChoice = .light
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.tokens == b.tokens && a.node == b.node
+        a.tokens == b.tokens && a.node == b.node && a.scheme == b.scheme
     }
 
     var body: some View {
         if !node.isHidden {
             let frame = node.frame
             let scale = node.scale.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 1
-            NodeView(node: node, isLaidOut: false, tokens: tokens)
+            NodeView(node: node, isLaidOut: false, tokens: tokens, scheme: scheme)
                 .equatable()
                 .frame(width: frame.width, height: frame.height)
                 .scaleEffect(scale, anchor: .topLeading)

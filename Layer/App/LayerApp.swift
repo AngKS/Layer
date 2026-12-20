@@ -69,7 +69,6 @@ private struct DesignEditor: View {
                 model.engine.prepare()
             }
             .onChange(of: squeezesToTalk) { model.readSqueezesToTalk() }
-            .preferredColorScheme(.light)
             .toolbar(.hidden, for: .navigationBar)
             .persistentSystemOverlays(.hidden)
     }

@@ -220,6 +220,20 @@ struct GeneratedCodeExportTests {
         })))
 
         designs.append(("component-showcase", ComponentShowcase.design()))
+
+        var tokenScreen = TreeScreen(name: "Tokens", origin: .zero, scale: 1, deviceID: nil)
+        tokenScreen.colorScheme = .dark
+        tokenScreen.root.layout = column
+        var tokenTitle = Tests.leaf(.title, "Hello")
+        tokenTitle.style.textStyle = .title
+        tokenTitle.style.textColorToken = .label
+        var tokenButton = Tests.leaf(.button, "Continue")
+        tokenButton.style.tintToken = .accent
+        tokenButton.style.radiusToken = .medium
+        tokenScreen.root.children = [tokenTitle, tokenButton]
+        var tokenDesign = TreeContent()
+        tokenDesign.screens = [tokenScreen]
+        designs.append(("token-bound-dark-screen", tokenDesign))
         return designs
     }
 

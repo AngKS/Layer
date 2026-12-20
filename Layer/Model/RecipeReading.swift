@@ -4,6 +4,13 @@ import Foundation
 struct RecipeReading {
     let node: LayerNode
     let tokens: DesignTokens
+    let scheme: ColorSchemeChoice
+
+    init(node: LayerNode, tokens: DesignTokens, scheme: ColorSchemeChoice = .light) {
+        self.node = node
+        self.tokens = tokens
+        self.scheme = scheme
+    }
 
     private func held(_ key: PropertyKey) -> PropertyValue? {
         guard let spec = spec(key) else { return node.content[key] }
@@ -122,11 +129,11 @@ struct RecipeReading {
 
     func colour(_ value: Recipe.Value) -> RGBColor {
         switch value {
-        case .style(.fill): node.resolvedFill(tokens: tokens)
-        case .style(.textColor): node.resolvedTextColor
-        case .role(.secondary): RGBColor(hex: 0x9A9892)
+        case .style(.fill): node.resolvedFill(tokens: tokens, scheme: scheme)
+        case .style(.textColor): node.resolvedTextColor(tokens: tokens, scheme: scheme)
+        case .role(.secondary): scheme == .dark ? tokens.colors.secondaryLabel.dark : RGBColor(hex: 0x9A9892)
         case .role(.tertiary): RGBColor(hex: 0xB8B5AE)
-        default: node.resolvedTint
+        default: node.resolvedTint(tokens: tokens, scheme: scheme)
         }
     }
 
@@ -179,12 +186,12 @@ struct RecipeReading {
 
     func isOwn(_ input: Recipe.StyleInput) -> Bool {
         switch input {
-        case .tint, .fill: node.style.tint != nil
-        case .textColor: node.style.textColor != nil
-        case .fontSize: node.style.fontSize != nil
+        case .tint, .fill: node.style.tint != nil || node.style.tintToken != nil || node.style.surfaceToken != nil
+        case .textColor: node.style.textColor != nil || node.style.textColorToken != nil
+        case .fontSize: node.style.fontSize != nil || node.style.textStyle != nil
         case .fontWeight: node.style.fontWeight != nil
         case .textAlignment: node.style.textAlignment != nil
-        case .cornerRadius: node.style.cornerRadius != nil
+        case .cornerRadius: node.style.cornerRadius != nil || node.style.radiusToken != nil
         }
     }
 
@@ -228,13 +235,22 @@ struct RecipeReading {
     private func kindsReading(_ input: Recipe.StyleInput) -> RecipeReading {
         var bare = node
         switch input {
-        case .tint, .fill: bare.style.tint = nil
-        case .textColor: bare.style.textColor = nil
-        case .fontSize: bare.style.fontSize = nil
+        case .tint, .fill:
+            bare.style.tint = nil
+            bare.style.tintToken = nil
+            bare.style.surfaceToken = nil
+        case .textColor:
+            bare.style.textColor = nil
+            bare.style.textColorToken = nil
+        case .fontSize:
+            bare.style.fontSize = nil
+            bare.style.textStyle = nil
         case .fontWeight: bare.style.fontWeight = nil
         case .textAlignment: bare.style.textAlignment = nil
-        case .cornerRadius: bare.style.cornerRadius = nil
+        case .cornerRadius:
+            bare.style.cornerRadius = nil
+            bare.style.radiusToken = nil
         }
-        return RecipeReading(node: bare, tokens: tokens)
+        return RecipeReading(node: bare, tokens: tokens, scheme: scheme)
     }
 }

@@ -16,6 +16,13 @@ struct Look: Equatable, Sendable {
     var borderWidth: CGFloat?
     var opacity: Double?
     var pinned: Bool?
+    var tintToken: ColorToken?
+    var textColorToken: ColorToken?
+    var borderColorToken: ColorToken?
+    var surfaceToken: SurfaceToken?
+    var spacingToken: SpacingToken?
+    var radiusToken: RadiusToken?
+    var textStyle: TextStyleName?
     var properties: [PropertyKey: PropertyValue] = [:]
     var named: [PropertyKey: PropertyValue] = [:]
 
@@ -26,10 +33,41 @@ struct Look: Equatable, Sendable {
         case nil: break
         }
         if let tint { node.style.tint = tint }
+        if let tintToken {
+            node.style.tintToken = tintToken
+            node.style.tint = nil
+        }
+        if let surfaceToken {
+            node.style.surfaceToken = surfaceToken
+            node.style.tint = nil
+        }
         if let textColor { node.style.textColor = textColor }
-        if let fontSize { node.style.fontSize = fontSize }
+        if let textColorToken {
+            node.style.textColorToken = textColorToken
+            node.style.textColor = nil
+        }
+        if let fontSize {
+            node.style.fontSize = fontSize
+            node.style.textStyle = nil
+        }
+        if let textStyle {
+            node.style.textStyle = textStyle
+            node.style.fontSize = nil
+        }
         if let fontWeight { node.style.fontWeight = fontWeight }
-        if let cornerRadius { node.style.cornerRadius = cornerRadius }
+        if let cornerRadius {
+            node.style.cornerRadius = cornerRadius
+            node.style.radiusToken = nil
+        }
+        if let radiusToken {
+            node.style.radiusToken = radiusToken
+            node.style.cornerRadius = nil
+        }
+        if let spacingToken { node.style.spacingToken = spacingToken }
+        if let borderColorToken {
+            node.style.borderColorToken = borderColorToken
+            node.style.borderColor = nil
+        }
         if let alignment { node.style.textAlignment = alignment }
         let spec = node.kind.spec
         for (key, value) in properties where spec.property(key).map({ !$0.outline.isPattern }) == true {
@@ -67,12 +105,13 @@ struct Look: Equatable, Sendable {
 
     enum Part: Hashable, Sendable {
         case width, tint, textColor, fontSize, fontWeight, cornerRadius, alignment, hasShadow, borderColor, borderWidth,
-             opacity, pin
+             opacity, pin, tintToken, textColorToken, borderColorToken, surfaceToken, spacingToken, radiusToken, textStyle
         case property(PropertyKey)
 
         static func ordered(_ parts: Set<Part>) -> [Part] {
-            let before: [Part] = [.width, .tint, .textColor, .fontSize, .fontWeight, .cornerRadius, .alignment]
-            let after: [Part] = [.hasShadow, .borderColor, .borderWidth, .opacity, .pin]
+            let before: [Part] = [.width, .tint, .tintToken, .surfaceToken, .textColor, .textColorToken, .fontSize, .textStyle,
+                                  .fontWeight, .cornerRadius, .radiusToken, .spacingToken, .alignment]
+            let after: [Part] = [.hasShadow, .borderColor, .borderColorToken, .borderWidth, .opacity, .pin]
             let keys = Set(parts.compactMap { part -> PropertyKey? in
                 if case .property(let key) = part { key } else { nil }
             })
@@ -88,6 +127,9 @@ struct Look: Equatable, Sendable {
             (.fontWeight, fontWeight != nil), (.cornerRadius, cornerRadius != nil), (.alignment, alignment != nil),
             (.hasShadow, hasShadow != nil), (.borderColor, borderColor != nil), (.borderWidth, borderWidth != nil),
             (.opacity, opacity != nil), (.pin, pinned != nil),
+            (.tintToken, tintToken != nil), (.textColorToken, textColorToken != nil), (.borderColorToken, borderColorToken != nil),
+            (.surfaceToken, surfaceToken != nil), (.spacingToken, spacingToken != nil), (.radiusToken, radiusToken != nil),
+            (.textStyle, textStyle != nil),
         ]
         return Set(fields.filter(\.1).map(\.0)).union(properties.keys.map(Part.property)).union(named.keys.map(Part.property))
     }
@@ -111,6 +153,13 @@ struct Look: Equatable, Sendable {
             case .borderWidth: look.borderWidth = nil
             case .opacity: look.opacity = nil
             case .pin: look.pinned = nil
+            case .tintToken: look.tintToken = nil
+            case .textColorToken: look.textColorToken = nil
+            case .borderColorToken: look.borderColorToken = nil
+            case .surfaceToken: look.surfaceToken = nil
+            case .spacingToken: look.spacingToken = nil
+            case .radiusToken: look.radiusToken = nil
+            case .textStyle: look.textStyle = nil
             }
         }
         return look
@@ -180,6 +229,20 @@ enum LookWords {
                 look.textColor = colour
             } else if let colour = stripPrefix(word, ["colour ", "color "]).flatMap(ColourWords.parse) {
                 look.tint = colour
+            } else if let token = Self.colorToken(in: word, prefixes: ["token ", "fill token ", "colour token ", "color token "]) {
+                look.tintToken = token
+            } else if let token = Self.colorToken(in: word, prefixes: ["text token ", "text colour token ", "text color token "]) {
+                look.textColorToken = token
+            } else if let token = Self.colorToken(in: word, prefixes: ["border token ", "outline token "]) {
+                look.borderColorToken = token
+            } else if let surface = Self.surfaceToken(in: word) {
+                look.surfaceToken = surface
+            } else if let spacing = Self.spacingToken(in: word) {
+                look.spacingToken = spacing
+            } else if let radius = Self.radiusToken(in: word) {
+                look.radiusToken = radius
+            } else if let style = Self.textStyle(in: word) {
+                look.textStyle = style
             } else if let colour = ColourWords.parse(word) {
                 look.tint = colour
             }
@@ -322,6 +385,34 @@ enum LookWords {
             amount = Double(trimmed).map { $0 > 1 ? $0 / 100 : $0 }
         }
         return amount.flatMap { $0.isFinite ? min(max($0, 0), 1) : nil }
+    }
+
+    private static func colorToken(in word: String, prefixes: [String]) -> ColorToken? {
+        guard let rest = stripPrefix(word, prefixes) else { return nil }
+        let name = rest.replacingOccurrences(of: " ", with: "")
+        return ColorToken.allCases.first { $0.rawValue.lowercased() == name }
+    }
+
+    private static func surfaceToken(in word: String) -> SurfaceToken? {
+        guard let rest = stripPrefix(word, ["surface ", "surface token "]) else { return nil }
+        return SurfaceToken(rawValue: rest.replacingOccurrences(of: " ", with: ""))
+    }
+
+    private static func spacingToken(in word: String) -> SpacingToken? {
+        guard let rest = stripPrefix(word, ["spacing ", "spacing token ", "padding token "]) else { return nil }
+        let name = rest.replacingOccurrences(of: " ", with: "")
+        return SpacingToken.allCases.first { $0.rawValue.lowercased() == name }
+    }
+
+    private static func radiusToken(in word: String) -> RadiusToken? {
+        guard let rest = stripPrefix(word, ["radius token ", "corner token ", "corners token "]) else { return nil }
+        return RadiusToken(rawValue: rest.replacingOccurrences(of: " ", with: ""))
+    }
+
+    private static func textStyle(in word: String) -> TextStyleName? {
+        guard let rest = stripPrefix(word, ["text style ", "dynamic type ", "dynamic "]) else { return nil }
+        let name = rest.replacingOccurrences(of: " ", with: "")
+        return TextStyleName.allCases.first { $0.rawValue.lowercased() == name }
     }
 }
 

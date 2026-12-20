@@ -148,6 +148,13 @@ extension LayerNode {
         var borderColor: RGBColor?
         var borderWidth: CGFloat?
         var hasShadow = false
+        var tintToken: ColorToken?
+        var textColorToken: ColorToken?
+        var borderColorToken: ColorToken?
+        var surfaceToken: SurfaceToken?
+        var spacingToken: SpacingToken?
+        var radiusToken: RadiusToken?
+        var textStyle: TextStyleName?
     }
 
     struct Accessibility: Equatable, Sendable, Codable {
