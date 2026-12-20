@@ -812,7 +812,7 @@ private struct CanvasTab: View {
                             .overlay { Circle().strokeBorder(Color.secondary.opacity(0.35), lineWidth: 1) }
                             .padding(3)
                             .overlay { Circle().strokeBorder(isChosen ? Color.accentColor : .clear, lineWidth: 2) }
-                            .frame(width: 32, height: 32)
+                            .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Background \(colour.hex)")
@@ -866,8 +866,8 @@ private struct MagicPenTab: View {
             Toggle("Draw with Finger", isOn: Binding(get: { model.fingerDraws }, set: { model.setFingerDraws($0) }))
             Toggle("Squeeze to Talk", isOn: Binding(get: { model.squeezesToTalk }, set: { model.setSqueezesToTalk($0) }))
             Text(model.squeezesToTalk
-                ? "Squeeze Apple Pencil Pro over the canvas to speak a command. Over a number field or the zoom control it still scrubs."
-                : "Squeeze Apple Pencil Pro to open the tool palette. Over a number field or the zoom control it still scrubs, unless those settings turn squeezing off or give it a shortcut.")
+                ? "Squeeze Apple Pencil Pro to speak."
+                : "Squeeze Apple Pencil Pro for tools.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -958,7 +958,7 @@ private struct PanelHeader: View {
                 Button(action: onDelete) {
                     Image(systemName: "trash")
                         .font(.system(size: 14, weight: .medium))
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -1293,11 +1293,11 @@ private struct DesignControls: View {
                     ))
                 }
             }
-            Button("Update component") {
+            Button("Update Component") {
                 model.store.updateComponent(component.id) { $0.root = ComponentResolver.resolved(node, in: model.store.tree.components) }
             }
         } else if node.kind != .drawing {
-            Button("Make component") {
+            Button("Make Component") {
                 _ = model.store.makeComponent(from: node, named: node.displayName)
             }
         }

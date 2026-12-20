@@ -9,8 +9,8 @@ struct SuggestionPill: View {
             pill(
                 symbol: suggestion.kind.symbol,
                 title: Text("Did you mean \(Text(suggestion.kind.layerName).fontWeight(.semibold))?"),
-                label: "Did you mean \(suggestion.kind.layerName)?", hint: "Changes what the sketch became",
-                dismissLabel: "Keep it as it is", below: rect,
+                label: "Did you mean \(suggestion.kind.layerName)?", hint: "Changes the sketch",
+                dismissLabel: "Keep", below: rect,
                 accept: { model.acceptSuggestion() }, dismiss: { model.dismissSuggestion() }
             )
             .id(suggestion.id)
@@ -19,7 +19,7 @@ struct SuggestionPill: View {
             pill(
                 symbol: kind.symbol, title: Text(offer.structure.title),
                 label: offer.structure.title, hint: kind.hint,
-                dismissLabel: "Keep them as drawn", below: rect,
+                dismissLabel: "Keep", below: rect,
                 accept: { model.acceptStructureOffer() }, dismiss: { model.declineStructureOffer() }
             )
             .id(offer.id)
@@ -41,7 +41,7 @@ struct SuggestionPill: View {
                 .foregroundStyle(.primary)
                 .padding(.leading, 14)
                 .padding(.trailing, 6)
-                .frame(height: 36)
+                .frame(height: 44)
                 .contentShape(.rect)
             }
             .accessibilityLabel(label)
@@ -53,7 +53,7 @@ struct SuggestionPill: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 34, height: 36)
+                    .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
             .accessibilityLabel(dismissLabel)

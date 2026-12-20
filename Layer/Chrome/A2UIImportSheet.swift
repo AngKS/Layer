@@ -18,9 +18,9 @@ struct A2UIImportSheet: View {
                     }
                 } header: {
                     Text(report.screens.isEmpty
-                         ? "No screen could be made from this A2UI."
-                         : report.groups.isEmpty ? "Some of it doesn't fit as it was written."
-                         : "Some of it isn't brought in as it was written.")
+                         ? "Nothing could be imported."
+                         : report.groups.isEmpty ? "Some items were adjusted."
+                         : "Some items were left out.")
                         .textCase(nil)
                 }
             }
@@ -36,7 +36,6 @@ struct A2UIImportSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .preferredColorScheme(.light)
     }
 
     private func row(for group: A2UIImportReport.Group) -> some View {

@@ -135,7 +135,7 @@ struct ImagePlaygroundPresenter: ViewModifier {
             )
             .imagePlaygroundGenerationStyle(request?.style?.playgroundStyle ?? .illustration, in: ImagePlaygroundStyle.all)
             .imagePlaygroundOptions(options(for: request))
-            .alert("The image couldn't be added.", isPresented: $hasFailed) {
+            .alert("Couldn't Add Image", isPresented: $hasFailed) {
                 Button("OK", role: .cancel) {}
             }
     }

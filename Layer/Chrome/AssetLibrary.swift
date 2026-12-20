@@ -523,6 +523,7 @@ struct AssetLibraryView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -545,9 +546,9 @@ struct AssetLibraryView: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Nothing matches “\(query)”.")
+                    Text("No Results")
                         .font(.system(size: 13, weight: .medium))
-                    Text("Try another word, such as “settings” or “arrow”, or type an SF Symbol's exact name, such as cloud.sun.rain.")
+                    Text("Try another search.")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
@@ -606,7 +607,7 @@ struct AssetLibraryView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(asset.accessibilityName(among: customDevices))
-                .accessibilityHint("Adds it to the canvas. Drag it to put it somewhere.")
+                .accessibilityHint("Adds to the canvas")
                 .onDrag {
                     onDragStart()
                     return NSItemProvider(object: asset.id as NSString)
@@ -635,14 +636,13 @@ private struct GenerateEmptyState: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            diagram
             if isGenerating {
-                Text("A screen is being written. Stop it, or wait for it to finish, to start another.")
+                Text("A screen is being written.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             } else {
-                Text("Press Return to generate this screen with \(modelName)")
+                Text("Generate a screen from “\(query)” with \(modelName).")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -657,58 +657,8 @@ private struct GenerateEmptyState: View {
         }
         .padding(.vertical, 20)
         .frame(maxWidth: .infinity)
-    }
-
-    private var diagram: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Text(query)
-                .font(.system(size: 11, weight: .medium))
-                .lineLimit(3)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .frame(maxWidth: 110)
-                .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 10))
-                .frame(height: 44)
-            arrow
-            step("No component") {
-                Image(systemName: "square.on.circle")
-                    .font(.system(size: 20))
-                    .foregroundStyle(.secondary)
-                    .overlay {
-                        Rectangle()
-                            .fill(.red.opacity(0.8))
-                            .frame(width: 34, height: 2)
-                            .rotationEffect(.degrees(-35))
-                    }
-            }
-            arrow
-            step("New screen") {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(.primary, lineWidth: 1.5)
-                    .frame(width: 26, height: 44)
-                    .overlay(alignment: .top) {
-                        Capsule().fill(.primary).frame(width: 8, height: 2).padding(.top, 4)
-                    }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("“\(query)” is not a component. It becomes a new screen.")
-    }
-
-    private var arrow: some View {
-        Image(systemName: "arrow.right")
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .frame(height: 44)
-    }
-
-    private func step(_ title: String, @ViewBuilder picture: () -> some View) -> some View {
-        VStack(spacing: 4) {
-            picture().frame(width: 40, height: 44)
-            Text(title)
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("“\(query)” becomes a new screen.")
     }
 }
 

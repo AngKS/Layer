@@ -167,8 +167,8 @@ enum ShareItem: Hashable {
 
     var problem: String {
         switch self {
-        case .picture: "There is nothing on the board to make a picture of yet."
-        case .designFile: "Layer couldn't make a copy of the design to share."
+        case .picture: "Nothing on the board to share."
+        case .designFile: "Couldn't copy the design."
         }
     }
 

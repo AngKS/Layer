@@ -18,9 +18,11 @@ struct PreviewPlayView: View {
                                 next = PreviewPlay.applying(.dismiss, to: next, screens: tree.screens)
                                 model.previewSession = next
                             }
+                            .frame(minWidth: 44, minHeight: 44)
                         }
                         Spacer()
                         Button("Done") { model.stopPreview() }
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                     .padding(.horizontal, 20)
                     ScreenView(screen: screen, device: tree.device(of: screen), tokens: tree.settings.tokens, showsName: false,
