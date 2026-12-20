@@ -275,7 +275,6 @@ final class DesignStore {
         for steps in [undoable, redoable] {
             steps.last { $0.step?.lastNamed == title }?.step?.record(from: before, to: content, change: changeCount)
         }
-        pruneInk()
         onChange?(content)
     }
 
@@ -587,7 +586,6 @@ final class DesignStore {
             register(step)
         }
         step.record(from: before, to: content, change: changeCount)
-        pruneInk()
         onChange?(content)
     }
 
@@ -645,16 +643,21 @@ final class DesignStore {
         }
 
         private(set) var runs: [Run] = []
+        private(set) var inkIDs: Set<UInt> = []
         var isCommand = false
         var name: String?
         private var lastChange = -1
 
         init(runs: [Run] = []) {
             self.runs = runs
+            refreshInk()
         }
 
         func record(from before: TreeContent, to after: TreeContent, change: Int) {
-            defer { lastChange = change }
+            defer {
+                lastChange = change
+                refreshInk()
+            }
             guard let last = runs.last else {
                 runs.append(Run(before: before, after: after))
                 return
@@ -668,11 +671,21 @@ final class DesignStore {
             }
         }
 
+        private func refreshInk() {
+            var ids: Set<UInt> = []
+            for run in runs {
+                run.before.eachInk { ids.insert(SharedInk.identity(of: $0)) }
+                run.after.eachInk { ids.insert(SharedInk.identity(of: $0)) }
+            }
+            inkIDs = ids
+        }
+
         func renamed(_ name: String) -> HistoryStep {
             let copy = HistoryStep(runs: runs)
             copy.isCommand = isCommand
             copy.name = name
             copy.lastChange = lastChange
+            copy.inkIDs = inkIDs
             return copy
         }
 
@@ -785,12 +798,18 @@ final class DesignStore {
             redoable.append(Weak(step: step))
         } else {
             undoable.append(Weak(step: step))
+            let beforeTrim = undoable.count
             undoable.removeAll { $0.step == nil }
+            var dropped = undoable.count != beforeTrim
             if undoManager.levelsOfUndo > 0, undoable.count > undoManager.levelsOfUndo {
                 undoable.removeFirst(undoable.count - undoManager.levelsOfUndo)
+                dropped = true
             }
-            if !undoManager.isRedoing { redoable = [] }
-            pruneInk()
+            if !undoManager.isRedoing, !redoable.isEmpty {
+                redoable = []
+                dropped = true
+            }
+            if dropped { pruneInk() }
         }
         if !undoManager.isUndoing {
             for edit in edits where edit.step != nil && edit.step !== step { edit.later.append(Weak(step: step)) }
@@ -833,18 +852,16 @@ final class DesignStore {
     }
 
     private func pruneInk() {
-        var kept = [content]
-        if let keptIndex { kept.append(keptIndex.content) }
+        var live: Set<UInt> = []
+        content.eachInk { live.insert(SharedInk.identity(of: $0)) }
+        keptIndex?.content.eachInk { live.insert(SharedInk.identity(of: $0)) }
         for steps in [undoable, redoable] {
             for weak in steps {
                 guard let step = weak.step else { continue }
-                for run in step.runs {
-                    kept.append(run.before)
-                    kept.append(run.after)
-                }
+                live.formUnion(step.inkIDs)
             }
         }
-        ink.dropUnused(keeping: kept)
+        ink.dropUnused(keeping: live)
     }
 }
 
@@ -856,12 +873,12 @@ private final class SharedInk {
         content.shareInk { kept($0) }
     }
 
-    func dropUnused(keeping contents: [TreeContent]) {
-        var live: Set<Data> = []
-        for content in contents {
-            content.eachInk { live.insert($0) }
-        }
-        blobs = blobs.filter { live.contains($0.key) }
+    func dropUnused(keeping live: Set<UInt>) {
+        blobs = blobs.filter { live.contains(Self.identity(of: $0.key)) }
+    }
+
+    static func identity(of ink: Data) -> UInt {
+        ink.withUnsafeBytes { UInt(bitPattern: $0.baseAddress) }
     }
 
     private func kept(_ ink: Data) -> Data {
