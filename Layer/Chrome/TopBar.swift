@@ -154,6 +154,12 @@ private struct ToolsBar: View {
                     model.tool = model.tool == .draw ? .select : .draw
                 }
                 .disabled(model.isInVoiceCall)
+                ToolButton(symbol: "arrow.up.left", label: "Select", isActive: model.tool == .select) {
+                    model.tool = .select
+                }
+                ToolButton(symbol: "hand.raised", label: "Hand", isActive: model.tool == .hand) {
+                    model.tool = .hand
+                }
                 ToolButton(symbol: "character.textbox", label: "Text") {
                     withAnimation(.smooth(duration: 0.3)) { model.addText() }
                 }
@@ -197,6 +203,14 @@ private struct ToolsMenu: View {
                 set: { model.tool = $0 ? .draw : .select }
             ))
             .disabled(model.isInVoiceCall)
+            Toggle("Select", systemImage: "arrow.up.left", isOn: Binding(
+                get: { model.tool == .select },
+                set: { if $0 { model.tool = .select } }
+            ))
+            Toggle("Hand", systemImage: "hand.raised", isOn: Binding(
+                get: { model.tool == .hand },
+                set: { if $0 { model.tool = .hand } }
+            ))
             Divider()
             Button("Text", systemImage: "character.textbox") {
                 withAnimation(.smooth(duration: 0.3)) { model.addText() }

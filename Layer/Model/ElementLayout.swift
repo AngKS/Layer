@@ -213,36 +213,173 @@ enum ElementLayout {
         return CGRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height)
     }
 
+    static func snapThreshold(zoom: CGFloat, placementScale: CGFloat = 1, points: CGFloat = 6) -> CGFloat {
+        points / max(placementScale * zoom, 0.01)
+    }
+
     static func snapped(_ frame: CGRect, to others: [CGRect], in container: CGRect?, threshold: CGFloat) -> (frame: CGRect, guides: [SnapGuide]) {
         let targets = others + (container.map { [$0] } ?? [])
         var result = frame
         var guides: [SnapGuide] = []
 
-        func lines(_ rect: CGRect, _ axis: SnapGuide.Axis) -> [CGFloat] {
-            axis == .vertical ? [rect.minX, rect.midX, rect.maxX] : [rect.minY, rect.midY, rect.maxY]
-        }
-
         for axis in [SnapGuide.Axis.vertical, .horizontal] {
+            let aligned = alignmentSnap(frame, among: targets, axis: axis, threshold: threshold)
+            let spaced = spacingSnap(frame, among: others, axis: axis, threshold: threshold)
+            let chosen: (delta: CGFloat, guide: SnapGuide)?
+            switch (aligned, spaced) {
+            case let (aligned?, spaced?):
+                chosen = abs(aligned.delta) <= abs(spaced.delta) ? aligned : spaced
+            case let (aligned?, nil):
+                chosen = aligned
+            case let (nil, spaced?):
+                chosen = spaced
+            case (nil, nil):
+                chosen = nil
+            }
+            guard let chosen else { continue }
+            if axis == .vertical { result.origin.x += chosen.delta } else { result.origin.y += chosen.delta }
+            guides.append(chosen.guide)
+        }
+        if !guides.isEmpty {
+            guides = guides.map { guide in
+                let sharing = targets.filter { lines($0, guide.axis).contains { abs($0 - guide.position) < 0.5 } }
+                let span = sharing.reduce(result) { $0.union($1) }
+                return guide.axis == .vertical
+                    ? SnapGuide(axis: .vertical, position: guide.position, start: min(guide.start, span.minY), end: max(guide.end, span.maxY))
+                    : SnapGuide(axis: .horizontal, position: guide.position, start: min(guide.start, span.minX), end: max(guide.end, span.maxX))
+            }
+        }
+        return (result, guides)
+    }
+
+    static func snappedResize(
+        _ frame: CGRect, movingMinX: Bool, movingMaxX: Bool, movingMinY: Bool, movingMaxY: Bool,
+        to others: [CGRect], in container: CGRect?, threshold: CGFloat, minimum: CGSize
+    ) -> (frame: CGRect, guides: [SnapGuide]) {
+        let targets = others + (container.map { [$0] } ?? [])
+        var result = frame
+        var guides: [SnapGuide] = []
+
+        func snap(_ edge: CGFloat, moving: Bool, axis: SnapGuide.Axis) -> (CGFloat, SnapGuide)? {
+            guard moving else { return nil }
             var best: (delta: CGFloat, position: CGFloat)?
             for target in targets {
                 for line in lines(target, axis) {
-                    for own in lines(frame, axis) {
-                        let delta = line - own
-                        if abs(delta) <= threshold, abs(delta) < abs(best?.delta ?? .infinity) {
-                            best = (delta, line)
-                        }
+                    let delta = line - edge
+                    if abs(delta) <= threshold, abs(delta) < abs(best?.delta ?? .infinity) {
+                        best = (delta, line)
                     }
                 }
             }
-            guard let best else { continue }
-            if axis == .vertical { result.origin.x += best.delta } else { result.origin.y += best.delta }
+            guard let best else { return nil }
             let sharing = targets.filter { lines($0, axis).contains { abs($0 - best.position) < 0.5 } }
             let span = sharing.reduce(result) { $0.union($1) }
-            guides.append(axis == .vertical
+            let guide = axis == .vertical
                 ? SnapGuide(axis: .vertical, position: best.position, start: span.minY, end: span.maxY)
-                : SnapGuide(axis: .horizontal, position: best.position, start: span.minX, end: span.maxX))
+                : SnapGuide(axis: .horizontal, position: best.position, start: span.minX, end: span.maxX)
+            return (best.position, guide)
+        }
+
+        if let (x, guide) = snap(result.minX, moving: movingMinX && !movingMaxX, axis: .vertical),
+           result.maxX - x >= minimum.width {
+            let maxX = result.maxX
+            result.origin.x = x
+            result.size.width = maxX - x
+            guides.append(guide)
+        }
+        if let (x, guide) = snap(result.maxX, moving: movingMaxX && !movingMinX, axis: .vertical),
+           x - result.minX >= minimum.width {
+            result.size.width = x - result.minX
+            guides.append(guide)
+        }
+        if let (y, guide) = snap(result.minY, moving: movingMinY && !movingMaxY, axis: .horizontal),
+           result.maxY - y >= minimum.height {
+            let maxY = result.maxY
+            result.origin.y = y
+            result.size.height = maxY - y
+            guides.append(guide)
+        }
+        if let (y, guide) = snap(result.maxY, moving: movingMaxY && !movingMinY, axis: .horizontal),
+           y - result.minY >= minimum.height {
+            result.size.height = y - result.minY
+            guides.append(guide)
         }
         return (result, guides)
+    }
+
+    private static func lines(_ rect: CGRect, _ axis: SnapGuide.Axis) -> [CGFloat] {
+        axis == .vertical ? [rect.minX, rect.midX, rect.maxX] : [rect.minY, rect.midY, rect.maxY]
+    }
+
+    private static func alignmentSnap(
+        _ frame: CGRect, among targets: [CGRect], axis: SnapGuide.Axis, threshold: CGFloat
+    ) -> (delta: CGFloat, guide: SnapGuide)? {
+        var best: (delta: CGFloat, position: CGFloat)?
+        for target in targets {
+            for line in lines(target, axis) {
+                for own in lines(frame, axis) {
+                    let delta = line - own
+                    if abs(delta) <= threshold, abs(delta) < abs(best?.delta ?? .infinity) {
+                        best = (delta, line)
+                    }
+                }
+            }
+        }
+        guard let best else { return nil }
+        let guide = axis == .vertical
+            ? SnapGuide(axis: .vertical, position: best.position, start: frame.minY, end: frame.maxY)
+            : SnapGuide(axis: .horizontal, position: best.position, start: frame.minX, end: frame.maxX)
+        return (best.delta, guide)
+    }
+
+    private static func spacingSnap(
+        _ frame: CGRect, among others: [CGRect], axis: SnapGuide.Axis, threshold: CGFloat
+    ) -> (delta: CGFloat, guide: SnapGuide)? {
+        let vertical = axis == .vertical
+        func start(_ rect: CGRect) -> CGFloat { vertical ? rect.minX : rect.minY }
+        func end(_ rect: CGRect) -> CGFloat { vertical ? rect.maxX : rect.maxY }
+        func overlaps(_ a: CGRect, _ b: CGRect) -> Bool {
+            vertical ? a.maxY > b.minY && a.minY < b.maxY : a.maxX > b.minX && a.minX < b.maxX
+        }
+        let row = others.filter { overlaps($0, frame) }.sorted { start($0) < start($1) }
+        guard !row.isEmpty else { return nil }
+        var best: (delta: CGFloat, position: CGFloat)?
+
+        func consider(_ delta: CGFloat, position: CGFloat) {
+            guard abs(delta) <= threshold, abs(delta) < abs(best?.delta ?? .infinity) else { return }
+            best = (delta, position)
+        }
+
+        let left = row.last { end($0) <= start(frame) + threshold }
+        let right = row.first { start($0) >= end(frame) - threshold }
+        if let left, let right {
+            let room = start(right) - end(left) - (end(frame) - start(frame))
+            if room >= 0 {
+                let target = end(left) + room / 2
+                consider(target - start(frame), position: target)
+            }
+        }
+        for (index, neighbor) in row.enumerated() {
+            if end(neighbor) <= start(frame) + threshold, index > 0 {
+                let gap = start(neighbor) - end(row[index - 1])
+                if gap >= 0 {
+                    let target = end(neighbor) + gap
+                    consider(target - start(frame), position: target)
+                }
+            }
+            if start(neighbor) >= end(frame) - threshold, index + 1 < row.count {
+                let gap = start(row[index + 1]) - end(neighbor)
+                if gap >= 0 {
+                    let target = start(neighbor) - gap
+                    consider(target - end(frame), position: target)
+                }
+            }
+        }
+        guard let best else { return nil }
+        let guide = axis == .vertical
+            ? SnapGuide(axis: .vertical, position: best.position, start: frame.minY, end: frame.maxY)
+            : SnapGuide(axis: .horizontal, position: best.position, start: frame.minX, end: frame.maxX)
+        return (best.delta, guide)
     }
 
     static func snappedToGrid(_ frame: CGRect, spacing: CGFloat, placement: Placement) -> CGRect {

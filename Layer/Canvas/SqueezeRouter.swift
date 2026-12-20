@@ -4,7 +4,7 @@ import SwiftUI
 @Observable
 @MainActor
 final class SqueezeRouter {
-    enum Taker: Equatable { case ruler, voice, nobody }
+    enum Taker: Equatable { case ruler, voice, palette, nobody }
 
     private(set) var taker: Taker?
 
@@ -30,7 +30,8 @@ final class SqueezeRouter {
         guard let model else { return false }
         return Self.wantsHandler(
             drawIsOn: model.tool == .draw, talks: talks,
-            rulerWantsSqueeze: model.scrubber.wantsSqueeze, squeezeUnderWay: taker != nil
+            rulerWantsSqueeze: model.scrubber.wantsSqueeze, squeezeUnderWay: taker != nil,
+            palette: true
         )
     }
 
@@ -52,8 +53,11 @@ final class SqueezeRouter {
         point.map { CGPoint(x: $0.x + origin.x, y: $0.y + origin.y) }
     }
 
-    nonisolated static func wantsHandler(drawIsOn: Bool, talks: Bool, rulerWantsSqueeze: Bool, squeezeUnderWay: Bool = false) -> Bool {
-        !drawIsOn && (talks || rulerWantsSqueeze || squeezeUnderWay)
+    nonisolated static func wantsHandler(
+        drawIsOn: Bool, talks: Bool, rulerWantsSqueeze: Bool, squeezeUnderWay: Bool = false, palette: Bool = false
+    ) -> Bool {
+        if palette { return true }
+        return !drawIsOn && (talks || rulerWantsSqueeze || squeezeUnderWay)
     }
 
     func began(at viewPoint: CGPoint?, azimuth: Angle?, roll: Angle?) {
@@ -82,11 +86,12 @@ final class SqueezeRouter {
                 taker = .nobody
             } else if scrubber.squeezeBegan(roll: roll) {
                 taker = .ruler
-            } else if talks {
+            } else if talks, model.tool != .draw {
                 taker = .voice
                 pencil.squeezeBegan(at: viewPoint, azimuth: azimuth)
             } else {
-                taker = .nobody
+                taker = .palette
+                model.toggleSqueezePalette(at: viewPoint)
             }
         }
         VoiceLog.log.info("pencil: squeeze began at \(String(describing: viewPoint), privacy: .public), taken by \(String(describing: self.taker), privacy: .public)")

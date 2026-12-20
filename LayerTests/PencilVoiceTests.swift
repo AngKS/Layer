@@ -979,22 +979,22 @@ struct PencilVoiceTests {
         let bench = Bench()
         #expect(bench.app.squeezesToTalk && bench.app.squeezeRouter.hearsSqueezes)
         bench.app.tool = .draw
-        #expect(!bench.app.squeezeRouter.hearsSqueezes)
+        #expect(bench.app.squeezeRouter.hearsSqueezes)
     }
 
     @Test func withSqueezeToTalkOffASqueezeStartsNothing() async {
         let bench = Bench()
         let router = bench.app.squeezeRouter
         bench.app.squeezesToTalk = false
-        #expect(!router.hearsSqueezes)
+        #expect(router.hearsSqueezes)
         bench.app.tool = .draw
-        #expect(!router.hearsSqueezes)
+        #expect(router.hearsSqueezes)
         bench.app.tool = .select
-        #expect(!router.hearsSqueezes)
+        #expect(router.hearsSqueezes)
         bench.pencil.hovered()
         for point in [Bench.overButton, Bench.overScreen, Bench.overCanvas] {
             router.began(at: point, azimuth: nil, roll: nil)
-            #expect(router.taker == .nobody)
+            #expect(router.taker == .palette)
             #expect(bench.pencil.bubble == nil && !bench.pencil.ownsSqueeze)
             bench.now += .milliseconds(200)
             router.ended()
@@ -1623,11 +1623,12 @@ struct SqueezeRouterTests {
         let router = bench.app.squeezeRouter
         let scrubber = bench.app.scrubber
         bench.app.squeezesToTalk = false
-        #expect(!router.talks && !router.hearsSqueezes)
+        #expect(!router.talks && router.hearsSqueezes)
         router.began(at: Bench.overButton, azimuth: nil, roll: nil)
-        #expect(router.taker == .nobody)
+        #expect(router.taker == .palette)
         #expect(bench.pencil.bubble == nil && bench.routes.isEmpty)
         router.ended()
+        bench.app.dismissSqueezePalette()
 
         scrubber.hovered = field(on: bench)
         #expect(router.hearsSqueezes)
@@ -1635,7 +1636,7 @@ struct SqueezeRouterTests {
         #expect(scrubber.target?.label == "W")
         #expect(router.taker == .ruler)
         bench.app.tool = .draw
-        #expect(!router.hearsSqueezes)
+        #expect(router.hearsSqueezes)
         bench.end()
     }
 
@@ -1723,11 +1724,8 @@ struct SqueezeRouterTests {
         #expect(scrubber.target == nil)
         scrubber.hovered = nil
         #expect(router.hearsSqueezes)
-        let changed = OSAllocatedUnfairLock(initialState: false)
-        withObservationTracking { _ = router.hearsSqueezes } onChange: { changed.withLock { $0 = true } }
         router.ended()
-        #expect(!router.hearsSqueezes)
-        #expect(changed.withLock { $0 })
+        #expect(router.hearsSqueezes)
         bench.end()
     }
 
@@ -1889,7 +1887,7 @@ struct SqueezeRouterTests {
         #expect(router.windowHandlerIsOn && !router.sheetHandlerIsOn)
         bench.app.isInspectorOpen = true
         bench.app.squeezesToTalk = false
-        #expect(!router.windowHandlerIsOn && !router.sheetHandlerIsOn)
+        #expect(!router.windowHandlerIsOn && router.sheetHandlerIsOn)
         bench.end()
     }
 

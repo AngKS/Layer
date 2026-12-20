@@ -866,8 +866,8 @@ private struct MagicPenTab: View {
             Toggle("Draw with Finger", isOn: Binding(get: { model.fingerDraws }, set: { model.setFingerDraws($0) }))
             Toggle("Squeeze to Talk", isOn: Binding(get: { model.squeezesToTalk }, set: { model.setSqueezesToTalk($0) }))
             Text(model.squeezesToTalk
-                ? "Squeeze Apple Pencil Pro over the canvas to speak a command."
-                : "Squeezing Apple Pencil Pro does what Apple Pencil settings say. Over a number field or the zoom control it still scrubs, unless those settings turn squeezing off or give it a shortcut.")
+                ? "Squeeze Apple Pencil Pro over the canvas to speak a command. Over a number field or the zoom control it still scrubs."
+                : "Squeeze Apple Pencil Pro to open the tool palette. Over a number field or the zoom control it still scrubs, unless those settings turn squeezing off or give it a shortcut.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
