@@ -58,8 +58,10 @@ struct CanvasScreen: View {
                 PreviewPlayView()
                 SelectionLayer()
                 HoverOutline()
+                HoverToolPreview()
                 SweepOutline()
                 SelectionActions()
+                SqueezePalette()
                 SuggestionPill()
                 PenCursor(pen: model.pen)
                 EdgeGlow(accent: accent, isActive: !model.effects.isEmpty)
@@ -70,11 +72,18 @@ struct CanvasScreen: View {
             if case .active = phase { model.pencilVoice.hovered() }
             guard !model.isHoveringList else { return }
             var target: CanvasSelection?
-            if case .active(let point) = phase, model.tool == .select, point.y > model.topBarBottom,
-               !model.chromeFrames.values.contains(where: { $0.contains(point) }) {
-                target = model.hoverTarget(at: point).map { model.pickTarget($0) }
+            var point: CGPoint?
+            if case .active(let hover) = phase, hover.y > model.topBarBottom,
+               !model.chromeFrames.values.contains(where: { $0.contains(hover) }) {
+                point = hover
+                if model.tool == .select {
+                    target = model.hoverTarget(at: hover).map { model.pickTarget($0) }
+                }
             }
             if model.hovered != target { model.hovered = target }
+            let preview = model.tool == .hand || model.hoveredHandle != nil ? point : nil
+            if model.hoverPoint != preview { model.hoverPoint = preview }
+            if point == nil, model.hoveredHandle != nil { model.hoveredHandle = nil }
         }
         .background { WindowSqueeze() }
         .modifier(CanvasDrops(model: model, report: $importReport))

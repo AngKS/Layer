@@ -17,7 +17,7 @@ extension AppModel {
 
     func lineUpSelection(_ alignment: ElementLayout.Alignment) {
         guard let selection else { return }
-        store.lineUp(selection, alignment)
+        store.asOneStep { store.lineUp(selection, alignment) }
     }
 
     func canLineUpSelection(_ alignment: ElementLayout.Alignment) -> Bool {
@@ -28,7 +28,7 @@ extension AppModel {
 
     func lineUpSelection(_ distribution: ElementLayout.Distribution) {
         guard let selection, canLineUpSelection(distribution) else { return }
-        store.distributeInFreeParents(selection, distribution)
+        store.asOneStep { store.distributeInFreeParents(selection, distribution) }
     }
 
     func canLineUpSelection(_ distribution: ElementLayout.Distribution) -> Bool {

@@ -15,7 +15,7 @@ struct SelectionLayer: View {
         let selected = model.selectedNode
         ZStack(alignment: .topLeading) {
             SelectionSummary()
-            if let screen = selectedTreeScreen {
+            if let screen = selectedTreeScreen, model.tool != .hand {
                 dragArea(viewport.viewRect(for: screen.canvasFrame(on: tree.device(of: screen))))
                     .onTapGesture(coordinateSpace: .named(Self.space)) { model.selectionAreaTapped(at: $0) }
                     .canvasDrag(drags, model: model, isEnabled: screen.isLocked != true) { drags.moveScreen(screen.id, model: model, owner: $0) }
@@ -26,7 +26,7 @@ struct SelectionLayer: View {
                 }
             }
 
-            if let selected, model.tool == .draw || !selected.isPickedByItsFrame {
+            if let selected, model.tool != .hand, model.tool == .draw || !selected.isPickedByItsFrame {
                 let area = dragArea(viewport.viewRect(for: selected.placement.canvasRect(for: selected.frame)), degrees: selected.degrees)
                     .onTapGesture(coordinateSpace: .named(Self.space)) { model.selectionAreaTapped(at: $0) }
                 if selected.node.isContainer {
@@ -40,7 +40,7 @@ struct SelectionLayer: View {
                 }
             }
 
-            if case .several = model.selection {
+            if case .several = model.selection, model.tool != .hand {
                 let things = model.selectedThings
                 let isLocked = model.isSelectionLocked
                 ForEach(things, id: \.self) { thing in
@@ -54,6 +54,11 @@ struct SelectionLayer: View {
                 }
                 if model.isAdjusting {
                     SnapGuidesOverlay(guides: drags.guides, placement: drags.guidePlacement, viewport: viewport)
+                    if store.canvas.showsMeasurements, let area = store.canvasFrame(of: .several(Set(things))) {
+                        let others = store.canvasFrames(besides: Set(things))
+                        SpacingOverlay(guides: .measure(area, among: others, in: nil),
+                                       placement: Placement(origin: .zero, scale: 1), screenFrame: area, viewport: viewport)
+                    }
                 }
                 ForEach(things, id: \.self) { thing in
                     if let shape = store.canvasShape(of: thing).map(viewport.viewShape(for:)) {
@@ -67,18 +72,27 @@ struct SelectionLayer: View {
 
             if let screen = selectedTreeScreen {
                 let device = tree.device(of: screen)
+                if model.isAdjusting {
+                    SnapGuidesOverlay(guides: drags.guides, placement: drags.guidePlacement, viewport: viewport)
+                }
                 outline(viewport.viewRect(for: screen.canvasFrame(on: device)), radius: device.cornerRadius * screen.scale * viewport.scale)
             }
             RotateKnob()
             if let selected {
                 let shape = viewport.viewShape(for: selected.canvasShape)
-                if model.isAdjusting, !model.isTurning, !drags.isLifting, !selected.node.isContainer, store.canvas.showsMeasurements,
-                   case .screen(let id) = selected.ref.host, let screen = store.treeScreen(id) {
-                    let device = tree.device(of: screen)
-                    let others = store.leafBounds(on: selected.ref.host, besides: selected.ref.node, in: selected.placement)
-                    SpacingOverlay(guides: .measure(TurnedRect(rect: selected.frame, degrees: selected.degrees).bounds, among: others,
-                                                    in: CGRect(origin: .zero, size: device.size)),
-                                   placement: screen.placement, screenFrame: screen.canvasFrame(on: device), viewport: viewport)
+                if model.isAdjusting, !model.isTurning, !drags.isLifting, store.canvas.showsMeasurements {
+                    if case .screen(let id) = selected.ref.host, let screen = store.treeScreen(id) {
+                        let device = tree.device(of: screen)
+                        let others = store.leafBounds(on: selected.ref.host, besides: selected.ref.node, in: selected.placement)
+                        SpacingOverlay(guides: .measure(TurnedRect(rect: selected.frame, degrees: selected.degrees).bounds, among: others,
+                                                        in: CGRect(origin: .zero, size: device.size)),
+                                       placement: screen.placement, screenFrame: screen.canvasFrame(on: device), viewport: viewport)
+                    } else if case .canvas = selected.ref.host {
+                        let others = store.leafBounds(on: .canvas, besides: selected.ref.node, in: selected.placement)
+                        SpacingOverlay(guides: .measure(TurnedRect(rect: selected.frame, degrees: selected.degrees).bounds, among: others, in: nil),
+                                       placement: selected.placement, screenFrame: selected.placement.canvasRect(for: selected.frame),
+                                       viewport: viewport)
+                    }
                 }
                 if model.isAdjusting {
                     SnapGuidesOverlay(guides: drags.guides, placement: drags.guidePlacement, viewport: viewport)
@@ -97,7 +111,7 @@ struct SelectionLayer: View {
                         .accessibilityLabel("Locked")
                 } else {
                     ForEach(ElementLayout.Corner.allCases, id: \.self) { corner in
-                        handle(corner, on: shape, for: selected)
+                        handle(corner, on: shape, for: selected, hovered: model.hoveredHandle == corner)
                     }
                 }
             }
@@ -139,15 +153,21 @@ struct SelectionLayer: View {
             .position(x: rect.midX, y: rect.midY)
     }
 
-    private func handle(_ corner: ElementLayout.Corner, on shape: TurnedRect, for selected: PlacedNode) -> some View {
+    private func handle(_ corner: ElementLayout.Corner, on shape: TurnedRect, for selected: PlacedNode, hovered: Bool) -> some View {
         let point = TurnedRect(rect: shape.rect.insetBy(dx: -6, dy: -6), degrees: shape.degrees).corner(corner)
         return Circle()
-            .fill(Theme.chrome)
-            .overlay { Circle().strokeBorder(Theme.accent.color, lineWidth: 1.5) }
-            .frame(width: Self.handleMark, height: Self.handleMark)
+            .fill(hovered ? Theme.accent.color : Theme.chrome)
+            .overlay { Circle().strokeBorder(Theme.accent.color, lineWidth: hovered ? 2 : 1.5) }
+            .frame(width: hovered ? Self.handleMark + 3 : Self.handleMark, height: hovered ? Self.handleMark + 3 : Self.handleMark)
             .frame(width: Self.handleTarget, height: Self.handleTarget)
             .contentShape(Rectangle())
             .position(point)
+            .onContinuousHover(coordinateSpace: .named(Self.space)) { phase in
+                switch phase {
+                case .active: if model.hoveredHandle != corner { model.hoveredHandle = corner }
+                case .ended: if model.hoveredHandle == corner { model.hoveredHandle = nil }
+                }
+            }
             .canvasDrag(drags, model: model) { owner in
                 drags.adjust(selected.ref, findsNewHome: false, model: model, owner: owner) { placed in
                     CanvasDrags.handleRule(for: placed, corner: corner)
@@ -442,6 +462,26 @@ final class CanvasDrags {
         model.viewport.canvasPoint(for: CGPoint(x: start.x + translation.width, y: start.y + translation.height))
     }
 
+    static func snapResized(_ frame: CGRect, from origin: CGRect, placed: PlacedNode, model: AppModel) -> (frame: CGRect, guides: [SnapGuide]) {
+        let store = model.store
+        let others = store.leafBounds(on: placed.ref.host, besides: placed.ref.node, in: placed.placement)
+        let container: CGRect? = if case .screen(let id) = placed.ref.host, let screen = store.treeScreen(id) {
+            CGRect(origin: .zero, size: store.tree.device(of: screen).size)
+        } else {
+            nil
+        }
+        let threshold = ElementLayout.snapThreshold(zoom: model.zoomScale, placementScale: placed.placement.scale)
+        let minimum = placed.node.isContainer ? CGSize(width: 8, height: 8) : placed.node.kind.spec.minimumSize
+        return ElementLayout.snappedResize(
+            frame,
+            movingMinX: abs(frame.minX - origin.minX) > 0.01,
+            movingMaxX: abs(frame.maxX - origin.maxX) > 0.01,
+            movingMinY: abs(frame.minY - origin.minY) > 0.01,
+            movingMaxY: abs(frame.maxY - origin.maxY) > 0.01,
+            to: others, in: container, threshold: threshold, minimum: minimum
+        )
+    }
+
     static func resizeRule(for kind: ElementKind, degrees: Double, corner: ElementLayout.Corner) -> Rule {
         { origin, translation in
             let frame = kind == .group
@@ -484,7 +524,7 @@ final class CanvasDrags {
                 return (framed(ElementLayout.snappedToGrid(moved, spacing: canvas.gridSpacing, placement: placement)), [])
             }
             guard canvas.snapsToGuides else { return (framed(moved), []) }
-            let threshold = 6 / max(placement.scale * zoom, 0.01)
+            let threshold = ElementLayout.snapThreshold(zoom: zoom, placementScale: placement.scale)
             let (snapped, lines) = ElementLayout.snapped(moved, to: others, in: container, threshold: threshold)
             return (framed(snapped), lines)
         }
@@ -542,6 +582,11 @@ final class CanvasDrags {
         }
         guard let rule else { return }
         var (frame, snappedTo) = rule(elementOrigin, translation)
+        if !findsNewHome, let placed = model.store.placed(ref), !placed.isLaidOut, model.store.canvas.snapsToGuides {
+            let snapped = Self.snapResized(frame, from: elementOrigin, placed: placed, model: model)
+            frame = snapped.frame
+            snappedTo = snapped.guides
+        }
         let staysPinned = pinnedDrag.map {
             !Pinning.comesLoose(by: translation, height: $0.height, staysPinned: $0.staysPinned)
         }
@@ -686,7 +731,7 @@ final class CanvasDrags {
             delta.height += (moved.minY / canvas.gridSpacing).rounded() * canvas.gridSpacing - moved.minY
         } else if canvas.snapsToGuides {
             let others = model.store.canvasFrames(besides: Set(origins.keys))
-            let (snapped, lines) = ElementLayout.snapped(moved, to: others, in: nil, threshold: 6 / zoom)
+            let (snapped, lines) = ElementLayout.snapped(moved, to: others, in: nil, threshold: ElementLayout.snapThreshold(zoom: zoom))
             delta.width += snapped.minX - moved.minX
             delta.height += snapped.minY - moved.minY
             snappedTo = lines
@@ -761,7 +806,12 @@ final class CanvasDrags {
             guard let screen = tree.screens.first(where: { $0.id == id }) else { return }
             let others = tree.screens.filter { $0.id != id }.map { $0.canvasFrame(on: tree.device(of: $0)) }
             let frame = CGRect(origin: origin, size: screen.canvasFrame(on: tree.device(of: screen)).size)
-            origin = ElementLayout.snapped(frame, to: others, in: nil, threshold: 8 / scale).frame.origin
+            let snapped = ElementLayout.snapped(frame, to: others, in: nil, threshold: ElementLayout.snapThreshold(zoom: scale, points: 8))
+            origin = snapped.frame.origin
+            if guidePlacement != Placement(origin: .zero, scale: 1) { guidePlacement = Placement(origin: .zero, scale: 1) }
+            if guides != snapped.guides { guides = snapped.guides }
+        } else if !guides.isEmpty {
+            guides = []
         }
         store.act(for: edit) { store.updateTreeScreen(id) { $0.origin = origin } }
     }
@@ -914,7 +964,7 @@ private struct SnapGuidesOverlay: View {
                 path.addLine(to: viewport.viewPoint(for: placement.canvasPoint(for: end)))
             }
         }
-        .stroke(Theme.guide, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        .stroke(Theme.guide, lineWidth: 1)
         .allowsHitTesting(false)
     }
 }

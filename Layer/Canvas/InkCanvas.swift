@@ -237,6 +237,20 @@ struct InkCanvas: UIViewRepresentable {
             takeFirstResponder()
         }
 
+        func applyPaletteChoice() {
+            guard model.tool == .draw else { return }
+            if model.drawsWithMagicPen {
+                if palette.selectedToolItemIdentifier != MagicPen.identifier {
+                    palette.selectedToolItemIdentifier = MagicPen.identifier
+                }
+            } else if palette.selectedToolItemIdentifier == MagicPen.identifier {
+                documentCanvas.tool = PKInkingTool(.monoline, color: model.inkColor.uiColor, width: 2)
+            } else if documentCanvas.tool is PKInkingTool {
+                documentCanvas.tool = PKInkingTool(.monoline, color: model.inkColor.uiColor, width: 2)
+            }
+            refresh()
+        }
+
         func setFingerDraws(_ draws: Bool) {
             guard fingerDraws != draws else { return }
             fingerDraws = draws
@@ -252,7 +266,7 @@ struct InkCanvas: UIViewRepresentable {
 
         func refresh() {
             let isDrawing = tool == .draw
-            let isMagicPen = palette.selectedToolItemIdentifier == MagicPen.identifier
+            let isMagicPen = isDrawing && model.drawsWithMagicPen && palette.selectedToolItemIdentifier == MagicPen.identifier
             let isLasso = isDrawing && palette.selectedToolItem is PKToolPickerLassoItem
             sketchCanvas.isUserInteractionEnabled = isDrawing && isMagicPen
             if !sketchCanvas.isUserInteractionEnabled, isSketchPenDown {
@@ -272,7 +286,7 @@ struct InkCanvas: UIViewRepresentable {
                 isUsingDocumentTool = false
                 followInkNotYetFollowed()
             }
-            tap.isEnabled = !isDrawing || !fingerDraws
+            tap.isEnabled = tool != .hand && (!isDrawing || !fingerDraws)
             tap.allowedTouchTypes = isDrawing
                 ? [NSNumber(value: UITouch.TouchType.direct.rawValue)]
                 : [UITouch.TouchType.direct, .pencil, .indirectPointer].map { NSNumber(value: $0.rawValue) }
@@ -288,6 +302,9 @@ struct InkCanvas: UIViewRepresentable {
             for canvas in canvases {
                 if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
                 palette.setVisible(showsPalette, forFirstResponder: canvas)
+                if tool == .hand, canvas.panGestureRecognizer.minimumNumberOfTouches != 1 {
+                    canvas.panGestureRecognizer.minimumNumberOfTouches = 1
+                }
             }
             watchForFlicks()
         }
@@ -541,6 +558,7 @@ struct InkCanvas: UIViewRepresentable {
         }
 
         func toolPickerSelectedToolItemDidChange(_ toolPicker: PKToolPicker) {
+            model.drawsWithMagicPen = palette.selectedToolItemIdentifier == MagicPen.identifier
             refresh()
             takeFirstResponder()
         }
@@ -662,7 +680,7 @@ struct InkCanvas: UIViewRepresentable {
 
         @objc func tapped(_ recognizer: UITapGestureRecognizer) {
             isAtOpeningViewport = false
-            model.canvasTapped(at: recognizer.location(in: recognizer.view))
+            model.canvasTapped(at: recognizer.location(in: recognizer.view), adding: recognizer.modifierFlags.contains(.shift))
         }
 
         @objc func twisted(_ recognizer: TwistGestureRecognizer) {
