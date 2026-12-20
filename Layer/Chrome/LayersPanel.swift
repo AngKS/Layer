@@ -51,8 +51,8 @@ struct LayersPanel: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .background(isActive ? Color.white : .clear, in: .capsule)
+                .frame(minHeight: 44)
+                .background(isActive ? Color(uiColor: .systemBackground) : .clear, in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -355,7 +355,7 @@ private func rowToggle(_ label: String, symbol: String, action: @escaping () -> 
         Image(systemName: symbol)
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(.primary)
-            .frame(width: 30, height: 36)
+            .frame(width: 44, height: 44)
             .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -455,7 +455,7 @@ private struct ContainerLayerRow: View, Equatable {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.secondary)
                     .rotationEffect(.degrees(line.isOpen ? 90 : 0))
-                    .frame(width: 28, height: 36)
+                    .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -601,7 +601,7 @@ private struct CodeOptionsMenu: View {
             Image(systemName: "slider.horizontal.3")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.primary)
-                .frame(width: 32, height: 32)
+                .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .accessibilityLabel("Code Options")
@@ -627,8 +627,9 @@ private struct CopyButton: View {
             }
         } label: {
             Label(didCopy ? "Copied" : "Copy", systemImage: didCopy ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.primary)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(.primary)
+            .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
     }
@@ -643,7 +644,7 @@ private struct CodeView: View {
                 ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                     HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Text("\(index + 1)")
-                            .foregroundStyle(Theme.codeLineNumber)
+                            .foregroundStyle(.secondary)
                             .frame(width: 22, alignment: .trailing)
                         Text(line)
                     }

@@ -33,6 +33,8 @@ struct SqueezePalette: View {
                             .overlay {
                                 Circle().strokeBorder(model.inkColor == color ? Theme.accent.color : Color.primary.opacity(0.15), lineWidth: 2)
                             }
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Ink \(color.hex)")
@@ -73,7 +75,7 @@ struct HoverToolPreview: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.accent.color)
                 .padding(5)
-                .background(Theme.chrome.opacity(0.92), in: .circle)
+                .background(.regularMaterial, in: .circle)
                 .position(x: point.x + 16, y: point.y + 16)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

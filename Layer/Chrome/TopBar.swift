@@ -123,13 +123,12 @@ private struct TitleBar: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Board title")
             .accessibilityValue(model.boardName)
-            .accessibilityHint("Rename the board and change the canvas settings")
+            .accessibilityHint("Board settings")
             .popover(isPresented: $model.isBoardMenuOpen, arrowEdge: .top) {
                 BoardMenu(isSheet: model.isCompactSizeClass)
                     .environment(model)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
-                    .preferredColorScheme(.light)
             }
         }
     }
@@ -333,7 +332,7 @@ private struct ImageAttaching: ViewModifier {
                 photo = nil
                 Task { await attach(item) }
             }
-            .alert("That image couldn't be added.", isPresented: $hasFailed) {
+            .alert("Couldn't Add Image", isPresented: $hasFailed) {
                 Button("OK", role: .cancel) {}
             }
     }

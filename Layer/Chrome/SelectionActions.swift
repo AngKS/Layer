@@ -71,7 +71,7 @@ struct SelectionActions: View {
                     }
                 }
                 if supportsImagePlayground, let selected, selected.node.kind == .image {
-                    ToolButton(symbol: "apple.image.playground", label: "Make a new picture in Image Playground") {
+                    ToolButton(symbol: "apple.image.playground", label: "Image Playground") {
                         model.remakeImageWithPlayground(selected.ref)
                     }
                 }

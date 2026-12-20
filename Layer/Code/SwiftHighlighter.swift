@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum SwiftHighlighter {
     enum Kind: Sendable, Equatable {
@@ -85,12 +86,18 @@ enum SwiftHighlighter {
 
     private static func color(for kind: Kind) -> Color {
         switch kind {
-        case .plain: Theme.codePlain
-        case .keyword: Theme.codeKeyword
-        case .type: Theme.codeType
-        case .string: Theme.codeString
-        case .number: Theme.codeNumber
-        case .method: Theme.codeMethod
+        case .plain: Color(uiColor: .label)
+        case .keyword: adaptive(light: Theme.codeKeyword, dark: Color(hex: 0xC792EA))
+        case .type: adaptive(light: Theme.codeType, dark: Color(hex: 0x7EB6D9))
+        case .string: adaptive(light: Theme.codeString, dark: Color(hex: 0xE0A07A))
+        case .number: adaptive(light: Theme.codeNumber, dark: Color(hex: 0xE0B45A))
+        case .method: adaptive(light: Theme.codeMethod, dark: Color(hex: 0x8FBF6A))
         }
+    }
+
+    private static func adaptive(light: Color, dark: Color) -> Color {
+        Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
     }
 }

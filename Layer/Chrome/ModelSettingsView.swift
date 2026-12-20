@@ -111,7 +111,7 @@ struct ModelSettingsView: View {
                     }
                 } else {
                     Section {
-                        Label("Models from Anthropic and OpenAI need iPadOS 27.2 or later.", systemImage: "info.circle")
+                        Label("Anthropic and OpenAI need iPadOS 27.2 or later.", systemImage: "info.circle")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -132,18 +132,12 @@ struct ModelSettingsView: View {
 
     private var voiceFooter: String {
         squeezesToTalk
-            ? "Squeeze Apple Pencil Pro over the canvas to speak a command about what the pen is over. "
-                + "The bubble at the tip shows the model listening, and the words it hears if you like. "
-                + "If the squeeze is turned off or runs a shortcut in Apple Pencil settings, that comes first."
-            : "Squeezing Apple Pencil Pro does what you chose for it in Apple Pencil settings, as in any other app. "
-                + "Over a number field or the zoom control it still scrubs, unless you turned squeezing off or gave it a shortcut there. "
-                + "Turn this on to speak a command by squeezing over the canvas."
+            ? "Squeeze Apple Pencil Pro over the canvas to speak."
+            : "Squeeze uses the action in Apple Pencil settings."
     }
 
     private var defaultFooter: String {
-        "Each design keeps the model it was made with; change a design's own in its Magic Pen settings. "
-            + "Apple Intelligence runs on this iPad. Anthropic and OpenAI models run on their servers, "
-            + "and LM Studio on your own computer: descriptions of your sketches are sent to them."
+        "New designs use this model. Change a design’s model in Magic Pen settings."
     }
 }
 
@@ -209,7 +203,7 @@ private struct ProviderSection: View {
             Label(settings.provider.name, systemImage: settings.provider.symbol)
         } footer: {
             if settings.provider.isLocal {
-                Text("Runs on your own computer: start LM Studio's server, and use this Mac's address on the local network from an iPad.")
+                Text("Start LM Studio’s server on your computer.")
             } else if !settings.hasKey {
                 Link("Get an \(settings.provider.name) API key", destination: settings.provider.keyPage)
             }

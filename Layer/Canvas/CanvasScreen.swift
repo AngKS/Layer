@@ -290,7 +290,6 @@ private struct PanelSheet<Content: View>: View {
             }
             .environment(model)
             .environment(model.images)
-            .preferredColorScheme(.light)
             .presentationDetents([.medium, .large], selection: $detent)
             .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             .presentationDragIndicator(.visible)
