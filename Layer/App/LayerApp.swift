@@ -15,6 +15,7 @@ struct LayerApp: App {
         DocumentGroup { LayerDocument() } editor: { configuration in
             DesignEditor(document: configuration.document, fileURL: configuration.fileURL)
                 .id(ObjectIdentifier(configuration.document))
+                .handlesFlowLinks()
         }
 
         DocumentGroupLaunchScene("Layer") {
@@ -22,6 +23,7 @@ struct LayerApp: App {
         } background: {
             CanvasGrid()
                 .task { await SettingsButton.install() }
+                .handlesFlowLinks()
         }
     }
 }

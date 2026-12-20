@@ -170,6 +170,7 @@ final class AppModel {
     var flowDraft: FlowDraft?
     var previewPressed: UUID?
     var previewHotspots = false
+    var flowShare = FlowShareState()
 
     var isEditingText = false
     var imagePlaygroundRequest: ImagePlaygroundRequest?

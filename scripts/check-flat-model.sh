@@ -13,7 +13,7 @@ fail() {
   exit 2
 }
 
-roots=(Layer LayerTests LayerUITests Tools)
+roots=(Layer LayerClip LayerTests LayerUITests Tools)
 for root in "${roots[@]}"; do
   [ -d "$root" ] || fail "$(pwd)/$root is missing, so it can't be searched"
 done

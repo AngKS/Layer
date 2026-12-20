@@ -7,3 +7,5 @@ DerivedData/
 .claude/settings.local.json
 
 TestFlight/
+Config/Secrets.xcconfig
+

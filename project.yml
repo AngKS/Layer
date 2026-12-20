@@ -75,6 +75,7 @@ targets:
             NSUbiquitousContainerIsDocumentScopePublic: true
             NSUbiquitousContainerName: Layer
             NSUbiquitousContainerSupportedFolderLevels: Any
+        LAYER_FLOW_UPLOAD_TOKEN: $(LAYER_FLOW_UPLOAD_TOKEN)
     entitlements:
       path: Layer/Layer.entitlements
       properties:
@@ -84,8 +85,16 @@ targets:
           - iCloud.kahshin.Layer
         com.apple.developer.ubiquity-container-identifiers:
           - iCloud.kahshin.Layer
+        com.apple.developer.associated-domains:
+          - applinks:layer-flow-backend.angkahshin.workers.dev
+    configFiles:
+      Debug: Config/Layer.xcconfig
+      Release: Config/Layer.xcconfig
     dependencies:
       - target: LayerThumbnails
+      - target: LayerClip
+        embed: true
+        codeSign: true
       - package: A2UI
         product: A2UISwiftCore
       - package: A2UI
@@ -115,6 +124,90 @@ targets:
             QLSupportedContentTypes:
               - kahshin.layer.design
             QLThumbnailMinimumDimension: 0
+  LayerClip:
+    type: application.on-demand-install-capable
+    platform: iOS
+    buildToolPlugins:
+      - plugin: SwiftLintBuildToolPlugin
+        package: SwiftLintPlugins
+    sources:
+      - LayerClip
+      - path: Layer/AppIcon.icon
+      - path: Layer/Flow/FlowGzip.swift
+      - path: Layer/Flow/FlowShareError.swift
+      - path: Layer/Flow/FlowLink.swift
+      - path: Layer/Flow/FlowPrototypeBundle.swift
+      - path: Layer/Flow/FlowShareClient.swift
+      - path: Layer/Flow/FlowQRCode.swift
+      - path: Layer/Flow/FlowPlayerView.swift
+      - path: Layer/Flow/FlowIncoming.swift
+      - path: Layer/Tree/DesignTokens.swift
+      - path: Layer/Tree/Flow.swift
+      - path: Layer/Tree/LayerNode.swift
+      - path: Layer/Tree/LayerNode+Blocks.swift
+      - path: Layer/Tree/LayerNode+Coding.swift
+      - path: Layer/Tree/LayerNode+Counting.swift
+      - path: Layer/Tree/LayerNode+Form.swift
+      - path: Layer/Tree/LayoutEngine.swift
+      - path: Layer/Tree/LayerNode+Leaves.swift
+      - path: Layer/Tree/LayerNode+Properties.swift
+      - path: Layer/Tree/LayerNode+PropertyCoding.swift
+      - path: Layer/Tree/NaturalSize.swift
+      - path: Layer/Tree/TextMeasure.swift
+      - path: Layer/Tree/TreeContent.swift
+      - path: Layer/Tree/TreeContent+Devices.swift
+      - path: Layer/Tree/UserComponent.swift
+      - path: Layer/Document/JSONValue.swift
+      - path: Layer/Model/Design.swift
+      - path: Layer/Model/ImageLibrary.swift
+      - path: Layer/Model/LayerNode+Look.swift
+      - path: Layer/Model/RecipeReading.swift
+      - path: Layer/Model/Rotation.swift
+      - path: Layer/Model/ShapeKind.swift
+      - path: Layer/Model/SystemSymbol.swift
+      - path: Layer/Model/Theme.swift
+      - path: Layer/Canvas/InkPicture.swift
+      - path: Layer/Canvas/NodeView.swift
+      - path: Layer/Canvas/PhoneScreenView.swift
+      - path: Layer/Canvas/RecipeView.swift
+      - path: Layer/Canvas/ShapeElementView.swift
+      - path: Layer/Model/TurnedRect.swift
+      - path: Layer/Model/Viewport.swift
+      - path: Layer/Components
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: kahshin.Layer.Clip
+        DEVELOPMENT_TEAM: 2A24G6YRY3
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: Layer
+    info:
+      path: LayerClip/Info.plist
+      properties:
+        CFBundleDisplayName: Layer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSAppClip:
+          NSAppClipRequestEphemeralUserNotification: false
+          NSAppClipRequestLocationConfirmation: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+    entitlements:
+      path: LayerClip/LayerClip.entitlements
+      properties:
+        com.apple.developer.parent-application-identifiers:
+          - $(AppIdentifierPrefix)kahshin.Layer
+        com.apple.developer.associated-domains:
+          - appclips:layer-flow-backend.angkahshin.workers.dev
   LayerTests:
     type: bundle.unit-test
     platform: iOS
@@ -149,8 +242,25 @@ schemes:
     build:
       targets:
         Layer: all
+        LayerClip: all
         LayerTests: [test]
         LayerUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      testPlans:
+        - path: TestPlans/Layer.xctestplan
+          defaultPlan: true
+        - path: TestPlans/CI.xctestplan
+    profile:
+      config: Release
+    archive:
+      config: Release
+  LayerClip:
+    build:
+      targets:
+        LayerClip: all
     run:
       config: Debug
     test:

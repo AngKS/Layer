@@ -371,6 +371,11 @@ private struct ActionsBar: View {
             if holdsTools { ToolsMenu() }
             ShareMenu()
             CanvasModeToggle()
+            if model.canvasMode == .flow || model.isPreviewing {
+                ToolButton(symbol: "qrcode", label: "Share Flow") {
+                    model.openFlowShare()
+                }
+            }
             ToolButton(symbol: model.isPreviewing ? "stop.fill" : "play.fill", label: model.isPreviewing ? "Stop preview" : "Preview",
                        isActive: model.isPreviewing) {
                 if model.isPreviewing { model.stopPreview() } else { model.startPreview() }
