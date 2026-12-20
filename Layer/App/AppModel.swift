@@ -2053,7 +2053,7 @@ final class AppModel {
                 }
                 if converted {
                     if let drawing { store.delete(drawing) } else { ink?.removeSketch(keys) }
-                    if reading != .scratchOut { suggestTitleIfNeeded() }
+                    suggestTitleIfNeeded()
                 } else if !isDrawing {
                     reject(keys)
                 }

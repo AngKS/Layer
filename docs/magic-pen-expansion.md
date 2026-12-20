@@ -25,7 +25,7 @@ than placed.
 ```
 strokes ─► SketchAnalyzer.cluster ─► SketchAnalyzer.observe ─► SketchRequest.candidates
                                                                       │
-              ElementLayout.frame ◄─ DesignStore.addElement ◄─ SketchEngine.read
+              LayerNode.frame ◄─ DesignStore.addSketched ◄─ SketchEngine.read
                                                               (rules, then Apple
                                                                Intelligence for
                                                                close calls)
@@ -41,8 +41,8 @@ strokes ─► SketchAnalyzer.cluster ─► SketchAnalyzer.observe ─► Sketc
 | Look | `Model/ElementStyle.swift`, `Canvas/PhoneScreenView.swift` | Fixed per-kind defaults: one accent colour, centred text, 13 pt grey body. |
 
 Sketchable today: title, body, image, button, text field, divider, toggle, avatar (on
-screens); screen, sticky note, text (on the open canvas); scratch-out to delete.
-`symbol` exists as a kind but you can't sketch it.
+screens); screen, sticky note, text (on the open canvas). A scratch over an element is
+recognised and changes nothing. `symbol` exists as a kind but you can't sketch it.
 
 ### What limits accuracy and breadth
 
@@ -313,15 +313,10 @@ ends up on a grid.
    `decodeIfPresent` as the existing ones are: `items: [String]?` (segments, tabs, list
    rows, chips), `value: Double?` (slider, progress, rating), `selectedIndex: Int?`,
    `variant: String?` (button or field style), and `role`.
-3. **Containers.** Card, list, sheet, alert and tab bar hold other elements. Either add
-   `children: [DesignElement]?` or a `parentID`. The layers panel, hit-testing, scratch-out
-   and the stack code generator all have to understand nesting. This is the largest
-   change, so leave it until last.
-   *Groundwork done:* a design keeps its elements in one list (`DesignContent.elements`)
-   and each has a `parent`, which today is always a screen or nothing. A container would
-   be an element that other elements name as their parent. The views the app reads
-   (`screens`, `floating`), the layers panel, hit-testing and the code generator still
-   assume one level, so nesting itself is not built.
+3. **Containers.** Card, list, sheet, alert and tab bar hold other elements. A design
+   keeps them as `LayerNode` trees in `TreeContent`: a screen's root holds children, and
+   a container holds more of either. The layers panel, hit-testing and the stack code
+   generator already walk that tree.
 4. **Forward compatibility.** Decode an unknown `ElementKind` raw value as a placeholder
    instead of failing, so files made by a newer build still open in an older one.
    *Done differently:* an element that can't be read is kept as the JSON it was, out of

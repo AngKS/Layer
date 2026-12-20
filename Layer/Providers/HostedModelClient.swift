@@ -161,10 +161,20 @@ enum HostedModelClient {
         return message.contains("reasoning_effort") && message.contains("'none'")
     }
 
+    static func object(fromToolArguments arguments: String) throws -> [String: Any] {
+        guard let data = arguments.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { throw HostedModelError.malformedToolArguments }
+        return object
+    }
+
     static func streamingRequest(
         _ conversation: HostedConversation, schema: Data?, maximumTokens: Int?, temperature: Double?,
         provider: HostedProvider, model: String, key: String?, reasoningOff: Bool = false
     ) throws -> URLRequest {
+        for message in conversation.messages {
+            for call in message.toolCalls { _ = try object(fromToolArguments: call.arguments) }
+        }
         let schemaObject = try schema.map { try JSONSerialization.jsonObject(with: $0) }
         var request: URLRequest
         var body: [String: Any]
@@ -173,7 +183,7 @@ enum HostedModelClient {
             body = [
                 "model": model,
                 "max_tokens": maximumTokens ?? 1024,
-                "messages": conversation.messages.map(anthropicMessage),
+                "messages": try conversation.messages.map(anthropicMessage),
                 "stream": true,
             ]
             if let system = conversation.system, !system.isEmpty { body["system"] = system }
@@ -219,7 +229,7 @@ enum HostedModelClient {
         return request
     }
 
-    private static func anthropicMessage(_ message: HostedConversation.Message) -> [String: Any] {
+    private static func anthropicMessage(_ message: HostedConversation.Message) throws -> [String: Any] {
         guard !message.toolCalls.isEmpty || !message.toolResults.isEmpty else {
             return ["role": message.role.rawValue, "content": message.text]
         }
@@ -227,8 +237,8 @@ enum HostedModelClient {
             ["type": "tool_result", "tool_use_id": $0.callID, "content": $0.text]
         }
         if !message.text.isEmpty { blocks.append(["type": "text", "text": message.text]) }
-        blocks += message.toolCalls.map {
-            ["type": "tool_use", "id": $0.id, "name": $0.name, "input": jsonObject($0.arguments)]
+        blocks += try message.toolCalls.map {
+            ["type": "tool_use", "id": $0.id, "name": $0.name, "input": try object(fromToolArguments: $0.arguments)]
         }
         return ["role": message.role.rawValue, "content": blocks]
     }
@@ -249,10 +259,6 @@ enum HostedModelClient {
             messages.append(["role": message.role.rawValue, "content": message.text])
         }
         return messages
-    }
-
-    private static func jsonObject(_ arguments: String) -> Any {
-        (try? JSONSerialization.jsonObject(with: Data(arguments.utf8))) as? [String: Any] ?? [String: Any]()
     }
 
     private static func withoutToolSupport(_ error: any Error, for provider: HostedProvider) -> any Error {

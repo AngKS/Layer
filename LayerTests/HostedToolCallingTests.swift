@@ -152,6 +152,22 @@ extension HostedModelTests {
     }
 
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"), arguments: [HostedProvider.anthropic, .openAI])
+    func malformedToolArgumentsDoNotRunTheTool(provider: HostedProvider) async throws {
+        StubProvider.answer(with: [
+            .init(body: provider == .anthropic
+                ? SSE.anthropicToolCall(id: "t1", name: "setText", json: ["{not json"])
+                : SSE.openAIToolCall(id: "t1", name: "setText", json: ["{not json"])),
+        ])
+        let log = ToolLog()
+        let session = LanguageModelSession(
+            model: HostedLanguageModel(provider: provider, model: "m"), tools: [RecordingTool(log: log)]
+        )
+        let error = await #expect(throws: HostedModelError.self) { try await session.respond(to: "reword it") }
+        #expect(error == .malformedToolArguments)
+        #expect(await log.calls.isEmpty)
+    }
+
+    @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"), arguments: [HostedProvider.anthropic, .openAI])
     func aModelCanBeMadeToUseATool(provider: HostedProvider) async throws {
         StubProvider.answer(with: [
             .init(body: provider == .anthropic

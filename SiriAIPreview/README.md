@@ -1,10 +1,10 @@
 # Siri AI Developer Preview: staged, not built
 
-Layer's App Intents in `Layer/Intents/` ship with the iOS 26.6 deployment target and work today in Shortcuts, Spotlight, App Shortcuts and Siri phrases. Everything in this folder needs the **Siri AI Developer Preview**, which the installed Xcode 27.2 SDK doesn't include. It has no `.tool` trait, `ToolIntent`, `GenerableEntity`, `@AppEntity(.generable)`, card snippets, `description:` on entity properties, or Skills Bundle template. None of this folder is in a target, and none of it has been compiled.
+Layer's App Intents in `Layer/Intents/` ship with the iOS 27.0 deployment target and work today in Shortcuts, Spotlight, App Shortcuts and Siri phrases. Everything in this folder needs the **Siri AI Developer Preview**, which the installed Xcode 27.2 SDK doesn't include. It has no `.tool` trait, `ToolIntent`, `GenerableEntity`, `@AppEntity(.generable)`, card snippets, `description:` on entity properties, or Skills Bundle template. None of this folder is in a target, and none of it has been compiled.
 
 ## Once a preview SDK is installed
 
-1. **Promote the intents to tools.** Add `@AppIntent(.tool)` to these intents in `Layer/Intents/`. First try it on a type that stays available from iOS 26.6; if the compiler demands iOS 27 for the whole type, add a thin `@available(iOS 27, *)` tool per action that calls the same `DesignActions` code and sets `isDiscoverable = false`.
+1. **Promote the intents to tools.** Add `@AppIntent(.tool)` to these intents in `Layer/Intents/`. First try it on a type that stays available from iOS 27.0; if the compiler demands a later iOS for the whole type, add a thin `@available` tool per action that calls the same `DesignActions` code and sets `isDiscoverable = false`.
    - Designs: `CreateDesignIntent`, `RenameDesignIntent`, `DescribeDesignIntent`, `GetDesignLayoutIntent`, `ExportDesignImageIntent`, `GenerateSwiftUICodeIntent`, `FindDesignsIntent`
    - Screens: `AddScreenIntent`, `BuildScreenIntent`, `RenameScreenIntent`, `ChangeScreenDeviceIntent`, `MoveScreenIntent`, `SetScreenLockedIntent`, `DuplicateScreenIntent`, `DeleteScreenIntent`, `FindScreensIntent`
    - Elements: `AddElementIntent`, `AddImageFileIntent`, `EditElementTextIntent`, `StyleElementIntent`, `MoveElementIntent`, `MoveElementToScreenIntent`, `AlignElementIntent`, `ArrangeElementIntent`, `DuplicateElementIntent`, `DeleteElementIntent`, `SetElementHiddenIntent`, `SetElementLockedIntent`, `RenameElementIntent`, `SelectElementIntent`, `FindElementsIntent`

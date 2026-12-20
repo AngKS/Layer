@@ -73,6 +73,7 @@ struct HostedModelExecutor: LanguageModelExecutor {
             }
         }
         if let call = firstToolCall {
+            _ = try HostedModelClient.object(fromToolArguments: call.arguments)
             let arguments = Self.readingValuesAsText(call.arguments, textArguments: textArgumentsByTool[call.name] ?? [])
             await channel.send(.toolCalls(action: .toolCall(
                 id: call.id, name: call.name, action: .appendArguments(arguments, tokenCount: call.pieces)

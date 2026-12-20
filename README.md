@@ -21,7 +21,7 @@ To learn how each feature works and why it is built that way, read the [Layer wi
 - **Several things at once.** Draw a loop with the palette's lasso and everything it goes round is selected together: elements, drawings and whole screens. Without the lasso, rest a finger on the canvas and drag out a box, or hold one thing and tap others with another finger, as in Freeform. Several things move together, are lined up with one another or spaced evenly, and are copied, locked and deleted as one step.
 - **Format panel.** Position, size, fill, border, shadow, corner radius, opacity, alignment and type for the selection, plus arranging and aligning it on its screen. With several things selected, a setting is changed for every one of them that has it.
 - **Board menu.** Tap the board's name to rename it. Tabs below hold the canvas, Magic Pen and code settings, and converting or discarding a Magic Pen sketch by hand; the icon in the name field shows where the file stands with iCloud.
-- **More Magic Pen shapes.** A small pill becomes a toggle, on or off by which end its knob is drawn at, and a small circle an avatar. A tiny square becomes a checkbox (ticked if you draw a tick or an X in it), a tiny circle a radio button (selected by a dot), and a long, thin box a progress bar filled as far as you shade it. Beside the screens, a box becomes a sticky note and a squiggle becomes text. Scratching back and forth over an element deletes it.
+- **More Magic Pen shapes.** A small pill becomes a toggle, on or off by which end its knob is drawn at, and a small circle an avatar. A tiny square becomes a checkbox (ticked if you draw a tick or an X in it), a tiny circle a radio button (selected by a dot), and a long, thin box a progress bar filled as far as you shade it. Beside the screens, a box becomes a sticky note and a squiggle becomes text.
 - **Tidy sketched layout.** A box drawn half the screen wide becomes one of two columns, so two buttons side by side stay side by side, and the second button on a screen is outlined. Text drawn against the leading edge is leading-aligned, a title's size follows how tall it was drawn, text beside a checkbox starts after it, and gaps to the element above snap to 8, 12, 16, 24 or 32 points. In the code, elements side by side become an `HStack`.
 - **SwiftUI code.** The Layers panel's Code tab shows each screen as SwiftUI, ready to copy or share. The code can be a stack or use exact positions, end with a `#Preview`, and use the title as a navigation title. Every screen can be shared as files at once.
 - **Automation.** Everything on the canvas can also be done through Siri and Shortcuts actions: adding and styling every kind of element, building whole screens from a description, moving screens and elements, canvas settings and view, reading the layout back as JSON, and drawing strokes with the Magic Pen or ordinary pens. See [docs/automation.md](docs/automation.md).
@@ -77,17 +77,23 @@ App Intent titles, descriptions and enum names must not contain Apple trademarks
 
 | Folder | What's in it |
 | --- | --- |
+| `Layer/A2UI` | A2UI import, export and the Layer catalogue mapping |
 | `Layer/App` | The app, its document scene and the per-design model |
 | `Layer/Canvas` | The canvas: PencilKit ink, screens, selection, effects |
 | `Layer/Chrome` | Top bar, panels, zoom and undo controls, share menu |
-| `Layer/Sketch` | Reading sketches: shape analysis, rules, Apple Intelligence |
-| `Layer/Model` | Screens, elements, layout and the design store with undo |
-| `Layer/Components` | The catalogue: one entry per kind of element, with its names, sizes, look and settings |
-| `Layer/Document` | The `.layer` package format, file naming and iCloud |
 | `Layer/Code` | The SwiftUI code generator and its syntax colouring |
+| `Layer/Components` | The catalogue: one entry per kind of element, with its names, sizes, look and settings |
+| `Layer/Debug` | Demo scripts, sketch benchmarks and a scripted language model |
+| `Layer/Document` | The `.layer` package format, file naming and iCloud |
+| `Layer/Intents` | Siri and Shortcuts actions |
+| `Layer/Model` | The design store, undo, grouping and layers-panel rows |
+| `Layer/Providers` | Hosted model clients, API keys and the chosen model |
+| `Layer/Sketch` | Reading sketches: shape analysis, rules, Apple Intelligence |
+| `Layer/Tree` | Screens, nodes, layout, the design tree and its rules |
+| `Layer/Voice` | Voice mode, dictation and the on-canvas voice tools |
 | `LayerThumbnails` | Quick Look extension that draws thumbnails for Files |
 | `LayerTests`, `LayerUITests` | Unit tests and end-to-end UI tests |
 
 ## Adding another model provider
 
-Apple Intelligence is the built-in provider. To add a hosted model, write a type that conforms to `SketchInterpreter` in `Layer/Sketch/SketchInterpreter.swift` and add it to `SketchProvider.all`. Providers that need an API key set `needsAPIKey`, and the key is passed to `makeInterpreter`.
+Apple Intelligence is the built-in provider. To add a hosted model, write a type that conforms to `SketchInterpreter` in `Layer/Sketch/SketchInterpreter.swift` and add it to `SketchProvider.all`. Providers that need an API key set `needsAPIKey`. `makeInterpreter` is called with `nil`; hosted interpreters read the key from `APIKeyStore`.

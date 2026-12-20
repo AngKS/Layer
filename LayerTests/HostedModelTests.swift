@@ -184,6 +184,20 @@ final class HostedModelTests {
         #expect(plainBody["temperature"] == nil)
     }
 
+    @Test(arguments: HostedProvider.allCases)
+    func malformedToolArgumentsAreRefused(provider: HostedProvider) throws {
+        var conversation = HostedConversation()
+        conversation.messages = [
+            .init(role: .assistant, text: "", toolCalls: [HostedToolCall(id: "t1", name: "setText", arguments: "{not json")]),
+        ]
+        let error = #expect(throws: HostedModelError.self) {
+            try HostedModelClient.streamingRequest(
+                conversation, schema: nil, maximumTokens: nil, temperature: nil, provider: provider, model: "m", key: "k")
+        }
+        #expect(error == .malformedToolArguments)
+        #expect(error?.localizedDescription == "The model sent a tool call Layer couldn't read.")
+    }
+
     @Test(.enabled(if: HostedLanguageModel.isSupported, "Foundation Models runs models of the app's own from iPadOS 27.2"), arguments: [HostedProvider.lmStudio, .anthropic])
     func magicPenAsksLMStudioForNoTemperature(provider: HostedProvider) async throws {
         let interpreter = HostedSketchInterpreter(model: HostedLanguageModel(provider: provider, model: "m"))

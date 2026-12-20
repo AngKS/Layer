@@ -250,6 +250,22 @@ struct MoreMagicPenTests {
         #expect(observation.form == .wave(humps: 3))
     }
 
+    @Test func scratchingOutAnElementLeavesTheDesignAsItWas() async throws {
+        let model = AppModel(document: LayerDocument())
+        model.engine.readHandwriting = { _ in nil }
+        let screen = try #require(model.store.addScreen(.iPhone, at: Placement(origin: .zero, scale: 1))).id
+        let button = try #require(model.store.sketched(.button, from: CGRect(x: 28, y: 738, width: 337, height: 60), to: screen))
+        let before = try #require(model.store.treeScreen(screen)?.root.children.map(\.id))
+
+        model.sketchChanged([SketchStroke(key: 1, points: scratch(CGRect(x: 40, y: 740, width: 300, height: 50)))])
+        model.convertNow()
+        await model.waitForConversions()
+
+        #expect(model.store.node(button.id)?.kind == .button)
+        #expect(model.store.treeScreen(screen)?.root.children.map(\.id) == before)
+        #expect(model.store.treeScreen(screen)?.root.children.map(\.kind) == [.button])
+    }
+
     @Test func aSmallPillOnAScreenIsAToggle() throws {
         let rect = CGRect(x: 300, y: 300, width: 56, height: 30)
         let reading = rules.reading(for: try request([SketchSamples.box(rect, radius: 15)], local: rect))
