@@ -185,6 +185,7 @@ targets:
       path: LayerClip/Info.plist
       properties:
         CFBundleDisplayName: Layer
+        CFBundlePackageType: APPL
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
