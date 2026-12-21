@@ -1,0 +1,28 @@
+{
+  "name": "layer-flow-backend",
+  "version": "1.0.0",
+  "description": "Layer Flow Engine prototype sharing + App Clip backend (Cloudflare Workers + R2)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types --strict-vars false",
+    "check": "npm run typecheck && npm test && wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "deploy": "wrangler deploy"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.0"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
