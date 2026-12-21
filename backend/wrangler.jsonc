@@ -1,0 +1,59 @@
+// Layer Flow Engine prototype-sharing backend (Cloudflare Workers + R2).
+// Every value marked REQUIRED must be supplied by the Layer owner before deploy.
+// Nothing here is a real domain or Apple identifier — do not guess them.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "layer-flow-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Production uses a Custom Domain (not workers.dev) so AASA is served over HTTPS
+  // on the exact host the App Clip / Universal Links use. Add once the domain is known:
+  // "routes": [{ "pattern": "<YOUR_DOMAIN>", "custom_domain": true }],
+  // Free staging/launch host (account subdomain "angkahshin"). Switch to a custom domain later;
+  // that changes share URLs and the app's Associated Domains.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  "vars": {
+    // REQUIRED: canonical origin, e.g. "https://<YOUR_DOMAIN>" (no trailing slash).
+    // If empty, the request's own origin is used (fine for local dev only).
+    "PUBLIC_BASE_URL": "https://layer-flow-backend.angkahshin.workers.dev",
+    // REQUIRED: 10-char Apple Developer Team ID.
+    "APPLE_TEAM_ID": "2A24G6YRY3",
+    // REQUIRED: final bundle ID of the Layer app (parent of the App Clip).
+    "APP_BUNDLE_ID": "kahshin.Layer",
+    // Optional: App Clip bundle ID. Defaults to "<APP_BUNDLE_ID>.Clip".
+    "APP_CLIP_BUNDLE_ID": "",
+    // REQUIRED for the Smart App Banner / App Clip card meta tag: numeric App Store ID.
+    "APP_STORE_ID": "6835678730",
+    // Limits (strings because Wrangler vars are strings).
+    "EXPIRY_DAYS": "30",
+    "MAX_UPLOAD_BYTES": "5242880",
+    "MAX_DECOMPRESSED_BYTES": "26214400",
+    "POST_LIMIT_PER_HOUR": "30"
+  },
+  // Secrets (set with `wrangler secret put`, never committed):
+  //   UPLOAD_TOKEN    REQUIRED for uploads; POST needs "Authorization: Bearer <UPLOAD_TOKEN>".
+  //                   >=32 chars, no whitespace, must not start with "dt_". Unset => POST returns 503.
+  //   UPLOAD_TOKEN_PREVIOUS optional; also accepted for uploads during token rotation.
+  //   ADMIN_TOKEN     optional; when set, enables /v1/admin/* moderation endpoints.
+
+  "r2_buckets": [
+    { "binding": "PROTOTYPES", "bucket_name": "layer-flow-prototypes" }
+  ],
+
+  // POST limiter: ~30 uploads / IP / hour (sliding window) — needs hour-scale precision,
+  // so it uses a SQLite-backed Durable Object (available on the Workers Free plan).
+  "durable_objects": {
+    "bindings": [{ "name": "UPLOAD_LIMITER", "class_name": "UploadRateLimiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UploadRateLimiter"] }],
+
+  // GET/DELETE limiter: Workers Rate Limiting binding (per-colo, 10s/60s periods only).
+  "ratelimits": [
+    { "name": "READ_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+  ]
+}

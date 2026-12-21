@@ -1,0 +1,8 @@
+# Copy to .dev.vars for `npm run dev`. Local-only, obviously-fake values.
+PUBLIC_BASE_URL=http://localhost:8787
+APPLE_TEAM_ID=TESTTEAM01
+APP_BUNDLE_ID=com.example.layer.dev
+APP_STORE_ID=0000000000
+# Local-only fake token (>=32 chars). Generate a real one for prod: openssl rand -base64 48 | tr -d "=+/\n"
+UPLOAD_TOKEN=ut_local_dev_only_not_a_real_secret_0000
+# ADMIN_TOKEN=local_admin_only_not_a_real_secret_00000

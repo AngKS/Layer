@@ -1,0 +1,12 @@
+# Layer Flow Engine backend and App Clip spec (condensed from the user chat message; preserves requirements)
+
+Required: HTTPS on custom domain, no redirects on AASA.
+1. GET /.well-known/apple-app-site-association -> 200, Content-Type application/json, Cache-Control public max-age=3600, no auth. Body: {"appclips":{"apps":["<APPLE_TEAM_ID>.<APP_BUNDLE_ID>.Clip"]},"applinks":{"details":[{"appIDs":["<APPLE_TEAM_ID>.<APP_BUNDLE_ID>"],"components":[{"/":"/p/*","comment":"Open shared Flow Engine prototype"}]}]}}
+2. POST /v1/prototypes: Content-Type application/octet-stream or application/json; Content-Encoding gzip recommended; X-Layer-Client-Version; optional X-Layer-App-Attest or lightweight API key header. Body gzipped FlowPrototypeBundle JSON, hard cap 5 MB compressed (typical 20-400 KB). 201 response: {"id":"k9Xm2pQ7vR4n","url":"https://<domain>/p/<id>","expiresAt":"ISO8601","deleteToken":"dt_..."}.
+3. GET /v1/prototypes/:id -> 200 application/json, Content-Encoding gzip if stored compressed, Cache-Control public, max-age=86400, immutable, ETag "<sha256>". 404 unknown/expired, 410 revoked.
+4. DELETE /v1/prototypes/:id with Authorization: Bearer <deleteToken> -> 204 (optional v1, recommended).
+5. GET /p/:id -> tiny HTML with og:title/og:description, <meta name="apple-itunes-app" content="app-id=<APP_STORE_ID>, app-clip-bundle-id=<APP_BUNDLE_ID>.Clip, app-clip-display=card">, and message for non-iOS visitors to open on iPhone/iPad.
+Payload: schema-agnostic; only validate compressed size <=5 MB and valid JSON/gzip with top-level integer schemaVersion == 1. Inner contents: title, startScreenID, tokens, components, screens, assets (base64 WebP/JPEG).
+Security: 12-char base62/nanoid IDs (~71 bits); no accounts; random deleteToken returned to publisher; ~30 POST/IP/hour and reasonable GET limits; default 30-day expiry with storage lifecycle; store sha256 and createdAt for moderation purge.
+Estimated scale: ~200 KB blended average, 5 views/share. Beta 100 MAU/500 shares/~100 MB; Indie 1k MAU/5k shares/~1 GB/~5 GB egress; Growth 10k MAU/50k shares/~10 GB/~50 GB; Scale 100k MAU/500k shares/~100 GB/~500 GB. Recommended Cloudflare Workers + R2 (R2 object expiration); VPS alternative 1 vCPU/512 MB/20 GB.
+Need later for LayerClip: domain, Apple Team ID, final App Bundle ID, optional upload header/key. App Store Connect default App Clip Experience URL https://<domain>/p; local testing via iOS Developer Settings > Local Experiences.
