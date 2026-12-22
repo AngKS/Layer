@@ -22,13 +22,13 @@ Sketch an iPhone screen with Apple Pencil. Layer turns it into an editable desig
 
 Sketch a phone screen with Apple Pencil. Layer turns it into a real design, then into SwiftUI code.
 
-Layer is a freeform canvas for iPad. Draw a tall rectangle and it becomes an iPhone frame. A zigzag at the top becomes a title. A box with a cross becomes an image, stacked lines become body text, and a rounded bar becomes a button. Everything stays editable, and every screen has its SwiftUI source a tap away.
+Layer is a freeform canvas for iPad and iPhone. Draw a tall rectangle and it becomes an iPhone frame. A zigzag at the top becomes a title. A box with a cross becomes an image, stacked lines become body text, and a rounded bar becomes a button. Everything stays editable, and every screen has its SwiftUI source a tap away.
 
 SKETCH WITH THE MAGIC PEN
 Pick the Magic Pen from the PencilKit palette and draw. Your strokes are read as interface elements.
 - Rules settle clear sketches instantly.
 - On close calls, like a rounded box that could be a button or a text field, Apple Intelligence decides from what else is on the screen.
-- No Apple Intelligence? The rules decide everything, so Layer works on any iPad.
+- No Apple Intelligence? The rules decide everything, so Layer works on any iPad or iPhone.
 - More shapes: a small pill becomes a toggle, a small circle an avatar, a tiny square a checkbox, a tiny circle a radio button, and a long thin box a progress bar.
 - Sketched layouts come out tidy. Half-width boxes become columns, gaps snap to 8, 12, 16, 24 or 32 points, and side-by-side elements become an HStack.
 
@@ -69,7 +69,7 @@ Designs are .layer documents in Files and iCloud Drive, with a thumbnail for eac
 
 Bring your own model if you like. Apple Intelligence is built in, and you can connect Anthropic, OpenAI, or LM Studio on your own computer.
 
-Requires iPadOS 27 or later. Apple Pencil recommended.
+Requires iPadOS 27 or iOS 27 or later. Apple Pencil recommended on iPad.
 
 ## 5. Keywords (max 100)
 
@@ -90,4 +90,5 @@ Welcome to Layer.
 
 - Primary category: Graphics & Design. Secondary category: Developer Tools.
 - Age rating: Likely 4+ (**Confirm** in App Store Connect).
+- Devices: iPad and iPhone, so the listing needs iPhone screenshots as well as iPad ones (**Confirm** the sizes App Store Connect asks for).
 - Privacy: `PrivacyInfo.xcprivacy` sets `NSPrivacyTracking` false, `NSPrivacyCollectedDataTypes` empty, UserDefaults `CA92.1` only. **Confirm** iCloud, BYOK hosted model, and Privacy Policy / Support URLs before submission.
