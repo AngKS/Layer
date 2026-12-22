@@ -92,7 +92,7 @@ struct FlowLayer: View {
     }
 
     private func items(on screen: TreeScreen, tree: TreeContent) -> [FlowItem] {
-        FlowGeometry.linkableItems(on: screen, components: tree.components, selected: model.selectedNode?.node.id)
+        FlowGeometry.linkableItems(on: screen, components: tree.components)
     }
 
     private func startBadge(_ screen: TreeScreen, tree: TreeContent, viewport: Viewport) -> some View {

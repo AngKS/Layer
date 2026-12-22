@@ -242,13 +242,10 @@ enum FlowGeometry {
         }
     }
 
-    static func linkableItems(on screen: TreeScreen, components: [UserComponent], selected: UUID?) -> [FlowItem] {
+    static func linkableItems(on screen: TreeScreen, components: [UserComponent]) -> [FlowItem] {
         FlowItem.all(in: screen.root, components: components).filter { item in
             guard item.node.id != screen.root.id, item.node.controlState != .disabled, item.isVisible else { return false }
-            let isSelected = item.instanceID == nil ? item.node.id == selected
-                : item.instanceID == selected && components.contains { $0.root.id == item.node.id }
-            if item.node.interaction != nil || isSelected { return true }
-            return item.instanceID == nil && item.node.instance == nil && item.node.kind == .button
+            return item.node.interaction != nil || item.node.kind == .button
         }
     }
 

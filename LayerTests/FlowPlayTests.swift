@@ -144,17 +144,22 @@ import Testing
         #expect(PreviewPlay.scrollArea(at: CGPoint(x: 60, y: 430), in: live, scrolled: session.scrolls, components: []) == area)
     }
 
-    @Test func aPlainButtonCanBeLinkedButATextOnlyOnceItIsSelected() {
-        var button = LayerNode(kind: .button), text = LayerNode(kind: .text)
+    @Test func onlyButtonsAndLinkedElementsHaveAHandle() {
+        var button = LayerNode(kind: .button), text = LayerNode(kind: .text), linked = LayerNode(kind: .text), placed = LayerNode(kind: .group)
         button.frame = CGRect(x: 20, y: 80, width: 120, height: 44)
         text.frame = CGRect(x: 20, y: 180, width: 120, height: 44)
+        linked.frame = CGRect(x: 20, y: 280, width: 120, height: 44)
+        linked.interaction = .push(screenID: ids[1])
+        let component = UserComponent(name: "Go", root: button)
+        placed.instance = ComponentInstance(componentID: component.id)
+        placed.frame = CGRect(x: 20, y: 380, width: 120, height: 44)
         var screen = screens[0]
-        screen.root.children = [button, text]
-        #expect(FlowGeometry.linkableItems(on: screen, components: [], selected: nil).map(\.node.id) == [button.id])
-        #expect(FlowGeometry.linkableItems(on: screen, components: [], selected: text.id).map(\.node.id) == [button.id, text.id])
+        screen.root.children = [button, text, linked, placed]
+        let items = FlowGeometry.linkableItems(on: screen, components: [component])
+        #expect(items.map { $0.instanceID ?? $0.node.id } == [button.id, linked.id, placed.id])
         button.controlState = .disabled
         screen.root.children = [button]
-        #expect(FlowGeometry.linkableItems(on: screen, components: [], selected: nil).isEmpty)
+        #expect(FlowGeometry.linkableItems(on: screen, components: []).isEmpty)
     }
 
     @Test func aWireToAScreenOnTheLeftEndsAtItsNearEdge() {

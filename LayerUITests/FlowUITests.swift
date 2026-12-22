@@ -31,6 +31,25 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(waitFor { self.wires.count == 5 }, "one undo should take the link away")
     }
 
+    func testTouchingOutsideThePreviewLeavesItOpen() {
+        open("flow")
+        turnFlowOn()
+        let handle = handles.element(boundBy: 0)
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        let before = handle.frame
+        control("Preview").tap()
+        XCTAssertTrue(shows("Home page"))
+        let outside = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.85))
+        outside.tap()
+        outside.press(forDuration: 0.05, thenDragTo: outside.withOffset(CGVector(dx: 0, dy: -60)))
+        sleep(1)
+        XCTAssertTrue(control("Done").exists)
+        XCTAssertTrue(shows("Home page"))
+        control("Done").tap()
+        XCTAssertTrue(waitFor { !self.control("Done").exists })
+        XCTAssertEqual(handle.frame.minY, before.minY, accuracy: 1)
+    }
+
     func testTheCanvasStillScrollsInFlow() {
         open("flow")
         turnFlowOn()

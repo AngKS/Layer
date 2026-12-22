@@ -10,7 +10,9 @@ struct FlowInspector: View {
         } else if let node = model.flowNodeWithoutLink {
             PanelHeader(symbol: node.kind.symbol, title: node.displayName)
             PanelSection {
-                Text("Drag its blue handle onto another screen to link it.")
+                Text(ComponentResolver.resolved(node, in: model.store.tree.components).kind == .button
+                    ? "Drag its blue handle onto another screen to link it."
+                    : "Only buttons have a handle. To link this, turn off Flow and choose what Tap does.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

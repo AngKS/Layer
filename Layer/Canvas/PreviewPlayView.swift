@@ -8,7 +8,6 @@ struct PreviewPlayView: View {
             ZStack {
                 Color.black.opacity(0.28)
                     .contentShape(.rect)
-                    .onTapGesture { model.stopPreview() }
                     .accessibilityHidden(true)
                 FlowPlayer(tree: model.store.tree, session: playing(session), onClose: model.stopPreview)
                     .padding(.top, model.topBarBottom + 4)

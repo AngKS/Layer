@@ -47,7 +47,7 @@ struct FlowItem: Identifiable, Sendable {
         let toScreen = node.transformToParent.concatenating(parent)
         let drawn = ComponentResolver.resolved(node, in: components)
         let isInstance = node.instance.flatMap { ComponentResolver.component($0.componentID, in: components) } != nil
-        if isInstance, node.interaction == nil, drawn.interaction != nil || PreviewPlay.isStateful(drawn) {
+        if isInstance, node.interaction == nil, drawn.interaction != nil || drawn.kind == .button || PreviewPlay.isStateful(drawn) {
             found.append(FlowItem(node: drawn, instanceID: node.id, outerID: outerID ?? node.id, toScreen: toScreen, clips: clips))
         } else {
             found.append(FlowItem(node: node, instanceID: instanceID, outerID: outerID, toScreen: toScreen, clips: clips))
