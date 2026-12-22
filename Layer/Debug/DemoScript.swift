@@ -36,6 +36,10 @@ enum DemoScript {
     static func run(_ steps: [String], on model: AppModel) async {
         await wait { model.ink != nil && model.canvasSize != .zero }
         for step in steps {
+            if step == "flow" || step == "flowSmall" {
+                FlowDemo.seed(model, scale: step == "flow" ? 1 : 0.5)
+                continue
+            }
             guard let sketch = sketch(for: step, on: model) else { continue }
             model.ink?.appendSketch(sketch)
             model.convertNow()

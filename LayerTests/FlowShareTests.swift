@@ -137,6 +137,21 @@ import UIKit
         await #expect(throws: FlowShareError.missingUploadToken) { try await bare.publish(try sampleBundle()) }
     }
 
+    @Test @MainActor func aPrototypeClosedWhileItLoadsStaysClosed() async throws {
+        let encoded = try sampleBundle().encoded()
+        FlowStubProtocol.handler = { request in
+            Thread.sleep(forTimeInterval: 0.2)
+            return (Self.response(200, url: request.url!), encoded)
+        }
+        let incoming = FlowIncoming(client: Self.client(token: ""))
+        incoming.open(id: "slow")
+        try await Task.sleep(for: .milliseconds(50))
+        incoming.close()
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(incoming.phase == .idle)
+        #expect(incoming.bundle == nil)
+    }
+
     private func sampleBundle() throws -> FlowPrototypeBundle {
         let home = TreeScreen(name: "Home", origin: .zero, scale: 1, deviceID: nil)
         var content = TreeContent()

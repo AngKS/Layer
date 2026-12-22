@@ -66,10 +66,10 @@ import Testing
         var session = PreviewPlay.start(on: home)
         session = PreviewPlay.applying(.push(screenID: detail, transition: FlowTransition(animation: .slideLeft)), to: session, screens: screens)
         #expect(session.shown == detail)
-        #expect(session.transition.animation == .slideLeft)
+        #expect(session.step?.transition.animation == .slideLeft)
         session = PreviewPlay.applying(.presentSheet(screenID: sheet), to: session, screens: screens)
         #expect(session.shown == sheet)
-        #expect(session.underlying == detail)
+        #expect(session.layers.first?.entries.last?.screenID == detail)
         session = PreviewPlay.applying(.dismiss(), to: session, screens: screens)
         #expect(session.shown == detail)
         session = PreviewPlay.applying(.fullScreenCover(screenID: cover), to: session, screens: screens)
@@ -79,7 +79,7 @@ import Testing
         #expect(session.shown == detail)
         session = PreviewPlay.applying(.switchTab(screenID: tab), to: session, screens: screens)
         #expect(session.shown == tab)
-        #expect(session.stack == [tab])
+        #expect(session.layers.map { $0.entries.map(\.screenID) } == [[tab]])
         session = PreviewPlay.applying(.push(screenID: UUID()), to: session, screens: screens)
         #expect(session.shown == tab)
     }
@@ -126,7 +126,7 @@ import Testing
         var screen = TreeScreen(name: "Home", origin: .zero, scale: 1, deviceID: nil)
         screen.root.children = [toggle]
         var session = PreviewPlay.start(on: screen.id)
-        let target = PreviewPlay.Target(node: toggle, instanceID: nil, frame: toggle.frame)
+        let target = PreviewPlay.Target(node: toggle, instanceID: nil)
         session = PreviewPlay.toggling(target, in: session, documentOn: true)
         #expect(session.live[PreviewPlay.LiveSlot(nodeID: toggle.id, instanceID: nil)] == false)
         let shown = PreviewPlay.applyingLive(session, to: screen, components: [])
@@ -146,16 +146,14 @@ import Testing
         let arrow = FlowGeometry.arrow(at: connector.end, from: connector.control2)
         #expect(arrow.count == 3)
         #expect(arrow[0] == connector.end)
-        let handle = FlowGeometry.handle(on: source)
-        #expect(abs(handle.midX - source.maxX) < 0.1)
-        #expect(abs(handle.midY - source.midY) < 0.1)
     }
 
-    @Test func swipeGesturesMatchTheThresholds() {
-        #expect(PreviewPlay.swipeBack(from: CGPoint(x: 10, y: 40), translation: CGSize(width: 90, height: 8)))
-        #expect(!PreviewPlay.swipeBack(from: CGPoint(x: 80, y: 40), translation: CGSize(width: 90, height: 8)))
-        #expect(PreviewPlay.swipeDown(translation: CGSize(width: 4, height: 100)))
-        #expect(!PreviewPlay.swipeDown(translation: CGSize(width: 40, height: 20)))
+    @Test func aSwipeFinishesPastHalfwayOrWithAFlick() {
+        #expect(FlowStage.finishes(210, velocity: 0, across: 400))
+        #expect(!FlowStage.finishes(190, velocity: 0, across: 400))
+        #expect(FlowStage.finishes(60, velocity: 900, across: 400))
+        #expect(!FlowStage.finishes(210, velocity: -900, across: 400))
+        #expect(!FlowStage.finishes(210, velocity: 0, across: 0))
     }
 
     @Test func generatedSwiftUIWritesCoverAndTabDestinations() {
@@ -174,8 +172,8 @@ import Testing
         content.screens = [home, cover, tab]
         let code = SwiftUICodeGenerator.code(for: home, in: SwiftUICodeGenerator.Context(content), settings: CodeSettings())
         #expect(code.contains(".fullScreenCover(isPresented:"))
-        #expect(code.contains(".navigationDestination(isPresented:"))
-        #expect(code.contains("NavigationStack"))
+        #expect(code.contains("Tab()"))
+        #expect(!code.contains("navigationDestination"))
     }
 
     @Test @MainActor func wiringALinkIsOneUndoableStoreMutation() throws {

@@ -20,7 +20,10 @@ extension DesignStore {
             changeTree(writing: 1) { tree in
                 tree.components.append(component)
             }
-            update(node.id) { $0.instance = ComponentInstance(componentID: component.id) }
+            update(node.id) {
+                $0.instance = ComponentInstance(componentID: component.id)
+                $0.interaction = nil
+            }
         }
         return component
     }

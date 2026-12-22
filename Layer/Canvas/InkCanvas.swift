@@ -719,7 +719,7 @@ struct InkCanvas: UIViewRepresentable {
                 isAtOpeningViewport = false
                 boxStart = point
             case .changed:
-                guard let boxStart else { return }
+                guard let boxStart, model.canvasMode == .design else { return }
                 if model.sweep != nil || hypot(point.x - boxStart.x, point.y - boxStart.y) > 8 {
                     model.boxDragged(from: boxStart, to: point)
                 }

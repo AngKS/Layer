@@ -28,7 +28,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
         func gather(_ children: [LayerNode], in space: TreeIndex.OwnSpace) {
             for child in children where isWritten(child) {
                 let placed = space.placing(child)
-                if child.kind == .group, child.resolvedLayout == .free {
+                if child.kind == .group, child.resolvedLayout == .free, child.instance == nil, child.interaction == nil {
                     gather(child.children, in: placed.space)
                 } else {
                     found.append(Generator.Item(node: child, frame: placed.frame, rotation: Rotation.kept(placed.degrees)))
@@ -173,8 +173,9 @@ extension SwiftUICodeGenerator.ScreenWriter {
         }
         let fillsWidth = item.frame.width >= contentWidth - 1
         let centered = ElementLayout.isCentered(item.frame, in: screenWidth)
-        return container(item.node, frames: framesInFreeParent(item.node), stretched: (false, false), rotation: item.rotation)
+        let written = container(item.node, frames: framesInFreeParent(item.node), stretched: (false, false), rotation: item.rotation)
             + Generator.placement(of: item.frame, margin: margin, fillsWidth: fillsWidth, centered: centered)
+        return Generator.decorate(written, node: item.node, typeNames: context.typeNames)
     }
 }
 

@@ -19,9 +19,12 @@ extension AppModel {
         canvasMode = mode
         if mode == .flow {
             tool = .select
-            if let selected = selectedNode, selected.node.interaction != nil, case .screen(let screenID) = selected.ref.host {
-                flowLink = FlowLink(nodeID: selected.node.id, sourceScreenID: screenID)
-                isInspectorOpen = true
+            if let selected = selectedNode, case .screen(let screenID) = selected.ref.host {
+                let source = store.linkSource(of: selected.node)
+                if source.interaction != nil {
+                    flowLink = FlowLink(nodeID: source.nodeID, instanceID: source.instanceID, outerID: source.instanceID, sourceScreenID: screenID)
+                    isInspectorOpen = true
+                }
             }
         }
     }
@@ -32,54 +35,67 @@ extension AppModel {
             return id
         }()
         guard let screenID = PreviewPlay.startScreen(in: store.tree, selectedScreenID: selectedScreenID ?? fromNode) else { return }
-        previewSession = PreviewPlay.start(on: screenID)
-        previewPressed = nil
-        previewHotspots = false
-        isPreviewing = true
+        if isCompactSizeClass {
+            isInspectorOpen = false
+            isLayersOpen = false
+        }
+        previewStart = screenID
     }
 
     func stopPreview() {
-        isPreviewing = false
-        previewSession = nil
-        previewPressed = nil
-        previewHotspots = false
+        previewStart = nil
     }
 
-    func previewTapped(_ target: PreviewPlay.Target) {
-        guard isPreviewing, var session = previewSession else { return }
-        previewHotspots = false
-        previewPressed = target.node.id
-        if PreviewPlay.isStateful(target.node) {
-            session = PreviewPlay.toggling(target, in: session, documentOn: target.node.content.isOn)
+    func flowTapped(at viewPoint: CGPoint) {
+        let tree = store.tree
+        let links = FlowGeometry.links(in: tree)
+        if let link = links.last(where: { isOnWire($0, at: viewPoint) }) {
+            selectFlowLink(link)
+            return
         }
-        if let interaction = target.node.interaction {
-            session = PreviewPlay.applying(interaction, to: session, screens: store.tree.screens)
+        let point = viewport.canvasPoint(for: viewPoint)
+        flowLink = nil
+        guard let screen = store.treeScreen(at: point) else {
+            selection = nil
+            return
         }
-        previewSession = session
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(160))
-            if self?.previewPressed == target.node.id { self?.previewPressed = nil }
+        let local = CGPoint(x: (point.x - screen.origin.x) / screen.scale, y: (point.y - screen.origin.y) / screen.scale)
+        let items = FlowItem.all(in: screen.root, components: tree.components).filter { $0.node.id != screen.root.id && $0.contains(local) }
+        if let linked = items.last(where: { $0.node.interaction != nil }),
+           let link = links.first(where: { $0.id == linked.id && $0.sourceScreenID == screen.id }) {
+            selectFlowLink(link)
+        } else if let item = items.last, let ref = store.ref(of: item.outerID ?? item.node.id) {
+            selection = .element(ref)
+            if !isCompactSizeClass { withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = true } }
+        } else {
+            selection = .screen(screen.id)
+            withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = true }
         }
     }
 
-    func previewTappedEmpty() {
-        guard isPreviewing else { return }
-        previewHotspots = true
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(700))
-            self?.previewHotspots = false
-        }
+    private func isOnWire(_ link: FlowGeometry.Link, at viewPoint: CGPoint) -> Bool {
+        guard let target = link.target else { return false }
+        let connector = FlowGeometry.connector(from: viewport.viewRect(for: link.source), to: viewport.viewRect(for: target))
+        return FlowGeometry.distance(from: viewPoint, to: connector) <= 12
     }
 
-    func previewDismissed() {
-        guard isPreviewing, var session = previewSession else { return }
-        session = PreviewPlay.applying(.dismiss(transition: session.transition), to: session, screens: store.tree.screens)
-        previewSession = session
+    func selectFlowLink(_ link: FlowGeometry.Link) {
+        selectFlowLink(FlowLink(nodeID: link.nodeID, instanceID: link.instanceID, outerID: link.outerID, sourceScreenID: link.sourceScreenID))
+    }
+
+    func flowNode(_ link: FlowLink) -> LayerNode? {
+        store.flowNode(link.nodeID, inInstance: link.instanceID)
+    }
+
+    var flowNodeWithoutLink: LayerNode? {
+        guard flowLink.flatMap(flowNode)?.interaction == nil, let placed = selectedNode, case .screen = placed.ref.host,
+              placed.node.interaction == nil else { return nil }
+        return placed.node
     }
 
     func selectFlowLink(_ link: FlowLink) {
         flowLink = link
-        if let ref = store.ref(of: link.nodeID) {
+        if let ref = store.ref(of: link.outerID ?? link.nodeID) {
             selection = .element(ref)
         }
         withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = true }
@@ -89,22 +105,39 @@ extension AppModel {
         store.asOneStep { store.setStartScreen(id) }
     }
 
-    func wireFlow(from nodeID: UUID, on sourceScreenID: UUID, to destinationID: UUID) {
-        guard store.treeScreen(destinationID) != nil, store.node(nodeID) != nil else { return }
-        let kept = store.node(nodeID)?.interaction?.transition ?? .default
-        let next: LayerInteraction = {
-            if let existing = store.node(nodeID)?.interaction, !existing.isDismiss {
-                return existing.retargeted(to: destinationID).with(transition: kept)
-            }
-            return .push(screenID: destinationID, transition: kept)
-        }()
-        store.asOneStep { store.wire(nodeID, to: next) }
-        selectFlowLink(FlowLink(nodeID: nodeID, sourceScreenID: sourceScreenID))
+    func wireFlow(from source: FlowDraft, to destinationID: UUID) {
+        guard source.sourceScreenID != destinationID, store.treeScreen(destinationID) != nil,
+              let node = store.flowNode(source.nodeID, inInstance: source.instanceID) else { return }
+        let next: LayerInteraction = node.interaction.map { $0.retargeted(to: destinationID) } ?? .push(screenID: destinationID)
+        store.asOneStep { store.wire(source.nodeID, inInstance: source.instanceID, to: next) }
+        selectFlowLink(FlowLink(nodeID: source.nodeID, instanceID: source.instanceID, outerID: source.outerID, sourceScreenID: source.sourceScreenID))
     }
 
     func updateFlowInteraction(_ interaction: LayerInteraction?) {
         guard let link = flowLink else { return }
-        store.asOneStep { store.wire(link.nodeID, to: interaction) }
+        store.asOneStep { store.wire(link.nodeID, inInstance: link.instanceID, to: interaction) }
         if interaction == nil { flowLink = nil }
+    }
+
+    func slideFlowDuration(to duration: Double) {
+        guard let link = flowLink, let interaction = flowNode(link)?.interaction else { return }
+        var transition = interaction.transition
+        transition.duration = FlowTransition.clamped(duration)
+        let edit = flowDurationEdit ?? store.beginEditOfItsOwn(by: .app)
+        flowDurationEdit = edit
+        store.act(for: edit) { store.wire(link.nodeID, inInstance: link.instanceID, to: interaction.with(transition: transition)) }
+        flowDurationPause?.cancel()
+        flowDurationPause = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { self?.finishSlidingFlowDuration() }
+        }
+    }
+
+    func finishSlidingFlowDuration() {
+        flowDurationPause?.cancel()
+        flowDurationPause = nil
+        guard let edit = flowDurationEdit else { return }
+        flowDurationEdit = nil
+        store.endEdit(edit)
     }
 }

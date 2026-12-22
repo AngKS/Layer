@@ -64,44 +64,48 @@ struct ScreenView: View, Equatable {
     let device: DeviceFrame
     let tokens: DesignTokens
     var showsName = true
+    var showsDevice = true
     var components: [UserComponent] = []
 
     init(screen: TreeScreen, device: DeviceFrame, tokens: DesignTokens, showsName: Bool = true,
-         components: [UserComponent] = []) {
+         showsDevice: Bool = true, components: [UserComponent] = []) {
         self.screen = screen
         self.device = device
         self.tokens = tokens
         self.showsName = showsName
+        self.showsDevice = showsDevice
         self.components = components
     }
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.showsName == b.showsName && a.device == b.device && a.tokens == b.tokens && a.screen == b.screen
+        a.showsName == b.showsName && a.showsDevice == b.showsDevice && a.device == b.device && a.tokens == b.tokens && a.screen == b.screen
             && a.components == b.components
     }
 
     var body: some View {
         let size = device.size
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
-                .fill(tokens.background(for: screen.resolvedColorScheme).color)
-                .shadow(color: .black.opacity(isZooming ? 0 : 0.08), radius: isZooming ? 0 : 16, y: isZooming ? 0 : 8)
-                .overlay {
-                    RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
-                        .strokeBorder(.black.opacity(0.05), lineWidth: 0.5)
-                }
+            if showsDevice {
+                RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
+                    .fill(tokens.background(for: screen.resolvedColorScheme).color)
+                    .shadow(color: .black.opacity(isZooming ? 0 : 0.08), radius: isZooming ? 0 : 16, y: isZooming ? 0 : 8)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: device.cornerRadius, style: .continuous)
+                            .strokeBorder(.black.opacity(0.05), lineWidth: 0.5)
+                    }
 
-            if device.family == .desktop {
-                menuBar
-            } else {
-                statusBar
+                if device.family == .desktop {
+                    menuBar
+                } else {
+                    statusBar
+                }
             }
 
             NodeView(node: screen.root, isLaidOut: false, tokens: tokens, scheme: screen.resolvedColorScheme, components: components)
                 .equatable()
                 .placed(as: screen.root)
 
-            if device.hasHomeIndicator {
+            if showsDevice, device.hasHomeIndicator {
                 let width: CGFloat = size.width > 600 ? 260 : 134
                 Capsule()
                     .fill(Theme.homeIndicator)

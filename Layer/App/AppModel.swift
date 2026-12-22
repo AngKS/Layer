@@ -58,13 +58,17 @@ final class AppModel {
         case design, flow
     }
 
-    struct FlowLink: Equatable, Sendable {
+    struct FlowLink: Hashable, Sendable {
         var nodeID: UUID
+        var instanceID: UUID?
+        var outerID: UUID?
         var sourceScreenID: UUID
     }
 
     struct FlowDraft: Equatable, Sendable {
         var nodeID: UUID
+        var instanceID: UUID?
+        var outerID: UUID?
         var sourceScreenID: UUID
         var point: CGPoint
     }
@@ -105,7 +109,10 @@ final class AppModel {
     var tool: Tool = .draw {
         didSet {
             guard tool != oldValue else { return }
-            if tool == .draw { drawingWaitsForAWiderWindow = false }
+            if tool == .draw {
+                drawingWaitsForAWiderWindow = false
+                canvasMode = .design
+            }
             drags?.endAny(model: self)
             endTurn()
             if tool == .draw {
@@ -157,8 +164,8 @@ final class AppModel {
         didSet { if isInspectorOpen, fitsOnePanel { isLayersOpen = false } }
     }
     var isBoardMenuOpen = false
-    var isPreviewing = false
-    var previewSession: PreviewPlay.Session?
+    var isPreviewing: Bool { previewStart != nil }
+    var previewStart: UUID?
     var canvasMode: CanvasMode = .design {
         didSet {
             guard canvasMode != oldValue else { return }
@@ -166,10 +173,12 @@ final class AppModel {
             if canvasMode == .design { flowLink = nil }
         }
     }
-    var flowLink: FlowLink?
+    var flowLink: FlowLink? {
+        didSet { if flowLink != oldValue { finishSlidingFlowDuration() } }
+    }
+    @ObservationIgnored var flowDurationEdit: DesignStore.Edit?
+    @ObservationIgnored var flowDurationPause: Task<Void, Never>?
     var flowDraft: FlowDraft?
-    var previewPressed: UUID?
-    var previewHotspots = false
     var flowShare = FlowShareState()
 
     var isEditingText = false
@@ -944,6 +953,10 @@ final class AppModel {
     }
 
     func canvasTapped(at viewPoint: CGPoint, adding: Bool = false) {
+        if canvasMode == .flow {
+            flowTapped(at: viewPoint)
+            return
+        }
         if tool == .hand { return }
         if adding, let target = hoverTarget(at: viewPoint).map(pickTarget(_:)) {
             pick(target)
@@ -1009,12 +1022,6 @@ final class AppModel {
     }
 
     func targetTapped(_ thing: CanvasSelection, at viewPoint: CGPoint) {
-        if isPreviewing {
-            if case .element(let ref) = thing, let node = store.node(ref.node) {
-                previewTapped(PreviewPlay.Target(node: node, instanceID: nil, frame: node.frame))
-            }
-            return
-        }
         if let drawing = inkTarget(at: viewPoint) {
             pick(.element(drawing))
         } else if case .element(let ref) = thing, store.node(ref.node)?.isContainer == true {
@@ -1474,7 +1481,7 @@ final class AppModel {
 
     @discardableResult
     func beginTwist() -> Bool {
-        guard beginTurn(cuttingDragShort: true) else { return false }
+        guard canvasMode == .design, beginTurn(cuttingDragShort: true) else { return false }
         isTwisting = true
         drags?.endAny(model: self)
         return true

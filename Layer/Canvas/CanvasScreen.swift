@@ -37,7 +37,7 @@ struct CanvasScreen: View {
 
                 InkCanvas(
                     model: model, tool: model.canvasMode == .flow ? .select : model.tool, isLocked: model.isCanvasLocked,
-                    hidesPalette: usesSheets && (model.isLayersOpen || model.isInspectorOpen),
+                    hidesPalette: model.isPreviewing || (usesSheets && (model.isLayersOpen || model.isInspectorOpen)),
                     fingerDraws: model.fingerDraws,
                     watchesPencil: model.needsPencilDetector,
                     topInset: model.topBarBottom, undoManager: undoManager
@@ -54,7 +54,6 @@ struct CanvasScreen: View {
                 }
                 .allowsHitTesting(false)
 
-                PreviewPlayView()
                 if model.canvasMode == .design {
                     SelectionLayer()
                     HoverOutline()
@@ -136,6 +135,11 @@ struct CanvasScreen: View {
         .sheet(isPresented: Binding(get: { model.flowShare.isSheetOpen }, set: { model.flowShare.isSheetOpen = $0 })) {
             FlowShareSheet()
                 .environment(model)
+        }
+        .fullScreenCover(isPresented: Binding(get: { model.isPreviewing }, set: { if !$0 { model.stopPreview() } })) {
+            PreviewPlayView(start: model.previewStart)
+                .environment(model)
+                .environment(model.images)
         }
         .overlay {
             if usesSheets {

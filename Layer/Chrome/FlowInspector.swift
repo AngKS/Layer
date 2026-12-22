@@ -2,10 +2,20 @@ import SwiftUI
 
 struct FlowInspector: View {
     @Environment(AppModel.self) private var model
+    @State private var lastDestinations: [AppModel.FlowLink: UUID] = [:]
 
     var body: some View {
-        if let link = model.flowLink, let node = model.store.node(link.nodeID) {
-            linkSettings(node: node, link: link)
+        if let link = model.flowLink, let node = model.flowNode(link), let interaction = node.interaction {
+            linkSettings(node: node, link: link, interaction: interaction)
+        } else if let node = model.flowNodeWithoutLink {
+            PanelHeader(symbol: node.kind.symbol, title: node.displayName)
+            PanelSection {
+                Text(ComponentResolver.resolved(node, in: model.store.tree.components).kind == .button
+                    ? "Drag its blue handle onto another screen to link it."
+                    : "Only buttons have a handle. To link this, turn off Flow and choose what Tap does.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } else if let id = model.selectedScreenID, let screen = model.store.treeScreen(id) {
             screenSettings(screen)
         } else {
@@ -32,16 +42,14 @@ struct FlowInspector: View {
         }
     }
 
-    private func linkSettings(node: LayerNode, link: AppModel.FlowLink) -> some View {
-        let interaction = node.interaction ?? .push(screenID: model.store.tree.screens.first { $0.id != link.sourceScreenID }?.id
-                                                    ?? link.sourceScreenID)
-        return VStack(alignment: .leading, spacing: 0) {
+    private func linkSettings(node: LayerNode, link: AppModel.FlowLink, interaction: LayerInteraction) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             PanelHeader(symbol: "arrow.triangle.swap", title: node.displayName, onDelete: {
                 model.updateFlowInteraction(nil)
             })
             PanelSection {
                 PanelRow("Action") {
-                    Picker("Action", selection: actionBinding(interaction)) {
+                    Picker("Action", selection: actionBinding(interaction, of: link)) {
                         Text("Push").tag("push")
                         Text("Sheet").tag("sheet")
                         Text("Cover").tag("cover")
@@ -53,7 +61,7 @@ struct FlowInspector: View {
                 if !interaction.isDismiss {
                     PanelRow("To") {
                         Picker("Destination", selection: destinationBinding(interaction)) {
-                            ForEach(model.store.tree.screens) { screen in
+                            ForEach(destinations(of: interaction, from: link.sourceScreenID)) { screen in
                                 Text(screen.name).tag(screen.id)
                             }
                         }
@@ -65,16 +73,19 @@ struct FlowInspector: View {
                 PanelRow("Motion") {
                     Picker("Animation", selection: animationBinding(interaction)) {
                         ForEach(FlowTransition.Animation.allCases, id: \.self) { animation in
-                            Text(animation.rawValue).tag(animation)
+                            Text(animation.title).tag(animation)
                         }
                     }
                     .pickerStyle(.menu)
                 }
                 PanelRow("Speed") {
-                    Slider(value: durationBinding(interaction), in: FlowTransition.durationRange)
-                        .accessibilityLabel("Duration")
-                        .accessibilityValue(String(format: "%.2fs", interaction.transition.duration))
-                    Text(String(format: "%.2fs", interaction.transition.duration))
+                    let duration = interaction.transition.duration
+                    Slider(value: Binding(get: { duration }, set: { model.slideFlowDuration(to: $0) }), in: FlowTransition.durationRange) { isEditing in
+                        if !isEditing { model.finishSlidingFlowDuration() }
+                    }
+                    .accessibilityLabel("Duration")
+                    .accessibilityValue(String(format: "%.2fs", duration))
+                    Text(String(format: "%.2fs", duration))
                         .font(.system(size: 12).monospacedDigit())
                         .foregroundStyle(.secondary)
                         .frame(width: 48, alignment: .trailing)
@@ -82,7 +93,7 @@ struct FlowInspector: View {
                 PanelRow("Ease") {
                     Picker("Easing", selection: easingBinding(interaction)) {
                         ForEach(FlowTransition.Easing.allCases, id: \.self) { easing in
-                            Text(easing.rawValue).tag(easing)
+                            Text(easing.title).tag(easing)
                         }
                     }
                     .pickerStyle(.menu)
@@ -96,7 +107,7 @@ struct FlowInspector: View {
         }
     }
 
-    private func actionBinding(_ interaction: LayerInteraction) -> Binding<String> {
+    private func actionBinding(_ interaction: LayerInteraction, of link: AppModel.FlowLink) -> Binding<String> {
         Binding(
             get: {
                 switch interaction {
@@ -109,9 +120,12 @@ struct FlowInspector: View {
             },
             set: { choice in
                 let transition = interaction.transition
-                let destination = interaction.screenID ?? model.store.tree.screens.first?.id
+                let choices = destinations(of: interaction, from: link.sourceScreenID).map(\.id)
+                let last = lastDestinations[link].flatMap { choices.contains($0) ? $0 : nil }
+                let destination = interaction.screenID ?? last ?? choices.first
                 switch choice {
                 case "dismiss":
+                    lastDestinations[link] = interaction.screenID
                     model.updateFlowInteraction(.dismiss(transition: transition))
                 case "sheet":
                     if let destination { model.updateFlowInteraction(.presentSheet(screenID: destination, transition: transition)) }
@@ -144,15 +158,8 @@ struct FlowInspector: View {
         )
     }
 
-    private func durationBinding(_ interaction: LayerInteraction) -> Binding<Double> {
-        Binding(
-            get: { interaction.transition.duration },
-            set: { duration in
-                var transition = interaction.transition
-                transition.duration = FlowTransition.clamped(duration)
-                model.updateFlowInteraction(interaction.with(transition: transition))
-            }
-        )
+    private func destinations(of interaction: LayerInteraction, from sourceID: UUID) -> [TreeScreen] {
+        model.store.tree.screens.filter { $0.id != sourceID || $0.id == interaction.screenID }
     }
 
     private func easingBinding(_ interaction: LayerInteraction) -> Binding<FlowTransition.Easing> {
@@ -164,5 +171,30 @@ struct FlowInspector: View {
                 model.updateFlowInteraction(interaction.with(transition: transition))
             }
         )
+    }
+}
+
+private extension FlowTransition.Animation {
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "Automatic"
+        case .slideLeft: "Slide Left"
+        case .slideRight: "Slide Right"
+        case .slideUp: "Slide Up"
+        case .dissolve: "Dissolve"
+        case .instant: "Instant"
+        }
+    }
+}
+
+private extension FlowTransition.Easing {
+    var title: LocalizedStringKey {
+        switch self {
+        case .spring: "Spring"
+        case .easeInOut: "Ease In and Out"
+        case .easeOut: "Ease Out"
+        case .easeIn: "Ease In"
+        case .linear: "Linear"
+        }
     }
 }

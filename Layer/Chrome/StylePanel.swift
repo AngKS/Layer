@@ -1318,7 +1318,7 @@ private struct DesignControls: View {
     }
 
     private var interactionChoice: String {
-        switch node.interaction {
+        switch model.store.linkSource(of: node).interaction {
         case nil: "none"
         case .dismiss: "dismiss"
         case .push(let id, _): "push:\(id.uuidString)"
@@ -1329,21 +1329,23 @@ private struct DesignControls: View {
     }
 
     private func apply(_ choice: String) {
-        change { node in
-            let kept = node.interaction?.transition ?? .default
-            if choice == "none" {
-                node.interaction = nil
-            } else if choice == "dismiss" {
-                node.interaction = .dismiss(transition: kept)
-            } else if choice.hasPrefix("push:"), let id = UUID(uuidString: String(choice.dropFirst(5))) {
-                node.interaction = .push(screenID: id, transition: kept)
-            } else if choice.hasPrefix("sheet:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
-                node.interaction = .presentSheet(screenID: id, transition: kept)
-            } else if choice.hasPrefix("cover:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
-                node.interaction = .fullScreenCover(screenID: id, transition: kept)
-            } else if choice.hasPrefix("tab:"), let id = UUID(uuidString: String(choice.dropFirst(4))) {
-                node.interaction = .switchTab(screenID: id, transition: kept)
-            }
+        let source = model.store.linkSource(of: node)
+        let kept = source.interaction?.transition ?? .default
+        var next = source.interaction
+        if choice == "none" {
+            next = nil
+        } else if choice == "dismiss" {
+            next = .dismiss(transition: kept)
+        } else if choice.hasPrefix("push:"), let id = UUID(uuidString: String(choice.dropFirst(5))) {
+            next = .push(screenID: id, transition: kept)
+        } else if choice.hasPrefix("sheet:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
+            next = .presentSheet(screenID: id, transition: kept)
+        } else if choice.hasPrefix("cover:"), let id = UUID(uuidString: String(choice.dropFirst(6))) {
+            next = .fullScreenCover(screenID: id, transition: kept)
+        } else if choice.hasPrefix("tab:"), let id = UUID(uuidString: String(choice.dropFirst(4))) {
+            next = .switchTab(screenID: id, transition: kept)
         }
+        guard next != source.interaction else { return }
+        model.store.asOneStep { model.store.wire(source.nodeID, inInstance: source.instanceID, to: next) }
     }
 }

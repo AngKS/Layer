@@ -139,10 +139,15 @@ targets:
       - path: Layer/Flow/FlowPrototypeBundle.swift
       - path: Layer/Flow/FlowShareClient.swift
       - path: Layer/Flow/FlowQRCode.swift
+      - path: Layer/Flow/FlowPlayer.swift
       - path: Layer/Flow/FlowPlayerView.swift
+      - path: Layer/Flow/FlowTouches.swift
       - path: Layer/Flow/FlowIncoming.swift
       - path: Layer/Tree/DesignTokens.swift
       - path: Layer/Tree/Flow.swift
+      - path: Layer/Tree/FlowItem.swift
+      - path: Layer/Tree/FlowStage.swift
+      - path: Layer/Tree/PreviewPlay.swift
       - path: Layer/Tree/LayerNode.swift
       - path: Layer/Tree/LayerNode+Blocks.swift
       - path: Layer/Tree/LayerNode+Coding.swift

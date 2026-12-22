@@ -12,11 +12,13 @@ enum SwiftUICodeGenerator {
         var components: [UserComponent]
         var componentTypeNames: [UUID: String]
         var screens: [TreeScreen]
+        var pushedScreens: Set<UUID>
 
         init(_ content: TreeContent) {
             tokens = content.settings.tokens
             components = content.components
             screens = content.screens
+            pushedScreens = SwiftUICodeGenerator.pushedScreens(in: content)
             componentTypeNames = SwiftUICodeGenerator.componentTypeNames(for: content.components, screens: content.screens)
             var devices: [TreeScreen.ID: DeviceFrame] = [:]
             for screen in content.screens where devices[screen.id] == nil {
@@ -107,7 +109,7 @@ enum SwiftUICodeGenerator {
         }
         let imports = needed.sorted().map { "import \($0)" }
         var lines = imports + ["", "struct \(context.typeName(of: screen)): View {"]
-        lines += screenStorage(for: screen, body: body)
+        lines += screenStorage(for: screen, in: context)
         lines += ["    var body: some View {"]
         lines += body.map { "        " + $0 }
         lines += ["    }", "}"]
@@ -139,12 +141,14 @@ extension SwiftUICodeGenerator {
         let screen: TreeScreen
         let context: Context
         let settings: CodeSettings
+        let isComponent: Bool
         let device: DeviceFrame
         private(set) var navigationTitle: LayerNode?
         private(set) var screenTabBar: LayerNode?
         var usesTokens = false
 
-        init(screen: TreeScreen, context: Context, settings: CodeSettings) {
+        init(screen: TreeScreen, context: Context, settings: CodeSettings, isComponent: Bool = false) {
+            self.isComponent = isComponent
             self.screen = screen
             self.context = context
             self.settings = settings
@@ -177,18 +181,21 @@ extension SwiftUICodeGenerator {
                 }
             case .absolute: absolute()
             }
+            root = SwiftUICodeGenerator.decorate(root, node: screen.root, typeNames: context.typeNames)
+            let ownsStack = !context.pushedScreens.contains(screen.id)
             if let navigationTitle {
-                root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root + [".navigationTitle(\(SwiftUICodeGenerator.literal(navigationTitle.content.text)))"]) + ["}"]
+                root.append(".navigationTitle(\(SwiftUICodeGenerator.literal(navigationTitle.content.text)))")
+                if ownsStack { root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root) + ["}"] }
             }
             if let screenTabBar { root = tabView(screenTabBar, holding: root) }
-            if navigationTitle == nil, holdsPush(in: screen.root) {
+            if navigationTitle == nil, ownsStack, holdsPush(in: screen.root) {
                 root = ["NavigationStack {"] + SwiftUICodeGenerator.indented(root) + ["}"]
             }
             root += sheetModifiers(in: screen.root)
             if let scheme = screen.colorScheme {
                 root.append(".preferredColorScheme(.\(scheme.rawValue))")
             }
-            return root
+            return switchingTabs(in: screen.root, otherwise: root)
         }
     }
 }
@@ -371,9 +378,10 @@ extension SwiftUICodeGenerator.ScreenWriter {
         let frames = Self.sizingFrames(of: child, in: parent)
         let rotation = Rotation.kept(child.rotation ?? 0)
         if child.instance != nil {
-            lines += instanceCall(child)
+            lines += Generator.decorate(instanceCall(child), node: child, typeNames: context.typeNames)
         } else if child.isContainer {
-            lines += container(child, frames: frames.lines, stretched: (frames.stretchedAcross, frames.stretchedDown), rotation: rotation)
+            let written = container(child, frames: frames.lines, stretched: (frames.stretchedAcross, frames.stretchedDown), rotation: rotation)
+            lines += Generator.decorate(written, node: child, typeNames: context.typeNames)
         } else {
             lines += Generator.laidOutLeaf(
                 Generator.Leaf(node: child, frame: child.frame, rotation: rotation, tokens: context.tokens, typeNames: context.typeNames),
@@ -561,7 +569,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
         var cards: [(node: LayerNode, holds: Set<UUID>)] = []
         func visit(_ node: LayerNode) -> [UUID] {
             guard isWritten(node) else { return [] }
-            guard node.isContainer else {
+            guard node.isContainer, node.instance == nil else {
                 leaves.append(node)
                 return [node.id]
             }
@@ -593,7 +601,7 @@ extension SwiftUICodeGenerator.ScreenWriter {
             }
             let placed = shape(entry.node)
             body += entry.isCard
-                ? positionedCard(entry.node, at: placed)
+                ? Generator.decorate(positionedCard(entry.node, at: placed), node: entry.node, typeNames: context.typeNames)
                 : entry.node.instance != nil
                     ? Generator.decorate(
                         instanceCall(entry.node) + ["    .offset(x: \(Generator.number(placed.rect.minX)), y: \(Generator.number(placed.rect.minY)))"],
