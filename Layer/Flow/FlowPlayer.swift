@@ -3,80 +3,191 @@ import SwiftUI
 struct FlowPlayer: View {
     let tree: TreeContent
     @Binding var session: PreviewPlay.Session
-    var title: String?
-    var onClose: (() -> Void)?
-    @State private var pressed: PreviewPlay.LiveSlot?
-    @State private var pressCount = 0
-    @State private var flash = 0
-    @State private var showsHotspots = false
+    let onExit: () -> Void
+    @State private var settledStep: Int?
+    @State private var held: CGFloat?
+    @State private var drag: Drag?
+    @State private var awaitsDirection = false
+    @State private var toggleCount = 0
+    @State private var exitRequests = 0
+    @State private var showsExit = false
+
+    private enum Drag {
+        case scroll(PreviewPlay.ScrollArea, from: CGFloat)
+        case carry(Axis, before: PreviewPlay.Session)
+        case flick(Axis, to: PreviewPlay.Session)
+    }
 
     var body: some View {
-        VStack(spacing: 12) {
-            chrome
-            FlowStageView(tree: tree, session: $session, isPressed: pressed != nil, showsHotspots: showsHotspots,
-                          onTap: tapped, onEmpty: flashHotspots)
-                .id(session.stepCount)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("Flow player")
-        }
-        .sensoryFeedback(.impact(weight: .light), trigger: pressCount)
-    }
-
-    private var chrome: some View {
-        HStack {
-            Button("Back") { session = PreviewPlay.goingBack(session) }
-                .frame(minWidth: 44, minHeight: 44)
-                .opacity(session.canGoBack ? 1 : 0)
-                .disabled(!session.canGoBack)
-                .accessibilityHidden(!session.canGoBack)
-            Spacer()
-            if let title, !title.isEmpty {
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(1)
+        GeometryReader { proxy in
+            let room = proxy.size
+            ZStack {
+                FlowStageView(tree: tree, session: session, isSettled: isSettled, held: held) { settledStep = session.stepCount }
+                    .id(session.stepCount)
+                FlowTouches(onPress: { press(at: $0, in: room) }, onTap: { tap(at: $0, in: room) },
+                            onDragBegin: { awaitsDirection = isSettled }, onDrag: { moved($0, in: room) },
+                            onDragEnd: { ended($0, isCancelled: $1, in: room) }, onThreeFingerDoubleTap: { exitRequests += 1 })
+                    .accessibilityHidden(true)
             }
-            Spacer()
-            if let onClose {
-                Button("Done", action: onClose)
-                    .frame(minWidth: 44, minHeight: 44)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("Flow player")
+            .preferredColorScheme(statusScheme(in: room))
+        }
+        .background(.black)
+        .ignoresSafeArea()
+        .overlay(alignment: .top) {
+            if showsExit {
+                Button("Exit Prototype", systemImage: "xmark", action: onExit)
+                    .buttonStyle(.glassProminent)
+                    .tint(.black)
+                    .controlSize(.large)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .padding(.horizontal, 20)
+        .task(id: exitRequests) { await offerExit() }
+        .sensoryFeedback(.selection, trigger: toggleCount)
+        .accessibilityAction(.escape, onExit)
     }
 
-    private func tapped(_ target: PreviewPlay.Target) {
-        let slot = PreviewPlay.LiveSlot(nodeID: target.node.id, instanceID: target.instanceID)
-        showsHotspots = false
-        pressed = slot
-        pressCount += 1
-        let press = pressCount
-        session = PreviewPlay.tapping(target, in: session, screens: tree.screens)
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(160))
-            if pressCount == press { pressed = nil }
+    private var isSettled: Bool { settledStep == session.stepCount }
+
+    private var shownScreen: TreeScreen? { tree.screens.first { $0.id == session.shown } }
+
+    private func statusScheme(in room: CGSize) -> ColorScheme {
+        guard let screen = shownScreen, FlowStage.fills(tree.device(of: screen).size, in: room) else { return .dark }
+        return screen.resolvedColorScheme == .dark ? .dark : .light
+    }
+
+    private func offerExit() async {
+        guard exitRequests > 0 else { return }
+        withAnimation(.smooth(duration: 0.3)) { showsExit = true }
+        try? await Task.sleep(for: .seconds(5))
+        guard !Task.isCancelled else { return }
+        withAnimation(.smooth(duration: 0.3)) { showsExit = false }
+    }
+
+    private func spot(_ point: CGPoint, in room: CGSize) -> (screen: TreeScreen, point: CGPoint)? {
+        guard isSettled, let screen = shownScreen else { return nil }
+        let live = PreviewPlay.applyingLive(session, to: screen, components: tree.components)
+        return (live, FlowStage.screenPoint(point, on: tree.device(of: screen).size, in: room))
+    }
+
+    private func target(at point: CGPoint, in room: CGSize) -> PreviewPlay.Target? {
+        guard let spot = spot(point, in: room) else { return nil }
+        return PreviewPlay.hit(spot.point, in: spot.screen.root, components: tree.components)
+    }
+
+    private func press(at point: CGPoint?, in room: CGSize) {
+        let slot = point.flatMap { target(at: $0, in: room) }
+            .map { PreviewPlay.LiveSlot(nodeID: $0.node.id, instanceID: $0.instanceID) }
+        if session.pressed != slot { session.pressed = slot }
+    }
+
+    private func tap(at point: CGPoint, in room: CGSize) {
+        guard let target = target(at: point, in: room) else { return }
+        if PreviewPlay.isStateful(target.node) { toggleCount += 1 }
+        var next = session
+        next.pressed = nil
+        session = PreviewPlay.tapping(target, in: next, screens: tree.screens)
+    }
+
+    private func chooseDrag(_ movement: FlowTouches.Movement, in room: CGSize) {
+        guard awaitsDirection, hypot(movement.translation.width, movement.translation.height) >= 4 else { return }
+        awaitsDirection = false
+        let isSideways = abs(movement.translation.width) > abs(movement.translation.height)
+        if isSideways, session.canPop, isFromLeadingEdge(movement.start, in: room), movement.translation.width > 0 {
+            lift(to: PreviewPlay.goingBack(session), along: .horizontal)
+        } else if isSideways, let spot = spot(movement.start, in: room),
+                  let area = PreviewPlay.scrollArea(at: spot.point, in: spot.screen, scrolled: session.scrolls, components: tree.components) {
+            drag = .scroll(area, from: session.scrolls[area.slot] ?? 0)
+        } else if !isSideways, session.presentsSheet, movement.translation.height > 0 {
+            lift(to: PreviewPlay.closingModal(session), along: .vertical)
         }
     }
 
-    private func flashHotspots() {
-        showsHotspots = true
-        flash += 1
-        let shown = flash
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(700))
-            if flash == shown { showsHotspots = false }
+    private func isFromLeadingEdge(_ start: CGPoint, in room: CGSize) -> Bool {
+        start.x - (room.width - length(of: .horizontal, in: room)) / 2 <= 28
+    }
+
+    private func lift(to next: PreviewPlay.Session, along axis: Axis) {
+        guard FlowStage.followsFinger(next) else {
+            drag = .flick(axis, to: next)
+            return
         }
+        var before = session
+        before.pressed = nil
+        drag = .carry(axis, before: before)
+        held = 0
+        session = next
+    }
+
+    private func moved(_ movement: FlowTouches.Movement, in room: CGSize) {
+        chooseDrag(movement, in: room)
+        switch drag {
+        case .scroll(let area, let from):
+            session.scrolls[area.slot] = scrolled(area, from: from, by: movement.translation.width, in: room)
+        case .carry(let axis, _):
+            let length = length(of: axis, in: room)
+            held = length > 0 ? min(max(travel(movement.translation, axis) / length, 0), 1) : 0
+        case .flick, nil:
+            break
+        }
+    }
+
+    private func ended(_ movement: FlowTouches.Movement, isCancelled: Bool, in room: CGSize) {
+        let ending = drag
+        drag = nil
+        awaitsDirection = false
+        switch ending {
+        case .scroll(let area, let from):
+            guard !isCancelled else { return }
+            withAnimation(.smooth(duration: 0.4)) {
+                session.scrolls[area.slot] = scrolled(area, from: from, by: movement.translation.width + movement.velocity.width * 0.2, in: room)
+            }
+        case .carry(let axis, let before):
+            settle(before, finishing: !isCancelled && isFinished(movement, along: axis, in: room))
+        case .flick(let axis, let next):
+            if !isCancelled, isFinished(movement, along: axis, in: room) { session = next }
+        case nil:
+            break
+        }
+    }
+
+    private func settle(_ before: PreviewPlay.Session, finishing: Bool) {
+        withAnimation(.smooth(duration: 0.3)) {
+            held = finishing ? 1 : 0
+        } completion: {
+            if !finishing { session = before }
+            settledStep = finishing ? session.stepCount : before.stepCount
+            held = nil
+        }
+    }
+
+    private func isFinished(_ movement: FlowTouches.Movement, along axis: Axis, in room: CGSize) -> Bool {
+        FlowStage.finishes(travel(movement.translation, axis), velocity: travel(movement.velocity, axis), across: length(of: axis, in: room))
+    }
+
+    private func travel(_ size: CGSize, _ axis: Axis) -> CGFloat { axis == .horizontal ? size.width : size.height }
+
+    private func length(of axis: Axis, in room: CGSize) -> CGFloat {
+        guard let screen = shownScreen else { return 0 }
+        return travel(FlowStage.area(for: tree.device(of: screen).size, in: room), axis)
+    }
+
+    private func scrolled(_ area: PreviewPlay.ScrollArea, from start: CGFloat, by distance: CGFloat, in room: CGSize) -> CGFloat {
+        let scale = shownScreen.map { FlowStage.fit(tree.device(of: $0).size, in: room) } ?? 1
+        return min(max(start - distance / scale, 0), area.limit)
     }
 }
 
 private struct FlowStageView: View {
     let tree: TreeContent
-    @Binding var session: PreviewPlay.Session
-    let isPressed: Bool
-    let showsHotspots: Bool
-    let onTap: (PreviewPlay.Target) -> Void
-    let onEmpty: () -> Void
+    let session: PreviewPlay.Session
+    let isSettled: Bool
+    let held: CGFloat?
+    let onSettled: () -> Void
     @State private var hasArrived = false
-    @State private var isSettled = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -91,15 +202,18 @@ private struct FlowStageView: View {
         .onAppear(perform: play)
     }
 
+    private var progress: CGFloat { held ?? (hasArrived ? 1 : 0) }
+
     private func play() {
+        guard held == nil, !isSettled else { return }
         guard let step = session.step, FlowStage.movesOnScreen(step) else {
-            isSettled = true
+            onSettled()
             return
         }
         withAnimation(step.transition.curve) {
             hasArrived = true
         } completion: {
-            isSettled = true
+            onSettled()
         }
     }
 
@@ -108,36 +222,33 @@ private struct FlowStageView: View {
             tree.screens.first { $0.id == page.screenID }.map { (page: page, screen: $0, device: tree.device(of: $0)) }
         }
         if let front = pages.last {
-            let fit = FlowStage.fit(front.device.size, in: room)
-            let size = CGSize(width: front.device.size.width * fit, height: front.device.size.height * fit)
-            let pose = plane.path.pose(arrived: hasArrived)
+            let fills = FlowStage.fills(front.device.size, in: room)
+            let size = FlowStage.area(for: front.device.size, in: room)
+            let scale = FlowStage.fit(front.device.size, in: room)
+            let corner = front.device.cornerRadius * scale
+            let isSheet = plane.presentation == .sheet
+            let pose = plane.path.pose(at: progress)
             ZStack {
-                if plane.presentation == .sheet {
-                    Color.black.opacity(0.18 * plane.dims.pose(arrived: hasArrived).opacity)
-                        .clipShape(.rect(cornerRadius: front.device.cornerRadius * fit, style: .continuous))
+                if isSheet {
+                    Color.black.opacity(0.18 * plane.dims.pose(at: progress).opacity)
                 }
                 ZStack {
                     ForEach(pages, id: \.page.id) { item in
-                        let shift = item.page.path.pose(arrived: hasArrived)
-                        FlowPageView(tree: tree, screen: item.screen, device: item.device, session: $session,
-                                     isInteractive: item.page.id == topPageID, showsHotspots: showsHotspots,
-                                     onTap: onTap, onEmpty: onEmpty)
-                            .scaleEffect(FlowStage.fit(item.device.size, in: room))
-                            .frame(width: size.width, height: size.height)
+                        let shift = item.page.path.pose(at: progress)
+                        FlowPageView(tree: tree, screen: item.screen, device: item.device, session: session, area: size, showsDevice: !fills)
                             .offset(x: shift.x * size.width, y: shift.y * size.height)
                             .opacity(shift.opacity)
                             .accessibilityHidden(item.page.id != topPageID)
                     }
                 }
                 .frame(width: size.width, height: size.height)
-                .clipShape(PlaneShape(inset: plane.presentation == .sheet ? FlowStage.sheetInset(on: front.device) * fit : 0,
-                                      radius: front.device.cornerRadius * fit))
-                .scaleEffect(isPressed ? 0.997 : 1)
+                .clipShape(PlaneShape(inset: isSheet ? FlowStage.sheetInset(on: front.device) * scale : 0,
+                                      top: isSheet ? max(corner, 12) : fills ? 0 : corner, bottom: fills ? 0 : corner))
                 .offset(x: pose.x * size.width, y: pose.y * size.height)
                 .opacity(pose.opacity)
             }
             .frame(width: size.width, height: size.height)
-            .clipShape(.rect(cornerRadius: front.device.cornerRadius * fit, style: .continuous))
+            .clipShape(.rect(cornerRadius: fills ? 0 : corner, style: .continuous))
         }
     }
 
@@ -146,105 +257,40 @@ private struct FlowStageView: View {
 
 private struct PlaneShape: Shape {
     let inset: CGFloat
-    let radius: CGFloat
+    let top: CGFloat
+    let bottom: CGFloat
 
     func path(in rect: CGRect) -> SwiftUI.Path {
         let area = CGRect(x: rect.minX, y: rect.minY + inset, width: rect.width, height: max(rect.height - inset, 0))
-        let top = inset > 0 ? max(radius, 12) : radius
-        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: radius, bottomTrailingRadius: radius,
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
                                       topTrailingRadius: top, style: .continuous).path(in: area)
     }
 }
 
 private struct FlowPageView: View {
+    @Environment(\.displayScale) private var displayScale
     let tree: TreeContent
     let screen: TreeScreen
     let device: DeviceFrame
-    @Binding var session: PreviewPlay.Session
-    let isInteractive: Bool
-    let showsHotspots: Bool
-    let onTap: (PreviewPlay.Target) -> Void
-    let onEmpty: () -> Void
-    @State private var drag: DragStart?
-
-    private struct DragStart {
-        var area: PreviewPlay.ScrollArea?
-        var offset: CGFloat
-    }
+    let session: PreviewPlay.Session
+    let area: CGSize
+    let showsDevice: Bool
 
     var body: some View {
-        let live = liveScreen
-        ScreenView(screen: live, device: device, tokens: tree.settings.tokens, showsName: false, components: tree.components)
-            .overlay {
-                if isInteractive {
-                    Color.clear
-                        .contentShape(.rect)
-                        .gesture(SpatialTapGesture().onEnded { tap(at: $0.location, on: live) })
-                        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { dragged($0, on: live) }.onEnded(dragEnded))
-                }
-            }
-            .overlay(alignment: .topLeading) {
-                if isInteractive, showsHotspots { FlowHotspots(screen: live, components: tree.components) }
-            }
-            .allowsHitTesting(isInteractive)
+        let scale = FlowStage.fit(device.size, in: area)
+        ScreenView(screen: liveScreen, device: device, tokens: tree.settings.tokens, showsName: false, showsDevice: showsDevice,
+                   components: tree.components)
+            .environment(\.displayScale, displayScale * max(scale, 1))
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: device.size.width * scale, height: device.size.height * scale, alignment: .topLeading)
+            .frame(width: area.width, height: area.height, alignment: .top)
+            .background(showsDevice ? .clear : tree.settings.tokens.background(for: screen.resolvedColorScheme).color)
     }
 
     private var liveScreen: TreeScreen {
         var live = PreviewPlay.applyingLive(session, to: screen, components: tree.components)
         live.scale = 1
         return live
-    }
-
-    private func tap(at point: CGPoint, on live: TreeScreen) {
-        if let target = PreviewPlay.hit(point, in: live.root, components: tree.components) {
-            onTap(target)
-        } else {
-            onEmpty()
-        }
-    }
-
-    private func dragged(_ value: DragGesture.Value, on live: TreeScreen) {
-        if drag == nil {
-            let isSideways = abs(value.translation.width) > abs(value.translation.height)
-            let isFromEdge = session.canPop && value.startLocation.x <= 28
-            let area = isSideways && !isFromEdge
-                ? PreviewPlay.scrollArea(at: value.startLocation, in: live, scrolled: session.scrolls, components: tree.components) : nil
-            drag = DragStart(area: area, offset: area.map { session.scrolls[$0.slot] ?? 0 } ?? 0)
-        }
-        guard let drag, let area = drag.area else { return }
-        session.scrolls[area.slot] = min(max(drag.offset - value.translation.width, 0), area.limit)
-    }
-
-    private func dragEnded(_ value: DragGesture.Value) {
-        let ended = drag
-        drag = nil
-        if let ended, let area = ended.area {
-            withAnimation(.smooth(duration: 0.4)) {
-                session.scrolls[area.slot] = min(max(ended.offset - value.predictedEndTranslation.width, 0), area.limit)
-            }
-        } else if session.canPop, PreviewPlay.swipeBack(from: value.startLocation, translation: value.translation) {
-            session = PreviewPlay.goingBack(session)
-        } else if session.presentsSheet, PreviewPlay.swipeDown(translation: value.translation) {
-            session = PreviewPlay.closingModal(session)
-        }
-    }
-}
-
-private struct FlowHotspots: View {
-    let screen: TreeScreen
-    let components: [UserComponent]
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(FlowGeometry.wiredItems(on: screen, components: components)) { item in
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Color.blue.opacity(0.9), lineWidth: 2)
-                    .background(Color.blue.opacity(0.12), in: .rect(cornerRadius: 8, style: .continuous))
-                    .frame(width: item.frame.width, height: item.frame.height)
-                    .offset(x: item.frame.minX, y: item.frame.minY)
-            }
-        }
-        .allowsHitTesting(false)
     }
 }
 

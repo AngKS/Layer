@@ -39,11 +39,11 @@ extension AppModel {
             isInspectorOpen = false
             isLayersOpen = false
         }
-        previewSession = PreviewPlay.start(on: screenID)
+        previewStart = screenID
     }
 
     func stopPreview() {
-        previewSession = nil
+        previewStart = nil
     }
 
     func flowTapped(at viewPoint: CGPoint) {

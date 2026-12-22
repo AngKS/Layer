@@ -164,8 +164,8 @@ final class AppModel {
         didSet { if isInspectorOpen, fitsOnePanel { isLayersOpen = false } }
     }
     var isBoardMenuOpen = false
-    var isPreviewing: Bool { previewSession != nil }
-    var previewSession: PreviewPlay.Session?
+    var isPreviewing: Bool { previewStart != nil }
+    var previewStart: UUID?
     var canvasMode: CanvasMode = .design {
         didSet {
             guard canvasMode != oldValue else { return }

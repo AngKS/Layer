@@ -4,7 +4,7 @@ struct FlowLayer: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if model.canvasMode == .flow, !model.isPreviewing {
+        if model.canvasMode == .flow {
             let tree = model.store.tree
             let viewport = model.viewport
             ZStack(alignment: .topLeading) {

@@ -141,6 +141,7 @@ targets:
       - path: Layer/Flow/FlowQRCode.swift
       - path: Layer/Flow/FlowPlayer.swift
       - path: Layer/Flow/FlowPlayerView.swift
+      - path: Layer/Flow/FlowTouches.swift
       - path: Layer/Flow/FlowIncoming.swift
       - path: Layer/Tree/DesignTokens.swift
       - path: Layer/Tree/Flow.swift

@@ -148,11 +148,12 @@ import Testing
         #expect(arrow[0] == connector.end)
     }
 
-    @Test func swipeGesturesMatchTheThresholds() {
-        #expect(PreviewPlay.swipeBack(from: CGPoint(x: 10, y: 40), translation: CGSize(width: 90, height: 8)))
-        #expect(!PreviewPlay.swipeBack(from: CGPoint(x: 80, y: 40), translation: CGSize(width: 90, height: 8)))
-        #expect(PreviewPlay.swipeDown(translation: CGSize(width: 4, height: 100)))
-        #expect(!PreviewPlay.swipeDown(translation: CGSize(width: 40, height: 20)))
+    @Test func aSwipeFinishesPastHalfwayOrWithAFlick() {
+        #expect(FlowStage.finishes(210, velocity: 0, across: 400))
+        #expect(!FlowStage.finishes(190, velocity: 0, across: 400))
+        #expect(FlowStage.finishes(60, velocity: 900, across: 400))
+        #expect(!FlowStage.finishes(210, velocity: -900, across: 400))
+        #expect(!FlowStage.finishes(210, velocity: 0, across: 0))
     }
 
     @Test func generatedSwiftUIWritesCoverAndTabDestinations() {

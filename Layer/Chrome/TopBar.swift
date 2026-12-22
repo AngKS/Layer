@@ -357,10 +357,7 @@ private struct ActionsBar: View {
         ToolbarPill {
             if holdsTools { ToolsMenu() } else { FlowButton() }
             ShareMenu()
-            ToolButton(symbol: model.isPreviewing ? "stop.fill" : "play.fill", label: model.isPreviewing ? "Stop preview" : "Preview",
-                       isActive: model.isPreviewing) {
-                if model.isPreviewing { model.stopPreview() } else { model.startPreview() }
-            }
+            ToolButton(symbol: "play.fill", label: "Preview", isActive: false) { model.startPreview() }
             if model.selection != nil || model.canvasMode == .flow {
                 ToolButton(symbol: "paintbrush", label: "Format", isActive: model.isInspectorOpen) {
                     withAnimation(.smooth(duration: 0.3)) { model.isInspectorOpen.toggle() }

@@ -14,7 +14,10 @@ enum FlowStage {
         var from = Pose.rest
         var to = Pose.rest
 
-        func pose(arrived: Bool) -> Pose { arrived ? to : from }
+        func pose(at progress: CGFloat) -> Pose {
+            Pose(x: from.x + (to.x - from.x) * progress, y: from.y + (to.y - from.y) * progress,
+                 opacity: from.opacity + (to.opacity - from.opacity) * Double(progress))
+        }
     }
 
     struct Page: Equatable, Sendable, Identifiable {
@@ -123,10 +126,40 @@ enum FlowStage {
 
     static func fit(_ size: CGSize, in room: CGSize) -> CGFloat {
         guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else { return 1 }
-        return min(room.width / size.width, room.height / size.height, 1)
+        return min(room.width / size.width, room.height / size.height)
+    }
+
+    static func fills(_ size: CGSize, in room: CGSize) -> Bool {
+        guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else { return false }
+        return fit(size, in: room) / max(room.width / size.width, room.height / size.height) >= 0.75
+    }
+
+    static func area(for size: CGSize, in room: CGSize) -> CGSize {
+        guard !fills(size, in: room) else { return room }
+        let scale = fit(size, in: room)
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    static func screenPoint(_ point: CGPoint, on size: CGSize, in room: CGSize) -> CGPoint {
+        let scale = fit(size, in: room)
+        let area = area(for: size, in: room)
+        return CGPoint(x: (point.x - (room.width - size.width * scale) / 2) / scale, y: (point.y - (room.height - area.height) / 2) / scale)
     }
 
     static func sheetInset(on device: DeviceFrame) -> CGFloat {
         max(device.safeTop, 20)
+    }
+
+    static func followsFinger(_ session: PreviewPlay.Session) -> Bool {
+        guard let step = session.step, movesOnScreen(step), let leaving = planes(of: session).last else { return false }
+        switch step.move {
+        case .pop: return (leaving.pages.last?.path.to.x ?? 0) > 0
+        case .dismiss: return leaving.path.to.y > 0
+        case .push, .present, .replace: return false
+        }
+    }
+
+    static func finishes(_ travel: CGFloat, velocity: CGFloat, across length: CGFloat) -> Bool {
+        length > 0 && (travel + velocity * 0.2) / length > 0.5
     }
 }

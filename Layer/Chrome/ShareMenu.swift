@@ -11,7 +11,7 @@ struct ShareMenu: View {
     var body: some View {
         Menu {
             let tree = model.store.tree
-            if model.canvasMode == .flow || model.isPreviewing {
+            if model.canvasMode == .flow {
                 Section {
                     Button("Test on Device", systemImage: "qrcode") { model.testFlowOnDevice() }
                         .disabled(tree.screens.isEmpty)

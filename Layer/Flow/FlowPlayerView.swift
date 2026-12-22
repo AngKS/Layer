@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FlowPlayerView: View {
     let bundle: FlowPrototypeBundle
-    var onClose: (() -> Void)?
+    let onClose: () -> Void
     @State private var session: PreviewPlay.Session?
 
     var body: some View {
@@ -10,15 +10,12 @@ struct FlowPlayerView: View {
         ZStack {
             Color.black.opacity(0.92).ignoresSafeArea()
             if let playing = session {
-                FlowPlayer(tree: tree, session: Binding(get: { session ?? playing }, set: { session = $0 }), title: bundle.title, onClose: onClose)
-                    .padding(.vertical, 12)
-                    .foregroundStyle(.white)
-                    .tint(.white)
+                FlowPlayer(tree: tree, session: Binding(get: { session ?? playing }, set: { session = $0 }), onExit: onClose)
             } else if tree.screens.isEmpty {
                 VStack(spacing: 16) {
                     Text("This prototype has no screens.")
                         .foregroundStyle(.white)
-                    if let onClose { Button("Close", action: onClose).buttonStyle(.borderedProminent) }
+                    Button("Close", action: onClose).buttonStyle(.borderedProminent)
                 }
             }
         }

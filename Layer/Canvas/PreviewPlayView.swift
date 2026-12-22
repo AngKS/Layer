@@ -2,27 +2,18 @@ import SwiftUI
 
 struct PreviewPlayView: View {
     @Environment(AppModel.self) private var model
+    @State private var session: PreviewPlay.Session?
 
-    var body: some View {
-        if let session = model.previewSession {
-            ZStack {
-                Color.black.opacity(0.28)
-                    .contentShape(.rect)
-                    .accessibilityHidden(true)
-                FlowPlayer(tree: model.store.tree, session: playing(session), onClose: model.stopPreview)
-                    .padding(.top, model.topBarBottom + 4)
-                    .padding(.bottom, 24)
-            }
-            .onChange(of: model.store.treeScreen(session.shown) == nil) { _, isGone in
-                if isGone { model.stopPreview() }
-            }
-        }
+    init(start: UUID?) {
+        _session = State(initialValue: start.map(PreviewPlay.start(on:)))
     }
 
-    private func playing(_ session: PreviewPlay.Session) -> Binding<PreviewPlay.Session> {
-        Binding(
-            get: { model.previewSession ?? session },
-            set: { if model.isPreviewing { model.previewSession = $0 } }
-        )
+    var body: some View {
+        if let playing = session {
+            FlowPlayer(tree: model.store.tree, session: Binding(get: { session ?? playing }, set: { session = $0 }), onExit: model.stopPreview)
+                .onChange(of: model.store.treeScreen(playing.shown) == nil) { _, isGone in
+                    if isGone { model.stopPreview() }
+                }
+        }
     }
 }

@@ -48,6 +48,7 @@ enum PreviewPlay {
         fileprivate var nextID: Int
         var live: [LiveSlot: Bool] = [:]
         var scrolls: [LiveSlot: CGFloat] = [:]
+        var pressed: LiveSlot?
 
         fileprivate init(screenID: UUID) {
             layers = [Layer(id: 0, presentation: .root, arrival: .default, entries: [Entry(id: 1, screenID: screenID, arrival: .default)])]
@@ -182,14 +183,6 @@ enum PreviewPlay {
         return shown
     }
 
-    static func swipeBack(from start: CGPoint, translation: CGSize, edge: CGFloat = 28, threshold: CGFloat = 80) -> Bool {
-        start.x <= edge && translation.width >= threshold && abs(translation.height) < translation.width
-    }
-
-    static func swipeDown(translation: CGSize, threshold: CGFloat = 80) -> Bool {
-        translation.height >= threshold && abs(translation.width) < translation.height
-    }
-
     struct ScrollArea: Equatable, Sendable {
         var slot: LiveSlot
         var limit: CGFloat
@@ -212,7 +205,14 @@ enum PreviewPlay {
             var overrides = instance.overrides
             applyLiveOverrides(session, in: ComponentResolver.resolved(node, in: components), instanceID: node.id, overrides: &overrides)
             next.instance?.overrides = overrides
-            return next
+            guard let pressed = session.pressed, pressed.instanceID == node.id || pressed == LiveSlot(nodeID: node.id) else { return next }
+            var drawn = ComponentResolver.resolved(next, in: components)
+            drawn.id = next.id
+            drawn.frame = next.frame
+            drawn.rotation = next.rotation
+            drawn.scale = next.scale
+            drawn.pin = next.pin
+            return dimming(pressed.instanceID == nil ? next.id : pressed.nodeID, in: drawn)
         }
         let offset = session.scrolls[LiveSlot(nodeID: node.id)] ?? 0
         next.children = node.children.map { child in
@@ -220,6 +220,20 @@ enum PreviewPlay {
             child.frame.origin.x -= offset
             return child
         }
+        return session.pressed == LiveSlot(nodeID: node.id) ? dimmed(next) : next
+    }
+
+    private static func dimming(_ id: UUID, in node: LayerNode) -> LayerNode {
+        guard node.id != id else { return dimmed(node) }
+        var next = node
+        next.children = node.children.map { dimming(id, in: $0) }
+        return next
+    }
+
+    private static func dimmed(_ node: LayerNode) -> LayerNode {
+        var next = node
+        next.style.opacity = (node.style.opacity ?? 1) * 0.55
+        next.children = node.children.map(dimmed)
         return next
     }
 

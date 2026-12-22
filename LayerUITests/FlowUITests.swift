@@ -23,10 +23,12 @@ final class FlowUITests: XCTestCase {
         control("Preview").tap()
         tapInPreview("Unlinked")
         XCTAssertTrue(shows("Detail page"))
-        control("Back").tap()
+        swipeBack(by: 0.3)
+        XCTAssertTrue(shows("Detail page"), "a short swipe should spring back")
+        swipeBack(by: 0.8)
         XCTAssertTrue(shows("Home page"))
-        control("Done").tap()
-        XCTAssertTrue(waitFor { !self.control("Done").exists })
+        leavePreview()
+        XCTAssertEqual(wires.count, 6, "leaving with three fingers should not undo anything")
         control("Undo").tap()
         XCTAssertTrue(waitFor { self.wires.count == 5 }, "one undo should take the link away")
     }
@@ -43,10 +45,8 @@ final class FlowUITests: XCTestCase {
         outside.tap()
         outside.press(forDuration: 0.05, thenDragTo: outside.withOffset(CGVector(dx: 0, dy: -60)))
         sleep(1)
-        XCTAssertTrue(control("Done").exists)
         XCTAssertTrue(shows("Home page"))
-        control("Done").tap()
-        XCTAssertTrue(waitFor { !self.control("Done").exists })
+        leavePreview()
         XCTAssertEqual(handle.frame.minY, before.minY, accuracy: 1)
     }
 
@@ -85,8 +85,10 @@ final class FlowUITests: XCTestCase {
         open(demo, orientation)
         control("Preview").tap()
         XCTAssertTrue(shows("Home page"))
-        XCTAssertTrue(control("Done").isHittable)
-        XCTAssertTrue(control("Stop preview").isHittable)
+        XCTAssertFalse(control("Exit Prototype").exists)
+        for name in ["Preview", "Share", "Undo", "Done", "Back"] {
+            XCTAssertFalse(app.buttons[name].exists && app.buttons[name].isHittable, "\(name) should not show over a prototype")
+        }
         attach("home")
         for (link, page) in [
             ("Push", "Detail page"), ("Close Detail", "Home page"), ("Sheet", "Sheet page"), ("Push from sheet", "Detail page"),
@@ -98,9 +100,52 @@ final class FlowUITests: XCTestCase {
             sleep(2)
             attach("after \(link)")
         }
-        XCTAssertFalse(control("Back").isEnabled)
-        control("Done").tap()
-        XCTAssertTrue(waitFor { !self.control("Done").exists })
+        leavePreview()
+    }
+
+    func testASheetFollowsTheFingerDown() {
+        open("flowSmall", .portrait)
+        control("Preview").tap()
+        XCTAssertTrue(shows("Home page"))
+        tapInPreview("Sheet")
+        XCTAssertTrue(shows("Sheet page"))
+        sleep(2)
+        let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+        func pull(to end: CGFloat) {
+            top.press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+                      withVelocity: .slow, thenHoldForDuration: 2.5)
+            sleep(1)
+        }
+        pull(to: 0.35)
+        XCTAssertTrue(shows("Sheet page"), "a short pull should spring back, however long it is held")
+        pull(to: 0.9)
+        XCTAssertTrue(shows("Home page"))
+        leavePreview()
+    }
+
+    private func swipeBack(by share: CGFloat) {
+        sleep(2)
+        let player = app.descendants(matching: .any)["Flow player"].firstMatch.frame
+        let width = min(player.width, player.height * 393 / 852)
+        let window = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        let start = window.withOffset(CGVector(dx: player.midX - width / 2 + 12, dy: player.midY))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: width * share, dy: 0)), withVelocity: .slow,
+                    thenHoldForDuration: 0.3)
+        sleep(1)
+    }
+
+    private func leavePreview() {
+        let page = playerElements().map(\.label).last { $0.hasSuffix(" page") }
+        sleep(2)
+        let button = NSPredicate(format: "label == 'Push' OR label BEGINSWITH 'Close '")
+        app.descendants(matching: .any)["Flow player"].firstMatch.descendants(matching: .any).matching(button).firstMatch
+            .tap(withNumberOfTaps: 2, numberOfTouches: 3)
+        let exit = control("Exit Prototype")
+        XCTAssertTrue(exit.waitForExistence(timeout: 3))
+        XCTAssertEqual(playerElements().map(\.label).last { $0.hasSuffix(" page") }, page, "three fingers should not press anything")
+        attach("exit \(page ?? "")")
+        exit.tap()
+        XCTAssertTrue(waitFor { self.control("Preview").isHittable })
     }
 
     private var handles: XCUIElementQuery {

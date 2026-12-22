@@ -54,7 +54,7 @@ struct CanvasScreen: View {
                 }
                 .allowsHitTesting(false)
 
-                if model.canvasMode == .design, !model.isPreviewing {
+                if model.canvasMode == .design {
                     SelectionLayer()
                     HoverOutline()
                     HoverToolPreview()
@@ -66,7 +66,6 @@ struct CanvasScreen: View {
                 SuggestionPill()
                 PenCursor(pen: model.pen)
                 EdgeGlow(accent: accent, isActive: !model.effects.isEmpty)
-                PreviewPlayView()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGSize.self, of: \.size) { model.canvasSize = $0 }
@@ -103,7 +102,7 @@ struct CanvasScreen: View {
                 TopBar()
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { model.topBarBottom = $0 }
                     .reportsChromeFrame("top bar", to: model)
-                if !usesSheets, !model.isPreviewing {
+                if !usesSheets {
                     HStack(alignment: .top, spacing: 12) {
                         if model.isLayersOpen {
                             LayersPanel(maxHeight: panelRoom)
@@ -137,15 +136,18 @@ struct CanvasScreen: View {
             FlowShareSheet()
                 .environment(model)
         }
+        .fullScreenCover(isPresented: Binding(get: { model.isPreviewing }, set: { if !$0 { model.stopPreview() } })) {
+            PreviewPlayView(start: model.previewStart)
+                .environment(model)
+                .environment(model.images)
+        }
         .overlay {
             if usesSheets {
-                if !model.isPreviewing {
-                    VStack(alignment: .trailing, spacing: 12) {
-                        phoneButton
-                        viewControls
-                    }
-                    .modifier(BottomCorner(edge: .trailing))
+                VStack(alignment: .trailing, spacing: 12) {
+                    phoneButton
+                    viewControls
                 }
+                .modifier(BottomCorner(edge: .trailing))
             } else {
                 viewControls
                     .modifier(BottomCorner(edge: .leading))

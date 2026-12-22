@@ -169,9 +169,70 @@ import Testing
         #expect(connector.control2.x > connector.end.x)
     }
 
-    @Test func aLargeScreenIsFittedAndASmallOneIsNotEnlarged() {
-        #expect(FlowStage.fit(CGSize(width: 393, height: 852), in: CGSize(width: 1000, height: 426)) == 0.5)
-        #expect(FlowStage.fit(CGSize(width: 393, height: 852), in: CGSize(width: 1000, height: 2000)) == 1)
+    @Test func aPhoneDesignFillsAPhoneAndIsFramedOnATablet() {
+        let design = CGSize(width: 393, height: 852)
+        for phone in [CGSize(width: 402, height: 874), CGSize(width: 440, height: 956), CGSize(width: 375, height: 667)] {
+            #expect(FlowStage.fills(design, in: phone))
+            #expect(FlowStage.area(for: design, in: phone) == phone)
+        }
+        let tablet = CGSize(width: 1210, height: 834)
+        #expect(!FlowStage.fills(design, in: tablet))
+        #expect(FlowStage.area(for: design, in: tablet).height == 834)
+        #expect(FlowStage.fills(CGSize(width: 820, height: 1180), in: CGSize(width: 834, height: 1210)))
+        #expect(!FlowStage.fills(design, in: .zero))
+    }
+
+    @Test func aTouchLandsOnTheSamePlaceInTheDesign() {
+        let design = CGSize(width: 400, height: 800)
+        #expect(FlowStage.screenPoint(CGPoint(x: 220, y: 100), on: design, in: CGSize(width: 440, height: 900)) == CGPoint(x: 200, y: 100 / 1.1))
+        #expect(FlowStage.screenPoint(CGPoint(x: 500, y: 200), on: design, in: CGSize(width: 1000, height: 400)) == CGPoint(x: 200, y: 400))
+    }
+
+    @Test func onlyMovesThatLeaveWithTheFingerFollowIt() {
+        let screens = (0..<2).map { TreeScreen(name: "\($0)", origin: .zero, scale: 1, deviceID: nil) }
+        let start = PreviewPlay.start(on: screens[0].id)
+        func undone(_ interaction: LayerInteraction) -> PreviewPlay.Session {
+            PreviewPlay.goingBack(PreviewPlay.applying(interaction, to: start, screens: screens))
+        }
+        let id = screens[1].id
+        #expect(FlowStage.followsFinger(undone(.push(screenID: id))))
+        #expect(FlowStage.followsFinger(undone(.presentSheet(screenID: id))))
+        #expect(!FlowStage.followsFinger(undone(.push(screenID: id, transition: FlowTransition(animation: .slideRight)))))
+        #expect(!FlowStage.followsFinger(undone(.push(screenID: id, transition: FlowTransition(animation: .instant)))))
+        #expect(!FlowStage.followsFinger(start))
+    }
+
+    @Test func halfwayThroughAMoveIsHalfwayBetweenItsPoses() {
+        let path = FlowStage.Path(from: FlowStage.Pose(x: 1, opacity: 0), to: FlowStage.Pose(y: 1))
+        #expect(path.pose(at: 0) == path.from)
+        #expect(path.pose(at: 0.5) == FlowStage.Pose(x: 0.5, y: 0.5, opacity: 0.5))
+        #expect(path.pose(at: 1) == path.to)
+    }
+
+    @Test func aPressDimsOnlyWhatIsPressed() {
+        var button = LayerNode(kind: .button)
+        button.style.opacity = 0.8
+        let inside = LayerNode(kind: .button)
+        var group = LayerNode(kind: .group)
+        group.children = [inside, LayerNode(kind: .title)]
+        let component = UserComponent(name: "Row", root: group)
+        var instance = LayerNode(kind: .group)
+        instance.instance = ComponentInstance(componentID: component.id)
+        instance.frame = CGRect(x: 5, y: 6, width: 70, height: 80)
+        var screen = TreeScreen(name: "Home", origin: .zero, scale: 1, deviceID: nil)
+        screen.root.children = [button, instance]
+        var session = PreviewPlay.start(on: screen.id)
+        #expect(PreviewPlay.applyingLive(session, to: screen, components: [component]) == screen)
+        session.pressed = PreviewPlay.LiveSlot(nodeID: button.id)
+        let first = PreviewPlay.applyingLive(session, to: screen, components: [component]).root.children
+        #expect(abs((first[0].style.opacity ?? 1) - 0.44) < 0.001)
+        #expect(first[1] == instance)
+        session.pressed = PreviewPlay.LiveSlot(nodeID: inside.id, instanceID: instance.id)
+        let second = PreviewPlay.applyingLive(session, to: screen, components: [component]).root.children
+        #expect(second[0] == button)
+        #expect(second[1].frame == instance.frame)
+        #expect(second[1].children[0].style.opacity == 0.55)
+        #expect(second[1].children[1].style.opacity == nil)
     }
 
     @Test @MainActor func wiringEditingAndDeletingAreEachOneUndoStep() throws {
@@ -344,10 +405,11 @@ import Testing
         let before = model.store.tree
         model.startPreview()
         #expect(model.isPreviewing)
-        if let session = model.previewSession, let node = model.store.node(button) {
-            model.previewSession = PreviewPlay.tapping(PreviewPlay.Target(node: node), in: session, screens: before.screens)
+        #expect(model.previewStart == before.screens[0].id)
+        if let node = model.store.node(button) {
+            let session = PreviewPlay.tapping(PreviewPlay.Target(node: node), in: PreviewPlay.start(on: before.screens[0].id), screens: before.screens)
+            #expect(session.shown == before.screens[1].id)
         }
-        #expect(model.previewSession?.shown == before.screens[1].id)
         model.stopPreview()
         #expect(!model.isPreviewing)
         #expect(model.store.tree == before)

@@ -567,6 +567,7 @@
 		A47FC51077EA7428A45E2442 /* RecipePrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F580D3BFACA2BF6AA52F4B /* RecipePrinter.swift */; };
 		A4C1E3832AECFF667E5B9B5C /* image_jittered_2b.json in Resources */ = {isa = PBXBuildFile; fileRef = FACAA2404D2218B0BB196272 /* image_jittered_2b.json */; };
 		A51B251F1844E696BBB98307 /* A2UIIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = B63FEBB47E594FF4BE1E5D0B /* A2UIIcons.swift */; };
+		A5AD01C13928AD2D9338B8B2 /* FlowTouches.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99E8187B0BA853A190595086 /* FlowTouches.swift */; };
 		A5C7560F3AB465A4B9455EC9 /* textField_clean_1.json in Resources */ = {isa = PBXBuildFile; fileRef = 822515325C156C7B3ED6C2C6 /* textField_clean_1.json */; };
 		A5E05D359AFED1B699B0C6CE /* canvas-secureField.png in Resources */ = {isa = PBXBuildFile; fileRef = 0F02EA9E81523214DFD41B7E /* canvas-secureField.png */; };
 		A6CECD1ED5FCA3B0150A02CE /* TabBarRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2D403C49C6D8A95D7ADCD9 /* TabBarRuleTests.swift */; };
@@ -765,6 +766,7 @@
 		DCD806CB71CFF764ABDFA96D /* LayerOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45C0B6754EA9966F83DF35B /* LayerOrderTests.swift */; };
 		DCDDB0A74C520A6FBDFEC291 /* TreeChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CCCEBF59C041EE49C9AF306 /* TreeChange.swift */; };
 		DD675AA585BEDE308EF2C689 /* canvas-listRow.png in Resources */ = {isa = PBXBuildFile; fileRef = AD4614B7D364142A4C4028E0 /* canvas-listRow.png */; };
+		DD817C3519E4F90C13162F02 /* FlowTouches.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99E8187B0BA853A190595086 /* FlowTouches.swift */; };
 		DD894E14C220F7464172E06A /* ProfileHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF5C68985325C836745974BB /* ProfileHeader.swift */; };
 		DDB9D7AB0D8CFD271CFDDDAE /* LibraryOnTheTreeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE494F93AEFBA91E29A79E61 /* LibraryOnTheTreeTests.swift */; };
 		DEE846FE9A3E8454DB264AD3 /* FlowInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 987F782F701DCAE4CF0CBEC3 /* FlowInspector.swift */; };
@@ -1421,6 +1423,7 @@
 		987F782F701DCAE4CF0CBEC3 /* FlowInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowInspector.swift; sourceTree = "<group>"; };
 		9889A1BAC518C00D57922CB1 /* NaturalSizing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NaturalSizing.swift; sourceTree = "<group>"; };
 		992386235E972AFAEBCA8DAC /* canvas-card.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "canvas-card.png"; sourceTree = "<group>"; };
+		99E8187B0BA853A190595086 /* FlowTouches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowTouches.swift; sourceTree = "<group>"; };
 		99EAC237096FE313DDC2746A /* structure-row_noisy_2.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "structure-row_noisy_2.json"; sourceTree = "<group>"; };
 		9A373E7C69DAD824CE8C64EA /* body_clean_1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = body_clean_1.json; sourceTree = "<group>"; };
 		9A6EAA9EE1CAB543FC203B85 /* SearchHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchHeader.swift; sourceTree = "<group>"; };
@@ -2553,6 +2556,7 @@
 				C7C90597992C949AC626070C /* FlowQRCode.swift */,
 				63122F79E3B8D2F6AB19D807 /* FlowShareClient.swift */,
 				5F70656672D590FBD24B6D38 /* FlowShareError.swift */,
+				99E8187B0BA853A190595086 /* FlowTouches.swift */,
 				18D4864E4ABCD81F79025E9E /* FlowUploadToken.swift */,
 			);
 			path = Flow;
@@ -3398,6 +3402,7 @@
 				EE11983660DC6FDD9465B1BF /* FlowShareClient.swift in Sources */,
 				F93780D1981B4CDFB6D6576F /* FlowShareError.swift in Sources */,
 				68CD9452F2012843254CF254 /* FlowStage.swift in Sources */,
+				A5AD01C13928AD2D9338B8B2 /* FlowTouches.swift in Sources */,
 				0A28676A974A409C73C1B8C7 /* Group.swift in Sources */,
 				4E8E10723EBB8F76DA8AA4EA /* Hero.swift in Sources */,
 				D50D3DA026AC3C7104E11B73 /* Image.swift in Sources */,
@@ -3789,6 +3794,7 @@
 				9389050470911FC1E0F623E4 /* FlowShareError.swift in Sources */,
 				6020AB6E9FE499DCB3ECE955 /* FlowShareSheet.swift in Sources */,
 				27AE29652E98972DB9F14FB7 /* FlowStage.swift in Sources */,
+				DD817C3519E4F90C13162F02 /* FlowTouches.swift in Sources */,
 				C48819311919F4234708475E /* FlowUploadToken.swift in Sources */,
 				3BD2FA830FB7950482E383A0 /* FormSqueeze.swift in Sources */,
 				80397F63F1C913EFA60625D4 /* GenerateScreenPanel.swift in Sources */,
