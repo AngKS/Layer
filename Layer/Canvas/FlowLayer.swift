@@ -8,7 +8,6 @@ struct FlowLayer: View {
             let tree = model.store.tree
             let viewport = model.viewport
             ZStack(alignment: .topLeading) {
-                FlowCanvasCatcher()
                 ForEach(tree.screens) { screen in
                     startBadge(screen, tree: tree, viewport: viewport)
                     handles(on: screen, tree: tree, viewport: viewport)
@@ -21,7 +20,6 @@ struct FlowLayer: View {
             }
             .coordinateSpace(.named(SelectionLayer.space))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .allowsHitTesting(true)
         }
     }
 
@@ -29,54 +27,72 @@ struct FlowLayer: View {
         ForEach(FlowGeometry.links(in: tree)) { link in
             if let target = link.target {
                 let connector = FlowGeometry.connector(from: viewport.viewRect(for: link.source), to: viewport.viewRect(for: target))
-                let selected = model.flowLink?.nodeID == link.nodeID
+                let selected = isSelected(link)
                 FlowWire(connector: connector, selected: selected, dashed: false)
-                    .contentShape(FlowWireHit(connector: connector))
-                    .onTapGesture {
-                        model.selectFlowLink(AppModel.FlowLink(nodeID: link.nodeID, sourceScreenID: link.sourceScreenID))
-                    }
+                    .accessibilityElement()
                     .accessibilityLabel("Flow link")
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { model.selectFlowLink(link) }
             } else if link.interaction.isDismiss {
                 let source = viewport.viewRect(for: link.source)
-                Text("Dismiss")
-                    .font(.system(size: 11, weight: .semibold))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Theme.accent.color.opacity(model.flowLink?.nodeID == link.nodeID ? 0.95 : 0.7), in: .capsule)
+                let isTight = source.height < 20
+                Label("Dismiss", systemImage: "arrow.uturn.backward")
+                    .labelStyle(FlowPillLabel(isTight: isTight))
+                    .font(.system(size: isTight ? 8 : 11, weight: .semibold))
+                    .padding(.horizontal, isTight ? 3 : 6)
+                    .padding(.vertical, isTight ? 1 : 3)
+                    .background(Theme.accent.color.opacity(isSelected(link) ? 0.95 : 0.7), in: .capsule)
                     .foregroundStyle(.white)
-                    .position(x: source.maxX + 28, y: source.midY)
-                    .onTapGesture {
-                        model.selectFlowLink(AppModel.FlowLink(nodeID: link.nodeID, sourceScreenID: link.sourceScreenID))
-                    }
+                    .fixedSize()
+                    .position(x: source.maxX + (isTight ? 18 : 36), y: source.midY)
+                    .onTapGesture { model.selectFlowLink(link) }
+                    .accessibilityAddTraits(.isButton)
             }
         }
     }
 
+    private func isSelected(_ link: FlowGeometry.Link) -> Bool {
+        model.flowLink?.nodeID == link.nodeID && model.flowLink?.instanceID == link.instanceID
+            && model.flowLink?.outerID == link.outerID
+    }
+
     private func handles(on screen: TreeScreen, tree: TreeContent, viewport: Viewport) -> some View {
-        ForEach(FlowGeometry.tappableNodes(on: screen, components: tree.components)) { item in
-            let canvas = FlowGeometry.nodeCanvasFrame(item.frame, on: screen)
-            let handle = viewport.viewRect(for: FlowGeometry.handle(on: canvas))
+        ForEach(items(on: screen, tree: tree)) { item in
+            let source = viewport.viewRect(for: FlowGeometry.nodeCanvasFrame(item.frame, on: screen))
+            let mark = min(max(source.height * 0.8, 6), Self.handleMark)
             Circle()
                 .fill(Color.blue)
-                .overlay { Circle().strokeBorder(.white, lineWidth: 1.5) }
-                .frame(width: max(handle.width, 14), height: max(handle.height, 14))
-                .position(x: handle.midX, y: handle.midY)
+                .overlay { Circle().strokeBorder(.white, lineWidth: mark / 10) }
+                .frame(width: mark, height: mark)
+                .frame(width: SelectionLayer.handleTarget, height: min(max(source.height * 1.2, Self.handleMark), SelectionLayer.handleTarget))
+                .contentShape(.rect)
+                .position(x: source.maxX, y: source.midY)
                 .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named(SelectionLayer.space))
                     .onChanged { value in
-                        model.flowDraft = AppModel.FlowDraft(nodeID: item.node.id, sourceScreenID: screen.id, point: value.location)
+                        model.flowDraft = draft(from: item, on: screen, at: value.location)
                     }
                     .onEnded { value in
                         model.flowDraft = nil
-                        let canvasPoint = viewport.canvasPoint(for: value.location)
-                        if let destination = model.store.treeScreen(at: canvasPoint) {
-                            model.wireFlow(from: item.node.id, on: screen.id, to: destination.id)
+                        let source = draft(from: item, on: screen, at: value.location)
+                        if let destination = model.store.treeScreen(at: viewport.canvasPoint(for: value.location)), destination.id != screen.id {
+                            model.wireFlow(from: source, to: destination.id)
                         } else if item.node.interaction != nil {
-                            model.selectFlowLink(AppModel.FlowLink(nodeID: item.node.id, sourceScreenID: screen.id))
+                            let link = AppModel.FlowLink(nodeID: item.node.id, instanceID: item.instanceID, outerID: item.outerID, sourceScreenID: screen.id)
+                            model.selectFlowLink(link)
                         }
                     })
                 .accessibilityLabel("Connect \(item.node.displayName)")
         }
+    }
+
+    private static let handleMark: CGFloat = 14
+
+    private func draft(from item: FlowItem, on screen: TreeScreen, at point: CGPoint) -> AppModel.FlowDraft {
+        AppModel.FlowDraft(nodeID: item.node.id, instanceID: item.instanceID, outerID: item.outerID, sourceScreenID: screen.id, point: point)
+    }
+
+    private func items(on screen: TreeScreen, tree: TreeContent) -> [FlowItem] {
+        FlowGeometry.linkableItems(on: screen, components: tree.components, selected: model.selectedNode?.node.id)
     }
 
     private func startBadge(_ screen: TreeScreen, tree: TreeContent, viewport: Viewport) -> some View {
@@ -88,7 +104,9 @@ struct FlowLayer: View {
             .padding(.vertical, 4)
             .background(isStart ? Color.blue : Color.blue.opacity(0.18), in: .capsule)
             .foregroundStyle(isStart ? .white : Color.blue)
-            .position(x: frame.minX + 36, y: frame.minY - 16)
+            .fixedSize()
+            .frame(width: max(frame.width, 0), alignment: .trailing)
+            .position(x: frame.midX, y: frame.minY - 16)
             .onTapGesture { model.setStartScreen(screen.id) }
             .gesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(SelectionLayer.space)).onEnded { value in
                 let canvasPoint = viewport.canvasPoint(for: value.location)
@@ -101,51 +119,9 @@ struct FlowLayer: View {
 
     private func draftSource(_ draft: AppModel.FlowDraft, tree: TreeContent) -> CGRect? {
         guard let screen = tree.screens.first(where: { $0.id == draft.sourceScreenID }) else { return nil }
-        return FlowGeometry.tappableNodes(on: screen, components: tree.components)
-            .first { $0.node.id == draft.nodeID }
+        return items(on: screen, tree: tree)
+            .first { $0.node.id == draft.nodeID && $0.instanceID == draft.instanceID && $0.outerID == draft.outerID }
             .map { FlowGeometry.nodeCanvasFrame($0.frame, on: screen) }
-    }
-}
-
-private struct FlowCanvasCatcher: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Color.clear
-            .contentShape(.rect)
-            .gesture(SpatialTapGesture().onEnded { event in
-                let point = model.viewport.canvasPoint(for: event.location)
-                if let link = hitLink(at: event.location) {
-                    model.selectFlowLink(AppModel.FlowLink(nodeID: link.nodeID, sourceScreenID: link.sourceScreenID))
-                    return
-                }
-                for screen in model.store.tree.screens {
-                    let local = CGPoint(x: (point.x - screen.origin.x) / screen.scale, y: (point.y - screen.origin.y) / screen.scale)
-                    if let hit = PreviewPlay.hit(local, in: screen.root, components: model.store.tree.components),
-                       hit.node.interaction != nil {
-                        model.selectFlowLink(AppModel.FlowLink(nodeID: hit.node.id, sourceScreenID: screen.id))
-                        return
-                    }
-                }
-                if let screen = model.store.treeScreen(at: point) {
-                    model.selection = .screen(screen.id)
-                    model.flowLink = nil
-                    model.isInspectorOpen = true
-                } else {
-                    model.flowLink = nil
-                    model.selection = nil
-                }
-            })
-    }
-
-    private func hitLink(at viewPoint: CGPoint) -> FlowGeometry.Link? {
-        let tree = model.store.tree
-        let viewport = model.viewport
-        return FlowGeometry.links(in: tree).last { link in
-            guard let target = link.target else { return false }
-            let connector = FlowGeometry.connector(from: viewport.viewRect(for: link.source), to: viewport.viewRect(for: target))
-            return FlowGeometry.distance(from: viewPoint, to: connector) <= 12
-        }
     }
 }
 
@@ -171,17 +147,14 @@ private struct FlowWire: View {
             }
             .fill(color)
         }
-        .allowsHitTesting(!dashed)
+        .allowsHitTesting(false)
     }
 }
 
-private struct FlowWireHit: Shape {
-    let connector: FlowGeometry.Connector
+private struct FlowPillLabel: LabelStyle {
+    let isTight: Bool
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: connector.start)
-        path.addCurve(to: connector.end, control1: connector.control1, control2: connector.control2)
-        return path.strokedPath(StrokeStyle(lineWidth: 18, lineCap: .round))
+    func makeBody(configuration: Configuration) -> some View {
+        if isTight { configuration.icon } else { configuration.title }
     }
 }

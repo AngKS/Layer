@@ -150,8 +150,10 @@ enum FlowGeometry {
     }
 
     struct Link: Equatable, Sendable, Identifiable {
-        var id: UUID { nodeID }
+        var id: FlowItem.ID { FlowItem.ID(nodeID: nodeID, instanceID: instanceID, outerID: outerID) }
         var nodeID: UUID
+        var instanceID: UUID?
+        var outerID: UUID?
         var sourceScreenID: UUID
         var interaction: LayerInteraction
         var source: CGRect
@@ -166,20 +168,15 @@ enum FlowGeometry {
         screen.placement.canvasRect(for: local)
     }
 
-    static func handle(on node: CGRect) -> CGRect {
-        let side: CGFloat = 14
-        return CGRect(x: node.maxX - side / 2, y: node.midY - side / 2, width: side, height: side)
-    }
-
     static func connector(from source: CGRect, to target: CGRect) -> Connector {
         let start = CGPoint(x: source.maxX, y: source.midY)
-        let end = CGPoint(x: target.minX, y: target.midY)
+        let goesRight = target.minX >= start.x
+        let end = CGPoint(x: goesRight ? target.minX : target.maxX, y: target.midY)
         let reach = max(abs(end.x - start.x) * 0.45, 48)
-        let outward: CGFloat = end.x >= start.x ? 1 : -1
         return Connector(
             start: start,
-            control1: CGPoint(x: start.x + reach * outward, y: start.y),
-            control2: CGPoint(x: end.x - reach * outward, y: end.y),
+            control1: CGPoint(x: start.x + reach, y: start.y),
+            control2: CGPoint(x: end.x + (goesRight ? -reach : reach), y: end.y),
             end: end
         )
     }
@@ -227,73 +224,31 @@ enum FlowGeometry {
     }
 
     static func links(in content: TreeContent) -> [Link] {
-        var found: [Link] = []
-        for screen in content.screens {
-            collect(in: screen.root, origin: .zero, screen: screen, content: content, into: &found)
-        }
-        return found
-    }
-
-    struct NodeFrame: Equatable, Sendable, Identifiable {
-        var id: String { "\(node.id.uuidString)-\(Int(frame.minX))-\(Int(frame.minY))" }
-        var node: LayerNode
-        var frame: CGRect
-    }
-
-    static func wiredNodes(on screen: TreeScreen, components: [UserComponent]) -> [NodeFrame] {
-        var found: [NodeFrame] = []
-        collectWired(in: screen.root, origin: .zero, components: components, into: &found)
-        return found
-    }
-
-    static func tappableNodes(on screen: TreeScreen, components: [UserComponent]) -> [NodeFrame] {
-        var found: [NodeFrame] = []
-        collectTappable(in: screen.root, origin: .zero, components: components, into: &found)
-        return found
-    }
-
-    private static func collect(in node: LayerNode, origin: CGPoint, screen: TreeScreen, content: TreeContent, into found: inout [Link]) {
-        let drawn = ComponentResolver.resolved(node, in: content.components)
-        let frame = CGRect(origin: CGPoint(x: origin.x + node.frame.minX, y: origin.y + node.frame.minY), size: node.frame.size)
-        if let interaction = node.interaction, node.controlState != .disabled {
-            let source = nodeCanvasFrame(frame, on: screen)
-            let target = interaction.screenID.flatMap { id in
-                content.screens.first { $0.id == id }.map { screenFrame($0, device: content.device(of: $0)) }
+        content.screens.flatMap { screen in
+            wiredItems(on: screen, components: content.components).compactMap { item in
+                guard let interaction = item.node.interaction else { return nil }
+                let target = interaction.screenID.flatMap { id in
+                    content.screens.first { $0.id == id }.map { screenFrame($0, device: content.device(of: $0)) }
+                }
+                return Link(nodeID: item.node.id, instanceID: item.instanceID, outerID: item.outerID, sourceScreenID: screen.id,
+                            interaction: interaction, source: nodeCanvasFrame(item.frame, on: screen), target: target)
             }
-            found.append(Link(nodeID: node.id, sourceScreenID: screen.id, interaction: interaction, source: source, target: target))
-        }
-        let childOrigin = node.instance == nil ? CGPoint(x: origin.x + node.frame.minX, y: origin.y + node.frame.minY) : frame.origin
-        let children = node.instance == nil ? node.children : drawn.children
-        for child in children where !child.isHidden {
-            collect(in: child, origin: childOrigin, screen: screen, content: content, into: &found)
         }
     }
 
-    private static func collectWired(in node: LayerNode, origin: CGPoint, components: [UserComponent],
-                                     into found: inout [NodeFrame]) {
-        let drawn = ComponentResolver.resolved(node, in: components)
-        let frame = CGRect(origin: CGPoint(x: origin.x + node.frame.minX, y: origin.y + node.frame.minY), size: node.frame.size)
-        if node.interaction != nil, node.controlState != .disabled, !node.isHidden {
-            found.append(NodeFrame(node: node, frame: frame))
-        }
-        let childOrigin = frame.origin
-        let children = node.instance == nil ? node.children : drawn.children
-        for child in children where !child.isHidden {
-            collectWired(in: child, origin: childOrigin, components: components, into: &found)
+    static func wiredItems(on screen: TreeScreen, components: [UserComponent]) -> [FlowItem] {
+        FlowItem.all(in: screen.root, components: components).filter {
+            $0.node.interaction != nil && $0.node.controlState != .disabled && $0.isVisible
         }
     }
 
-    private static func collectTappable(in node: LayerNode, origin: CGPoint, components: [UserComponent],
-                                        into found: inout [NodeFrame]) {
-        let drawn = ComponentResolver.resolved(node, in: components)
-        let frame = CGRect(origin: CGPoint(x: origin.x + node.frame.minX, y: origin.y + node.frame.minY), size: node.frame.size)
-        if PreviewPlay.isTappable(node), !node.isHidden {
-            found.append(NodeFrame(node: node, frame: frame))
-        }
-        let childOrigin = frame.origin
-        let children = node.instance == nil ? node.children : drawn.children
-        for child in children where !child.isHidden {
-            collectTappable(in: child, origin: childOrigin, components: components, into: &found)
+    static func linkableItems(on screen: TreeScreen, components: [UserComponent], selected: UUID?) -> [FlowItem] {
+        FlowItem.all(in: screen.root, components: components).filter { item in
+            guard item.node.id != screen.root.id, item.node.controlState != .disabled, item.isVisible else { return false }
+            let isSelected = item.instanceID == nil ? item.node.id == selected
+                : item.instanceID == selected && components.contains { $0.root.id == item.node.id }
+            if item.node.interaction != nil || isSelected { return true }
+            return item.instanceID == nil && item.node.instance == nil && item.node.kind == .button
         }
     }
 
@@ -303,172 +258,5 @@ enum FlowGeometry {
         guard length > 0 else { return hypot(point.x - start.x, point.y - start.y) }
         let t = min(max(((point.x - start.x) * dx + (point.y - start.y) * dy) / length, 0), 1)
         return hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy))
-    }
-}
-
-enum PreviewPlay {
-    struct LiveSlot: Hashable, Sendable {
-        var nodeID: UUID
-        var instanceID: UUID?
-    }
-
-    struct Target: Equatable, Sendable {
-        var node: LayerNode
-        var instanceID: UUID?
-        var frame: CGRect
-    }
-
-    struct Session: Equatable, Sendable {
-        var origin: UUID
-        var stack: [UUID]
-        var sheet: UUID?
-        var cover: UUID?
-        var live: [LiveSlot: Bool] = [:]
-        var transition: FlowTransition = .default
-
-        var shown: UUID { cover ?? sheet ?? stack.last ?? origin }
-        var underlying: UUID { stack.last ?? origin }
-        var canGoBack: Bool { cover != nil || sheet != nil || stack.count > 1 }
-        var presentsModal: Bool { cover != nil || sheet != nil }
-    }
-
-    static func start(on screenID: UUID) -> Session {
-        Session(origin: screenID, stack: [screenID], sheet: nil, cover: nil, live: [:], transition: .default)
-    }
-
-    static func startScreen(in content: TreeContent, selectedScreenID: UUID?) -> UUID? {
-        if let id = content.startScreenID, content.screens.contains(where: { $0.id == id }) { return id }
-        if let selectedScreenID, content.screens.contains(where: { $0.id == selectedScreenID }) { return selectedScreenID }
-        return content.screens.first?.id
-    }
-
-    static func applying(_ interaction: LayerInteraction, to session: Session, screens: [TreeScreen]) -> Session {
-        var next = session
-        next.transition = interaction.transition
-        switch interaction {
-        case .push(let screenID, _):
-            guard screens.contains(where: { $0.id == screenID }) else { return session }
-            next.sheet = nil
-            next.cover = nil
-            next.stack.append(screenID)
-        case .presentSheet(let screenID, _):
-            guard screens.contains(where: { $0.id == screenID }) else { return session }
-            next.cover = nil
-            next.sheet = screenID
-        case .fullScreenCover(let screenID, _):
-            guard screens.contains(where: { $0.id == screenID }) else { return session }
-            next.sheet = nil
-            next.cover = screenID
-        case .switchTab(let screenID, _):
-            guard screens.contains(where: { $0.id == screenID }) else { return session }
-            next.sheet = nil
-            next.cover = nil
-            next.stack = [screenID]
-            next.origin = screenID
-        case .dismiss:
-            if next.cover != nil {
-                next.cover = nil
-            } else if next.sheet != nil {
-                next.sheet = nil
-            } else if next.stack.count > 1 {
-                next.stack.removeLast()
-            }
-        }
-        return next
-    }
-
-    static func interaction(at node: LayerNode, in root: LayerNode) -> LayerInteraction? {
-        if let found = node.interaction { return found }
-        return firstInteraction(in: root)
-    }
-
-    static func isTappable(_ node: LayerNode) -> Bool {
-        guard node.controlState != .disabled, !node.isHidden else { return false }
-        if node.interaction != nil { return true }
-        return isStateful(node)
-    }
-
-    static func isStateful(_ node: LayerNode) -> Bool {
-        node.kind == .toggle || node.kind == .checkbox || node.kind == .radio
-    }
-
-    static func hit(_ point: CGPoint, in root: LayerNode, components: [UserComponent]) -> Target? {
-        hit(point, in: root, origin: .zero, instanceID: nil, components: components)
-    }
-
-    static func toggling(_ target: Target, in session: Session, documentOn: Bool) -> Session {
-        guard isStateful(target.node), target.node.controlState != .disabled else { return session }
-        var next = session
-        let slot = LiveSlot(nodeID: target.node.id, instanceID: target.instanceID)
-        let current = next.live[slot] ?? documentOn
-        next.live[slot] = !current
-        return next
-    }
-
-    static func applyingLive(_ session: Session, to screen: TreeScreen, components: [UserComponent]) -> TreeScreen {
-        var shown = screen
-        shown.root = applyingLive(session, to: screen.root, instanceID: nil, components: components)
-        return shown
-    }
-
-    static func swipeBack(from start: CGPoint, translation: CGSize, edge: CGFloat = 28, threshold: CGFloat = 80) -> Bool {
-        start.x <= edge && translation.width >= threshold && abs(translation.height) < translation.width
-    }
-
-    static func swipeDown(translation: CGSize, threshold: CGFloat = 80) -> Bool {
-        translation.height >= threshold && abs(translation.width) < translation.height
-    }
-
-    private static func firstInteraction(in node: LayerNode) -> LayerInteraction? {
-        if let interaction = node.interaction { return interaction }
-        for child in node.children {
-            if let found = firstInteraction(in: child) { return found }
-        }
-        return nil
-    }
-
-    private static func hit(_ point: CGPoint, in node: LayerNode, origin: CGPoint, instanceID: UUID?,
-                            components: [UserComponent]) -> Target? {
-        guard !node.isHidden else { return nil }
-        let frame = CGRect(origin: CGPoint(x: origin.x + node.frame.minX, y: origin.y + node.frame.minY), size: node.frame.size)
-        let drawn = ComponentResolver.resolved(node, in: components)
-        let nestedInstance = node.instance == nil ? instanceID : node.id
-        let childOrigin = node.instance == nil ? frame.origin : frame.origin
-        let children = node.instance == nil ? node.children : drawn.children
-        for child in children.reversed() where !child.isHidden {
-            if let found = hit(point, in: child, origin: childOrigin, instanceID: nestedInstance, components: components) {
-                return found
-            }
-        }
-        guard frame.contains(point), isTappable(node) else { return nil }
-        return Target(node: node, instanceID: instanceID, frame: frame)
-    }
-
-    private static func applyingLive(_ session: Session, to node: LayerNode, instanceID: UUID?,
-                                     components: [UserComponent]) -> LayerNode {
-        var next = node
-        let slot = LiveSlot(nodeID: node.id, instanceID: instanceID)
-        if let isOn = session.live[slot] { next.content.isOn = isOn }
-        if node.instance != nil {
-            var overrides = next.instance?.overrides ?? []
-            let drawn = ComponentResolver.resolved(node, in: components)
-            applyLiveOverrides(session, in: drawn, instanceID: node.id, overrides: &overrides)
-            next.instance?.overrides = overrides
-        } else {
-            next.children = node.children.map { applyingLive(session, to: $0, instanceID: instanceID, components: components) }
-        }
-        return next
-    }
-
-    private static func applyLiveOverrides(_ session: Session, in node: LayerNode, instanceID: UUID,
-                                           overrides: inout [ComponentOverride]) {
-        let slot = LiveSlot(nodeID: node.id, instanceID: instanceID)
-        if let isOn = session.live[slot] {
-            overrides.removeAll { $0.nodeID == node.id }
-            overrides.append(ComponentOverride(nodeID: node.id, isOn: isOn))
-        }
-        for child in node.children {
-            applyLiveOverrides(session, in: child, instanceID: instanceID, overrides: &overrides)
-        }
     }
 }

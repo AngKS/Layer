@@ -17,6 +17,7 @@ final class FlowIncoming {
     var bundle: FlowPrototypeBundle?
     var images = ImageLibrary()
     private let client: FlowShareClient
+    private var opening: Task<Void, Never>?
 
     init(client: FlowShareClient = FlowShareClient(uploadToken: "")) {
         self.client = client
@@ -37,10 +38,12 @@ final class FlowIncoming {
     func open(id: String) {
         phase = .loading
         bundle = nil
-        Task { await load(id) }
+        opening?.cancel()
+        opening = Task { await load(id) }
     }
 
     func close() {
+        opening?.cancel()
         phase = .idle
         bundle = nil
         images = ImageLibrary()
@@ -49,12 +52,15 @@ final class FlowIncoming {
     private func load(_ id: String) async {
         do {
             let fetched = try await client.fetch(id: id)
+            guard !Task.isCancelled else { return }
             images = ImageLibrary(fetched.images)
             bundle = fetched
             phase = .playing
         } catch let error as FlowShareError {
+            guard !Task.isCancelled else { return }
             phase = .failed(error)
         } catch {
+            guard !Task.isCancelled else { return }
             phase = .failed(.transport)
         }
     }

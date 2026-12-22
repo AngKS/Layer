@@ -254,6 +254,9 @@ final class DesignStore {
         change {
             $0.screens.removeAll { $0.id == id }
             if $0.startScreenID == id { $0.startScreenID = nil }
+            for index in $0.screens.indices { $0.screens[index].root.unlink(from: id) }
+            for index in $0.canvas.indices { $0.canvas[index].unlink(from: id) }
+            for index in $0.components.indices { $0.components[index].root.unlink(from: id) }
         }
     }
 
@@ -263,8 +266,34 @@ final class DesignStore {
         change { $0.startScreenID = resolved }
     }
 
-    func wire(_ nodeID: UUID, to interaction: LayerInteraction?) {
-        update(nodeID) { $0.interaction = interaction }
+    func wire(_ nodeID: UUID, inInstance instanceID: UUID? = nil, to interaction: LayerInteraction?) {
+        guard let instanceID else {
+            update(nodeID) { $0.interaction = interaction }
+            return
+        }
+        guard let componentID = placedInstance(instanceID)?.instance?.componentID else { return }
+        updateComponent(componentID) { component in
+            component.root.change(nodeID) { $0.interaction = interaction }
+        }
+    }
+
+    func flowNode(_ nodeID: UUID, inInstance instanceID: UUID?) -> LayerNode? {
+        guard let instanceID else { return node(nodeID) }
+        guard let instance = placedInstance(instanceID) else { return nil }
+        return ComponentResolver.resolved(instance, in: tree.components).descendant(nodeID)
+    }
+
+    func linkSource(of node: LayerNode) -> (nodeID: UUID, instanceID: UUID?, interaction: LayerInteraction?) {
+        if node.interaction == nil, let instance = node.instance,
+           let root = ComponentResolver.component(instance.componentID, in: tree.components)?.root, root.interaction != nil {
+            return (root.id, node.id, root.interaction)
+        }
+        return (node.id, nil, node.interaction)
+    }
+
+    private func placedInstance(_ id: UUID) -> LayerNode? {
+        let found = node(id) ?? tree.components.lazy.compactMap { $0.root.descendant(id) }.first
+        return found?.instance == nil ? nil : found
     }
 
     func setTitle(_ title: String?, undoable: Bool = true) {
