@@ -10,9 +10,7 @@ struct FlowInspector: View {
         } else if let node = model.flowNodeWithoutLink {
             PanelHeader(symbol: node.kind.symbol, title: node.displayName)
             PanelSection {
-                Text(ComponentResolver.resolved(node, in: model.store.tree.components).kind == .button
-                    ? "Drag its blue handle onto another screen to link it."
-                    : "Only buttons have a handle. To link this, turn off Flow and choose what Tap does.")
+                Text("Drag its blue dot onto another screen to link it. Tap it again to pick what's around it.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -21,7 +19,7 @@ struct FlowInspector: View {
         } else {
             PanelHeader(symbol: "point.topleft.down.to.point.bottomright.curvepath", title: "Flow")
             PanelSection {
-                Text("Drag a blue handle onto a screen to make a link.")
+                Text("Tap anything on a screen, then drag its blue dot onto another screen to link them.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -49,34 +47,31 @@ struct FlowInspector: View {
             })
             PanelSection {
                 PanelRow("Action") {
-                    Picker("Action", selection: actionBinding(interaction, of: link)) {
+                    PanelMenu("Action", shown: actionName(interaction), selection: actionBinding(interaction, of: link)) {
                         Text("Push").tag("push")
                         Text("Sheet").tag("sheet")
                         Text("Cover").tag("cover")
                         Text("Tab").tag("tab")
                         Text("Dismiss").tag("dismiss")
                     }
-                    .pickerStyle(.menu)
                 }
                 if !interaction.isDismiss {
                     PanelRow("To") {
-                        Picker("Destination", selection: destinationBinding(interaction)) {
+                        PanelMenu("Destination", shown: interaction.screenID.flatMap(model.store.treeScreen)?.name ?? "", selection: destinationBinding(interaction)) {
                             ForEach(destinations(of: interaction, from: link.sourceScreenID)) { screen in
                                 Text(screen.name).tag(screen.id)
                             }
                         }
-                        .pickerStyle(.menu)
                     }
                 }
             }
             PanelSection {
                 PanelRow("Motion") {
-                    Picker("Animation", selection: animationBinding(interaction)) {
+                    PanelMenu("Animation", shown: interaction.transition.animation.title, selection: animationBinding(interaction)) {
                         ForEach(FlowTransition.Animation.allCases, id: \.self) { animation in
                             Text(animation.title).tag(animation)
                         }
                     }
-                    .pickerStyle(.menu)
                 }
                 PanelRow("Speed") {
                     let duration = interaction.transition.duration
@@ -91,12 +86,11 @@ struct FlowInspector: View {
                         .frame(width: 48, alignment: .trailing)
                 }
                 PanelRow("Ease") {
-                    Picker("Easing", selection: easingBinding(interaction)) {
+                    PanelMenu("Easing", shown: interaction.transition.easing.title, selection: easingBinding(interaction)) {
                         ForEach(FlowTransition.Easing.allCases, id: \.self) { easing in
                             Text(easing.title).tag(easing)
                         }
                     }
-                    .pickerStyle(.menu)
                 }
             }
             PanelSection {
@@ -104,6 +98,16 @@ struct FlowInspector: View {
                     model.updateFlowInteraction(nil)
                 }
             }
+        }
+    }
+
+    private func actionName(_ interaction: LayerInteraction) -> String {
+        switch interaction {
+        case .push: "Push"
+        case .presentSheet: "Sheet"
+        case .fullScreenCover: "Cover"
+        case .switchTab: "Tab"
+        case .dismiss: "Dismiss"
         }
     }
 
@@ -175,7 +179,7 @@ struct FlowInspector: View {
 }
 
 private extension FlowTransition.Animation {
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .system: "Automatic"
         case .slideLeft: "Slide Left"
@@ -188,7 +192,7 @@ private extension FlowTransition.Animation {
 }
 
 private extension FlowTransition.Easing {
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .spring: "Spring"
         case .easeInOut: "Ease In and Out"

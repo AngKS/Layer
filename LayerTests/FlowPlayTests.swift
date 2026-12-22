@@ -156,10 +156,40 @@ import Testing
         var screen = screens[0]
         screen.root.children = [button, text, linked, placed]
         let items = FlowGeometry.linkableItems(on: screen, components: [component])
-        #expect(items.map { $0.instanceID ?? $0.node.id } == [button.id, linked.id, placed.id])
+        #expect(items.map { $0.instanceID ?? $0.node.id } == [button.id, text.id, linked.id, placed.id])
         button.controlState = .disabled
         screen.root.children = [button]
         #expect(FlowGeometry.linkableItems(on: screen, components: []).isEmpty)
+    }
+
+    @Test @MainActor func tappingAgainInFlowPicksWhatIsAroundAndEverythingCanBeLinked() throws {
+        let (model, _) = linkedModel()
+        let screens = model.store.tree.screens
+        var photo = LayerNode(kind: .image), card = LayerNode(kind: .card)
+        photo.frame = CGRect(x: 10, y: 10, width: 80, height: 80)
+        card.frame = CGRect(x: 40, y: 500, width: 200, height: 100)
+        card.children = [photo]
+        model.store.apply { $0.screens[0].root.children += [card] }
+        model.setCanvasMode(.flow)
+        let home = try #require(model.store.treeScreen(screens[0].id))
+        func tap(_ id: UUID) throws {
+            let item = try #require(FlowItem.all(in: home.root, components: []).first { $0.node.id == id })
+            let place = model.viewport.viewRect(for: FlowGeometry.nodeCanvasFrame(item.frame, on: home))
+            model.flowTapped(at: CGPoint(x: place.midX, y: place.midY))
+        }
+        try tap(photo.id)
+        #expect(model.flowLink?.nodeID == photo.id)
+        #expect(model.flowNodeWithoutLink?.id == photo.id)
+        try tap(photo.id)
+        #expect(model.flowLink?.nodeID == card.id)
+        model.wireFlow(from: AppModel.FlowDraft(nodeID: card.id, sourceScreenID: home.id, point: .zero), to: screens[1].id)
+        #expect(model.store.node(card.id)?.interaction == .push(screenID: screens[1].id))
+        model.selection = nil
+        #expect(model.flowLink == nil)
+        try tap(photo.id)
+        #expect(model.flowLink?.nodeID == card.id)
+        model.selection = .element(try #require(model.store.ref(of: photo.id)))
+        #expect(model.flowLink?.nodeID == photo.id)
     }
 
     @Test func aWireToAScreenOnTheLeftEndsAtItsNearEdge() {

@@ -55,7 +55,10 @@ extension HostedWindowSuites {
                 TreeRules.apply(to: &tree, after: nil)
                 model = AppModel(document: LayerDocument(file: DesignFile(content: tree)))
                 model.tool = .select
-                model.store.updateCanvas { $0.snapsToGuides = false }
+                model.store.updateCanvas {
+                    $0.snapsToGuides = false
+                    $0.keepsLayout = true
+                }
                 self.screen = screen.id
                 self.card = card.id
                 cardText = card.children[0].id

@@ -12,7 +12,7 @@ private struct Board {
 
     var store: DesignStore { model.store }
 
-    init(layout: LayerNode.Layout? = nil, _ children: [LayerNode]) {
+    init(layout: LayerNode.Layout? = nil, keepsLayout: Bool = false, _ children: [LayerNode]) {
         model = AppModel(document: LayerDocument())
         model.canvasSize = CGSize(width: 1210, height: 834)
         model.viewport = Viewport(offset: .zero, scale: 1)
@@ -23,6 +23,7 @@ private struct Board {
         model.store.updateCanvas {
             $0.snapsToGuides = false
             $0.snapsToGrid = false
+            $0.keepsLayout = keepsLayout
         }
         model.tool = .select
         model.drags = drags
@@ -151,7 +152,7 @@ private struct Touch {
         button.pin = .bottom
         let column = LayerNode.Layout.stack(LayerNode.Stack(axis: .vertical, spacing: 24, alignment: .start))
 
-        let board = Board(layout: column, [title, body, button])
+        let board = Board(layout: column, keepsLayout: true, [title, body, button])
         let titleFrame = try #require(board.node(title.id)?.frame)
         let touch = Touch(button.id, on: board)
         let up = titleFrame.maxY - titleFrame.height / 4 - touch.start.y
@@ -162,7 +163,7 @@ private struct Touch {
         #expect(board.node(button.id)?.pin == nil)
         #expect(board.root.children.map(\.id) == [title.id, button.id, body.id])
 
-        let again = Board(layout: column, [title, body, button])
+        let again = Board(layout: column, keepsLayout: true, [title, body, button])
         let small = Touch(button.id, on: again)
         small.move(again, by: CGSize(width: 0, height: -10))
         small.move(again, by: CGSize(width: 0, height: -20))

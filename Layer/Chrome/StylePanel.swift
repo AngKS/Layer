@@ -128,8 +128,8 @@ private struct ElementSettings: View {
             } else {
                 SizingSection(placed: placed).equatable()
             }
-            HStack(spacing: 8) {
-                if node.hasCornerRadius {
+            if node.hasCornerRadius {
+                PanelRow("Corners") {
                     NumberField("R", label: "Corner radius", value: Binding(
                         get: { node.resolvedCornerRadius(tokens: model.store.tree.settings.tokens) },
                         set: { radius in change { $0.style.cornerRadius = radius; $0.style.radiusToken = nil } }
@@ -144,6 +144,8 @@ private struct ElementSettings: View {
                         }
                     ))
                 }
+            }
+            HStack(spacing: 8) {
                 if node.hasEffects {
                     NumberField("%", label: "Opacity", value: Binding(
                         get: { (node.resolvedOpacity * 100).rounded() },
@@ -214,15 +216,17 @@ private struct ElementSettings: View {
                             }
                         }
                     ))
-                        .frame(width: 84)
-                    Spacer(minLength: 0)
-                    Picker("Weight", selection: Binding(get: { node.resolvedFontWeight }, set: { weight in change { $0.style.fontWeight = weight } })) {
+                }
+                HStack(spacing: 8) {
+                    PanelMenu("Weight", shown: node.resolvedFontWeight.name, selection: Binding(
+                        get: { node.resolvedFontWeight },
+                        set: { weight in change { $0.style.fontWeight = weight } }
+                    )) {
                         ForEach(FontWeightChoice.allCases, id: \.self) { weight in
                             Text(weight.name).tag(weight)
                         }
                     }
-                    .labelsHidden()
-                    .fixedSize()
+                    Spacer(minLength: 0)
                     ColorPicker("Text colour", selection: Binding(
                         get: { node.resolvedTextColor.color },
                         set: { color in change { $0.style.textColor = RGBColor(UIColor(color)) } }
@@ -405,14 +409,12 @@ private struct TokenPicker: View {
     }
 
     var body: some View {
-        Picker(title, selection: $selection) {
+        PanelMenu(title, shown: selection ?? "None", selection: $selection) {
             Text("None").tag(String?.none)
             ForEach(tokens, id: \.self) { token in
                 Text(token).tag(Optional(token))
             }
         }
-        .labelsHidden()
-        .accessibilityLabel(title)
     }
 }
 
@@ -653,7 +655,7 @@ private struct LeafStyleSections<Angle: View>: View {
                     ), range: 6...400)
                         .frame(width: 84)
                     Spacer(minLength: 0)
-                    Picker("Weight", selection: Binding(
+                    PanelMenu("Weight", shown: worded.resolvedFontWeight.name, selection: Binding(
                         get: { worded.resolvedFontWeight },
                         set: { weight in change(ids, where: \.kind.hasText) { $0.style.fontWeight = weight } }
                     )) {
@@ -661,8 +663,6 @@ private struct LeafStyleSections<Angle: View>: View {
                             Text(weight.name).tag(weight)
                         }
                     }
-                    .labelsHidden()
-                    .fixedSize()
                     ColorPicker("Text colour", selection: Binding(
                         get: { worded.resolvedTextColor.color },
                         set: { colour in change(ids, where: \.kind.hasText) { $0.style.textColor = RGBColor(UIColor(colour)) } }
@@ -846,6 +846,7 @@ private struct CanvasTab: View {
         }
 
         PanelSection {
+            Toggle("Keep Rows and Columns", isOn: canvasBinding(model, \.keepsLayout))
             Toggle("Snap to Grid", isOn: canvasBinding(model, \.snapsToGrid))
             Toggle("Smart Guides", isOn: canvasBinding(model, \.snapsToGuides))
             Toggle("Show Spacing", isOn: canvasBinding(model, \.showsMeasurements))
@@ -1000,7 +1001,9 @@ struct PanelRow<Content: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(label)
-                .frame(width: 64, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(width: 72, alignment: .leading)
             content
         }
     }
@@ -1045,6 +1048,8 @@ struct NumberField: View {
                 TypedNumber(label: label, value: $value, range: range, wraps: wraps) { isTyping = false }
             } else {
                 Text(Double(value), format: Self.format)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityLabel(label)
                     .accessibilityValue(Text(Double(value), format: Self.format))
@@ -1067,6 +1072,7 @@ struct NumberField: View {
                 .strokeBorder(Color.accentColor, lineWidth: isScrubbing ? 1.5 : 0)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Scrubber.space)) } action: { frame = $0 }
+        .overlay { SwipeCatcher(scrubber: scrubber, target: target) }
         .onContinuousHover(coordinateSpace: .local) { phase in
             switch phase {
             case .active: scrubber.hovered = target
@@ -1254,7 +1260,7 @@ private struct DesignControls: View {
 
     var body: some View {
         PanelRow("State") {
-            Picker("Control state", selection: Binding(
+            PanelMenu("Control state", shown: node.controlState.rawValue.capitalized, selection: Binding(
                 get: { node.controlState },
                 set: { state in change { $0.controlState = state } }
             )) {
@@ -1262,10 +1268,9 @@ private struct DesignControls: View {
                     Text(state.rawValue.capitalized).tag(state)
                 }
             }
-            .pickerStyle(.menu)
         }
         PanelRow("Tap") {
-            Picker("Interaction", selection: Binding(
+            PanelMenu("Interaction", shown: interactionName, selection: Binding(
                 get: { interactionChoice },
                 set: { apply($0) }
             )) {
@@ -1278,7 +1283,6 @@ private struct DesignControls: View {
                     Text("Tab \(screen.name)").tag("tab:\(screen.id.uuidString)")
                 }
             }
-            .pickerStyle(.menu)
         }
         if let instance = node.instance, let component = ComponentResolver.component(instance.componentID, in: model.store.tree.components) {
             Text(component.name)
@@ -1314,6 +1318,18 @@ private struct DesignControls: View {
                     }())
                 }
             }
+        }
+    }
+
+    private var interactionName: String {
+        guard let interaction = model.store.linkSource(of: node).interaction else { return "None" }
+        let screen = interaction.screenID.flatMap(model.store.treeScreen)?.name ?? ""
+        return switch interaction {
+        case .dismiss: "Dismiss"
+        case .push: "Push \(screen)"
+        case .presentSheet: "Sheet \(screen)"
+        case .fullScreenCover: "Cover \(screen)"
+        case .switchTab: "Tab \(screen)"
         }
     }
 

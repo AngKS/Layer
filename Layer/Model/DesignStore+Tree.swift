@@ -207,6 +207,35 @@ extension DesignStore {
         return released.map(\.id)
     }
 
+    func loosen(around ids: [UUID]) {
+        let index = index
+        loosen(ids.flatMap(index.ancestors(of:)))
+    }
+
+    func loosen(_ containers: [UUID]) {
+        let index = index, tree = tree
+        let held = Set(containers).filter { id in
+            guard let node = index.node(id, in: tree), node.instance == nil else { return false }
+            return node.resolvedLayout != .free && !node.scrolls
+        }
+        guard !held.isEmpty else { return }
+        changeTree(writing: held.count) { tree in
+            for id in held {
+                guard let entry = index[id] else { continue }
+                tree.changeNode(on: entry.host, at: entry.path) { node in
+                    node.layout = nil
+                    if node.kind == .card {
+                        node.width = LayerNode.Sizing(.fixed)
+                        node.height = LayerNode.Sizing(.fixed)
+                    }
+                    for child in node.children.indices where node.children[child].isContainer {
+                        node.children[child].width = LayerNode.Sizing(.fixed)
+                    }
+                }
+            }
+        }
+    }
+
     func setLayout(_ id: UUID, _ layout: LayerNode.Layout) {
         let memo = index
         guard let entry = memo[id], let node = memo.node(id, in: tree), node.isContainer,

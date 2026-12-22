@@ -245,7 +245,8 @@ enum FlowGeometry {
     static func linkableItems(on screen: TreeScreen, components: [UserComponent]) -> [FlowItem] {
         FlowItem.all(in: screen.root, components: components).filter { item in
             guard item.node.id != screen.root.id, item.node.controlState != .disabled, item.isVisible else { return false }
-            return item.node.interaction != nil || item.node.kind == .button
+            if item.node.interaction != nil { return true }
+            return item.outerID == nil || item.node.kind == .button || PreviewPlay.isStateful(item.node)
         }
     }
 

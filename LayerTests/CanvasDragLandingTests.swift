@@ -332,7 +332,7 @@ private struct RowBoard {
 
     var store: DesignStore { model.store }
 
-    init(_ more: [LayerNode] = [], canvas: [LayerNode] = [], root layout: LayerNode.Layout? = nil) {
+    init(_ more: [LayerNode] = [], canvas: [LayerNode] = [], root layout: LayerNode.Layout? = nil, keepsLayout: Bool = true) {
         let cells = ["A", "B", "C"].map { fixed(.text, $0, CGRect(x: 0, y: 0, width: 80, height: 40)) }
         let line = holding(rowLayout(), at: CGPoint(x: 20, y: 100), cells)
         var screen = TreeScreen(name: "Screen", origin: .zero, scale: 1, deviceID: nil)
@@ -341,6 +341,7 @@ private struct RowBoard {
         var tree = TreeContent()
         tree.screens = [screen]
         tree.canvas = canvas
+        tree.settings.keepsLayout = keepsLayout
         TreeRules.apply(to: &tree, after: nil)
         model = AppModel(document: LayerDocument(file: DesignFile(content: tree)))
         model.canvasSize = CGSize(width: 1210, height: 834)
@@ -452,6 +453,7 @@ struct LayoutDragTests {
 
     @Test func aFreeThingDroppedOnAColumnScreenJoinsItAtTheLine() throws {
         let board = TwoScreens()
+        board.store.updateCanvas { $0.keepsLayout = true }
         let rootB = try #require(board.store.treeScreen(board.b)?.root.id)
         let lines = ["One", "Two", "Three"].map { fixed(.text, $0, CGRect(x: 20, y: 100, width: 200, height: 40)) }
         for line in lines { try #require(board.store.add(line, to: .screen(board.b))) }
@@ -735,5 +737,73 @@ struct LayoutDragTests {
         #expect(board.store.node(u.id)?.frame.size == CGSize(width: 100, height: 20), "its own size")
         let landed = board.centre(u.id)
         #expect(abs(landed.x - middle.x) < 0.5 && abs(landed.y - middle.y) < 0.5, "its middle where it was")
+    }
+}
+
+@MainActor
+@Suite("Free drags")
+struct FreeDragTests {
+    @Test func aThingInARowGoesWhereItIsLetGoAndNothingElseMoves() throws {
+        let board = RowBoard(keepsLayout: false)
+        board.store.updateCanvas { $0.snapsToGuides = false }
+        let (a, c) = (board.centre(board.a), board.centre(board.c))
+        let before = board.store.tree, mark = board.store.historyMark
+
+        board.drag(board.b, to: CGPoint(x: 200, y: 133))
+
+        #expect(board.centre(board.b) == CGPoint(x: 200, y: 133))
+        #expect(board.centre(board.a) == a && board.centre(board.c) == c)
+        #expect(board.store.historyMark == mark + 1)
+        board.undo.undo()
+        #expect(board.store.tree == before)
+    }
+
+    @Test func aThingInAColumnScreenCanLieOverAnother() throws {
+        let board = RowBoard(["One", "Two"].map { fixed(.text, $0, CGRect(x: 0, y: 0, width: 200, height: 40)) },
+                             root: .stack(LayerNode.Stack(axis: .vertical, spacing: 12)), keepsLayout: false)
+        board.store.updateCanvas { $0.snapsToGuides = false }
+        let (one, two) = (board.rootChildren[1], board.rootChildren[2])
+        let onto = board.centre(one)
+
+        board.drag(two, to: CGPoint(x: onto.x + 10, y: onto.y + 5))
+
+        #expect(board.centre(one) == onto, "what it lies over stays put")
+        #expect(board.centre(two) == CGPoint(x: onto.x + 10, y: onto.y + 5))
+        #expect(board.rootChildren.contains(two))
+    }
+
+    @Test func aThingDraggedOutOfItsRowLeavesTheRow() {
+        let board = RowBoard(keepsLayout: false)
+        board.store.updateCanvas { $0.snapsToGuides = false }
+        let a = board.centre(board.a)
+
+        board.drag(board.b, to: CGPoint(x: 200, y: 400))
+
+        #expect(board.rootChildren.contains(board.b))
+        #expect(board.centre(board.b) == CGPoint(x: 200, y: 400))
+        #expect(board.centre(board.a) == a)
+    }
+
+    @Test func keepingRowsAndColumnsIsSavedWithTheDesign() throws {
+        var settings = CanvasSettings()
+        #expect(!settings.keepsLayout)
+        settings.keepsLayout = true
+        #expect(try JSONDecoder().decode(CanvasSettings.self, from: JSONEncoder().encode(settings)).keepsLayout)
+    }
+
+    @Test func escapeClosesTheMenuThenDeselectsAndClosesThePanel() {
+        let board = RowBoard(keepsLayout: false)
+        let model = board.model
+        model.selection = board.store.ref(of: board.a).map { .element($0) }
+        model.isInspectorOpen = true
+        model.isBoardMenuOpen = true
+
+        model.escape()
+        #expect(!model.isBoardMenuOpen && model.selection != nil && model.isInspectorOpen)
+        model.isLibraryOpen = true
+        model.escape()
+        #expect(!model.isLibraryOpen && model.selection != nil)
+        model.escape()
+        #expect(model.selection == nil && !model.isInspectorOpen)
     }
 }

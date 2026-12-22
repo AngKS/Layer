@@ -111,4 +111,36 @@ struct ExampleDesignTests {
             }
         }
     }
+
+    @Test func movingAnythingFreelyLeavesTheRestOfItsScreenWhereItWas() throws {
+        let file = try example()
+        for screen in file.content.screens {
+            var ids: [UUID] = []
+            func collect(_ node: LayerNode) {
+                guard node.instance == nil else { return }
+                for child in node.children where !child.isHidden {
+                    ids.append(child.id)
+                    collect(child)
+                }
+            }
+            collect(screen.root)
+            for id in ids {
+                let store = AppModel(document: LayerDocument(file: file)).store
+                func places() -> [UUID: CGRect] {
+                    var places: [UUID: CGRect] = [:]
+                    for id in ids { places[id] = store.placed(id)?.canvasShape.rect }
+                    return places
+                }
+                let before = places()
+                store.loosen(around: [id])
+                let after = places()
+                for (other, was) in before {
+                    let now = try #require(after[other])
+                    let edges = [was.minX - now.minX, was.minY - now.minY, was.maxX - now.maxX, was.maxY - now.maxY]
+                    let isStill = edges.allSatisfy { abs($0) <= 1 }
+                    #expect(isStill, "\(screen.name): freeing \(id) moved \(other) by \(edges)")
+                }
+            }
+        }
+    }
 }

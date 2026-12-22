@@ -10,9 +10,9 @@ struct FlowLayer: View {
             ZStack(alignment: .topLeading) {
                 ForEach(tree.screens) { screen in
                     startBadge(screen, tree: tree, viewport: viewport)
-                    handles(on: screen, tree: tree, viewport: viewport)
                 }
                 connectors(tree: tree, viewport: viewport)
+                handle(in: tree, viewport: viewport)
                 if let draft = model.flowDraft, let source = draftSource(draft, tree: tree) {
                     FlowWire(connector: FlowGeometry.connector(from: viewport.viewRect(for: source), to: draft.point),
                              selected: true, dashed: true)
@@ -56,36 +56,39 @@ struct FlowLayer: View {
             && model.flowLink?.outerID == link.outerID
     }
 
-    private func handles(on screen: TreeScreen, tree: TreeContent, viewport: Viewport) -> some View {
-        ForEach(items(on: screen, tree: tree)) { item in
+    @ViewBuilder
+    private func handle(in tree: TreeContent, viewport: Viewport) -> some View {
+        if let link = model.flowLink, let screen = tree.screens.first(where: { $0.id == link.sourceScreenID }),
+           let item = items(on: screen, tree: tree).first(where: { $0.id == link.itemID }) {
             let source = viewport.viewRect(for: FlowGeometry.nodeCanvasFrame(item.frame, on: screen))
-            let mark = min(max(source.height * 0.8, 6), Self.handleMark)
+            RoundedRectangle(cornerRadius: 4)
+                .strokeBorder(Color.blue, lineWidth: 2)
+                .frame(width: source.width + 6, height: source.height + 6)
+                .position(x: source.midX, y: source.midY)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             Circle()
                 .fill(Color.blue)
-                .overlay { Circle().strokeBorder(.white, lineWidth: mark / 10) }
-                .frame(width: mark, height: mark)
-                .frame(width: SelectionLayer.handleTarget, height: min(max(source.height * 1.2, Self.handleMark), SelectionLayer.handleTarget))
+                .overlay { Circle().strokeBorder(.white, lineWidth: 2) }
+                .frame(width: Self.handleMark, height: Self.handleMark)
+                .frame(width: SelectionLayer.handleTarget, height: SelectionLayer.handleTarget)
                 .contentShape(.rect)
-                .position(x: source.maxX, y: source.midY)
+                .position(x: source.maxX + 3, y: source.midY)
                 .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named(SelectionLayer.space))
                     .onChanged { value in
                         model.flowDraft = draft(from: item, on: screen, at: value.location)
                     }
                     .onEnded { value in
                         model.flowDraft = nil
-                        let source = draft(from: item, on: screen, at: value.location)
-                        if let destination = model.store.treeScreen(at: viewport.canvasPoint(for: value.location)), destination.id != screen.id {
-                            model.wireFlow(from: source, to: destination.id)
-                        } else if item.node.interaction != nil {
-                            let link = AppModel.FlowLink(nodeID: item.node.id, instanceID: item.instanceID, outerID: item.outerID, sourceScreenID: screen.id)
-                            model.selectFlowLink(link)
-                        }
+                        guard let destination = model.store.treeScreen(at: viewport.canvasPoint(for: value.location)),
+                              destination.id != screen.id else { return }
+                        model.wireFlow(from: draft(from: item, on: screen, at: value.location), to: destination.id)
                     })
                 .accessibilityLabel("Connect \(item.node.displayName)")
         }
     }
 
-    private static let handleMark: CGFloat = 14
+    private static let handleMark: CGFloat = 16
 
     private func draft(from item: FlowItem, on screen: TreeScreen, at point: CGPoint) -> AppModel.FlowDraft {
         AppModel.FlowDraft(nodeID: item.node.id, instanceID: item.instanceID, outerID: item.outerID, sourceScreenID: screen.id, point: point)

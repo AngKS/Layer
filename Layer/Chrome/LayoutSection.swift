@@ -16,13 +16,11 @@ struct LayoutSection: View, Equatable {
     var body: some View {
         PanelSection {
             PanelRow("Layout") {
-                Picker("Layout", selection: Binding(get: { LayoutChoice(layout) }, set: choose)) {
+                PanelMenu("Layout", shown: LayoutChoice(layout).title, selection: Binding(get: { LayoutChoice(layout) }, set: choose)) {
                     ForEach(LayoutChoice.choices(forScreenRoot: isScreenRoot), id: \.self) { choice in
                         Text(choice.title).tag(choice)
                     }
                 }
-                .labelsHidden()
-                .accessibilityLabel("Layout")
                 Spacer(minLength: 0)
             }
             switch layout {
@@ -41,22 +39,18 @@ struct LayoutSection: View, Equatable {
                 }
                 paddingFields
                 PanelRow("Align") {
-                    Picker("Alignment", selection: stackBinding(\.alignment)) {
+                    PanelMenu("Alignment", shown: stack.alignment.title, selection: stackBinding(\.alignment)) {
                         ForEach([LayerNode.CrossAlignment.start, .center, .end, .fill], id: \.self) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden()
-                    .accessibilityLabel("Alignment")
                     Spacer(minLength: 0)
                 }
                 if !stack.scrolls {
                     PanelRow("Distribute") {
-                        Picker("Distribution", selection: stackBinding(\.justify)) {
+                        PanelMenu("Distribution", shown: stack.justify.title, selection: stackBinding(\.justify)) {
                             ForEach([LayerNode.Justify.start, .center, .end, .spaceBetween, .spaceAround, .spaceEvenly], id: \.self) {
                                 Text($0.title).tag($0)
                             }
                         }
-                        .labelsHidden()
-                        .accessibilityLabel("Distribution")
                         Spacer(minLength: 0)
                     }
                 }
@@ -104,27 +98,23 @@ struct LayoutSection: View, Equatable {
 
     @ViewBuilder private func edgePickers(_ alignment: LayerNode.Alignment, set: @escaping (LayerNode.Alignment) -> Void) -> some View {
         PanelRow("Across") {
-            Picker("Horizontal alignment", selection: Binding(get: { alignment.horizontal }, set: { edge in
+            PanelMenu("Horizontal alignment", shown: alignment.horizontal.title, selection: Binding(get: { alignment.horizontal }, set: { edge in
                 var made = alignment
                 made.horizontal = edge
                 set(made)
             })) {
                 ForEach([LayerNode.Edge3.start, .center, .end], id: \.self) { Text($0.title).tag($0) }
             }
-            .labelsHidden()
-            .accessibilityLabel("Horizontal alignment")
             Spacer(minLength: 0)
         }
         PanelRow("Vertical") {
-            Picker("Vertical alignment", selection: Binding(get: { alignment.vertical }, set: { edge in
+            PanelMenu("Vertical alignment", shown: alignment.vertical.title, selection: Binding(get: { alignment.vertical }, set: { edge in
                 var made = alignment
                 made.vertical = edge
                 set(made)
             })) {
                 ForEach([LayerNode.Edge3.start, .center, .end], id: \.self) { Text($0.title).tag($0) }
             }
-            .labelsHidden()
-            .accessibilityLabel("Vertical alignment")
             Spacer(minLength: 0)
         }
     }

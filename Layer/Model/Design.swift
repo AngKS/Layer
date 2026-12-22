@@ -302,6 +302,7 @@ struct CanvasSettings: Equatable, Codable, Sendable {
     var gridSpacing: CGFloat = 24
     var snapsToGuides = true
     var snapsToGrid = false
+    var keepsLayout = false
     var showsMeasurements = true
     var showsFrameNames = true
     var background: RGBColor?
@@ -314,7 +315,7 @@ struct CanvasSettings: Equatable, Codable, Sendable {
     var unknownKeys = UnknownKeys()
 
     enum CodingKeys: String, CodingKey {
-        case showsGrid, gridStyle, gridSpacing, snapsToGuides, snapsToGrid, showsMeasurements, showsFrameNames
+        case showsGrid, gridStyle, gridSpacing, snapsToGuides, snapsToGrid, keepsLayout, showsMeasurements, showsFrameNames
         case background, sketchDeviceID, code, model, customDevices, tokens
     }
 
@@ -340,6 +341,7 @@ extension CanvasSettings {
         gridSpacing = try container.decodeIfPresent(CGFloat.self, forKey: .gridSpacing) ?? 24
         snapsToGuides = try container.decodeIfPresent(Bool.self, forKey: .snapsToGuides) ?? true
         snapsToGrid = try container.decodeIfPresent(Bool.self, forKey: .snapsToGrid) ?? false
+        keepsLayout = try container.decodeIfPresent(Bool.self, forKey: .keepsLayout) ?? false
         showsMeasurements = try container.decodeIfPresent(Bool.self, forKey: .showsMeasurements) ?? true
         showsFrameNames = try container.decodeIfPresent(Bool.self, forKey: .showsFrameNames) ?? true
         background = try container.decodeIfPresent(RGBColor.self, forKey: .background)
@@ -364,6 +366,7 @@ extension CanvasSettings {
         try container.encode(gridSpacing, forKey: .gridSpacing)
         try container.encode(snapsToGuides, forKey: .snapsToGuides)
         try container.encode(snapsToGrid, forKey: .snapsToGrid)
+        if keepsLayout { try container.encode(keepsLayout, forKey: .keepsLayout) }
         try container.encode(showsMeasurements, forKey: .showsMeasurements)
         try container.encode(showsFrameNames, forKey: .showsFrameNames)
         try container.encodeIfPresent(background, forKey: .background)

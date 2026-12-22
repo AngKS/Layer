@@ -16,6 +16,41 @@ struct OfferedPlace: Equatable {
 }
 
 extension AppModel {
+    func dropAsset(_ asset: Asset, at viewPoint: CGPoint) {
+        store.asOneStep {
+            if landsOnAScreen(asset), !store.canvas.keepsLayout, generation == nil,
+               let screen = store.treeScreen(at: viewport.canvasPoint(for: viewPoint)) {
+                store.loosen([screen.root.id])
+            }
+            addAsset(asset, at: viewPoint)
+        }
+    }
+
+    private func landsOnAScreen(_ asset: Asset) -> Bool {
+        switch asset.content {
+        case .frame, .template: false
+        case .component(let id): AssetLibrary.element(forComponent: id)?.kind.belongsOnScreens == true
+        case .symbol, .shape, .block: true
+        }
+    }
+
+    func escape() {
+        guard !isPreviewing else { return }
+        if isBoardMenuOpen || isDescribingScreen || isLibraryOpen {
+            isBoardMenuOpen = false
+            isDescribingScreen = false
+            isLibraryOpen = false
+        } else if let input = ink?.windowScene?.keyWindow?.focusedTextInput {
+            input.resignFirstResponder()
+            isEditingText = false
+        } else if selection != nil || flowLink != nil {
+            flowLink = nil
+            selection = nil
+        } else if isInspectorOpen {
+            withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = false }
+        }
+    }
+
     var shownStructureOffer: StructureOffer? { suggestion == nil ? structureOffer : nil }
 
     func structurePass(over nodes: [UUID]) {
@@ -193,5 +228,12 @@ private extension StructureInference.Structure.Kind {
         case .column, .cardColumn: String(localized: "Make Column")
         case .grid: String(localized: "Make Grid")
         }
+    }
+}
+
+private extension UIView {
+    var focusedTextInput: UIView? {
+        if isFirstResponder { return self is UITextField || self is UITextView ? self : nil }
+        return subviews.lazy.compactMap(\.focusedTextInput).first
     }
 }
