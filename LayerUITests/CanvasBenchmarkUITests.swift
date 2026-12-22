@@ -15,7 +15,9 @@ final class CanvasBenchmarkUITests: XCTestCase {
     func testCanvasWorkout() {
         openNewDesign()
         for _ in 0..<3 {
-            control("Library").tap()
+            control("Add").tap()
+            XCTAssertTrue(app.buttons["Library"].firstMatch.waitForExistence(timeout: 5))
+            app.buttons["Library"].firstMatch.tap()
             app.buttons["Wireframes"].tap()
             let iPhone = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'iPhone'")).firstMatch
             XCTAssertTrue(iPhone.waitForExistence(timeout: 5))

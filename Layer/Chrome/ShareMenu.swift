@@ -11,6 +11,12 @@ struct ShareMenu: View {
     var body: some View {
         Menu {
             let tree = model.store.tree
+            if model.canvasMode == .flow || model.isPreviewing {
+                Section {
+                    Button("Test on Device", systemImage: "qrcode") { model.testFlowOnDevice() }
+                        .disabled(tree.screens.isEmpty)
+                }
+            }
             if let screen = sharedScreen(in: tree) {
                 let shared = SharedScreen(screen, in: tree)
                 ShareLink(item: shared.code, preview: SharePreview(shared.codeFileName)) {

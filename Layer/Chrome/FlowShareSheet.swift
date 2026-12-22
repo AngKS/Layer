@@ -16,7 +16,7 @@ struct FlowShareSheet: View {
                 }
             }
             .padding(24)
-            .navigationTitle("Share Flow")
+            .navigationTitle("Test on Device")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -38,7 +38,7 @@ struct FlowShareSheet: View {
                 Text(problem)
                     .foregroundStyle(.red)
             }
-            Button("Publish") {
+            Button(model.flowShare.problem == nil ? "Publish" : "Try Again") {
                 Task { await model.publishFlow() }
             }
             .buttonStyle(.borderedProminent)
@@ -52,6 +52,8 @@ struct FlowShareSheet: View {
         VStack(spacing: 16) {
             FlowQRCodeView(text: published.url.absoluteString)
                 .frame(width: 220, height: 220)
+            Text("Scan with the Camera on an iPhone or iPad to play it in the Layer App Clip.")
+                .multilineTextAlignment(.center)
             Text(published.url.absoluteString)
                 .font(.footnote)
                 .textSelection(.enabled)

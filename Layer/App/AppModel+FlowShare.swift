@@ -9,8 +9,11 @@ struct FlowShareState: Equatable {
 }
 
 extension AppModel {
-    func openFlowShare() {
+    func testFlowOnDevice() {
         flowShare = FlowShareState(isSheetOpen: true)
+        guard FlowUploadToken.isConfigured, !store.tree.screens.isEmpty else { return }
+        flowShare.isPublishing = true
+        Task { await publishFlow() }
     }
 
     func publishFlow() async {

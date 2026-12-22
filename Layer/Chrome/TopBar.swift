@@ -14,7 +14,12 @@ struct ToolbarPill<Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var isToolbarTight = false
+}
+
 struct ToolIcon: View {
+    @Environment(\.isToolbarTight) private var isTight
     let symbol: String
     var isActive = false
 
@@ -22,7 +27,7 @@ struct ToolIcon: View {
         Image(systemName: symbol)
             .font(.system(size: 20, weight: .regular))
             .foregroundStyle(.primary)
-            .frame(width: 52, height: 44)
+            .frame(width: isTight ? 44 : 52, height: 44)
             .background(isActive ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .capsule)
             .contentShape(.capsule)
             .contentShape(.hoverEffect, .capsule)
@@ -64,6 +69,7 @@ struct TopBar: View {
                 Spacer(minLength: 0)
                 ActionsBar(holdsTools: true)
             }
+            .environment(\.isToolbarTight, true)
             .onAppear { model.isCompactWidth = true }
         }
         .containerCornerOffset(.leading, sizeToFit: true)
@@ -108,7 +114,7 @@ private struct TitleBar: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                        .frame(maxWidth: 220, alignment: .leading)
+                        .frame(maxWidth: isCutToFit ? nil : 220, alignment: .leading)
                         .fixedSize(horizontal: !isCutToFit, vertical: false)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .bold))
@@ -136,81 +142,62 @@ private struct TitleBar: View {
 
 private struct ToolsBar: View {
     @Environment(AppModel.self) private var model
-    @State private var isLibraryOpen = false
-    @State private var files = FilesPicker()
-    @State private var isPickingPhoto = false
-    @State private var report: A2UIImportReport?
 
     var body: some View {
-        HStack(spacing: 10) {
-            ToolbarPill {
-                ToolButton(symbol: "square.3.layers.3d", label: "Layers", isActive: model.isLayersOpen) {
-                    withAnimation(.smooth(duration: 0.3)) { model.isLayersOpen.toggle() }
-                }
+        ToolbarPill {
+            ToolButton(symbol: "square.3.layers.3d", label: "Layers", isActive: model.isLayersOpen) {
+                withAnimation(.smooth(duration: 0.3)) { model.isLayersOpen.toggle() }
             }
-            ToolbarPill {
-                ToolButton(symbol: "pencil.tip.crop.circle", label: "Draw", isActive: model.tool == .draw) {
-                    model.tool = model.tool == .draw ? .select : .draw
-                }
-                .disabled(model.isInVoiceCall)
-                ToolButton(symbol: "arrow.up.left", label: "Select", isActive: model.tool == .select) {
-                    model.tool = .select
-                }
-                ToolButton(symbol: "hand.raised", label: "Hand", isActive: model.tool == .hand) {
-                    model.tool = .hand
-                }
-                ToolButton(symbol: "character.textbox", label: "Text") {
-                    withAnimation(.smooth(duration: 0.3)) { model.addText() }
-                }
-                ToolButton(symbol: "note.text", label: "Sticky note") {
-                    withAnimation(.smooth(duration: 0.3)) { model.addStickyNote() }
-                }
-                ToolButton(symbol: "square.on.circle", label: "Library", isActive: isLibraryOpen) {
-                    isLibraryOpen = true
-                }
-                .popover(isPresented: $isLibraryOpen) {
-                    LibraryPopover(isPresented: $isLibraryOpen)
-                }
-                Menu {
-                    ImageSources(files: $files, isPickingPhoto: $isPickingPhoto)
-                    A2UISources(files: $files, report: $report)
-                } label: {
-                    ToolIcon(symbol: "paperclip")
-                }
-                .accessibilityLabel("Add Image or A2UI")
+            ToolButton(symbol: "pencil.tip.crop.circle", label: "Draw", isActive: model.tool == .draw) {
+                model.tool = model.tool == .draw ? .select : .draw
             }
+            .disabled(model.isInVoiceCall)
+            AddingMenu {
+                EmptyView()
+            } label: {
+                ToolIcon(symbol: "plus")
+            }
+            .accessibilityLabel("Add")
         }
-        .buttonStyle(.plain)
-        .modifier(ImageAttaching(files: $files, isPickingPhoto: $isPickingPhoto, report: $report))
-        .a2uiImportSheet($report)
     }
 }
 
 private struct ToolsMenu: View {
     @Environment(AppModel.self) private var model
-    @State private var isLibraryOpen = false
-    @State private var files = FilesPicker()
-    @State private var isPickingPhoto = false
-    @State private var report: A2UIImportReport?
 
     var body: some View {
         @Bindable var model = model
-        Menu {
+        AddingMenu {
             Toggle("Layers", systemImage: "square.3.layers.3d", isOn: $model.isLayersOpen)
             Toggle("Draw", systemImage: "pencil.tip.crop.circle", isOn: Binding(
                 get: { model.tool == .draw },
                 set: { model.tool = $0 ? .draw : .select }
             ))
             .disabled(model.isInVoiceCall)
-            Toggle("Select", systemImage: "arrow.up.left", isOn: Binding(
-                get: { model.tool == .select },
-                set: { if $0 { model.tool = .select } }
-            ))
-            Toggle("Hand", systemImage: "hand.raised", isOn: Binding(
-                get: { model.tool == .hand },
-                set: { if $0 { model.tool = .hand } }
+            Toggle("Flow", systemImage: FlowButton.symbol, isOn: Binding(
+                get: { model.canvasMode == .flow },
+                set: { isOn in withAnimation(.smooth(duration: 0.25)) { model.setCanvasMode(isOn ? .flow : .design) } }
             ))
             Divider()
+        } label: {
+            ToolIcon(symbol: "ellipsis")
+        }
+        .accessibilityLabel("Tools")
+    }
+}
+
+private struct AddingMenu<Leading: View, Label: View>: View {
+    @Environment(AppModel.self) private var model
+    @State private var isLibraryOpen = false
+    @State private var files = FilesPicker()
+    @State private var isPickingPhoto = false
+    @State private var report: A2UIImportReport?
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        Menu {
+            leading
             Button("Text", systemImage: "character.textbox") {
                 withAnimation(.smooth(duration: 0.3)) { model.addText() }
             }
@@ -218,14 +205,14 @@ private struct ToolsMenu: View {
                 withAnimation(.smooth(duration: 0.3)) { model.addStickyNote() }
             }
             Button("Library", systemImage: "square.on.circle") { isLibraryOpen = true }
-            Menu("Add Image or A2UI", systemImage: "paperclip") {
+            Section {
                 ImageSources(files: $files, isPickingPhoto: $isPickingPhoto)
-                A2UISources(files: $files, report: $report)
             }
+            A2UISources(files: $files, report: $report)
         } label: {
-            ToolIcon(symbol: "ellipsis")
+            label
         }
-        .accessibilityLabel("Tools")
+        .buttonStyle(.plain)
         .popover(isPresented: $isLibraryOpen) {
             LibraryPopover(isPresented: $isLibraryOpen)
         }
@@ -368,14 +355,8 @@ private struct ActionsBar: View {
 
     var body: some View {
         ToolbarPill {
-            if holdsTools { ToolsMenu() }
+            if holdsTools { ToolsMenu() } else { FlowButton() }
             ShareMenu()
-            CanvasModeToggle()
-            if model.canvasMode == .flow || model.isPreviewing {
-                ToolButton(symbol: "qrcode", label: "Share Flow") {
-                    model.openFlowShare()
-                }
-            }
             ToolButton(symbol: model.isPreviewing ? "stop.fill" : "play.fill", label: model.isPreviewing ? "Stop preview" : "Preview",
                        isActive: model.isPreviewing) {
                 if model.isPreviewing { model.stopPreview() } else { model.startPreview() }
@@ -392,31 +373,14 @@ private struct ActionsBar: View {
     }
 }
 
-private struct CanvasModeToggle: View {
+private struct FlowButton: View {
+    static let symbol = "point.3.connected.trianglepath.dotted"
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HStack(spacing: 0) {
-            modeButton("Design", mode: .design)
-            modeButton("Flow", mode: .flow)
+        let isOn = model.canvasMode == .flow
+        ToolButton(symbol: Self.symbol, label: "Flow", isActive: isOn) {
+            withAnimation(.smooth(duration: 0.25)) { model.setCanvasMode(isOn ? .design : .flow) }
         }
-        .padding(2)
-        .background(.quaternary, in: .capsule)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Canvas mode")
-    }
-
-    private func modeButton(_ title: String, mode: AppModel.CanvasMode) -> some View {
-        let isOn = model.canvasMode == mode
-        return Button(title) {
-            withAnimation(.smooth(duration: 0.25)) { model.setCanvasMode(mode) }
-        }
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(isOn ? Color.primary : Color.secondary)
-        .padding(.horizontal, 10)
-        .frame(height: 32)
-        .background(isOn ? AnyShapeStyle(.background) : AnyShapeStyle(.clear), in: .capsule)
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

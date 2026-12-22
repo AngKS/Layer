@@ -78,9 +78,9 @@ final class A2UIImportUITests: XCTestCase {
         openNewDesign()
         UIPasteboard.general.string = Self.loginForm
 
-        control("Add Image or A2UI").tap()
+        control("Add").tap()
         let paste = app.buttons["Paste"].firstMatch
-        XCTAssertTrue(paste.waitForExistence(timeout: 5), "the paperclip should offer Paste in its A2UI section")
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "the Add menu should offer Paste in its A2UI section")
         XCTAssertTrue(app.buttons["Import A2UI…"].exists, "and Import A2UI… beside it")
         paste.tap()
 
@@ -100,9 +100,9 @@ final class A2UIImportUITests: XCTestCase {
         openNewDesign()
         UIPasteboard.general.string = Self.browseAndBooking
 
-        control("Add Image or A2UI").tap()
+        control("Add").tap()
         let paste = app.buttons["Paste"].firstMatch
-        XCTAssertTrue(paste.waitForExistence(timeout: 5), "the paperclip should offer Paste in its A2UI section")
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "the Add menu should offer Paste in its A2UI section")
         paste.tap()
 
         let actions = app.staticTexts["Actions aren't run in Layer"]
@@ -146,9 +146,9 @@ final class A2UIImportUITests: XCTestCase {
 
     func testImportA2UIOpensFiles() {
         openNewDesign()
-        control("Add Image or A2UI").tap()
+        control("Add").tap()
         let importA2UI = app.buttons["Import A2UI…"].firstMatch
-        XCTAssertTrue(importA2UI.waitForExistence(timeout: 5), "the paperclip should offer Import A2UI…")
+        XCTAssertTrue(importA2UI.waitForExistence(timeout: 5), "the Add menu should offer Import A2UI…")
         importA2UI.tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10) || app.buttons["Cancel"].waitForExistence(timeout: 5),
                       "Files should open to pick A2UI")

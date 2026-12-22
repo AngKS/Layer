@@ -9,7 +9,6 @@ struct CanvasScreen: View {
 
     var body: some View {
         let accent = Theme.accent.color
-        let isCompact = model.isCompactWidth
         let usesSheets = model.isCompactSizeClass
         let isInCall = model.isInVoiceCall
         ZStack(alignment: .topLeading) {
@@ -139,19 +138,17 @@ struct CanvasScreen: View {
                 .environment(model)
         }
         .overlay {
-            if !isInCall {
-                ViewControls()
-                    .reportsChromeFrame("view controls", to: model)
+            if usesSheets {
+                VStack(alignment: .trailing, spacing: 12) {
+                    phoneButton
+                    viewControls
+                }
+                .modifier(BottomCorner(edge: .trailing))
+            } else {
+                viewControls
                     .modifier(BottomCorner(edge: .leading))
-                    .transition(.opacity)
-            }
-        }
-        .overlay {
-            if isCompact, model.offersVoiceMode {
-                PhoneButton()
-                    .reportsChromeFrame("phone button", to: model)
+                phoneButton
                     .modifier(BottomCorner(edge: .trailing))
-                    .transition(.opacity)
             }
         }
         .overlay(alignment: .bottom) {
@@ -164,6 +161,22 @@ struct CanvasScreen: View {
                 .ignoresSafeArea()
         }
         .modifier(CanvasEvents(model: model, undoManager: undoManager))
+    }
+
+    @ViewBuilder private var phoneButton: some View {
+        if model.isCompactWidth, model.offersVoiceMode {
+            PhoneButton()
+                .reportsChromeFrame("phone button", to: model)
+                .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private var viewControls: some View {
+        if !model.isInVoiceCall {
+            ViewControls()
+                .reportsChromeFrame("view controls", to: model)
+                .transition(.opacity)
+        }
     }
 
     private var panelRoom: CGFloat {

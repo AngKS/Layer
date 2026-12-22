@@ -316,7 +316,7 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
         control("Layers").tap()
 
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
         search.tap()
@@ -337,7 +337,7 @@ final class SketchFlowUITests: XCTestCase {
         stroke(open, CGPoint(x: center.x, y: center.y - 120))
         XCTAssertTrue(waitForDisappearance(of: app.staticTexts["Canvas"]), "the symbol should be back on the frame")
 
-        control("Text").tap()
+        addFromMenu("Text")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == \'200 × 24\'", timeout: 5), "new text should be selected")
         point(CGPoint(x: 800, y: 600)).tap()
         point(CGPoint(x: 800, y: 600)).tap()
@@ -354,7 +354,7 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(labelContaining("Image(systemName: \"heart.fill\")")).firstMatch.exists)
         app.buttons.matching(NSPredicate(format: "label == 'Layers' AND identifier == ''")).firstMatch.tap()
 
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == \'150 × 150\'", timeout: 5))
         XCTAssertTrue(app.staticTexts["Sticky Note"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Canvas"].exists, "a sticky note belongs to the canvas, not the frame")
@@ -371,9 +371,9 @@ final class SketchFlowUITests: XCTestCase {
 
     func testImagesComeFromImagePlaygroundPhotosOrFiles() {
         openNewDesign()
-        control("Add Image or A2UI").tap()
-        XCTAssertTrue(app.buttons["Photos"].waitForExistence(timeout: 5), "the paperclip should offer Photos")
-        XCTAssertTrue(app.buttons["Files"].exists, "the paperclip should offer Files")
+        control("Add").tap()
+        XCTAssertTrue(app.buttons["Photos"].waitForExistence(timeout: 5), "the Add menu should offer Photos")
+        XCTAssertTrue(app.buttons["Files"].exists, "the Add menu should offer Files")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Add Image menu"
         screenshot.lifetime = .keepAlways
@@ -512,7 +512,7 @@ final class SketchFlowUITests: XCTestCase {
     func testThePaletteComesBackWhenTypingEndsInDraw() {
         app.launchArguments += ["-fingerDraws", "NO"]
         openNewDesign()
-        control("Text").tap()
+        addFromMenu("Text")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '200 × 24'", timeout: 5), "new text should be selected")
         app.otherElements["PopoverDismissRegion"].firstMatch.tap()
         let palette = app.buttons["Magic Pen"].firstMatch
@@ -713,7 +713,7 @@ final class SketchFlowUITests: XCTestCase {
 
     func testTheLibraryHasTabsAndThingsAreDraggedFromItOntoTheCanvas() {
         openNewDesign()
-        control("Library").tap()
+        addFromMenu("Library")
         XCTAssertTrue(app.textFields["Search the library"].waitForExistence(timeout: 5), "the library should open")
         for tab in ["Icons", "Wireframes", "Shapes", "Components"] {
             app.buttons[tab].tap()
@@ -737,7 +737,7 @@ final class SketchFlowUITests: XCTestCase {
         add(dropped)
 
         let search = app.textFields["Search the library"]
-        if !search.exists { control("Library").tap() }
+        if !search.exists { addFromMenu("Library") }
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("toggle")
@@ -753,7 +753,7 @@ final class SketchFlowUITests: XCTestCase {
         box(sketch)
         convert()
         XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
         search.tap()
@@ -804,8 +804,7 @@ final class SketchFlowUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(window.width, window.height)
         let controls = [
-            "Designs", "Board title", "Layers", "Draw", "Text", "Sticky note", "Library", "Add Image or A2UI",
-            "Share", "Zoom", "Magic Pen",
+            "Designs", "Board title", "Layers", "Draw", "Add", "Flow", "Share", "Preview", "Zoom", "Magic Pen",
         ]
         for label in controls {
             XCTAssertTrue(control(label).isHittable, "\(label) should be on screen and tappable")
@@ -1040,7 +1039,7 @@ final class SketchFlowUITests: XCTestCase {
         addAButtonAndOpenTheFormatPanel("tab bar")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '353 × 56'", timeout: 5), "a new tab bar should be 353 × 56")
 
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open again")
         search.tap()
@@ -1121,7 +1120,7 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(wait(for: selectionElement, toHave: "value BEGINSWITH '2 items'", timeout: 5))
         control("Group").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value BEGINSWITH 'Group · '", timeout: 5))
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -1168,16 +1167,16 @@ final class SketchFlowUITests: XCTestCase {
         let second = centre
         let third = CGPoint(x: centre.x + 220, y: centre.y + 150)
 
-        control("Text").tap()
+        addFromMenu("Text")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '200 × 24'", timeout: 5))
         clearSelection()
         point(centre).tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '200 × 24'", timeout: 5))
         stroke(centre, first)
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
@@ -1205,13 +1204,13 @@ final class SketchFlowUITests: XCTestCase {
         let centre = CGPoint(x: window.midX, y: window.midY)
         let other = CGPoint(x: centre.x, y: centre.y + 200)
 
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         stroke(centre, other)
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
 
@@ -1246,7 +1245,7 @@ final class SketchFlowUITests: XCTestCase {
         let centre = CGPoint(x: window.midX, y: window.midY)
         let other = CGPoint(x: centre.x, y: centre.y + 200)
 
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
@@ -1258,7 +1257,7 @@ final class SketchFlowUITests: XCTestCase {
         }
         XCTAssertTrue(control("Unlock").exists, "the note should lock")
 
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
 
         XCTAssertTrue(control("Group").waitForExistence(timeout: 5), "one thing should be offered Group")
@@ -1300,10 +1299,10 @@ final class SketchFlowUITests: XCTestCase {
         convert()
         XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
 
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         for _ in 0..<3 where layerRow("Sticky Note") == nil {
             control("Layers").tap()
@@ -1358,13 +1357,13 @@ final class SketchFlowUITests: XCTestCase {
         let centre = CGPoint(x: window.midX, y: window.midY)
         let other = CGPoint(x: centre.x, y: centre.y + 200)
 
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         stroke(centre, other)
-        control("Sticky note").tap()
+        addFromMenu("Sticky Note")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
 
@@ -1451,7 +1450,7 @@ final class SketchFlowUITests: XCTestCase {
         let text = onScreen((200, 200)), heart = onScreen((200, 300))
 
         addText(movedTo: text)
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -1489,7 +1488,7 @@ final class SketchFlowUITests: XCTestCase {
     private func addText(movedTo place: CGPoint) {
         let window = app.windows.firstMatch.frame
         let centre = CGPoint(x: window.midX, y: window.midY)
-        control("Text").tap()
+        addFromMenu("Text")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '200 × 24'", timeout: 5), "a new text should be selected")
         clearSelection()
         point(centre).tap()
@@ -1556,7 +1555,7 @@ return }
     }
 
     private func addButtonFromTheLibrary() {
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
         let component = app.buttons["Button"].firstMatch
@@ -1632,7 +1631,7 @@ return }
         box(sketch)
         convert()
         XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
-        control("Library").tap()
+        addFromMenu("Library")
         let search = app.textFields["Search the library"]
         XCTAssertTrue(search.waitForExistence(timeout: 5), "the library should open")
         search.tap()
@@ -1793,13 +1792,20 @@ return }
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    private func addFromMenu(_ item: String) {
+        control("Add").tap()
+        let choice = app.buttons[item].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "the Add menu should offer \(item)")
+        choice.tap()
+    }
+
     private func scrubZoom(by width: CGFloat) {
         let start = control("Zoom").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.6, thenDragTo: start.withOffset(CGVector(dx: width, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
     private func addFrame(_ device: String) {
-        control("Library").tap()
+        addFromMenu("Library")
         let tab = app.buttons["Wireframes"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "the library should open")
         tab.tap()
