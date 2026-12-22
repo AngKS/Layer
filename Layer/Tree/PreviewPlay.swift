@@ -169,6 +169,12 @@ enum PreviewPlay {
             .map { Target(node: $0.node, instanceID: $0.instanceID) }
     }
 
+    static func hit(_ point: CGPoint, on screen: TreeScreen, during session: Session, components: [UserComponent]) -> Target? {
+        var released = session
+        released.pressed = nil
+        return hit(point, in: applyingLive(released, to: screen, components: components).root, components: components)
+    }
+
     static func toggling(_ target: Target, in session: Session, documentOn: Bool) -> Session {
         guard isStateful(target.node), target.node.controlState != .disabled else { return session }
         var next = session
