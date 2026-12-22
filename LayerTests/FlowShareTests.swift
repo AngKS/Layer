@@ -3,7 +3,7 @@ import Foundation
 import Testing
 import UIKit
 
-@Suite struct FlowShareTests {
+@Suite(.serialized) struct FlowShareTests {
     @Test func gzipRoundTripsJSON() throws {
         let original = Data(#"{"schemaVersion":1,"screens":[]}"#.utf8)
         let compressed = try FlowGzip.compress(original)
