@@ -335,6 +335,7 @@ final class DesignStore {
         let goesOnScreens = placed.node.isContainer || placed.node.kind.belongsOnScreens
         let target = goesOnScreens ? treeScreen(at: middle) : nil
         let host: NodeRef.Host = target.map { .screen($0.id) } ?? .canvas
+        if host != ref.host, let target, !canvas.keepsLayout { loosen([target.root.id]) }
         guard host != ref.host, move(ref.node, to: target.map { .screen($0.id) } ?? .canvas) else { return ref }
         return self.ref(of: ref.node) ?? ref
     }

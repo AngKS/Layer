@@ -69,13 +69,12 @@ struct FlowPlayer: View {
 
     private func spot(_ point: CGPoint, in room: CGSize) -> (screen: TreeScreen, point: CGPoint)? {
         guard isSettled, let screen = shownScreen else { return nil }
-        let live = PreviewPlay.applyingLive(session, to: screen, components: tree.components)
-        return (live, FlowStage.screenPoint(point, on: tree.device(of: screen).size, in: room))
+        return (screen, FlowStage.screenPoint(point, on: tree.device(of: screen).size, in: room))
     }
 
     private func target(at point: CGPoint, in room: CGSize) -> PreviewPlay.Target? {
         guard let spot = spot(point, in: room) else { return nil }
-        return PreviewPlay.hit(spot.point, in: spot.screen.root, components: tree.components)
+        return PreviewPlay.hit(spot.point, on: spot.screen, during: session, components: tree.components)
     }
 
     private func press(at point: CGPoint?, in room: CGSize) {
@@ -99,7 +98,9 @@ struct FlowPlayer: View {
         if isSideways, session.canPop, isFromLeadingEdge(movement.start, in: room), movement.translation.width > 0 {
             lift(to: PreviewPlay.goingBack(session), along: .horizontal)
         } else if isSideways, let spot = spot(movement.start, in: room),
-                  let area = PreviewPlay.scrollArea(at: spot.point, in: spot.screen, scrolled: session.scrolls, components: tree.components) {
+                  let area = PreviewPlay.scrollArea(at: spot.point,
+                                                    in: PreviewPlay.applyingLive(session, to: spot.screen, components: tree.components),
+                                                    scrolled: session.scrolls, components: tree.components) {
             drag = .scroll(area, from: session.scrolls[area.slot] ?? 0)
         } else if !isSideways, session.presentsSheet, movement.translation.height > 0 {
             lift(to: PreviewPlay.closingModal(session), along: .vertical)

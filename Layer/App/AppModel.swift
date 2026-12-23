@@ -63,6 +63,8 @@ final class AppModel {
         var instanceID: UUID?
         var outerID: UUID?
         var sourceScreenID: UUID
+
+        var itemID: FlowItem.ID { FlowItem.ID(nodeID: nodeID, instanceID: instanceID, outerID: outerID) }
     }
 
     struct FlowDraft: Equatable, Sendable {
@@ -138,6 +140,7 @@ final class AppModel {
                 turnSession = nil
                 if !isRehosting, !isTwisting { endTurn() }
             }
+            if selection != oldValue, canvasMode == .flow { flowLink = flowLinkOfSelection }
             if selection == nil, flowLink == nil, isInspectorOpen {
                 withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = false }
             }
@@ -164,6 +167,8 @@ final class AppModel {
         didSet { if isInspectorOpen, fitsOnePanel { isLayersOpen = false } }
     }
     var isBoardMenuOpen = false
+    var isDescribingScreen = false
+    var isLibraryOpen = false
     var isPreviewing: Bool { previewStart != nil }
     var previewStart: UUID?
     var canvasMode: CanvasMode = .design {

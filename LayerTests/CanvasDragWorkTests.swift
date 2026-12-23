@@ -198,7 +198,10 @@ struct CanvasDragWorkTests {
         model.canvasSize = CGSize(width: 1210, height: 834)
         model.tool = .select
         let store = model.store
-        store.updateCanvas { $0.snapsToGuides = false }
+        store.updateCanvas {
+            $0.snapsToGuides = false
+            $0.keepsLayout = true
+        }
         let drags = CanvasDrags()
         model.drags = drags
         model.selection = CanvasSelection([.screen(first.id), .element(try #require(store.ref(of: loose.id))),

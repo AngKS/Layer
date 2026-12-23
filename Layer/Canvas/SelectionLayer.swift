@@ -267,6 +267,7 @@ final class CanvasDrags {
     @ObservationIgnored private var oneThing: (ref: NodeRef, placement: Placement)?
     @ObservationIgnored private var startBoxes: [UUID: TurnedRect] = [:]
     @ObservationIgnored private var isInItsGroupsBox = false
+    @ObservationIgnored private var isLoosened = false
     @ObservationIgnored private var pinnedDrag: (height: CGFloat, staysPinned: Bool)?
 
     var isDragging: Bool { session != nil }
@@ -356,14 +357,14 @@ final class CanvasDrags {
 
     private func endAbandoned(model: AppModel, keeping: Set<CanvasSelection> = []) {
         let landing = findsNewHome ? dragged.filter { !keeping.contains($0) } : []
-        let drop = oneThing.map { _ in (lift: lift, target: dropTarget, staying: isInItsGroupsBox) }
+        let drop = oneThing.map { _ in self.drop(in: model) }
         let step = edit ?? handedOver
         finish(model: model)
         if !landing.isEmpty {
             model.store.act(for: step) {
                 if let drop {
                     model.rehost(landing) {
-                        Self.land($0, lift: drop.lift, at: drop.target, stayingInItsGroup: drop.staying, in: model.store)
+                        Self.land($0, drop, in: model.store)
                     }
                 } else {
                     model.rehost(landing)
@@ -395,6 +396,7 @@ final class CanvasDrags {
         oneThing = nil
         startBoxes = [:]
         isInItsGroupsBox = false
+        isLoosened = false
         pinnedDrag = nil
         lifted = nil
         if lift != nil { lift = nil }
@@ -415,35 +417,80 @@ final class CanvasDrags {
         moved.translation = translation
         let centre = placement.canvasPoint(for: CGPoint(x: moved.start.midX + translation.width, y: moved.start.midY + translation.height))
         moved.target = TreeDrop.target(for: moved.ref.node, at: finger, centre: centre, in: model.store.tree, index: model.store.index)
+        if !Self.keepsLayout(model), case .insert(let parent, _, _) = moved.target, parent != model.store.parent(of: moved.ref.node) {
+            moved.target = .free(on: Self.host(at: centre, for: moved.ref, in: model.store))
+        }
         if lift != moved { lift = moved }
         if dropTarget != moved.target { dropTarget = moved.target }
     }
 
     private func aim(_ ref: NodeRef, centre: CGPoint, finger: CGPoint, model: AppModel) -> Bool {
-        let target = TreeDrop.target(for: ref.node, at: finger, centre: centre, in: model.store.tree, index: model.store.index,
+        var target = TreeDrop.target(for: ref.node, at: finger, centre: centre, in: model.store.tree, index: model.store.index,
                                      startBoxes: startBoxes)
+        if !Self.keepsLayout(model), case .insert = target { target = .free(on: ref.host) }
         if dropTarget != target { dropTarget = target }
         isInItsGroupsBox = startBoxes.values.contains { $0.contains(finger) }
         if case .insert = target { return true }
         return false
     }
 
-    private static func land(_ ref: NodeRef, lift: Lift?, at target: TreeDrop.Target?,
-                             stayingInItsGroup: Bool = false, in store: DesignStore) {
+    private struct Drop {
+        var lift: Lift?
+        var target: TreeDrop.Target?
+        var staysInItsGroup: Bool
+        var isLoosened: Bool
+        var keepsLayout: Bool
+    }
+
+    private static func keepsLayout(_ model: AppModel) -> Bool {
+        model.store.canvas.keepsLayout || model.generation != nil
+    }
+
+    private func drop(in model: AppModel) -> Drop {
+        Drop(lift: lift, target: dropTarget, staysInItsGroup: isInItsGroupsBox, isLoosened: isLoosened,
+             keepsLayout: Self.keepsLayout(model))
+    }
+
+    private static func host(at centre: CGPoint, for ref: NodeRef, in store: DesignStore) -> TreeIndex.Host {
+        guard let node = store.node(ref.node), node.isContainer || node.kind.belongsOnScreens,
+              let screen = store.treeScreen(at: centre) else { return .canvas }
+        return .screen(screen.id)
+    }
+
+    private func loosen(_ refs: [NodeRef], model: AppModel) {
+        let store = model.store
+        guard !Self.keepsLayout(model) else { return }
+        let held = refs.filter { ref in
+            guard store.placed(ref)?.isLaidOut == true else { return false }
+            let holder = store.index[ref.node]?.parent.flatMap { store.index.node($0, in: store.tree) }
+            return holder?.scrolls != true
+        }
+        guard !held.isEmpty else { return }
+        store.act(for: edit) { store.loosen(around: held.map(\.node)) }
+        isLoosened = true
+    }
+
+    private static func land(_ ref: NodeRef, _ drop: Drop, in store: DesignStore) {
+        let lift = drop.lift
         if let lift, let node = store.node(ref.node), node.pin != nil,
            Pinning.comesLoose(by: lift.translation, height: lift.start.height, staysPinned: node.kind.spec.staysPinned) {
             store.update(ref.node) { $0.pin = nil }
         }
-        switch target {
+        switch drop.target {
         case .insert(let parent, let index, _):
             let isWhereItIs = store.parent(of: ref.node) == parent && store.index[ref.node]?.siblingIndex == index
             if !isWhereItIs { store.move(ref.node, to: parent, at: index) }
         case .free(let host) where lift != nil:
             guard let lift, let placement = store.placed(ref.node)?.placement else { return }
+            if case .screen(let id) = host, !drop.keepsLayout, let screen = store.treeScreen(id) { store.loosen([screen.root.id]) }
             let letGo = CGPoint(x: lift.start.midX + lift.translation.width, y: lift.start.midY + lift.translation.height)
             store.takeOut(ref.node, to: host, centredAt: placement.canvasPoint(for: letGo))
         case .free, nil:
-            if !stayingInItsGroup { store.rehost(ref) }
+            guard !drop.staysInItsGroup, let centre = store.placed(ref)?.canvasShape.centre else { return }
+            let now = store.rehost(ref)
+            if drop.isLoosened, now.host == ref.host, (store.index[ref.node]?.path.count ?? 0) > 1 {
+                store.takeOut(ref.node, to: host(at: centre, for: ref, in: store), centredAt: centre)
+            }
         }
     }
 
@@ -548,12 +595,16 @@ final class CanvasDrags {
         let turn = begins(owner, at: start, moving: [.element(ref)], model: model)
         guard turn != .ignored else { return }
         if turn == .new {
-            guard let placed = model.store.placed(ref), !placed.isLocked else {
+            guard var placed = model.store.placed(ref), !placed.isLocked else {
                 session = nil
                 leaveAlone(owner, startingAt: start)
                 return
             }
             beginEdit(model: model, named: findsNewHome ? String(localized: "Move") : String(localized: "Resize"))
+            if findsNewHome {
+                loosen([ref], model: model)
+                placed = model.store.placed(ref) ?? placed
+            }
             dragged = [.element(ref)]
             self.findsNewHome = findsNewHome
             model.selection = .element(ref)
@@ -621,11 +672,11 @@ final class CanvasDrags {
 
     func dropElement(_ ref: NodeRef, findsNewHome: Bool, owner: Owner, model: AppModel) {
         guard ends(owner) else { return }
-        let (lift, target, staying) = (lift, dropTarget, isInItsGroupsBox)
+        let drop = drop(in: model)
         finish(model: model)
         if findsNewHome {
             let store = model.store
-            store.act(for: edit) { Self.land(ref, lift: lift, at: target, stayingInItsGroup: staying, in: store) }
+            store.act(for: edit) { Self.land(ref, drop, in: store) }
             model.selection = .element(store.ref(of: ref.node) ?? ref)
         }
         endEdit(model: model)
@@ -694,6 +745,8 @@ final class CanvasDrags {
             beginEdit(model: model)
             if let selects { model.selection = selects }
             model.selectionWillMove()
+            loosen(model.selectedThings.filter { !model.store.isLocked($0) }.compactMap { if case .element(let ref) = $0 { ref } else { nil } },
+                   model: model)
             var origins: [CanvasSelection: CGRect] = [:]
             for thing in model.selectedThings where !model.store.isLocked(thing) {
                 origins[thing] = model.store.canvasFrame(of: thing)
@@ -751,12 +804,13 @@ final class CanvasDrags {
 
     func dropGroup(owner: Owner, model: AppModel) {
         guard ends(owner) else { return }
-        let drop = oneThing.map { _ in (things: dragged, lift: lift, target: dropTarget, staying: isInItsGroupsBox) }
+        let things = dragged
+        let drop = oneThing.map { _ in self.drop(in: model) }
         finish(model: model)
         model.store.act(for: edit) {
             if let drop {
-                model.rehost(drop.things) {
-                    Self.land($0, lift: drop.lift, at: drop.target, stayingInItsGroup: drop.staying, in: model.store)
+                model.rehost(things) {
+                    Self.land($0, drop, in: model.store)
                 }
             } else {
                 model.rehostSelection()

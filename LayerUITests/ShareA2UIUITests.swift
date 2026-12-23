@@ -21,7 +21,9 @@ final class ShareA2UIUITests: XCTestCase {
         newDesign?.tap()
         XCTAssertTrue(control(app, "Draw").waitForExistence(timeout: 20), "creating a design should open its canvas")
 
-        control(app, "Library").tap()
+        control(app, "Add").tap()
+        XCTAssertTrue(app.buttons["Library"].waitForExistence(timeout: 5), "the Add menu should offer the library")
+        app.buttons["Library"].tap()
         let tab = app.buttons["Wireframes"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "the library should open")
         tab.tap()

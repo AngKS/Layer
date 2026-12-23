@@ -303,6 +303,33 @@ struct ScrubbingAFieldTests {
         #expect(rotation.value == 7)
     }
 
+    @Test func aTwoFingerSwipeAdjustsTheFieldItIsOver() {
+        let scrubber = Scrubber()
+        var ends = 0
+        scrubber.onEnd = { ends += 1 }
+        let opacity = ScrubbedField(50)
+        let catcher = SwipeCatcher.CatchingView(frame: CGRect(x: 0, y: 0, width: 80, height: 32))
+        catcher.scrubber = scrubber
+        catcher.target = opacity.target("Opacity", at: catcher.frame, range: 0...100)
+
+        catcher.swiped(.began, by: 0)
+        catcher.swiped(.changed, by: 3 * Scrubber.pointsPerStep)
+        #expect(opacity.value == 53)
+        scrubber.hover(.began, roll: .zero)
+        scrubber.hover(.changed, roll: .zero)
+        #expect(opacity.value == 53, "a pointer resting over the panel has no roll to turn the number by")
+        catcher.swiped(.ended, by: 3 * Scrubber.pointsPerStep)
+        #expect(scrubber.target == nil && ends == 1)
+        #expect(catcher.hitTest(CGPoint(x: 10, y: 10), with: nil) == nil, "touches go to the field beneath")
+        #expect(SwipeCatcher.CatchingView.isSideways(CGPoint(x: 9, y: 2), speed: .zero))
+        #expect(!SwipeCatcher.CatchingView.isSideways(CGPoint(x: 2, y: 9), speed: .zero), "an upright swipe scrolls the panel")
+    }
+
+    @Test func choicesThatDontFitBecomeAMenu() {
+        #expect(PanelSegments.fit(["Fit", "Fill", "Fixed"]))
+        #expect(!PanelSegments.fit(["None", "Square", "4:3", "16:9", "3:4"]))
+    }
+
     @Test func aFingerHoldingAnotherFieldScrubsThatOne() {
         let scrubber = Scrubber()
         var begins = 0

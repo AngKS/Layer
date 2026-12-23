@@ -77,15 +77,19 @@ struct PropertyControls: View {
             }
         case .segmented(let label, _):
             if case .choice(let words) = property.type {
-                Picker(label, selection: Binding(
+                let word = Binding(
                     get: { chosen(of: property) ?? words.first ?? "" },
                     set: { word in change { $0.set(property.key, to: .text(word)) } }
-                )) {
-                    ForEach(words, id: \.self) { word in
-                        Text(PropertySpec.choiceName(word)).tag(word)
+                )
+                let choices = ForEach(words, id: \.self) { Text(PropertySpec.choiceName($0)).tag($0) }
+                if PanelSegments.fit(words.map(PropertySpec.choiceName)) {
+                    Picker(label, selection: word) { choices }
+                        .pickerStyle(.segmented)
+                } else {
+                    PanelRow(label) {
+                        PanelMenu(label, shown: PropertySpec.choiceName(word.wrappedValue), selection: word) { choices }
                     }
                 }
-                .pickerStyle(.segmented)
             }
         case .list(let label, let maximum):
             ListEditor(label: label, maximum: maximum, words: words(of: property.key)) { list in

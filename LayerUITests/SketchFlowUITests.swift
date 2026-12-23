@@ -354,7 +354,7 @@ final class SketchFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(labelContaining("Image(systemName: \"heart.fill\")")).firstMatch.exists)
         app.buttons.matching(NSPredicate(format: "label == 'Layers' AND identifier == ''")).firstMatch.tap()
 
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == \'150 × 150\'", timeout: 5))
         XCTAssertTrue(app.staticTexts["Sticky Note"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Canvas"].exists, "a sticky note belongs to the canvas, not the frame")
@@ -804,7 +804,7 @@ final class SketchFlowUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(window.width, window.height)
         let controls = [
-            "Designs", "Board title", "Layers", "Draw", "Add", "Flow", "Share", "Preview", "Zoom", "Magic Pen",
+            "Designs", "Board title", "Layers", "Draw", "Add Sticky Note", "Describe a Screen", "Add", "Flow", "Share", "Zoom", "Magic Pen",
         ]
         for label in controls {
             XCTAssertTrue(control(label).isHittable, "\(label) should be on screen and tappable")
@@ -1060,13 +1060,32 @@ final class SketchFlowUITests: XCTestCase {
     func testAnImagesAspectIsSetFromTheFormatPanel() {
         _ = addAButtonAndOpenTheFormatPanel("image")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 120'", timeout: 5), "a new image should be 333 × 120")
-        let wide = app.buttons["16:9"]
-        XCTAssertTrue(wide.waitForExistence(timeout: 5), "the format panel should offer the image's aspect")
-        wide.tap()
+        attach("image-format-panel")
+        chooseAspect("16:9")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 187'", timeout: 5), "a 16:9 image 333 wide should be 187 tall")
-        app.buttons["Square"].tap()
+        chooseAspect("Square")
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '333 × 333'", timeout: 5), "a square image should be as tall as it is wide")
         XCTAssertTrue(wait(for: control("H"), toHave: "enabled == false", timeout: 5), "an image that keeps a shape should have no height of its own")
+    }
+
+    private func chooseAspect(_ name: String) {
+        let menu = app.buttons["Aspect"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "the format panel should offer the image's aspect")
+        menu.tap()
+        let choice = app.buttons[name].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.tap()
+    }
+
+    func testATwoFingerSwipeAdjustsTheNumberUnderThePointer() throws {
+        try XCTSkipUnless(XCUIDevice.shared.supportsPointerInteraction)
+        _ = addAButtonAndOpenTheFormatPanel()
+        let opacity = control("Opacity")
+        XCTAssertTrue(wait(for: opacity, toHave: "value == '100'", timeout: 5))
+        opacity.hover()
+        opacity.scroll(byDeltaX: 120, deltaY: 0)
+        XCTAssertTrue(wait(for: opacity, toHave: "value != '100'", timeout: 5), "a sideways swipe over the number should change it")
+        attach("swiped-opacity")
     }
 
     private func setPinnedToTheBottom(_ isOn: Bool) {
@@ -1173,10 +1192,10 @@ final class SketchFlowUITests: XCTestCase {
         point(centre).tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '200 × 24'", timeout: 5))
         stroke(centre, first)
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
@@ -1204,13 +1223,13 @@ final class SketchFlowUITests: XCTestCase {
         let centre = CGPoint(x: window.midX, y: window.midY)
         let other = CGPoint(x: centre.x, y: centre.y + 200)
 
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         stroke(centre, other)
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
 
@@ -1245,7 +1264,7 @@ final class SketchFlowUITests: XCTestCase {
         let centre = CGPoint(x: window.midX, y: window.midY)
         let other = CGPoint(x: centre.x, y: centre.y + 200)
 
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
@@ -1257,7 +1276,7 @@ final class SketchFlowUITests: XCTestCase {
         }
         XCTAssertTrue(control("Unlock").exists, "the note should lock")
 
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
 
         XCTAssertTrue(control("Group").waitForExistence(timeout: 5), "one thing should be offered Group")
@@ -1299,10 +1318,10 @@ final class SketchFlowUITests: XCTestCase {
         convert()
         XCTAssertTrue(app.staticTexts["Screen 1"].waitForExistence(timeout: 10))
 
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         for _ in 0..<3 where layerRow("Sticky Note") == nil {
             control("Layers").tap()
@@ -1357,13 +1376,13 @@ final class SketchFlowUITests: XCTestCase {
         let centre = CGPoint(x: window.midX, y: window.midY)
         let other = CGPoint(x: centre.x, y: centre.y + 200)
 
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
         point(centre).tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         stroke(centre, other)
-        addFromMenu("Sticky Note")
+        control("Add Sticky Note").tap()
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '150 × 150'", timeout: 5))
         clearSelection()
 
@@ -1440,7 +1459,7 @@ final class SketchFlowUITests: XCTestCase {
         attach("sketched-milestone-code")
     }
 
-    func testDraggingAThingInAColumnReordersIt() {
+    func testDraggingAThingInAColumnReordersItWhenRowsAndColumnsAreKept() {
         openNewDesign()
         box(sketch)
         convert()
@@ -1473,6 +1492,13 @@ final class SketchFlowUITests: XCTestCase {
         attach("column-made")
 
         clearSelection()
+        control("Board title").tap()
+        app.buttons["Canvas"].tap()
+        let keeps = app.switches["Keep Rows and Columns"]
+        XCTAssertTrue(keeps.waitForExistence(timeout: 5))
+        (keeps.switches.firstMatch.exists ? keeps.switches.firstMatch : keeps).tap()
+        attach("canvas-settings")
+        closeMenu()
         point(text).press(forDuration: 0.02)
         point(text).press(forDuration: 0.02)
         XCTAssertTrue(wait(for: selectionElement, toHave: "value == '200 × 24'", timeout: 5), "two quick presses should select the text in the column, not \(String(describing: selectionElement.value))")

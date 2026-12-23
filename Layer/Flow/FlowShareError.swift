@@ -26,7 +26,7 @@ enum FlowShareError: Error, Equatable, Sendable {
         case .serverUnavailable:
             "The prototype service is unavailable. Try again later."
         case .missingUploadToken:
-            "Sharing needs an upload token. Copy Config/Secrets.xcconfig.example to Config/Secrets.xcconfig and set LAYER_FLOW_UPLOAD_TOKEN from ~/.layer-secrets/upload-token."
+            "Sharing isn't set up in this version of Layer."
         case .invalidResponse:
             "The prototype service returned a response Layer could not read."
         case .transport:

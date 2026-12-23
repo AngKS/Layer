@@ -56,14 +56,11 @@ struct TopBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                TitleBar()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ToolsBar()
-                ActionsBar()
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .onAppear { model.isCompactWidth = false }
+            wide(TitleBar())
+            wide(TitleBar(idealTitleWidth: 90))
+                .environment(\.isToolbarTight, true)
+            wide(TitleBar(idealTitleWidth: 90), namesDescribing: false)
+                .environment(\.isToolbarTight, true)
             HStack(spacing: 8) {
                 TitleBar(isCutToFit: true)
                 Spacer(minLength: 0)
@@ -74,12 +71,24 @@ struct TopBar: View {
         }
         .containerCornerOffset(.leading, sizeToFit: true)
     }
+
+    private func wide(_ title: TitleBar, namesDescribing: Bool = true) -> some View {
+        HStack(spacing: 12) {
+            title
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ToolsBar(namesDescribing: namesDescribing)
+            ActionsBar()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .onAppear { model.isCompactWidth = false }
+    }
 }
 
 private struct TitleBar: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var isCutToFit = false
+    var idealTitleWidth: CGFloat?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -114,8 +123,8 @@ private struct TitleBar: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                        .frame(maxWidth: isCutToFit ? nil : 220, alignment: .leading)
-                        .fixedSize(horizontal: !isCutToFit, vertical: false)
+                        .frame(idealWidth: idealTitleWidth, maxWidth: isCutToFit ? nil : 220, alignment: .leading)
+                        .fixedSize(horizontal: !isCutToFit && idealTitleWidth == nil, vertical: false)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.secondary)
@@ -132,6 +141,7 @@ private struct TitleBar: View {
             .accessibilityHint("Board settings")
             .popover(isPresented: $model.isBoardMenuOpen, arrowEdge: .top) {
                 BoardMenu(isSheet: model.isCompactSizeClass)
+                    .onEscape { model.escape() }
                     .environment(model)
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
@@ -142,6 +152,7 @@ private struct TitleBar: View {
 
 private struct ToolsBar: View {
     @Environment(AppModel.self) private var model
+    let namesDescribing: Bool
 
     var body: some View {
         ToolbarPill {
@@ -152,6 +163,11 @@ private struct ToolsBar: View {
                 model.tool = model.tool == .draw ? .select : .draw
             }
             .disabled(model.isInVoiceCall)
+            ToolButton(symbol: "note.text", label: "Add Sticky Note") {
+                withAnimation(.smooth(duration: 0.3)) { model.addStickyNote() }
+            }
+            DescribeScreenButton(isNamed: namesDescribing && model.isWaitingForAFirstScreen)
+                .describesScreens(in: model)
             AddingMenu {
                 EmptyView()
             } label: {
@@ -179,16 +195,20 @@ private struct ToolsMenu: View {
                 set: { isOn in withAnimation(.smooth(duration: 0.25)) { model.setCanvasMode(isOn ? .flow : .design) } }
             ))
             Divider()
+            Button(DescribeScreenPanel.title, systemImage: DescribeScreenPanel.symbol) { model.isDescribingScreen = true }
+            Button("Sticky Note", systemImage: "note.text") {
+                withAnimation(.smooth(duration: 0.3)) { model.addStickyNote() }
+            }
         } label: {
             ToolIcon(symbol: "ellipsis")
         }
+        .describesScreens(in: model)
         .accessibilityLabel("Tools")
     }
 }
 
 private struct AddingMenu<Leading: View, Label: View>: View {
     @Environment(AppModel.self) private var model
-    @State private var isLibraryOpen = false
     @State private var files = FilesPicker()
     @State private var isPickingPhoto = false
     @State private var report: A2UIImportReport?
@@ -196,15 +216,13 @@ private struct AddingMenu<Leading: View, Label: View>: View {
     @ViewBuilder var label: Label
 
     var body: some View {
-        Menu {
+        @Bindable var model = model
+        return Menu {
             leading
             Button("Text", systemImage: "character.textbox") {
                 withAnimation(.smooth(duration: 0.3)) { model.addText() }
             }
-            Button("Sticky Note", systemImage: "note.text") {
-                withAnimation(.smooth(duration: 0.3)) { model.addStickyNote() }
-            }
-            Button("Library", systemImage: "square.on.circle") { isLibraryOpen = true }
+            Button("Library", systemImage: "square.on.circle") { model.isLibraryOpen = true }
             Section {
                 ImageSources(files: $files, isPickingPhoto: $isPickingPhoto)
             }
@@ -213,8 +231,8 @@ private struct AddingMenu<Leading: View, Label: View>: View {
             label
         }
         .buttonStyle(.plain)
-        .popover(isPresented: $isLibraryOpen) {
-            LibraryPopover(isPresented: $isLibraryOpen)
+        .popover(isPresented: $model.isLibraryOpen) {
+            LibraryPopover(isPresented: $model.isLibraryOpen)
         }
         .modifier(ImageAttaching(files: $files, isPickingPhoto: $isPickingPhoto, report: $report))
         .a2uiImportSheet($report)
@@ -238,6 +256,7 @@ private struct LibraryPopover: View {
             isPresented = false
             model.generateScreen(from: description)
         }
+        .onEscape { model.escape() }
         .environment(model)
         .environment(model.images)
     }
@@ -357,7 +376,10 @@ private struct ActionsBar: View {
         ToolbarPill {
             if holdsTools { ToolsMenu() } else { FlowButton() }
             ShareMenu()
-            ToolButton(symbol: "play.fill", label: "Preview", isActive: false) { model.startPreview() }
+            if model.canvasMode == .flow {
+                ToolButton(symbol: "play.fill", label: "Preview") { model.startPreview() }
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
             if model.selection != nil || model.canvasMode == .flow {
                 ToolButton(symbol: "paintbrush", label: "Format", isActive: model.isInspectorOpen) {
                     withAnimation(.smooth(duration: 0.3)) { model.isInspectorOpen.toggle() }

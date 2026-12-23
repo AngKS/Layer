@@ -27,7 +27,12 @@ targets:
       - plugin: SwiftLintBuildToolPlugin
         package: SwiftLintPlugins
     sources:
-      - Layer
+      - path: Layer
+        excludes:
+          - Resources/RestaurantExample.layer
+      - path: Layer/Resources/RestaurantExample.layer
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: kahshin.Layer

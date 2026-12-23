@@ -13,8 +13,11 @@ final class FlowUITests: XCTestCase {
         open("flow")
         turnFlowOn()
         XCTAssertEqual(wires.count, 5)
-        let handle = handles.element(boundBy: 0)
+        XCTAssertEqual(handles.count, 0, "nothing has a dot until it is picked")
+        tapOnCanvas("Unlinked")
+        let handle = handles.firstMatch
         XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        XCTAssertEqual(handles.count, 1)
         attach("flow")
         let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 170, dy: 150)), withVelocity: .default, thenHoldForDuration: 0.2)
@@ -36,7 +39,8 @@ final class FlowUITests: XCTestCase {
     func testTouchingOutsideThePreviewLeavesItOpen() {
         open("flow")
         turnFlowOn()
-        let handle = handles.element(boundBy: 0)
+        tapOnCanvas("Unlinked")
+        let handle = handles.firstMatch
         XCTAssertTrue(handle.waitForExistence(timeout: 5))
         let before = handle.frame
         control("Preview").tap()
@@ -53,7 +57,8 @@ final class FlowUITests: XCTestCase {
     func testTheCanvasStillScrollsInFlow() {
         open("flow")
         turnFlowOn()
-        let handle = handles.element(boundBy: 0)
+        tapOnCanvas("Unlinked")
+        let handle = handles.firstMatch
         XCTAssertTrue(handle.waitForExistence(timeout: 5))
         let before = handle.frame.minY
         let empty = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
@@ -64,9 +69,7 @@ final class FlowUITests: XCTestCase {
     func testSlidingTheDurationIsOneUndoStep() {
         open("flow")
         turnFlowOn()
-        let handle = handles.element(boundBy: 1)
-        XCTAssertTrue(handle.waitForExistence(timeout: 5))
-        handle.tap()
+        tapOnCanvas("Push")
         let slider = app.sliders["Duration"].firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         XCTAssertEqual(slider.value as? String, "1.20s")
@@ -83,6 +86,7 @@ final class FlowUITests: XCTestCase {
 
     private func playEverything(_ demo: String, _ orientation: UIDeviceOrientation) {
         open(demo, orientation)
+        turnFlowOn()
         control("Preview").tap()
         XCTAssertTrue(shows("Home page"))
         XCTAssertFalse(control("Exit Prototype").exists)
@@ -105,6 +109,7 @@ final class FlowUITests: XCTestCase {
 
     func testASheetFollowsTheFingerDown() {
         open("flowSmall", .portrait)
+        turnFlowOn()
         control("Preview").tap()
         XCTAssertTrue(shows("Home page"))
         tapInPreview("Sheet")
@@ -149,7 +154,7 @@ final class FlowUITests: XCTestCase {
     }
 
     private var handles: XCUIElementQuery {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Connect Button'"))
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Connect '"))
     }
 
     private var wires: XCUIElementQuery {
@@ -157,7 +162,32 @@ final class FlowUITests: XCTestCase {
     }
 
     private func turnFlowOn() {
-        app.buttons["Flow"].firstMatch.tap()
+        XCTAssertFalse(control("Preview").exists, "Preview belongs to Flow")
+        if !app.buttons["Flow"].firstMatch.exists { control("Tools").tap() }
+        let flow = app.buttons["Flow"].firstMatch
+        XCTAssertTrue(flow.waitForExistence(timeout: 5))
+        flow.tap()
+        XCTAssertTrue(control("Preview").waitForExistence(timeout: 5))
+    }
+
+    private func tapOnCanvas(_ label: String) {
+        let place = control(label).frame
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY)).tap()
+    }
+
+    func testAPictureCanBeLinkedToo() {
+        open("flow")
+        turnFlowOn()
+        let first = control("Unlinked").frame, second = control("Push").frame
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: first.midX, dy: first.midY + (second.midY - first.midY) * 6.5)).tap()
+        let handle = handles.firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 5), "anything on a screen should be linkable")
+        attach("shape")
+        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 170, dy: -20)), withVelocity: .default, thenHoldForDuration: 0.2)
+        XCTAssertTrue(waitFor { self.wires.count == 6 })
+        attach("shape linked")
     }
 
     private func playerElements() -> [any XCUIElementSnapshot] {
@@ -211,7 +241,7 @@ final class FlowUITests: XCTestCase {
         let buttons = app.buttons.matching(NSPredicate(format: "label == %@", "New Design"))
         XCTAssertTrue(waitFor { (0..<buttons.count).contains { buttons.element(boundBy: $0).isHittable } })
         (0..<buttons.count).map(buttons.element(boundBy:)).first(where: \.isHittable)?.tap()
-        XCTAssertTrue(control("Preview").waitForExistence(timeout: 20))
+        XCTAssertTrue(control("Share").waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["Home page"].firstMatch.waitForExistence(timeout: 20))
         sleep(2)
     }

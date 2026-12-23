@@ -102,6 +102,8 @@ struct CanvasScreen: View {
                 TopBar()
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { model.topBarBottom = $0 }
                     .reportsChromeFrame("top bar", to: model)
+                DescribeScreenPrompt()
+                    .animation(.smooth(duration: 0.3), value: model.isWaitingForAFirstScreen)
                 if !usesSheets {
                     HStack(alignment: .top, spacing: 12) {
                         if model.isLayersOpen {
@@ -165,6 +167,7 @@ struct CanvasScreen: View {
                 .ignoresSafeArea()
         }
         .modifier(CanvasEvents(model: model, undoManager: undoManager))
+        .onEscape { model.escape() }
     }
 
     @ViewBuilder private var phoneButton: some View {
@@ -207,7 +210,7 @@ private struct CanvasDrops: ViewModifier {
                     withAnimation(.smooth(duration: 0.3)) {
                         for (index, asset) in ids.compactMap(AssetLibrary.asset(id:)).enumerated() {
                             let offset = CGFloat(index) * 24
-                            model.addAsset(asset, at: CGPoint(x: location.x + offset, y: location.y + offset))
+                            model.dropAsset(asset, at: CGPoint(x: location.x + offset, y: location.y + offset))
                         }
                     }
                     return true

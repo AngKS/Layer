@@ -156,7 +156,7 @@ final class Scrubber {
     }
 
     func rolled(to roll: Angle) {
-        guard target != nil else { return }
+        guard target != nil, dragBase == nil else { return }
         if let lastRoll { rolled += Self.turn(from: lastRoll, to: roll) }
         lastRoll = roll
         scrub(to: Self.steps(forRoll: rolled, degreesPerStep: target?.degreesPerStep ?? Self.degreesPerStep))
@@ -370,6 +370,66 @@ struct PencilBridge: UIViewRepresentable {
         @objc func hovered(_ recognizer: UIHoverGestureRecognizer) {
             guard let scrubber, scrubber.target != nil else { return }
             scrubber.hover(recognizer.state, roll: .radians(recognizer.rollAngle))
+        }
+    }
+}
+
+struct SwipeCatcher: UIViewRepresentable {
+    let scrubber: Scrubber
+    let target: Scrubber.Target
+
+    func makeUIView(context: Context) -> CatchingView {
+        let view = CatchingView()
+        view.backgroundColor = .clear
+        view.isAccessibilityElement = false
+        updateUIView(view, context: context)
+        return view
+    }
+
+    func updateUIView(_ view: CatchingView, context: Context) {
+        view.scrubber = scrubber
+        view.target = target
+        view.isUserInteractionEnabled = context.environment.isEnabled
+    }
+
+    final class CatchingView: UIView {
+        weak var scrubber: Scrubber?
+        var target: Scrubber.Target?
+        private lazy var swipe: UIPanGestureRecognizer = .init(target: self, action: #selector(followSwipe))
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            swipe.allowedScrollTypesMask = .all
+            swipe.allowedTouchTypes = []
+            addGestureRecognizer(swipe)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            event?.type == .scroll ? super.hitTest(point, with: event) : nil
+        }
+
+        override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            let moved = swipe.translation(in: self), speed = swipe.velocity(in: self)
+            return Self.isSideways(moved, speed: speed)
+        }
+
+        static func isSideways(_ moved: CGPoint, speed: CGPoint) -> Bool {
+            abs(moved.x) + abs(speed.x) > abs(moved.y) + abs(speed.y)
+        }
+
+        func swiped(_ state: UIGestureRecognizer.State, by width: CGFloat) {
+            guard let target else { return }
+            switch state {
+            case .began, .changed: scrubber?.fingerDragged(target, by: width)
+            default: scrubber?.fingerLifted(target.owner)
+            }
+        }
+
+        @objc private func followSwipe() {
+            swiped(swipe.state, by: swipe.translation(in: self).x)
         }
     }
 }

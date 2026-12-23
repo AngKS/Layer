@@ -2,6 +2,10 @@ import Foundation
 import SwiftUI
 
 extension AppModel {
+    var isWaitingForAFirstScreen: Bool {
+        store.tree.screens.isEmpty && store.tree.canvas.isEmpty && !hasSketch && !isGenerating && !isInVoiceCall && canvasMode == .design
+    }
+
     func openBoardMenu() {
         guard isCompactSizeClass, isInspectorOpen || isLayersOpen else {
             isBoardMenuOpen = true
@@ -19,13 +23,8 @@ extension AppModel {
         canvasMode = mode
         if mode == .flow {
             tool = .select
-            if let selected = selectedNode, case .screen(let screenID) = selected.ref.host {
-                let source = store.linkSource(of: selected.node)
-                if source.interaction != nil {
-                    flowLink = FlowLink(nodeID: source.nodeID, instanceID: source.instanceID, outerID: source.instanceID, sourceScreenID: screenID)
-                    isInspectorOpen = true
-                }
-            }
+            flowLink = flowLinkOfSelection
+            if flowLink.flatMap(flowNode)?.interaction != nil { isInspectorOpen = true }
         }
     }
 
@@ -54,19 +53,23 @@ extension AppModel {
             return
         }
         let point = viewport.canvasPoint(for: viewPoint)
-        flowLink = nil
+        let previous = flowLink
         guard let screen = store.treeScreen(at: point) else {
             selection = nil
             return
         }
         let local = CGPoint(x: (point.x - screen.origin.x) / screen.scale, y: (point.y - screen.origin.y) / screen.scale)
-        let items = FlowItem.all(in: screen.root, components: tree.components).filter { $0.node.id != screen.root.id && $0.contains(local) }
-        if let linked = items.last(where: { $0.node.interaction != nil }),
-           let link = links.first(where: { $0.id == linked.id && $0.sourceScreenID == screen.id }) {
-            selectFlowLink(link)
-        } else if let item = items.last, let ref = store.ref(of: item.outerID ?? item.node.id) {
-            selection = .element(ref)
-            if !isCompactSizeClass { withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = true } }
+        let items = Array(FlowGeometry.linkableItems(on: screen, components: tree.components).filter { $0.contains(local) }.reversed())
+        let current = items.firstIndex { $0.id == previous?.itemID }
+        let next = current.map { ($0 + 1) % items.count } ?? items.firstIndex { $0.node.interaction != nil } ?? 0
+        if items.indices.contains(next) {
+            let item = items[next]
+            let link = FlowLink(item, on: screen.id)
+            if item.node.interaction != nil || !isCompactSizeClass {
+                selectFlowLink(link)
+            } else {
+                pickForFlow(link)
+            }
         } else {
             selection = .screen(screen.id)
             withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = true }
@@ -88,16 +91,23 @@ extension AppModel {
     }
 
     var flowNodeWithoutLink: LayerNode? {
-        guard flowLink.flatMap(flowNode)?.interaction == nil, let placed = selectedNode, case .screen = placed.ref.host,
-              placed.node.interaction == nil else { return nil }
-        return placed.node
+        flowLink.flatMap(flowNode).flatMap { $0.interaction == nil ? $0 : nil }
+    }
+
+    var flowLinkOfSelection: FlowLink? {
+        guard let placed = selectedNode, case .screen(let screenID) = placed.ref.host, let screen = store.treeScreen(screenID) else { return nil }
+        return FlowGeometry.linkableItems(on: screen, components: store.tree.components)
+            .first { ($0.outerID ?? $0.node.id) == placed.node.id }
+            .map { FlowLink($0, on: screenID) }
+    }
+
+    private func pickForFlow(_ link: FlowLink) {
+        if let ref = store.ref(of: link.outerID ?? link.nodeID) { selection = .element(ref) }
+        flowLink = link
     }
 
     func selectFlowLink(_ link: FlowLink) {
-        flowLink = link
-        if let ref = store.ref(of: link.outerID ?? link.nodeID) {
-            selection = .element(ref)
-        }
+        pickForFlow(link)
         withAnimation(.smooth(duration: 0.3)) { isInspectorOpen = true }
     }
 
@@ -116,7 +126,6 @@ extension AppModel {
     func updateFlowInteraction(_ interaction: LayerInteraction?) {
         guard let link = flowLink else { return }
         store.asOneStep { store.wire(link.nodeID, inInstance: link.instanceID, to: interaction) }
-        if interaction == nil { flowLink = nil }
     }
 
     func slideFlowDuration(to duration: Double) {
@@ -139,5 +148,11 @@ extension AppModel {
         guard let edit = flowDurationEdit else { return }
         flowDurationEdit = nil
         store.endEdit(edit)
+    }
+}
+
+extension AppModel.FlowLink {
+    init(_ item: FlowItem, on screenID: UUID) {
+        self.init(nodeID: item.node.id, instanceID: item.instanceID, outerID: item.outerID, sourceScreenID: screenID)
     }
 }

@@ -6,6 +6,7 @@ struct LayerApp: App {
         CloudFile.prepareContainer()
         DesignLibrary.prepare()
         Task { @MainActor in
+            if !AppSettings.isRunningUnitTests { await ExampleDesign.installOnce() }
             await DesignIndexer.reindexLibrary()
             LayerShortcuts.updateAppShortcutParameters()
         }
@@ -20,6 +21,7 @@ struct LayerApp: App {
 
         DocumentGroupLaunchScene("Layer") {
             NewDocumentButton("New Design")
+            Button("Open Example") { Task { await ExampleDesign.open() } }
         } background: {
             CanvasGrid()
                 .task { await SettingsButton.install() }
