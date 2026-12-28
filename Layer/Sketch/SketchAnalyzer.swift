@@ -181,25 +181,42 @@ enum SketchAnalyzer {
         return .scribble
     }
 
+    static func isPlainSquiggle(_ strokes: [[CGPoint]]) -> Bool {
+        guard strokes.count == 1, let points = strokes.first else { return false }
+        let bounds = points.boundingBox
+        let peaks = extremes(points.map(\.y), threshold: max(3, bounds.height * 0.3))
+        guard peaks.count >= 5 else { return false }
+        let heights = zip(peaks, peaks.dropFirst()).map { abs($1 - $0) }
+        guard let shortest = heights.min(), let tallest = heights.max(), shortest >= tallest * 0.6 else { return false }
+        let steps = zip(points, points.dropFirst()).map { $1.x - $0.x }
+        let rightward = steps.filter { $0 > 0 }.reduce(0, +), leftward = -steps.filter { $0 < 0 }.reduce(0, +)
+        return min(rightward, leftward) <= bounds.width * 0.05
+    }
+
+    private static func extremes(_ values: [CGFloat], threshold: CGFloat) -> [CGFloat] {
+        guard var extreme = values.first else { return [] }
+        var direction: CGFloat = 0
+        var found: [CGFloat] = []
+        for value in values.dropFirst() {
+            if direction == 0 {
+                if abs(value - extreme) >= threshold { direction = value > extreme ? 1 : -1; extreme = value }
+            } else if (value - extreme) * direction > 0 {
+                extreme = value
+            } else if abs(value - extreme) >= threshold {
+                found.append(extreme)
+                direction = -direction
+                extreme = value
+            }
+        }
+        return found
+    }
+
     private static func verticalTurns(_ points: [CGPoint], threshold: CGFloat) -> Int {
         turns(points.map(\.y), threshold: threshold)
     }
 
     private static func turns(_ values: [CGFloat], threshold: CGFloat) -> Int {
-        guard var extreme = values.first else { return 0 }
-        var direction = 0
-        var turns = 0
-        for y in values.dropFirst() {
-            switch direction {
-            case 1:
-                if y > extreme { extreme = y } else if extreme - y >= threshold { turns += 1; direction = -1; extreme = y }
-            case -1:
-                if y < extreme { extreme = y } else if y - extreme >= threshold { turns += 1; direction = 1; extreme = y }
-            default:
-                if y - extreme >= threshold { direction = 1; extreme = y } else if extreme - y >= threshold { direction = -1; extreme = y }
-            }
-        }
-        return turns
+        extremes(values, threshold: threshold).count
     }
 
     private static func distinctRows(_ bounds: [CGRect]) -> Int {

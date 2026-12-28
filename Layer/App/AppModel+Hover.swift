@@ -27,6 +27,26 @@ extension AppModel {
         return nil
     }
 
+    func element(under viewPoint: CGPoint, besides area: TurnedRect) -> NodeRef? {
+        guard !area.contains(viewPoint) else { return nil }
+        if let selected = selectedNode {
+            let shape = viewport.viewShape(for: selected.canvasShape)
+            let short = CGSize(width: max(SelectionLayer.smallestDragArea - shape.rect.width, 0),
+                               height: max(SelectionLayer.smallestDragArea - shape.rect.height, 0))
+            let dragged = TurnedRect(rect: shape.rect.insetBy(dx: -short.width / 2, dy: -short.height / 2), degrees: shape.degrees)
+            if dragged.contains(viewPoint) { return selected.ref }
+        }
+        guard tool == .select, case .element(let ref)? = hoverTarget(at: viewPoint).map(pickTarget(_:)) else { return nil }
+        return ref
+    }
+
+    func handleTapped(at viewPoint: CGPoint, on area: TurnedRect) {
+        if area.contains(viewPoint) {
+            guard case .element? = hoverTarget(at: viewPoint) else { return }
+        }
+        selectionAreaTapped(at: viewPoint)
+    }
+
     private func topmost(
         at point: CGPoint, among targets: [TreeTargets.Target], on host: NodeRef.Host, skippingDrawings: Bool
     ) -> NodeRef? {

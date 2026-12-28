@@ -190,6 +190,20 @@ final class FlowUITests: XCTestCase {
         attach("shape linked")
     }
 
+    func testATapBesideTheDotPicksWhatIsThere() {
+        open("flow")
+        turnFlowOn()
+        let words = control("Unlinked").frame
+        tapOnCanvas("Unlinked")
+        let handle = handles.firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 5))
+        let before = handle.label
+        let unit = (handle.frame.midX - 3 - words.midX) / 100
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: words.midX + 176 * unit, dy: words.midY)).tap()
+        XCTAssertTrue(waitFor { handle.exists && handle.label != before }, "the toggle beside the dot should be picked")
+    }
+
     private func playerElements() -> [any XCUIElementSnapshot] {
         guard let player = try? app.descendants(matching: .any)["Flow player"].snapshot() else { return [] }
         func all(in element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {

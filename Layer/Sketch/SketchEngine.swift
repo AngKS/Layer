@@ -89,7 +89,7 @@ final class SketchEngine {
     func outcome(for requested: SketchRequest) async -> SketchOutcome {
         if requested.isAsked { return SketchOutcome(reading: await readAsked(requested), confidence: 1, decidedBy: .asked) }
         var withText = requested
-        if Self.mightBeHandwriting(requested.observation.form) {
+        if Self.mightBeHandwriting(requested.observation.form), !SketchAnalyzer.isPlainSquiggle(requested.strokes) {
             withText.recognizedText = await readHandwriting(requested.strokes)
         }
         let request = withText
