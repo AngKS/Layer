@@ -24,6 +24,7 @@ private func roundedWideBox(at y: CGFloat) -> (rect: CGRect, paths: [[CGPoint]])
 }
 
 @Suite("Describing sketches")
+@MainActor
 struct SketchAnalyzerTests {
     @Test func aBoxIsAnEnclosureWithSquarishCorners() throws {
         let observation = try #require(observe([SketchSamples.box(CGRect(x: 100, y: 80, width: 260, height: 560), radius: 10)]))
@@ -61,6 +62,34 @@ struct SketchAnalyzerTests {
         let rect = CGRect(x: 80, y: 300, width: CGFloat(humps) * 24, height: 18)
         let observation = try #require(observe([SketchSamples.wave(rect, humps: humps)]))
         #expect(observation.form == .wave(humps: humps))
+    }
+
+    @Test(arguments: [3, 4, 8])
+    func aPlainSquiggleStandsForWords(humps: Int) {
+        let rect = CGRect(x: 80, y: 300, width: CGFloat(humps) * 32, height: 34)
+        #expect(SketchAnalyzer.isPlainSquiggle([SketchSamples.wave(rect, humps: humps)]))
+        #expect(SketchAnalyzer.isPlainSquiggle([SketchSamples.wave(rect, humps: humps).reversed()]))
+    }
+
+    @Test func writingIsNotAPlainSquiggle() {
+        let rect = CGRect(x: 80, y: 300, width: 120, height: 34)
+        let wave = SketchSamples.wave(rect, humps: 4)
+        #expect(!SketchAnalyzer.isPlainSquiggle([SketchSamples.wave(rect, humps: 2)]), "a w has two humps")
+        #expect(!SketchAnalyzer.isPlainSquiggle([wave, SketchSamples.wave(rect.offsetBy(dx: 130, dy: 0), humps: 4)]), "words take several strokes")
+        let looped = wave.enumerated().map { CGPoint(x: $1.x + sin(CGFloat($0) * 0.6) * 9, y: $1.y) }
+        #expect(!SketchAnalyzer.isPlainSquiggle([looped]), "joined-up letters double back")
+        let tallFirst = wave.map { CGPoint(x: $0.x, y: $0.x < rect.minX + 30 ? rect.midY + ($0.y - rect.midY) * 2.4 : $0.y) }
+        #expect(!SketchAnalyzer.isPlainSquiggle([tallFirst]), "a capital stands above the rest")
+    }
+
+    @Test func aPlainSquiggleIsNeverReadAsHandwriting() async throws {
+        let engine = SketchEngine()
+        engine.readHandwriting = { _ in "w" }
+        let area = CGRect(x: 150, y: 112, width: 96, height: 40)
+        let squiggle = await engine.outcome(for: try request([SketchSamples.wave(area, humps: 3)], local: area))
+        #expect(squiggle.reading == .element(.title) && squiggle.recognizedText == nil)
+        let word = await engine.outcome(for: try request([SketchSamples.wave(area, humps: 2)], local: area))
+        #expect(word.recognizedText == "w")
     }
 
     @Test func aCrossOnItsOwnIsNotAnEnclosure() throws {

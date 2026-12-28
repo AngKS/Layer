@@ -4,6 +4,8 @@ struct SelectionLayer: View {
     static let space = "SelectionLayer"
     static let handleMark: CGFloat = 11
     static let handleTarget: CGFloat = 44
+    static let handleOffset: CGFloat = 6
+    static let smallestDragArea: CGFloat = 30
     @Environment(AppModel.self) private var model
     @State private var drags = CanvasDrags()
 
@@ -77,7 +79,7 @@ struct SelectionLayer: View {
                 }
                 outline(viewport.viewRect(for: screen.canvasFrame(on: device)), radius: device.cornerRadius * screen.scale * viewport.scale)
             }
-            RotateKnob()
+            RotateKnob(drags: drags)
             if let selected {
                 let shape = viewport.viewShape(for: selected.canvasShape)
                 if model.isAdjusting, !model.isTurning, !drags.isLifting, store.canvas.showsMeasurements {
@@ -148,31 +150,50 @@ struct SelectionLayer: View {
     private func dragArea(_ rect: CGRect, degrees: Double = 0) -> some View {
         Color.clear
             .contentShape(Rectangle())
-            .frame(width: max(rect.width, 30), height: max(rect.height, 30))
+            .frame(width: max(rect.width, Self.smallestDragArea), height: max(rect.height, Self.smallestDragArea))
             .rotationEffect(.degrees(degrees))
             .position(x: rect.midX, y: rect.midY)
     }
 
     private func handle(_ corner: ElementLayout.Corner, on shape: TurnedRect, for selected: PlacedNode, hovered: Bool) -> some View {
-        let point = TurnedRect(rect: shape.rect.insetBy(dx: -6, dy: -6), degrees: shape.degrees).corner(corner)
-        return Circle()
-            .fill(hovered ? Theme.accent.color : Theme.chrome)
-            .overlay { Circle().strokeBorder(Theme.accent.color, lineWidth: hovered ? 2 : 1.5) }
-            .frame(width: hovered ? Self.handleMark + 3 : Self.handleMark, height: hovered ? Self.handleMark + 3 : Self.handleMark)
-            .frame(width: Self.handleTarget, height: Self.handleTarget)
-            .contentShape(Rectangle())
-            .position(point)
+        let point = TurnedRect(rect: shape.rect.insetBy(dx: -Self.handleOffset, dy: -Self.handleOffset), degrees: shape.degrees).corner(corner)
+        let touch = Self.handleTouchArea(corner, on: shape)
+        return ZStack {
+            Circle()
+                .fill(hovered ? Theme.accent.color : Theme.chrome)
+                .overlay { Circle().strokeBorder(Theme.accent.color, lineWidth: hovered ? 2 : 1.5) }
+                .frame(width: hovered ? Self.handleMark + 3 : Self.handleMark, height: hovered ? Self.handleMark + 3 : Self.handleMark)
+                .position(point)
+                .allowsHitTesting(false)
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(width: touch.rect.width, height: touch.rect.height)
+                .rotationEffect(.degrees(touch.degrees))
+                .position(touch.centre)
             .onContinuousHover(coordinateSpace: .named(Self.space)) { phase in
                 switch phase {
                 case .active: if model.hoveredHandle != corner { model.hoveredHandle = corner }
                 case .ended: if model.hoveredHandle == corner { model.hoveredHandle = nil }
                 }
             }
-            .canvasDrag(drags, model: model) { owner in
-                drags.adjust(selected.ref, findsNewHome: false, model: model, owner: owner) { placed in
-                    CanvasDrags.handleRule(for: placed, corner: corner)
-                }
-            }
+            .canvasDrag(drags, model: model) { drags.resize(selected.ref, from: corner, touching: touch, model: model, owner: $0) }
+            .onStillTouch(in: Self.space) { model.handleTapped(at: $0, on: touch) }
+        }
+    }
+
+    static func handleTouchArea(_ corner: ElementLayout.Corner, on shape: TurnedRect) -> TurnedRect {
+        let outward = handleOffset + handleTarget / 2, inward = handleTarget / 2 - handleOffset
+        let size = shape.rect.size
+        let spared = max(min(inward, (max(size.width, size.height) - smallestDragArea) / 2), 0)
+        let reach = size.width >= size.height ? CGSize(width: spared, height: inward) : CGSize(width: inward, height: spared)
+        let centre = TurnedRect(
+            rect: shape.rect.insetBy(dx: (reach.width - outward) / 2, dy: (reach.height - outward) / 2), degrees: shape.degrees
+        ).corner(corner)
+        let area = CGSize(width: outward + reach.width, height: outward + reach.height)
+        return TurnedRect(
+            rect: CGRect(x: centre.x - area.width / 2, y: centre.y - area.height / 2, width: area.width, height: area.height),
+            degrees: shape.degrees
+        )
     }
 
     private func outline(_ rect: CGRect, degrees: Double = 0, radius: CGFloat) -> some View {
@@ -242,6 +263,7 @@ final class CanvasDrags {
         }
 
         fileprivate var ink: (start: CGPoint, drawing: NodeRef?)?
+        fileprivate var under: (start: CGPoint, element: NodeRef?)?
     }
 
     struct Lift: Equatable {
@@ -588,6 +610,34 @@ final class CanvasDrags {
             }
     }
 
+    func resize(_ ref: NodeRef, from corner: ElementLayout.Corner, touching area: TurnedRect, model: AppModel, owner: Owner) -> some Gesture {
+        DragGesture(minimumDistance: 3, coordinateSpace: .named(SelectionLayer.space))
+            .onChanged { [self] value in
+                if movesElement(under: value.startLocation, besides: area, by: value.translation, owner: owner, model: model) { return }
+                moveNode(ref, by: value.translation, startingAt: value.startLocation, findsNewHome: false, owner: owner, model: model) {
+                    Self.handleRule(for: $0, corner: corner)
+                }
+            }
+            .onEnded { [self] value in
+                if dropsElement(under: value.startLocation, owner: owner, model: model) { return }
+                dropElement(ref, findsNewHome: false, owner: owner, model: model)
+            }
+    }
+
+    func movesElement(under start: CGPoint, besides area: TurnedRect, by translation: CGSize, owner: Owner, model: AppModel) -> Bool {
+        if owner.under?.start != start { owner.under = (start, model.element(under: start, besides: area)) }
+        guard let element = owner.under?.element else { return false }
+        moveOnTarget(element, by: translation, startingAt: start, owner: owner, model: model)
+        return true
+    }
+
+    func dropsElement(under start: CGPoint, owner: Owner, model: AppModel) -> Bool {
+        guard let under = owner.under, under.start == start, let element = under.element else { return false }
+        owner.under = nil
+        dropOnTarget(element, startingAt: start, owner: owner, model: model)
+        return true
+    }
+
     func moveNode(
         _ ref: NodeRef, by glassTranslation: CGSize, startingAt start: CGPoint, findsNewHome: Bool = true,
         owner: Owner, model: AppModel, rule makeRule: (PlacedNode) -> Rule
@@ -898,6 +948,31 @@ private struct CanvasDragModifier<G: Gesture>: ViewModifier {
                 if !dragging { drags.cancel(owner, model: model) }
             }
             .onDisappear { drags.cancel(owner, model: model) }
+    }
+}
+
+extension View {
+    func onStillTouch(in space: String, _ action: @escaping (CGPoint) -> Void) -> some View {
+        modifier(StillTouch(space: space, action: action))
+    }
+}
+
+private struct StillTouch: ViewModifier {
+    let space: String
+    let action: (CGPoint) -> Void
+    @State private var began: Date?
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(DragGesture(minimumDistance: 0, coordinateSpace: .named(space))
+            .onChanged { value in
+                if began == nil { began = value.time }
+            }
+            .onEnded { value in
+                let lasted = value.time.timeIntervalSince(began ?? value.time)
+                began = nil
+                guard hypot(value.translation.width, value.translation.height) < 3, lasted < 0.5 else { return }
+                action(value.startLocation)
+            })
     }
 }
 

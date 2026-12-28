@@ -2,7 +2,9 @@ import SwiftUI
 
 struct RotateKnob: View {
     @Environment(AppModel.self) private var model
+    let drags: CanvasDrags
     @State private var turn: Turn?
+    @State private var owner = CanvasDrags.Owner()
     @GestureState private var isDragging = false
 
     private struct Turn {
@@ -36,8 +38,14 @@ struct RotateKnob: View {
                     .accessibilityLabel("Rotate")
                     .accessibilityIdentifier("Rotate")
                     .position(knob)
-                    .onTapGesture(count: 2) { model.resetSelectionTurn() }
-                    .gesture(drag)
+                    .simultaneousGesture(SpatialTapGesture(count: 2, coordinateSpace: .named(Self.space)).onEnded { value in
+                        if Self.touchArea(of: knob).contains(value.location) { model.resetSelectionTurn() }
+                    })
+                    .gesture(drag(from: knob))
+                    .onStillTouch(in: Self.space) { point in
+                        let area = Self.touchArea(of: knob)
+                        if !area.contains(point) { model.handleTapped(at: point, on: area) }
+                    }
                     .onDisappear { finish() }
 
                 if model.isTurning, let degrees = model.selectionTurn {
@@ -49,18 +57,28 @@ struct RotateKnob: View {
         }
         .coordinateSpace(.named(Self.space))
         .onChange(of: isDragging) { _, isDragging in
-            if !isDragging { finish() }
+            if !isDragging {
+                drags.cancel(owner, model: model)
+                finish()
+            }
         }
         .onChange(of: model.isTurning) { _, isTurning in
             if !isTurning { turn?.isOwn = false }
         }
     }
 
-    private var drag: some Gesture {
+    private static func touchArea(of knob: CGPoint) -> TurnedRect {
+        let reach = AppModel.knobTarget / 2
+        return TurnedRect(rect: CGRect(x: knob.x - reach, y: knob.y - reach, width: reach * 2, height: reach * 2), degrees: 0)
+    }
+
+    private func drag(from knob: CGPoint) -> some Gesture {
         DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.space))
             .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { value in
                 if turn == nil {
+                    if drags.movesElement(under: value.startLocation, besides: Self.touchArea(of: knob), by: value.translation,
+                                          owner: owner, model: model) { return }
                     guard let canvas = model.selectionShape else { return }
                     let pivot = model.viewport.viewShape(for: canvas).centre
                     let angle = Self.direction(of: value.startLocation, from: pivot)
@@ -73,7 +91,9 @@ struct RotateKnob: View {
                 turn = current
                 model.turnSelection(by: current.total, snaps: true)
             }
-            .onEnded { _ in finish() }
+            .onEnded { value in
+                if !drags.dropsElement(under: value.startLocation, owner: owner, model: model) { finish() }
+            }
     }
 
     private func finish() {

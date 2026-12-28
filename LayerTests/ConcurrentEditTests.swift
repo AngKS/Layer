@@ -445,7 +445,7 @@ struct ConcurrentEditsGroupedByEventTests {
         await clearHistory(b.undo)
         let start = b.model.store.tree
         b.model.engine.readHandwriting = { _ in "Sign in" }
-        let wave = StrokeScript.wave(CGRect(x: 150, y: 300, width: 96, height: 40), humps: 3)
+        let wave = StrokeScript.wave(CGRect(x: 150, y: 300, width: 96, height: 40), humps: 2)
         b.model.sketchChanged([SketchStroke(key: 1, points: wave)])
         b.model.convertNow()
         #expect(await eventually(within: .seconds(10)) { b.model.store.screenLeaves(b.screen).count == 3 })

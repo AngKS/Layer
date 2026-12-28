@@ -557,3 +557,55 @@ struct TurnAndResizeOnTheTreeTests {
     }
     #endif
 }
+
+@Suite("What a touch by a selection's handles takes hold of")
+@MainActor
+struct TouchesByHandlesTests {
+    private func model(selecting size: CGSize, neighbourAt y: CGFloat = 170) -> (model: AppModel, selected: NodeRef, neighbour: NodeRef) {
+        let item = leaf(.symbol, CGRect(origin: CGPoint(x: 100, y: 100), size: size))
+        let neighbour = leaf(.text, CGRect(x: 100, y: y, width: 120, height: 24))
+        let model = makeModel(design([screen([item, neighbour])])).model
+        model.tool = .select
+        let selected = model.store.ref(of: item.id)!
+        model.selection = .element(selected)
+        return (model, selected, model.store.ref(of: neighbour.id)!)
+    }
+
+    private func shape(_ ref: NodeRef, in model: AppModel) -> TurnedRect {
+        model.viewport.viewShape(for: model.store.placed(ref)!.canvasShape)
+    }
+
+    @Test(arguments: [CGSize(width: 24, height: 24), CGSize(width: 44, height: 44), CGSize(width: 200, height: 24), CGSize(width: 24, height: 200)])
+    func theMiddleOfASelectionIsNeverAHandle(size: CGSize) {
+        for degrees in [0.0, 30, 90] {
+            let shape = TurnedRect(rect: CGRect(origin: .zero, size: size), degrees: degrees)
+            for corner in ElementLayout.Corner.allCases {
+                let area = SelectionLayer.handleTouchArea(corner, on: shape)
+                #expect(!area.contains(shape.centre))
+                #expect(area.contains(TurnedRect(rect: shape.rect.insetBy(dx: -6, dy: -6), degrees: degrees).corner(corner)))
+            }
+        }
+    }
+
+    @Test func aDragOnTheMiddleOfASmallIconMovesIt() throws {
+        let (model, selected, _) = model(selecting: CGSize(width: 44, height: 44))
+        let drags = CanvasDrags(), owner = CanvasDrags.Owner()
+        let shape = shape(selected, in: model)
+        let area = SelectionLayer.handleTouchArea(.bottomRight, on: shape)
+        #expect(drags.movesElement(under: shape.centre, besides: area, by: CGSize(width: 40, height: 60), owner: owner, model: model))
+        #expect(drags.dropsElement(under: shape.centre, owner: owner, model: model))
+        let after = try #require(model.selectedNode)
+        #expect(after.frame.size == CGSize(width: 44, height: 44))
+        #expect(after.frame.minY > 130)
+        #expect(!drags.movesElement(under: area.centre, besides: area, by: .zero, owner: owner, model: model))
+    }
+
+    @Test func aTapPastAHandleReachesTheNeighbourAndOneOnItKeepsTheSelection() {
+        let (model, selected, neighbour) = model(selecting: CGSize(width: 44, height: 44))
+        let area = SelectionLayer.handleTouchArea(.bottomRight, on: shape(selected, in: model))
+        model.handleTapped(at: CGPoint(x: area.rect.maxX - 1, y: area.rect.midY - 10), on: area)
+        #expect(model.selection == .element(selected))
+        model.handleTapped(at: shape(neighbour, in: model).centre, on: area)
+        #expect(model.selection == .several([.element(selected), .element(neighbour)]))
+    }
+}

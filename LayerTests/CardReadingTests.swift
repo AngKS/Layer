@@ -129,7 +129,7 @@ struct OutcomeCarriesTests {
         #expect(byRules.confidence == pill.scoredReadings[0].score)
         #expect(byRules.decidedBy == .rules)
 
-        let wave = try request("wave 60 112 200 40 4")
+        let wave = try request("wave 60 112 200 40 2")
         let written = await engine(answering: .element(.body), handwriting: "Sign in").outcome(for: wave)
         #expect(written.recognizedText == "Sign in")
         #expect([.element(.title), .element(.body), .element(.text)].contains(written.reading))

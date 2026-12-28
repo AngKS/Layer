@@ -80,6 +80,11 @@ struct FlowLayer: View {
                     }
                     .onEnded { value in
                         model.flowDraft = nil
+                        if hypot(value.translation.width, value.translation.height) < 3 {
+                            let reach = hypot(value.startLocation.x - source.maxX - 3, value.startLocation.y - source.midY)
+                            if reach > Self.handleMark { model.flowTapped(at: value.startLocation) }
+                            return
+                        }
                         guard let destination = model.store.treeScreen(at: viewport.canvasPoint(for: value.location)),
                               destination.id != screen.id else { return }
                         model.wireFlow(from: draft(from: item, on: screen, at: value.location), to: destination.id)
